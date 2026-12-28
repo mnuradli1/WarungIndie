@@ -23,8 +23,15 @@ class Pasca {
         p+=vec2((g1*.72+g2*.28)*.0018,(g1*.65-g2*.35)*.0022)*aktifPanas*pita;
         p=.5+(p-.5)*(1.-uTekan*.042*lm-uBisu*.016*lm*sin(w*1.1)); p.x+=uEfek*uTelan*lm*.0018*sin(p.y*7.+w*.8); p.y+=uEfek*uTelan*lm*.0018*sin(p.x*6.+w*.65);
         float ca=uEfek*lm*(.0007+.0018*uTegang+.0016*uTatap+.0020*uTelan)*r; vec3 c=vec3(texture2D(t,p+q*ca).r,texture2D(t,p).g,texture2D(t,p-q*ca).b);
-        if(uEfek>.5) c+=texture2D(b,p).rgb*vec3(1.,.74,.48)*(.52-.22*uBisu);
-        c*=uTerang*1.02; c=aces(c*.92);
+        /* ketegangan tepi optik halus saat banyak kepala mulai menoleh (tanpa mengaburkan tengah) */
+        if(uEfek>.5&&uTatap>.08){
+          float pr=smoothstep(.38,1.02,r)*clamp(uTatap,0.,1.)*.42*lm;
+          vec2 po=q*.0032;
+          vec3 soft=(texture2D(t,p+po).rgb+texture2D(t,p-po).rgb)*.5;
+          c=mix(c,soft,pr);
+        }
+        if(uEfek>.5) c+=texture2D(b,p).rgb*mix(vec3(1.,.78,.52),vec3(1.06,.72,.42),uSore)*(.56-.22*uBisu);
+        c*=uTerang*1.03; c=aces(c*.92);
         float l=dot(c,vec3(.3,.58,.12)); vec3 pk=mix(vec3(1.045,1.0,.895),vec3(1.10,.94,.78),uSore); c*=pk;
         /* makin banyak kepala menoleh, siang makin kering dan terasa pengap tanpa berubah gelap */
         float tp=clamp(uTatap,0.,1.); float pudar=clamp(.40*uSuram+.24*tp*smoothstep(.18,.95,r),0.,.72);
@@ -33,8 +40,9 @@ class Pasca {
         float vg=smoothstep(1.14-.22*uSuram-.30*uTegang-.24*tp-.24*uTelan-.12*uBisu,.34,r); c*=mix(.64-.14*uSuram-.42*uTegang-.18*tp-.18*uTelan,1.,vg);
         float ur=uEfek*uTelan*smoothstep(.34,.86,r)*smoothstep(.52,.62,n(q*9.+vec2(w*.03,0.))+.16*n(q*31.)); c=mix(c,c*vec3(.35,.33,.30),ur*.7);
         c=pow(max(c,0.),vec3(1./2.2));
-        /* butir film siang yang halus, tidak berkedip */
-        c+=(h(p*917.+fract(w*2.4))-.5)*.024*uButir*uEfek*(1.05-l*.52);
+        /* butir film siang segitiga (anti-banding langit terang) yang halus, tidak berkedip */
+        float gn=(h(p*917.+fract(w*2.4))+h(p*541.+fract(w*1.7))-1.)*.015*uButir*uEfek*(1.05-l*.52);
+        c+=gn;
         float ky=abs(q.y+.04*q.x*q.x)*2., bk=1.-uKelopak; c*=mix(1.,smoothstep(bk+.02,bk-.22,ky+.10*r*uKelopak),step(.001,uKelopak));
         c=mix(c,vec3(1.,.985,.94),uPutih); c*=1.-uHitam; gl_FragColor=vec4(c,1.); }`, this.u);
     this.tKecil = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, { type: this.tipe, depthBuffer: false }));

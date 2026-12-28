@@ -219,6 +219,30 @@ function home() {
   mix();
 }
 home();
+function pauseMark(i){
+  const line=[
+    "", "M12 1 22 12 12 23 2 12Z M12 7v6m0 2v2",
+    "M4 9q0-4 4-4h8q4 0 4 4v12H4zM8 5V2h8v3M4 11h16M9 10v4m6-4v4M8 18h8",
+    "M5 3h12v4h3v13H8v-2H5zM8 7h9M9 11h7m-7 4h5",
+    "M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15",
+    "M2 9h18v4h-8l-2 4H7l-1 4H2l2-8H2zM14 9V7h5v2m1 1h3M6 9V7",
+    "M3 9h18v12H3zM4 9 16 2m-9 11h10m-9 4h5m2 0h2",
+    "M2 4h6l4 3 4-3h6v14h-6l-4 3-4-3H2zM12 7v14",
+    "M2 5h6m4 0h10M2 12h12m4 0h4M2 19h4m4 0h12M8 3h4v4H8zM14 10h4v4h-4zM6 17h4v4H6z",
+    "M14 6V3H4v18h10v-3m-4-6h12m-5-5 5 5-5 5"
+  ][i];
+  return line?'<svg class="pauseMark" aria-hidden="true" viewBox="0 0 24 24"><path d="'+line+'"/></svg>':"";
+}
+function reelLabel(type){
+  if(!["journal","tape","memory"].includes(type))return "";
+  return '<div class="reelLabel" aria-hidden="true"><b>A</b><span>93 FM</span><i></i><span>JKT</span><b>02·17</b></div>';
+}
+function outcomeTrace(type,kicker){
+  if(type!=="end")return "";
+  const lost=kicker==="Signal Lost"||kicker==="Radio Silence";
+  return '<svg class="outcomeTrace '+(lost?"lost":"safe")+'" aria-hidden="true" viewBox="0 0 360 32" preserveAspectRatio="none"><path d="M0 18h19l4-3 5 3h12l4 4L49 2l6 28 4-12h15l7-7 5 7h10'+
+    (lost?'l5-3 5 3h20l4 2 5-7 4 7 5-2h216':'h34l4-3 5 3h12l4 4 5-20 6 28 4-12h15l7-7 5 7h36l4-3 5 3h12l4 4 5-20 6 28 4-12h15l7-7 5 7H360')+'"/></svg>';
+}
 function dialog(type, title, kicker, body, actions, close = true) {
   if (
     type !== modal &&
@@ -229,10 +253,11 @@ function dialog(type, title, kicker, body, actions, close = true) {
   $("panel").dataset.view = type;
   $("overlay").hidden = false;
   $("close").hidden = !close;
-  $("panel").innerHTML = '<small><i class="dispatchNotch" aria-hidden="true"></i>' + kicker + "</small><h2>" + title + "</h2>" + body;
+  $("panel").innerHTML = '<small><i class="dispatchNotch" aria-hidden="true"></i>' + kicker + "</small><h2>" + title + "</h2>" + reelLabel(type) + outcomeTrace(type,kicker) + body;
   actions.forEach(([label, fn], i) => {
     let btn = document.createElement("button");
     btn.textContent = label;
+    if(type==='pause'&&i)btn.insertAdjacentHTML('afterbegin',pauseMark(i));
     if (i === 0) btn.className = "primary";
     btn.onclick = fn;
     $("panel").append(btn);

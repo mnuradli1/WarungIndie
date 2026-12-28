@@ -219,13 +219,13 @@ function pack() {
         .join(" · ") +
       "</p>",
     [
-      ["L · FLASHLIGHT " + (b.lit ? "ON" : "OFF"), () => useGear("torch")],
-      ["N · NIGHT VISION " + (b.nv ? "ON" : "OFF"), () => useGear("nv")],
-      ["H · BANDAGE ×" + b.bandages, () => useGear("bandage")],
-      ["X · FLARE ×" + b.flares, () => useGear("flare")],
-      ["R · RADIO", radioPanel],
+      [shortcut17("KeyL")+"FLASHLIGHT " + (b.lit ? "ON" : "OFF"), () => useGear("torch")],
+      [shortcut17("KeyN")+"NIGHT VISION " + (b.nv ? "ON" : "OFF"), () => useGear("nv")],
+      [shortcut17("KeyH")+"BANDAGE ×" + b.bandages, () => useGear("bandage")],
+      [shortcut17("KeyX")+"FLARE ×" + b.flares, () => useGear("flare")],
+      [shortcut17("KeyR")+"RADIO", radioPanel],
       ["BESTIARY", bestiary],
-      ["I · TACTICS", fieldPanel],
+      [shortcut17("KeyI")+"TACTICS", fieldPanel],
       ["CCTV", monitorMenu],
       ["BACK", resume],
     ],
@@ -270,6 +270,7 @@ function bestiary() {
       " of 3 hunters<br>" + (s.slips||0) + " sidesteps / " + (s.closeShots||0) + " close flashes</p>" +
       (run.route?.mode==="campaign" && run.route.chapter>=4 ?
         "<p><b>Borrowed footsteps · "+(s.rewinds||0)+" used</b><br>Walk eight steps outside. Raise the compass away from other interactions and use Replay Steps. Costs 18 stamina. The Horned One and Crawler follow the sound.</p>":"") +
+      "<p><b>Keeper’s Knock · "+rollCall17.kept().length+" names</b><br>Follow the cue, hold Listen and let go at the second knock. Secure the terminal before the animal wakes. Three names unlock a new choice at the gate. See Log → Night Roster.</p>"+
       marginNotes17(s) +
       list
         .map(
@@ -403,15 +404,20 @@ function kitTick(dt, dist) {
     else if (fxBank[motor].paused) loopRide(motor);
   }
 }
+// A lifted finger must not release the same action held on another device.
+const thumbs17={listen:null,run:null};
+function listening17(){
+  return !!(keys.KeyC || pad17.listen || thumbs17.listen!=null);
+}
 function holdingBreath() {
-  return hidden && (keys.KeyC || pad17.listen) && stamina > 2;
+  return hidden && listening17() && stamina > 2;
 }
 $("bag").onclick = () => {
   if (!death) pack();
 };
 $("hold").onpointerdown = (e) => {
-  if (mode !== "play" || death) return;
-  keys.KeyC = true;
+  if (mode !== "play" || death || thumbs17.listen!=null) return;
+  thumbs17.listen=e.pointerId;
   // One thumb steers, the other can sweep the listening direction.
   if (!hidden && e.pointerType === "touch") {
     drag = e.pointerId;
@@ -422,7 +428,7 @@ $("hold").onpointerdown = (e) => {
 };
 $("hold").onlostpointercapture = (e) => {
   if (drag === e.pointerId) drag = null;
-  keys.KeyC = false;
+  if (thumbs17.listen===e.pointerId) thumbs17.listen=null;
 };
 
 // Fragments of the actual park audio beneath each recovered transcript.

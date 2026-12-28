@@ -86,7 +86,7 @@
     }
     function face(kind,x,y,width,pose=0,opacity=1) {
       ctx.save();ctx.globalAlpha=opacity;
-      ctx.drawImage(art.bakePortrait(kind,pose,{w:160,h:200}),x-width/2,y-width*.53,width,width*1.25);
+      ctx.drawImage(art.bakePortrait(kind,pose,{w:160,h:200,place:id}),x-width/2,y-width*.53,width,width*1.25);
       ctx.restore();
     }
     function corridor(x,y,lit) {
@@ -333,6 +333,9 @@
     }
     grime();
   }
+  // Reuse the original plate for the keepsake print. Game pages request
+  // this file only after a player chooses to open their card.
+  window.NightCovers={paint};
   const scenes=document.querySelectorAll('canvas[data-scene]');
   const drawn=new WeakSet();
   function once(c){
@@ -403,9 +406,13 @@
   });
   let finger;
   deck.addEventListener('pointerdown',e=>{
-    if(e.isPrimary&&!e.target.closest('button,a,select'))finger=e;
+    if(!e.isPrimary||e.button!==0||e.target.closest('button,a,select'))return;
+    finger=e;
+    if(deck.hasPointerCapture?.(e.pointerId)||e.isTrusted)deck.setPointerCapture?.(e.pointerId);
   });
-  deck.addEventListener('pointercancel',()=>finger=null);
+  function release(e){if(e.pointerId===finger?.pointerId)finger=null}
+  deck.addEventListener('pointercancel',release);
+  deck.addEventListener('lostpointercapture',release);
   deck.addEventListener('pointerup',e=>{
     if(!finger||e.pointerId!==finger.pointerId)return;
     const dx=e.clientX-finger.clientX,dy=e.clientY-finger.clientY;finger=null;

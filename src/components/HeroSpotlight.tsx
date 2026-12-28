@@ -17,11 +17,12 @@ import { webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
 const SPOTLIGHT_IDS = [
+  'archipelago-wild-gp',
+  'age-of-war-chronicles',
   'jakarta-berdarah',
   'taman-satwa-kalang',
   FEATURED_GAME_ID,
   'langsir',
-  'jamuan',
 ];
 
 const EXTRA_GENRE_EN: Record<string, string> = {

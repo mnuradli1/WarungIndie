@@ -276,6 +276,36 @@ const livingFrame = (() => {
         #include <opaque_fragment>`,
       );
     });
+    // A worn keeper path in each terrestrial pen. Reuse the projected park
+    // shade and grain textures so the clay catches the same light as the road.
+    hook(mud, "lv-pad", s => {
+      s.uniforms.contact17 = { value: shade };
+      const vary = "varying vec2 paddock17, padWorld17;\n";
+      s.vertexShader = vary + s.vertexShader.replace("#include <begin_vertex>", `
+        #include <begin_vertex>
+        paddock17=position.xy;
+        padWorld17=(modelMatrix*vec4(transformed,1.)).xz;
+      `);
+      s.fragmentShader = common + vary + "uniform sampler2D contact17;\n" +
+        s.fragmentShader.replace("#include <map_fragment>", `
+          #include <map_fragment>
+          vec2 wear17=texture2D(lvCloud,padWorld17*.074).rg;
+          vec2 grit17=texture2D(lvFloor,padWorld17*.44).rb;
+          vec2 furrow=vec2(abs(paddock17.x+5.),length(paddock17));
+          float path17=min(furrow.x,furrow.y-1.36);
+          path17=min(path17,length(vec2(max(0.,furrow.x-3.),abs(paddock17.y))));
+          float clay=1.-smoothstep(.92,2.47,path17+(wear17.g-.5)*1.84+grit17.x*.46);
+          vec3 soil=mix(vec3(.51,.83,.54),vec3(1.72,1.27,.96),clay);
+          float damp17=smoothstep(.33,.71,wear17.r+grit17.y*.17);
+          diffuseColor.rgb*=soil*(1.15-.62*damp17)*(.4+grit17.x*1.22);
+        `).replace("#include <opaque_fragment>", `
+          vec2 cover=texture2D(contact17,padWorld17/222.+.5).rg;
+          float horizon=1.-clamp(abs(normalize(vViewPosition).y),0.,1.);
+          outgoingLight+=vec3(.021,.034,.048)*damp17*horizon*horizon*lvRain;
+          outgoingLight*=(1.-cover.r*.69)*(1.-(.12+.59*lvDay)*cover.g);
+          #include <opaque_fragment>
+        `);
+    });
     // Dominant-axis UV projection prevents one giant stretched patch on walls.
     hook(staticLit, "lv-park", (s) => {
       raised(s, "chip.r*.005+brick*chip.g*.009-.003*rust-.004*wear17-.0017*streak");
@@ -420,6 +450,12 @@ const livingFrame = (() => {
             float rail=min(abs(ht-3.05),abs(ht-.37));
             float picket=1.-smoothstep(.045,.22,phase);
             float grid=max(picket,1.-smoothstep(.07,.18,rail));
+            // Tiny reflected bars alternate faster than one pixel at a
+            // grazing angle. Average their coverage before this can sparkle.
+            #if __VERSION__ >= 300
+              float spread=fwidth(lateral)*2.+fwidth(ht);
+              grid=mix(grid,.29,smoothstep(.19,1.28,spread));
+            #endif
             float hole=step(abs(hit.x+5.),2.)*step(reach.y,reach.x);
             reflectedShade-=.63*grid*(1.-hole)*(1.-smoothstep(3.15,3.5,ht));
             float canopyShade=smoothstep(7.,9.,ht)*smoothstep(.35,.72,texture2D(lvCloud,vec2(lateral,ht)*.094).g);

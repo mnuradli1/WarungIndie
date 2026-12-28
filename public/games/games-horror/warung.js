@@ -141,6 +141,7 @@
           session.completed = true; session.prevEnds = curEnds;
           updateStats(g => { g.completions++; });
           sendOptionalBeacon('end', { ends: curEnds });
+          checkNewMedals(false);
         }
       }
     };
@@ -470,22 +471,170 @@
   }
 
   /* ================= 7. PENYISIPAN UI HALUS KE MENU & JEDA ================= */
+  /* ================= 6B. SISTEM MEDALI ANTOLOGI (12 TROFI LINTAS 14 GIM) ================= */
+  const MEDAL_DEFS = [
+    { id: 'first_night', tier: 'bronze', idN: 'Malam Pertama', enN: 'First Night', idD: 'Tamatkan 1 judul mana saja.', enD: 'Clear any 1 title.', test: s => s.cleared >= 1 },
+    { id: 'watch_hall', tier: 'bronze', idN: 'Penjaga Ambang', enN: 'Threshold Keeper', idD: 'Buka akhir di Malam Ketujuh atau Pos Ronda.', enD: 'Unlock an ending in Malam Ketujuh or Pos Ronda.', test: s => (s.byId['malam-ketujuh'] || 0) > 0 || (s.byId['pos-ronda'] || 0) > 0 },
+    { id: 'lens_eye', tier: 'bronze', idN: 'Mata Lensa', enN: 'Through the Lens', idD: 'Buka akhir di Foto Arwah atau Ruang Pantau.', enD: 'Unlock an ending in Foto Arwah or Ruang Pantau.', test: s => (s.byId['foto-arwah'] || 0) > 0 || (s.byId['ruang-pantau'] || 0) > 0 },
+    { id: 'daily_run', tier: 'bronze', idN: 'Penantang Harian', enN: 'Daily Challenger', idD: 'Selesaikan minimal 1 Tantangan Harian.', enD: 'Complete at least 1 Daily Challenge.', test: s => s.dailyCount >= 1 },
+    { id: 'three_nights', tier: 'silver', idN: 'Penjelajah Gelap', enN: 'Night Walker', idD: 'Tamatkan 3 judul berbeda.', enD: 'Clear 3 different titles.', test: s => s.cleared >= 3 },
+    { id: 'lereng_sewu', tier: 'silver', idN: 'Gema Lereng Sewu', enN: 'Lereng Sewu Echo', idD: 'Tamatkan Musim Giling, Langsir, & Sumur Tua.', enD: 'Clear Musim Giling, Langsir & Sumur Tua.', test: s => (s.byId['pabrik-gula'] || 0) > 0 && (s.byId['langsir'] || 0) > 0 && (s.byId['sumur-tua'] || 0) > 0 },
+    { id: 'hour_0333', tier: 'silver', idN: 'Pukul 03.33 WIB', enN: '03:33 AM', idD: 'Tamatkan Masih Mengetik & Dalang Terakhir.', enD: 'Clear Masih Mengetik & Dalang Terakhir.', test: s => (s.byId['grup-keluarga'] || 0) > 0 && (s.byId['dalang-terakhir'] || 0) > 0 },
+    { id: 'archive_20', tier: 'silver', idN: 'Kolektor Arsip', enN: 'Archive Collector', idD: 'Buka 20 dari 70 akhir antologi.', enD: 'Unlock 20 of 70 anthology endings.', test: s => s.totalEnds >= 20 },
+    { id: 'trilogy_flag', tier: 'gold', idN: 'Trilogi Unggulan', enN: 'Flagship Trilogy', idD: 'Tamatkan Sketsa, Raga, & Jamuan.', enD: 'Clear Sketsa, Raga & Jamuan.', test: s => (s.byId['sketsa'] || 0) > 0 && (s.byId['raga'] || 0) > 0 && (s.byId['jamuan'] || 0) > 0 },
+    { id: 'archive_45', tier: 'gold', idN: 'Penjaga Dua Dunia', enN: 'Keeper of Two Worlds', idD: 'Buka 45 dari 70 akhir antologi.', enD: 'Unlock 45 of 70 anthology endings.', test: s => s.totalEnds >= 45 },
+    { id: 'all_14', tier: 'gold', idN: 'Saksi Empat Belas Malam', enN: 'Witness of 14 Nights', idD: 'Tamatkan seluruh 14 judul antologi.', enD: 'Clear all 14 anthology titles.', test: s => s.cleared >= 14 },
+    { id: 'platinum_70', tier: 'platinum', idN: 'Arsip Paripurna', enN: 'Complete Archive', idD: 'Buka seluruh 70 akhir di antologi.', enD: 'Unlock all 70 anthology endings.', test: s => s.totalEnds >= 70 }
+  ];
+
+  function computeMedals() {
+    let totalEnds = 0, cleared = 0, dailyCount = 0;
+    const byId = {};
+    for (const id in CATALOG) {
+      const p = getProgress(CATALOG[id]);
+      byId[id] = p.count;
+      totalEnds += p.count;
+      if (p.count > 0) cleared++;
+      if (p.daily) dailyCount++;
+    }
+    const snap = { totalEnds, cleared, dailyCount, byId };
+    return MEDAL_DEFS.map(m => ({ ...m, unlocked: !!m.test(snap) }));
+  }
+
+  let medalToastEl = null, medalQueue = [], medalBusy = false;
+  function showMedalToast(m) {
+    medalQueue.push(m);
+    if (medalBusy) return;
+    const next = () => {
+      const cur = medalQueue.shift();
+      if (!cur) { medalBusy = false; return; }
+      medalBusy = true;
+      injectStyles();
+      if (!medalToastEl) {
+        medalToastEl = document.createElement('div');
+        medalToastEl.id = 'wi-medal-toast';
+        medalToastEl.setAttribute('role', 'status');
+        medalToastEl.setAttribute('aria-live', 'polite');
+        document.body.appendChild(medalToastEl);
+      }
+      const en = getLang() === 'en';
+      const tierTxt = { bronze: en ? 'BRONZE' : 'PERUNGGU', silver: en ? 'SILVER' : 'PERAK', gold: en ? 'GOLD' : 'EMAS', platinum: en ? 'PLATINUM' : 'PLATINA' }[cur.tier] || '';
+      medalToastEl.className = 'wi-mt-' + cur.tier;
+      medalToastEl.innerHTML = `<span class="wi-mt-icon">◆</span><div><small>${en ? 'MEDAL UNLOCKED' : 'MEDALI TERBUKA'} · ${tierTxt}</small><b>${en ? cur.enN : cur.idN}</b><em>${en ? cur.enD : cur.idD}</em></div>`;
+      requestAnimationFrame(() => medalToastEl.classList.add('on'));
+      haptic(0.28, 0.14, 95);
+      setTimeout(() => {
+        if (medalToastEl) medalToastEl.classList.remove('on');
+        setTimeout(next, 420);
+      }, 4200);
+    };
+    next();
+  }
+
+  function checkNewMedals(silentInit = false) {
+    const seen = readJSON('wi_medals_seen', null);
+    const list = computeMedals();
+    const unlockedIds = list.filter(m => m.unlocked).map(m => m.id);
+    if (seen === null && silentInit) {
+      writeJSON('wi_medals_seen', unlockedIds);
+      return list;
+    }
+    const prev = Array.isArray(seen) ? seen : [];
+    const newly = list.filter(m => m.unlocked && !prev.includes(m.id));
+    if (newly.length) {
+      writeJSON('wi_medals_seen', [...new Set([...prev, ...unlockedIds])]);
+      if (!silentInit) newly.forEach(showMedalToast);
+    }
+    return list;
+  }
+
+  /* ================= 6C. HAPTIK KONSOL, DETEKSI STIK & FOLEY MENU ================= */
+  let lastHaptic = 0, lastUiTick = 0;
+  function haptic(weak = 0.25, strong = 0.15, ms = 60) {
+    const nowT = Date.now();
+    if (nowT - lastHaptic < 45) return;
+    if (typeof window.opt === 'object' && window.opt && (window.opt.shake === false || window.opt.soft)) return;
+    if (typeof window.ATUR === 'object' && window.ATUR && (window.ATUR.getar === false || window.ATUR.lembut)) return;
+    lastHaptic = nowT;
+    const dur = Math.max(15, Math.min(350, ms | 0));
+    try {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const gp of gps) {
+        if (!gp || !gp.connected) continue;
+        const va = gp.vibrationActuator;
+        if (va && typeof va.playEffect === 'function') {
+          va.playEffect('dual-rumble', { startDelay: 0, duration: dur, weakMagnitude: Math.min(1, Math.max(0, weak)), strongMagnitude: Math.min(1, Math.max(0, strong)) }).catch(() => { });
+          return;
+        }
+      }
+    } catch (e) { }
+    if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) {
+      try { navigator.vibrate(Math.min(120, Math.max(8, Math.round(dur * 0.45)))); } catch (e) { }
+    }
+  }
+
+  function detectPadType(gp) {
+    const id = String((gp && gp.id) || '').toLowerCase();
+    if (/playstation|dualshock|dualsense|sony|054c/.test(id)) return 'ps';
+    if (/nintendo|joy-con|pro controller|057e/.test(id)) return 'nin';
+    return 'xbox';
+  }
+  function getActivePadType() {
+    try {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const gp of gps) if (gp && gp.connected) return detectPadType(gp);
+    } catch (e) { }
+    return document.documentElement.dataset.pad || 'xbox';
+  }
+  addEventListener('gamepadconnected', e => {
+    const t = detectPadType(e.gamepad);
+    document.documentElement.dataset.pad = t;
+    const en = getLang() === 'en';
+    const label = t === 'ps' ? 'PlayStation' : t === 'nin' ? 'Nintendo' : 'Xbox / Gamepad';
+    showLoadProgress(en ? `${label} controller connected` : `Stik ${label} terhubung`, false);
+    haptic(0.22, 0.1, 65);
+    setTimeout(() => showLoadProgress(en ? `${label} controller connected` : `Stik ${label} terhubung`, true), 2200);
+  });
+
+  function playUiFoley(kind = 'click') {
+    const t = Date.now();
+    if (kind === 'hover' && t - lastUiTick < 85) return;
+    if (kind !== 'hover' && t - lastUiTick < 40) return;
+    lastUiTick = t;
+    try {
+      if (typeof window.Snd === 'object' && window.Snd && typeof window.Snd.ui === 'function') { window.Snd.ui(kind); return; }
+      if (typeof window.BUNYI === 'object' && window.BUNYI && typeof window.BUNYI.ui === 'function') { window.BUNYI.ui(kind); return; }
+    } catch (e) { }
+  }
+  const UI_SCOPES = '#menu,#pause,#jeda,#layarMenu,#layarJeda,#akhir,#layarAkhir,#wi-gal';
+  document.addEventListener('pointerenter', e => {
+    const el = e.target && e.target.closest && e.target.closest('button,a.wi-btn,select');
+    if (el && el.closest(UI_SCOPES)) playUiFoley('hover');
+  }, true);
+  document.addEventListener('click', e => {
+    const el = e.target && e.target.closest && e.target.closest('button,a.wi-btn');
+    if (!el || !el.closest(UI_SCOPES)) return;
+    const txt = (el.textContent || '').toLowerCase();
+    playUiFoley(/kembali|tutup|batal|back|close|cancel/.test(txt) ? 'back' : 'click');
+  }, true);
+
   function injectStyles() {
     if (document.getElementById('wi-css')) return;
     const st = document.createElement('style');
     st.id = 'wi-css';
     st.textContent = `
 .wi-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-.wi-btn{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;font:inherit!important;font-size:14px!important;padding:6px 11px!important;margin:0!important;border:1px solid rgba(220,206,180,.32)!important;border-left:3px solid #a33226!important;background:rgba(16,13,11,.82)!important;color:#efe5ce!important;text-decoration:none!important;cursor:pointer!important;line-height:1.25!important}
-.wi-btn:hover,.wi-btn:focus-visible{background:#a33226!important;color:#fff8ea!important;border-color:#c84333!important;outline:none!important}
+.wi-btn{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;font:inherit!important;font-size:14px!important;padding:6px 11px!important;margin:0!important;border:1px solid rgba(220,206,180,.32)!important;border-left:3px solid #a33226!important;background:rgba(16,13,11,.82)!important;color:#efe5ce!important;text-decoration:none!important;cursor:pointer!important;line-height:1.25!important;transition:background .16s ease,border-color .16s ease,transform .12s ease!important}
+.wi-btn:hover,.wi-btn:focus-visible{background:#a33226!important;color:#fff8ea!important;border-color:#c84333!important;outline:2px solid rgba(216,163,74,.55)!important;outline-offset:1px!important}
+.wi-btn:active{transform:scale(.97)!important}
 .wi-btn.on{border-left-color:#d8a34a!important;background:rgba(46,32,16,.9)!important;color:#f6dfaa!important}
-.wi-load{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:rgba(12,10,8,.92);color:#e7dcc6;border:1px solid rgba(216,163,74,.45);padding:7px 14px;font:13.5px/1.3 system-ui,sans-serif;pointer-events:none;transition:opacity .35s}
+.wi-load{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:rgba(12,10,8,.92);color:#e7dcc6;border:1px solid rgba(216,163,74,.45);padding:7px 14px;font:13.5px/1.3 system-ui,sans-serif;pointer-events:none;transition:opacity .35s;box-shadow:0 8px 28px rgba(0,0,0,.65)}
 .wi-load.off{opacity:0}
 #wi-stream{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:8800;pointer-events:none;display:flex;align-items:center;gap:7px;background:rgba(10,9,8,.76);border:1px solid rgba(216,163,74,.38);padding:4px 10px;font:12px/1.2 system-ui,sans-serif;color:#ebe0c8}
 #wi-stream[hidden]{display:none!important}
 #wi-stream i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c84333}
 #wi-stream span{color:#b4a790;font-family:Consolas,monospace;font-size:11px}
-#wi-gal{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(4,3,3,.84);padding:18px}
+#wi-gal{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(4,3,3,.84);padding:18px;backdrop-filter:blur(3px)}
 #wi-gal.on{display:flex}
 .wi-box{width:min(560px,94vw);max-height:86dvh;overflow:auto;background:#15120e;border:1px solid #4e4031;border-top:3px solid #a33226;padding:20px 22px;color:#e7dcc6;font-family:Georgia,serif;box-shadow:0 20px 60px #000}
 .wi-box h3{font-weight:400;font-size:22px;margin-bottom:12px;color:#f3e9d3}
@@ -494,7 +643,17 @@
 .wi-list li.ok{border-color:#5b4630;background:#1a140e}
 .wi-list li b{display:block;font-weight:600;color:#8e826e;font-size:15px}
 .wi-list li.ok b{color:#f0d28c}
-.wi-list li span{display:block;font:13px/1.4 system-ui,sans-serif;color:#a49984;margin-top:2px}`;
+.wi-list li span{display:block;font:13px/1.4 system-ui,sans-serif;color:#a49984;margin-top:2px}
+#wi-medal-toast{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:9998;display:flex;align-items:center;gap:12px;max-width:min(340px,90vw);padding:11px 15px;background:linear-gradient(135deg,#18140f,#0f0c09);border:1px solid #594730;border-left:4px solid #d8a34a;color:#efe4cc;box-shadow:0 14px 40px rgba(0,0,0,.78);pointer-events:none;opacity:0;transform:translateY(-14px);transition:opacity .35s ease,transform .35s ease;font-family:system-ui,-apple-system,sans-serif}
+#wi-medal-toast.on{opacity:1;transform:translateY(0)}
+#wi-medal-toast .wi-mt-icon{font-size:22px;line-height:1;color:#d8a34a}
+#wi-medal-toast.wi-mt-bronze{border-left-color:#b87642}#wi-medal-toast.wi-mt-bronze .wi-mt-icon{color:#c9844e}
+#wi-medal-toast.wi-mt-silver{border-left-color:#aeb8c2}#wi-medal-toast.wi-mt-silver .wi-mt-icon{color:#d2dce6}
+#wi-medal-toast.wi-mt-gold{border-left-color:#e2b24c}#wi-medal-toast.wi-mt-gold .wi-mt-icon{color:#f4cb6a}
+#wi-medal-toast.wi-mt-platinum{border-left-color:#98d6e8}#wi-medal-toast.wi-mt-platinum .wi-mt-icon{color:#bfefff}
+#wi-medal-toast small{display:block;font-size:10px;letter-spacing:.14em;color:#b8aa90}
+#wi-medal-toast b{display:block;font:600 15px/1.2 Georgia,serif;color:#f8eed8;margin-top:2px}
+#wi-medal-toast em{display:block;font-style:normal;font-size:12px;color:#b2a68e;margin-top:2px}`;
     document.head.appendChild(st);
   }
 
@@ -565,10 +724,16 @@
     progress: () => getProgress(CFG),
     sharePNG: downloadShareCard, shareText: copyShareText, buildText: () => buildShareText(CFG),
     gallery: openGallery,
+    haptic,
+    padType: getActivePadType,
+    medals: computeMedals,
+    checkMedals: () => checkNewMedals(false),
+    uiFoley: playUiFoley,
     lang: { get: getLang, set: v => { setLang(v); syncGameLanguage(); } },
     streamer: { get: getStreamer, set: v => { setStreamer(v); applyStreamerMode(); } },
     toast: showLoadProgress
   };
+  checkNewMedals(true);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUI, { once: true });
   else mountUI();

@@ -341,8 +341,23 @@ function showNeighbors(t) {
       hand.rotation.z+=side*.17*run*amount;
       if(!guide) hand.rotation.x-=bend*bend*(i?.46:.16);
     }
+    fearPose(n.rig,!!n.threat&&!safe,dt,run*amount);
     n.rig.shade.position.y = 0.024 + sink;
   }
+}
+// The forearm comes up before the shoulders tuck in. Release slowly once
+// the guide is safe. All rotations are relative to this frame's walking pose.
+function fearPose(r,danger,dt,run){
+  const old=r.flare||0;
+  const f=r.flare=old+(Number(danger)-old)*(1-Math.exp(-dt*(danger?9:3.4)));
+  if(f<.005)return;
+  const arm=r.arms[1], brace=f*(1-.65*run);
+  arm.rotation.x-=.43*brace;
+  arm.knee.rotation.x-=1.41*brace;
+  arm.rotation.z+=.21*brace;
+  r.head.rotation.x+=.11*f;
+  r.head.rotation.z+=.14*f;
+  r.spine.rotation.x+=.085*f;
 }
 function neighborLog() {
   const saved = g.field.saved;

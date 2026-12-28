@@ -282,19 +282,19 @@ function dispatchTick(dt) {
   radioHaunt();
   if (mode !== "play") return;
   if (silverNear())
-    readout17.hint = (mobile ? "USE" : "[E]") + " · MIRROR 017";
+    readout17.hint = usePrompt17() + " · MIRROR 017";
   const a = dispatchState();
   if (a.cache && distance(p, a.cache) < 2.8)
-    readout17.hint = (mobile ? "USE" : "[E]") + " · OLD BAG";
+    readout17.hint = usePrompt17() + " · OLD BAG";
   if (run.pin === "signal" && a.stage < 3) {
     const d = distance(p, signalGoal()[0]);
     if (d < 2.8)
       readout17.hint =
         a.stage === 1
           ? alignedSignal()
-            ? (mobile ? "PHOTO" : "[F]") + " · TAKE PHOTO"
-            : (mobile ? "USE" : "E") + " · FACE NORTH"
-          : (mobile ? "USE" : "[E]") + " · " + signalAction();
+            ? (mobile&&!pad17.using?"PHOTO":"["+control17("KeyF")+"] TAKE PHOTO")
+            : control17("KeyE") + " · FACE NORTH"
+          : usePrompt17() + " · " + signalAction();
     if (a.stage === 1 && d < 9 && !a.whispered) {
       a.whispered = true;
       ambience.speak("sHelp", true);
@@ -604,22 +604,42 @@ const bindActions = {
 };
 let binding = null;
 const labels17 = Object.create(null);
+const padKeys17={KeyE:"A",KeyF:"X",Space:"RT",KeyJ:"RB",KeyM:"VIEW",KeyB:"Y",
+  KeyL:"↑",KeyZ:"B",KeyC:"LT",KeyK:"RS",KeyI:"↓",KeyQ:"←",KeyV:"→"};
+const tapKeys17={KeyE:"USE",KeyF:"PHOTO",Space:"UV",KeyB:"BAG",KeyJ:"LOG",KeyM:"MAP",
+  KeyK:"COMPASS",KeyC:"LISTEN",KeyZ:"CROUCH"};
+function control17(code){
+  return pad17.using ? padKeys17[code]||"" : mobile ? tapKeys17[code]||"" :
+    labels17[code] || code.replace(/^Key/,"").toUpperCase();
+}
+function shortcut17(code){
+  const label=control17(code);
+  return label && (pad17.using || !mobile) ? label+" · " : "";
+}
+function walkKeys17(){
+  return [labels17.KeyW,labels17.KeyA,labels17.KeyS,labels17.KeyD].join("");
+}
 function refreshKeys17() {
-  for (const code of Object.keys(bindActions)) {
+  const keys=Object.keys(bindActions);
+  const assigned=keys.map(c=>config.bindings?.[c]||c);
+  if(!config.bindings || typeof config.bindings!=="object" || Array.isArray(config.bindings) ||
+       Object.keys(config.bindings).some(k=>!keys.includes(k)) ||
+       assigned.some(c=>!keys.includes(c)) || new Set(assigned).size!==keys.length)config.bindings={};
+  for (const code of keys) {
     const target = config.bindings[code] || code;
     labels17[target] = code.replace(/^Key/,"").toUpperCase();
   }
   for (const [id,action] of Object.entries({atlas:"KeyM",journal:"KeyJ",photo:"KeyF",bag:"KeyB"})) {
-    const button = $(id), key=labels17[action];
+    const button = $(id), key=pad17.using?padKeys17[action]:labels17[action];
     button.querySelector("kbd").textContent=key;
     button.title=button.getAttribute("aria-label")+" ("+key+")";
   }
 }
 function usePrompt17() {
-  return mobile ? "USE" : "[ " + (pad17.connected ? "A" : labels17.KeyE) + " ]";
+  return mobile && !pad17.using ? "USE" : "[ " + control17("KeyE") + " ]";
 }
 function boundCode(code) {
-  return (mode === "play" && config.bindings?.[code]) || code;
+  return (["play","map","book"].includes(mode) && config.bindings?.[code]) || code;
 }
 function bindingKey(e) {
   if (!binding) return false;

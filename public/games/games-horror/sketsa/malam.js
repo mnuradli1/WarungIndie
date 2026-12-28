@@ -181,7 +181,7 @@ const Malam = (() => {
   /* ---------- tertangkap ---------- */
   const AMBIL = { mata: 'Ia mengambil satu matamu.\nSebelah kiri sekarang gelap.', telinga: 'Ia mengambil telingamu.\nDunia terdengar seperti dari dalam air, dan kamu tidak tahu lagi dari mana asalnya.', hidung: 'Ia mengambil hidungmu.\nKamu bernapas lewat mulut. Napasmu tidak bisa ditahan lama.', mulut: 'Ia mengambil mulutmu.\nBesok, bertanya kepada saksi akan jauh lebih sulit.' };
   function tertangkap(s) {
-    if (N.usai || lompat || N.jatuh) return; if (mode === 'read') unread(); lepasBasah(); if (N.kt && N.kt.k) { N.kt.k = null; N.kt.t = 40; } N.jatuh = true; Kantor.bersihVM(); Kendali.getar([60, 40, 220]); G.mati++; prompt(''); $('#celah').className = ''; Snd.duck(3.4); Suasana.takut(0); Suasana.napas(0); const b = s && !G.hilang[s] ? s : IND.find(q => !G.hilang[q]) || 'mata'; const kk = kini(); N.hidL = N.hid;
+    if (N.usai || lompat || N.jatuh) return; if (mode === 'read') unread(); lepasBasah(); if (N.kt && N.kt.k) { N.kt.k = null; N.kt.t = 40; } N.jatuh = true; bersihMalamHUD(); Kantor.bersihVM(); Kendali.getar([60, 40, 220]); G.mati++; prompt(''); $('#celah').className = ''; Snd.duck(3.4); Suasana.takut(0); Suasana.napas(0); const b = s && !G.hilang[s] ? s : IND.find(q => !G.hilang[q]) || 'mata'; const kk = kini(); N.hidL = N.hid;
     const satuNyawa = mutAktif('mutSatu'), giliran = !satuNyawa && G.hari > 1 && !G.did.kursi && !kosongW() && !G.satu, ambil = b => {
       kabur = 0;
       if (satuNyawa) { const hl = { mata: 1, telinga: 1, hidung: 1, mulut: 1 }; G.hilang = hl; simpan(); milik.s = ''; N.usai = true; Sosok.hening(); E.setAtt(1, 0); if (G.satu) return Satu.selesai(false); akhir('habis', { hapus: hl, b2: 'Satu Nyawa — Tanpa Wajah', judul: 'HILANG' }); return; }
@@ -198,7 +198,7 @@ const Malam = (() => {
 
   /* ---------- fajar ---------- */
   function fajar() {
-    if (N.usai) return; N.usai = true; const h = G.hari, k = kini(); prompt(''); ob(''); Kantor.bersihVM(); E.setAtt(1, 0); Sosok.hening(); Suasana.takut(0); Snd.duck(1.2); Snd.gong(110, .2); Kantor.setLembar(h - 1, k.w && k.w.mata !== undefined ? k.w : null, { hapus: k.hapus }); Snd.fx.knock(null, 1); say(h === 5 ? 'Pakunya masuk. Tidak ada bunyi lagi.' : 'Garisnya kembali ke kertas, satu per satu.', 4);
+    if (N.usai) return; N.usai = true; const h = G.hari, k = kini(); prompt(''); ob(''); bersihMalamHUD(); Kantor.bersihVM(); E.setAtt(1, 0); Sosok.hening(); Suasana.takut(0); Snd.duck(1.2); Snd.gong(110, .2); Kantor.setLembar(h - 1, k.w && k.w.mata !== undefined ? k.w : null, { hapus: k.hapus }); Snd.fx.knock(null, 1); say(h === 5 ? 'Pakunya masuk. Tidak ada bunyi lagi.' : 'Garisnya kembali ke kertas, satu per satu.', 4);
     if (!G.satu && h < 5 && k.w && k.w.mata !== undefined && typeof simpanGaleri === 'function') {
       simpanGaleri({ kasus: `${Cerita.HARI[h - 1]} — ${K[h - 1].n}`, w: k.w, hapus: k.hapus || null, akhir: k.ok ? `Tepat (${k.tepat}/7)` : `Meleset (${k.tepat}/7)`, judul: 'DICARI', b1: `Kasus ${Cerita.HARI[h - 1]}, ${Cerita.TGL[h - 1]} Nov 1994`, b2: k.ok ? `Cocok ${k.tepat}/7 · ${N.kejar ? 'dikejar ' + N.kejar + 'x' : 'lolos tanpa kejaran'}` : `Salah tangkap (${k.tepat}/7)` });
     }
@@ -243,6 +243,27 @@ const Malam = (() => {
     Kantor.senterVM({ tampil: mode === 'play' && !N.usai && !N.jatuh && !N.hid && !(N.tatap > .05) && !lompat && !N.bawa, nyala: !!N.senter, fl: N.fl, redup, dekat: N.near, gerak: P.gerak || 0, goy, fade: kabur });
     if (m) { const s = aktif && m.st !== 'mundur' ? [{ x: m.x, z: m.z, r: 3.4 + G.hari * .35 + (m.murka ? 2 : 0), k: .75 + .05 * G.hari }] : []; if (N.murka) s.push({ x: P.x, z: P.z, r: 3, k: .35 }); if (tb > 0) s.push({ x: P.x, z: P.z, r: 3 + tb * 9, k: tb }); Kantor.rusuk(s, L); for (const q of N.gor) lukisGor(q, L); Pensil.lukis(L); lukisIngat(L); Sosok.gambar(L); if (N.lihatK) tembus(m); lukisBasah(); wajahIntip(); lirikGor(); const c = N.gor.find(q => q.cermin); if (c && N.tatap > 0) { lukisCermin(c); if (!(sas && sas.tahan && keys.KeyE)) N.tatap = Math.max(0, N.tatap - dt * 3); } }
     if (!(N.tahanInfo > now)) info(N.usai ? '' : judulM() + '\n' + (N.murka ? (N.pulang ? 'Paku kertas kosongnya di ruang gambar.' : 'Paku kembali kertasnya di ruang gambar.') : N.pulang ? `Nama tertulis: ${N.nama} dari 4` : N.bawa ? 'Bawa lembarnya ke papan, tanpa cahaya.' : `${N.basah && N.basah.some(l => !l.beres) ? 'Goresan dan lembar' : 'Goresan'} tersisa: ${N.sisa}`) + (m.indra.hidung && !kosongW() && N.grafit > .25 ? `\n${N.grafit > dif().bau ? 'Jarimu bau grafit' : 'Bau grafitnya memudar'}` : '')); milik(m && !N.usai ? { indra: m.indra, w: kosongW() && !N.pulang ? null : m.w } : null); $('#nap').style.opacity = N.hid ? 1 : 0; $('#nap i').style.width = N.napas * 100 + '%'; if (N.tenaga) { const v = N.tenaga.v; $('#tenaga').style.opacity = !N.hid && v < .995 ? 1 : 0; $('#tenaga i').style.width = v * 100 + '%'; $('#tenaga i').style.background = N.tenaga.lelah ? '#8c2318' : ''; }
+    /* isyarat ketegangan malam halus (<1.3 Hz, patuh opt.soft) + penanda status diegetik */
+    const tv = $('#tegangV'), sm = $('#statusMalam'), inf = $('#info');
+    const pojok = terpojok(), kejar = !!(m && m.st === 'kejar'), gawat = pojok || kejar;
+    if (tv) {
+      const baseV = N.usai || N.jatuh ? 0 : clamp((tegang - .26) / .74, 0, 1);
+      const pulseV = opt.soft ? 1 : (.86 + .14 * Math.sin(now * (2.6 + tegang * 2.2)));
+      tv.style.opacity = (baseV * (opt.soft ? .42 : .85) * pulseV).toFixed(3);
+    }
+    if (inf) inf.classList.toggle('gawat', !N.usai && gawat);
+    if (sm) {
+      let st = '';
+      if (!N.usai && !N.jatuh) {
+        if (pojok) st = tx('Terpojok · Sorot [F]');
+        else if (kejar) st = 'Ia mengejar';
+        else if (N.hid) st = N.sesak > 0 ? 'Napas habis' : N.tahan ? 'Menahan napas' : 'Bersembunyi · Tahan napas';
+        else if (G.jongkok) st = 'Mengendap · Senyap';
+        else if (!N.senter) st = 'Senter padam · Gelap';
+      }
+      if (sm._s !== st) { sm._s = st; sm.textContent = st; }
+      sm.classList.toggle('gawat', gawat || !!(N.hid && N.sesak > 0));
+    }
   }
   /* mata di dinding: garis luarnya terlihat menembus tembok */
   function tembus(m) { const g = Tinta.g, a = [0, 0, 0], b = [0, 0, 0]; if (!E.proj(m.x, 0, m.z, a) || !E.proj(m.x, 2.1, m.z, b)) return; const sx = Tinta.W / E.W, sy = Tinta.H / E.H, h = (a[1] - b[1]) * sy, x = a[0] * sx, y = b[1] * sy, j = () => R(-1.6, 1.6); g.save(); g.strokeStyle = 'rgba(226,218,191,.62)'; g.lineWidth = Math.max(1, h * .008); for (let i = 0; i < 2; i++) { g.beginPath(); g.ellipse(x + j(), y + h * .1 + j(), h * .06, h * .095, 0, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x - h * .04 + j(), y + h * .2); g.lineTo(x - h * .13 + j(), y + h * .27); g.lineTo(x - h * .14 + j(), y + h * .6); g.moveTo(x + h * .04 + j(), y + h * .2); g.lineTo(x + h * .13 + j(), y + h * .27); g.lineTo(x + h * .14 + j(), y + h * .6); g.moveTo(x - h * .08, y + h * .3); g.lineTo(x - h * .08 + j(), y + h); g.moveTo(x + h * .08, y + h * .3); g.lineTo(x + h * .08 + j(), y + h); g.stroke(); } g.restore(); }

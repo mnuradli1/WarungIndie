@@ -1307,6 +1307,9 @@
 
     var html = '';
     var circuit=state.coolant;
+    if(state.transfer?.rang){
+      html+='<section class="cold-chain"><strong>SIM • PANGGILAN MASUK</strong><p>“Pak Danu? Ini nomor istri saya.” Deringnya dari laci 0'+(state.transfer.to+1)+'. Cocokkan gelang '+state.transfer.rm+'.</p></section>';
+    }
     if(state.transfer)html+='<section class="cold-chain"><strong>PINDAH LACI • '+state.transfer.rm+'</strong><p>Periksa ulang gelang 0'+(state.transfer.from+1)+' dan 0'+(state.transfer.to+1)+'. '+state.transfer.verified+'/2 cocok.</p></section>';
     if (state.foundDanuBadge) {
       html += '<section class="cold-chain"><strong>KARTU DANU • PENDINGIN CADANGAN</strong>';
@@ -1393,6 +1396,11 @@
   function openDossier() {
     if (state.phase !== 'playing' || state.paused) return;
     state.dossierOpen = true;
+    var moved=state.transfer;
+    if(moved&&state.lockers[moved.to].changed&&window.Malam?.carry==='kartu SIM'&&window.Malam.useCarry()){
+      moved.rang=true;
+      Audio.playPelogChime(false,LOCKER_RECTS[moved.to].pan);
+    }
     renderDossier();
     elModalDossier.hidden = false;
     Audio.playPaperFlip();
@@ -1401,6 +1409,13 @@
   function closeDossier() {
     state.dossierOpen = false;
     elModalDossier.hidden = true;
+    var moved=state.transfer;
+    if(moved?.rang&&!moved.answered){
+      moved.answered=true;
+      var target=state.lockers[moved.to];
+      Audio.playPelogChime(true,LOCKER_RECTS[moved.to].pan);
+      setCaption('Laci '+target.code+' berdering lagi. Cek gelang '+moved.rm+' sebelum menyegel.', 'anomaly',4);
+    }
   }
 
   function openSealModal() {
@@ -2446,6 +2461,21 @@
       }
 
       if(lk?.changed){
+        if(state.transfer.rang&&state.transfer.to===i){
+          // The handset under the sheet leaks a narrow green light through the latch.
+          c.save();c.translate(rx+31,ry+32);
+          var light=c.createRadialGradient(0,0,1,0,0,25);
+          light.addColorStop(0,'#a8ffdfb3');light.addColorStop(1,'#53c5a000');
+          c.fillStyle=light;c.fillRect(-25,-25,50,50);
+          c.fillStyle='#baffdf';c.fillRect(-11,-1,22,2);
+          c.strokeStyle='#c3fff2';c.lineWidth=1.3;
+          for(var side of [-1,1]){
+            for(var band=14;band<=18;band+=4){
+              c.beginPath();c.arc(0,0,band,side<0?2.72:-.42,side<0?3.56:.42);c.stroke();
+            }
+          }
+          c.restore();
+        }
         var tremor=state.transfer.time*Math.sin(t*26);
         c.save();c.translate(rx+13+tremor,ry+49);
         c.rotate(Math.sin(t*4)*.1);

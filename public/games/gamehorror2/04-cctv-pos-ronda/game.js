@@ -1068,6 +1068,8 @@
   }
 
   // Three pre-switch fields retained by the recorder. They belong to this shift alone.
+  // Only eleven 17px tracking bands are ever played. Retain them at native resolution.
+  const tapeRows=11, tapeStrip=17, tapeHeight=tapeRows*tapeStrip;
   function retainFeed(cam) {
     if (!state.running || state.switchStaticTimer > 0 || state.resettingTimer > 0) return;
     if (!state.tape) state.tape = { bank: [], head: 0, cam: -1, stamp: -1 };
@@ -1080,8 +1082,8 @@
     if (state.elapsed - tape.stamp < .14) return;
     tape.stamp = state.elapsed;
     var slot = tape.head++ % 3;
-    var field = tape.bank[slot] || (tape.bank[slot] = createOffscreen(W,H));
-    field.getContext('2d').drawImage(dom.ctx.canvas,0,0);
+    var field = tape.bank[slot] || (tape.bank[slot] = createOffscreen(W,tapeHeight));
+    field.getContext('2d').drawImage(dom.ctx.canvas,0,-42);
   }
 
   function replayFault(ctx) {
@@ -1098,9 +1100,9 @@
     ctx.fillStyle = '#020704';ctx.fillRect(-2,-11,74,68);
     ctx.font='bold 7px monospace';ctx.fillStyle='#dbbc82';
     ctx.fillText('ULANG  '+CAMERAS[fault.cam].id,1,-3);
-    for (var line=0;line<11;line++) {
-      var slip = line===Math.floor(age*30)%11 ? 3 : 0;
-      ctx.drawImage(field,0,42+line*17,W,17,slip,line*5,70,5);
+    for (var line=0;line<tapeRows;line++) {
+      var slip = line===Math.floor(age*30)%tapeRows ? 3 : 0;
+      ctx.drawImage(field,0,line*tapeStrip,W,tapeStrip,slip,line*5,70,5);
     }
     ctx.restore();
   }
@@ -1375,7 +1377,7 @@
       if (state.monitorOn && tape && tape.cam===state.currentCam && tape.head && disturbed) {
         var fault={frames:[],cam:tape.cam,start:state.elapsed};
         for (var i=0;i<Math.min(3,tape.head);i++) {
-          var saved=createOffscreen(W,H);
+          var saved=createOffscreen(W,tapeHeight);
           saved.getContext('2d').drawImage(tape.bank[(tape.head+2-i)%3],0,0);
           fault.frames.push(saved);
         }
@@ -1513,19 +1515,20 @@
     Audio.haptic(22);
 
     if (state.anomaly.active && state.anomaly.cam === state.currentCam) {
-      state.anomaly.active = false;
-      state.anomaly.cam = -1;
-      state.anomaly.stareTimer = 0;
-      state.anomaly.age = 0;
-      var hour = getCurrentHourIndex(state.elapsed);
-      state.anomaly.cooldown = Math.max(11, 22 - hour * 2.1) + Math.random() * 7;
-      state.stats.anomaliesCleared += 1;
+      clearAnomaly();
       state.sanity = Math.min(100, state.sanity + 4);
       setTicker('frekuensi ' + CAMERAS[state.currentCam].id.toLowerCase() + ' bersih kembali.', '');
     } else {
       setTicker('menyetel ulang gelombang ' + CAMERAS[state.currentCam].id.toLowerCase() + '...', '');
     }
     syncUI();
+  }
+
+  function clearAnomaly(){
+    const hour=getCurrentHourIndex(state.elapsed);
+    Object.assign(state.anomaly,{active:false,cam:-1,stareTimer:0,age:0,
+      cooldown:Math.max(11,22-hour*2.1)+Math.random()*7});
+    state.stats.anomaliesCleared++;
   }
 
   function toggleWindowMode() {
@@ -1612,7 +1615,13 @@
       }
     } else {
       state.switchStaticTimer = 0.3;
-      if (state.gamelan.phase === 'active') {
+      if(state.gamelan.phase==='idle' && state.anomaly.active && !chairOn() &&
+          window.Malam?.carry==='sekering' && window.Malam.useCarry()){
+        const source=CAMERAS[state.anomaly.cam].id;
+        clearAnomaly();
+        Audio.playResetSignal();
+        setTicker('Sekering kos putus. Gangguan RF di '+source+' ikut mati.','', 'PLN');
+      }else if (state.gamelan.phase === 'active') {
         setTicker('suara gamelan masih di dekat pos! padamkan crt lagi!', 'alert');
       } else {
         setTicker('monitor menyala kembali.', '');
@@ -1983,7 +1992,7 @@
   }
   function syncWatch(){
     var e=state.watch.event, panel=dom.watch;
-    panel.hidden=!e||!watchQuiet()||!state.monitorOn||state.viewMode!=='cctv';
+    panel.toggleAttribute('hidden', !e||!watchQuiet()||!state.monitorOn||state.viewMode!=='cctv');
     if(panel.hidden)return;
     var lo=Math.min(e.cam,e.other)+1,hi=Math.max(e.cam,e.other)+1;
     var msg='CAM 0'+lo+' / 0'+hi+' • '+Math.ceil(e.life)+' dtk • '+
@@ -2110,8 +2119,8 @@
     } else if(v.used & (1<<cam)) {label='UMPAN HABIS';blocked=true;}
     else if(occupied(cam)) {label='ADA GERAK';blocked=true;}
     else if(v.source!==cam || v.clean<1) {label='REKAM • '+Math.floor((v.source===cam?v.clean:0)*100)+'%';blocked=true;}
-    button.hidden=state.gamelan.phase!=='idle'||state.windowThreat.active;
-    button.disabled=blocked || state.switchStaticTimer>0 || state.resettingTimer>0;
+    button.toggleAttribute('hidden', state.gamelan.phase!=='idle'||state.windowThreat.active);
+    button.toggleAttribute('disabled', blocked || state.switchStaticTimer>0 || state.resettingTimer>0);
     if(button.textContent!==label)button.textContent=label;
     button.classList.toggle('ready',!!v.clip);
   }
@@ -2402,36 +2411,46 @@
   }
 
   // --- UI SYNC ---
+  // Replacing a text node even with its current value invalidates layout.
+  // Compare the live value so resets and puzzle overrides still take effect.
+  function readout(el,value){
+    if(el.textContent!==value)el.textContent=value;
+  }
+
+  function setClass(el,value){
+    if(el.className!==value)el.className=value;
+  }
+
   function syncUI() {
     if (!state || !state.running) return;
 
     var clockStr = formatShiftTime(state.elapsed);
-    dom.shiftClock.textContent = clockStr;
-    dom.hourLabel.textContent = (state.extreme ? 'KLIWON • ' : '') + HOUR_LABELS[getCurrentHourIndex(state.elapsed)];
+    readout(dom.shiftClock, clockStr);
+    readout(dom.hourLabel, (state.extreme ? 'KLIWON • ' : '') + HOUR_LABELS[getCurrentHourIndex(state.elapsed)]);
 
     var p = Math.round(state.power);
     var s = Math.round(state.sanity);
     dom.powerBar.style.width = p + '%';
-    dom.powerVal.textContent = p;
-    dom.powerBar.className = 'meter-fill power-fill' + (p <= 20 ? ' crit' : (p <= 42 ? ' low' : ''));
+    readout(dom.powerVal, String(p));
+    setClass(dom.powerBar, 'meter-fill power-fill' + (p <= 20 ? ' crit' : (p <= 42 ? ' low' : '')));
 
     dom.sanityBar.style.width = s + '%';
-    dom.sanityVal.textContent = s;
-    dom.sanityBar.className = 'meter-fill sanity-fill' + (s <= 28 ? ' crit' : (s <= 55 ? ' low' : ''));
+    readout(dom.sanityVal, String(s));
+    setClass(dom.sanityBar, 'meter-fill sanity-fill' + (s <= 28 ? ' crit' : (s <= 55 ? ' low' : '')));
 
     var inWindow = state.viewMode === 'window';
     var showPowerOff = !inWindow && !state.monitorOn;
     var showOsd = !inWindow && state.monitorOn;
 
-    dom.poweroffLayer.hidden = !showPowerOff;
-    dom.osdLayer.hidden = !showOsd;
-    dom.windowHud.hidden = !inWindow;
+    dom.poweroffLayer.toggleAttribute('hidden', !showPowerOff);
+    dom.osdLayer.toggleAttribute('hidden', !showOsd);
+    dom.windowHud.toggleAttribute('hidden', !inWindow);
 
     if (showPowerOff) {
-      dom.poweroffText.textContent = state.blackout ? 'AKI POS HABIS • BLACKOUT' : 'MONITOR PADAM • POS GELAP';
-      dom.poweroffSub.textContent = state.gamelan.phase !== 'idle'
+      readout(dom.poweroffText, state.blackout ? 'AKI POS HABIS • BLACKOUT' : 'MONITOR PADAM • POS GELAP');
+      readout(dom.poweroffSub, state.gamelan.phase !== 'idle'
         ? 'tetap gelap dan diam... suara masih berputar di luar.'
-        : 'mengisi aki pos (' + p + '%)... dengarkan kaca jendela.';
+        : 'mengisi aki pos (' + p + '%)... dengarkan kaca jendela.');
     }
 
     // Directional edge threat cues
@@ -2445,80 +2464,80 @@
       syncDecoy();
       syncWatch();
       var cam = CAMERAS[state.currentCam];
-      dom.osdCamId.textContent = cam.id;
-      dom.osdCamName.textContent = cam.name;
+      readout(dom.osdCamId, cam.id);
+      readout(dom.osdCamName, cam.name);
       var fakeSec = pad2(Math.floor(state.animTime * 2.5) % 60);
-      dom.osdTime.textContent = '2005-11-07 ' + clockStr + ':' + fakeSec;
+      readout(dom.osdTime, '2005-11-07 ' + clockStr + ':' + fakeSec);
 
       var onAnomaly = state.anomaly.active && state.anomaly.cam === state.currentCam;
       var onEntity = (state.stalker.active && state.stalker.cam === state.currentCam) ||
                      (state.prowler.active && state.prowler.cam === state.currentCam);
 
       if (state.resettingTimer > 0) {
-        dom.osdSignal.textContent = 'SYNC...';
-        dom.osdSignal.className = 'osd-signal weak';
+        readout(dom.osdSignal, 'SYNC...');
+        setClass(dom.osdSignal, 'osd-signal weak');
       } else if (onAnomaly || gamelanWarn) {
-        dom.osdSignal.textContent = 'SIG [|...]';
-        dom.osdSignal.className = 'osd-signal bad';
+        readout(dom.osdSignal, 'SIG [|...]');
+        setClass(dom.osdSignal, 'osd-signal bad');
       } else if (onEntity) {
-        dom.osdSignal.textContent = 'SIG [|||.]';
-        dom.osdSignal.className = 'osd-signal weak';
+        readout(dom.osdSignal, 'SIG [|||.]');
+        setClass(dom.osdSignal, 'osd-signal weak');
       } else {
-        dom.osdSignal.textContent = 'SIG [||||]';
-        dom.osdSignal.className = 'osd-signal';
+        readout(dom.osdSignal, 'SIG [||||]');
+        setClass(dom.osdSignal, 'osd-signal');
       }
 
       if (gamelanWarn) {
-        dom.osdWarning.textContent = 'PADAMKAN CRT SEKARANG';
-        dom.osdWarning.hidden = false;
+        readout(dom.osdWarning, 'PADAMKAN CRT SEKARANG');
+        dom.osdWarning.toggleAttribute('hidden', false);
       } else if (state.resettingTimer > 0) {
-        dom.osdWarning.textContent = 'MENYETEL FREKUENSI RF...';
-        dom.osdWarning.hidden = false;
+        readout(dom.osdWarning, 'MENYETEL FREKUENSI RF...');
+        dom.osdWarning.toggleAttribute('hidden', false);
       } else if (onAnomaly) {
-        dom.osdWarning.textContent = 'ANOMALI SINYAL — RESET RF';
-        dom.osdWarning.hidden = false;
+        readout(dom.osdWarning, 'ANOMALI SINYAL — RESET RF');
+        dom.osdWarning.toggleAttribute('hidden', false);
       } else {
-        dom.osdWarning.hidden = true;
+        dom.osdWarning.toggleAttribute('hidden', true);
       }
 
       if (knockWarn) {
-        dom.radarPill.textContent = state.windowThreat.side < 0 ? 'KETUKAN KACA KIRI' : 'KETUKAN KACA KANAN';
-        dom.radarPill.className = 'radar-pill danger';
-        dom.radarPill.hidden = false;
+        readout(dom.radarPill, state.windowThreat.side < 0 ? 'KETUKAN KACA KIRI' : 'KETUKAN KACA KANAN');
+        setClass(dom.radarPill, 'radar-pill danger');
+        dom.radarPill.toggleAttribute('hidden', false);
       } else if (gamelanWarn) {
-        dom.radarPill.textContent = state.gamelan.kind === 'pelog' ? 'SUARA GAMELAN PELOG' : 'BUNYI KENTONGAN JAUH';
-        dom.radarPill.className = 'radar-pill';
-        dom.radarPill.hidden = false;
+        readout(dom.radarPill, state.gamelan.kind === 'pelog' ? 'SUARA GAMELAN PELOG' : 'BUNYI KENTONGAN JAUH');
+        setClass(dom.radarPill, 'radar-pill');
+        dom.radarPill.toggleAttribute('hidden', false);
       } else {
-        dom.radarPill.hidden = true;
+        dom.radarPill.toggleAttribute('hidden', true);
       }
 
       if (onAnomaly && state.resettingTimer <= 0) {
-        dom.osdStareWrap.hidden = false;
+        dom.osdStareWrap.toggleAttribute('hidden', false);
         var sLim = state.extreme ? 2.9 : 3.5;
         var pct = Math.min(100, (state.anomaly.stareTimer / sLim) * 100);
         dom.osdStareBar.style.width = pct + '%';
         dom.osdStareWrap.classList.toggle('danger-crit', pct >= 70);
       } else {
-        dom.osdStareWrap.hidden = true;
+        dom.osdStareWrap.toggleAttribute('hidden', true);
       }
     }
 
     if (inWindow) {
       if (state.windowThreat.active) {
         if (state.curtainClosed) {
-          dom.windowHint.textContent = state.windowThreat.second?'ada langkah kedua. tetap tutup gorden!':'tunggu langkah kaki menjauh...';
-          dom.windowHint.className = 'window-hint';
+          readout(dom.windowHint, state.windowThreat.second?'ada langkah kedua. tetap tutup gorden!':'tunggu langkah kaki menjauh...');
+          setClass(dom.windowHint, 'window-hint');
         } else {
           var sTxt = state.windowThreat.side < 0 ? 'kiri' : 'kanan';
-          dom.windowHint.textContent = 'ada sosok menempel di kaca ' + sTxt + '. tahan gorden & kunci!';
-          dom.windowHint.className = 'window-hint danger';
+          readout(dom.windowHint, 'ada sosok menempel di kaca ' + sTxt + '. tahan gorden & kunci!');
+          setClass(dom.windowHint, 'window-hint danger');
         }
       } else {
-        dom.windowHint.textContent = state.curtainClosed
+        readout(dom.windowHint, state.curtainClosed
           ? 'gorden tertutup. hujan rintik di luar pos.'
-          : 'kaca dingin. gerimis turun di halaman pos.';
-        dom.windowHint.className = 'window-hint';
+          : 'kaca dingin. gerimis turun di halaman pos.');
+        setClass(dom.windowHint, 'window-hint');
       }
     }
 
@@ -2543,19 +2562,17 @@
       btn.classList.toggle('has-anomaly', !isUrgentCam && isAnomalyCam);
 
       var led = dom.camLeds[i];
-      led.className = 'cam-led';
-      if (isUrgentCam || gamelanWarn) led.classList.add('threat');
-      else if (isAnomalyCam) led.classList.add('anomaly');
-      else if (isPresentCam) led.classList.add('distortion');
-      else if (state.monitorOn) led.classList.add('online');
+      var status=isUrgentCam||gamelanWarn?' threat':isAnomalyCam?' anomaly':
+        isPresentCam?' distortion':state.monitorOn?' online':'';
+      setClass(led,'cam-led'+status);
     }
 
     // Tactical switches
-    dom.cctvActions.hidden = inWindow;
-    dom.btnCurtain.hidden = !inWindow;
+    dom.cctvActions.toggleAttribute('hidden', inWindow);
+    dom.btnCurtain.toggleAttribute('hidden', !inWindow);
 
     var narrow=focusedFlood();
-    dom.btnFlood.disabled = inWindow || !state.monitorOn || state.floodCooldown > 0 || state.power < (narrow?6:10);
+    dom.btnFlood.toggleAttribute('disabled', inWindow || !state.monitorOn || state.floodCooldown > 0 || state.power < (narrow?6:10));
     if(!state.spool?.active){
       var floodLabel=dom.btnFlood.querySelector('.act-sub');
       var tight=state.stalker.active&&state.currentCam===state.stalker.cam&&state.monitorOn;
@@ -2567,38 +2584,38 @@
       !inWindow && state.monitorOn && state.stalker.active && state.stalker.cam === state.currentCam
     );
 
-    dom.btnKentongan.disabled = state.kentonganCooldown > 0;
+    dom.btnKentongan.toggleAttribute('disabled', state.kentonganCooldown > 0);
     dom.btnKentongan.classList.toggle(
       'ready-strike',
       !inWindow && state.monitorOn && state.prowler.active && state.prowler.cam === state.currentCam
     );
 
     var highlightReset = !inWindow && state.monitorOn && state.anomaly.active && state.anomaly.cam === state.currentCam;
-    dom.btnReset.disabled = inWindow || !state.monitorOn || state.resettingTimer > 0 || state.power < 6;
+    dom.btnReset.toggleAttribute('disabled', inWindow || !state.monitorOn || state.resettingTimer > 0 || state.power < 6);
     dom.btnReset.classList.toggle('highlight', highlightReset);
 
     dom.btnWindow.classList.toggle('active-mode', inWindow);
     dom.btnWindow.classList.toggle('knock-alert', knockWarn);
-    dom.btnWindowTitle.textContent = inWindow ? 'KEMBALI CCTV' : 'JENDELA POS';
-    dom.btnWindowSub.textContent = knockWarn ? 'ketukan kaca!' : (inWindow ? 'pantau 6 cam' : 'cek kaca');
+    readout(dom.btnWindowTitle, inWindow ? 'KEMBALI CCTV' : 'JENDELA POS');
+    readout(dom.btnWindowSub, knockWarn ? 'ketukan kaca!' : (inWindow ? 'pantau 6 cam' : 'cek kaca'));
 
     dom.btnPower.classList.toggle('power-is-off', !state.monitorOn);
     dom.btnPower.classList.toggle('gamelan-alert', gamelanWarn);
-    dom.btnPowerTitle.textContent = state.monitorOn ? 'PADAMKAN CRT' : 'NYALAKAN CRT';
-    dom.btnPowerSub.textContent = state.monitorOn
+    readout(dom.btnPowerTitle, state.monitorOn ? 'PADAMKAN CRT' : 'NYALAKAN CRT');
+    readout(dom.btnPowerSub, state.monitorOn
       ? (gamelanWarn ? 'gelapkan pos!' : 'gelap & isi aki')
-      : (state.blackout ? 'isi darurat...' : 'kembali pantau');
+      : (state.blackout ? 'isi darurat...' : 'kembali pantau'));
 
     if (inWindow) {
       dom.btnCurtain.classList.toggle('held', state.curtainClosed);
       dom.btnCurtain.classList.toggle('urgent', knockWarn);
       var latched=curtainPointerId===null||curtainHoldStart===-1;
-      dom.btnCurtainLbl.textContent = state.curtainClosed
+      readout(dom.btnCurtainLbl, state.curtainClosed
         ? (latched?'GORDEN TERKUNCI':'MENAHAN GORDEN & KUNCI POS')
-        : 'TAHAN GORDEN & KUNCI POS';
-      dom.btnCurtainSub.textContent = state.curtainClosed
+        : 'TAHAN GORDEN & KUNCI POS');
+      readout(dom.btnCurtainSub, state.curtainClosed
         ? (state.windowThreat.active ? (latched?'jangan ketuk dulu':'jangan lepas sampai langkah menjauh') : (latched?'ketuk untuk buka':'lepas untuk buka'))
-        : 'tahan tombol atau ketuk untuk menutup kaca';
+        : 'tahan tombol atau ketuk untuk menutup kaca');
       var holdPct = state.windowThreat.active && state.curtainClosed
         ? Math.min(100, (state.windowThreat.waitClosedTime / state.windowThreat.requiredWait) * 100)
         : (state.curtainClosed ? 100 : 0);
@@ -2607,22 +2624,22 @@
     dom.btnPower.disabled=dom.btnWindow.disabled=!!state.spool?.active;
     if(state.spool?.active){
       const s=state.spool;
-      dom.osdCamName.textContent=s.era?(s.era<0?'LALU • ':'NANTI • ')+(s.era<0?s.past:s.future).map(n=>'0'+(n+1)).join(' / '):'PITA RUSAK';
-      dom.osdTime.textContent=Math.ceil(27-s.age)+' dtk';
-      dom.osdSignal.textContent=s.mark===undefined?'VHS':'★ 0'+(s.mark+1);
+      readout(dom.osdCamName, s.era?(s.era<0?'LALU • ':'NANTI • ')+(s.era<0?s.past:s.future).map(n=>'0'+(n+1)).join(' / '):'PITA RUSAK');
+      readout(dom.osdTime, Math.ceil(27-s.age)+' dtk');
+      readout(dom.osdSignal, s.mark===undefined?'VHS':'★ 0'+(s.mark+1));
       dom.osdWarning.hidden=dom.osdStareWrap.hidden=dom.vhsDecoy.hidden=dom.watch.hidden=true;
       dom.btnFlood.disabled=dom.btnKentongan.disabled=dom.btnReset.disabled=false;
     }
     if(chairOn()){
-      dom.osdCamId.textContent='CAM-07';
-      dom.osdCamName.textContent='KURSI PIKET';
-      dom.osdSignal.textContent='LIVE';
+      readout(dom.osdCamId, 'CAM-07');
+      readout(dom.osdCamName, 'KURSI PIKET');
+      readout(dom.osdSignal, 'LIVE');
       dom.osdWarning.hidden=dom.osdStareWrap.hidden=dom.vhsDecoy.hidden=true;
-      dom.watch.hidden=true;
+      dom.watch.toggleAttribute('hidden', true);
       dom.btnFlood.disabled=dom.btnKentongan.disabled=dom.btnReset.disabled=true;
       if(state.chair.phase==='blind'){
-        dom.btnPowerTitle.textContent='PILIH CAM';
-        dom.btnPowerSub.textContent='sesuai angka';
+        readout(dom.btnPowerTitle, 'PILIH CAM');
+        readout(dom.btnPowerSub, 'sesuai angka');
       }
     }
   }

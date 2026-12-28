@@ -557,7 +557,7 @@
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
     ns.connect(bp);
     bp.connect(g);
-    g.connect(masterGain);
+    g.connect(window.AntologiMix.impactBus(masterGain));
     ns.start(now + 0.08);
     ns.stop(now + 0.15);
   }
@@ -798,7 +798,7 @@
       g.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
       o.connect(g);
-      g.connect(masterGain);
+      g.connect(window.AntologiMix.impactBus(masterGain));
       o.start(now);
       o.stop(now + 0.76);
     }
@@ -809,7 +809,7 @@
     try {
       if (navigator && navigator.vibrate) {
         if (!navigator.userActivation || !navigator.userActivation.isActive) return;
-        navigator.vibrate(pattern);
+        window.NightPulse?.(pattern);
       }
     } catch (e) {}
   }

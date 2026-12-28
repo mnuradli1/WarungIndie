@@ -62,7 +62,7 @@ function nextCard() { if (deck && deck.kunci) return;
 
 /* ---------- menu, jeda, setelan ---------- */
 const tab = id => { for (const p of ['pMain', 'pHow', 'pSatu', 'pGal', 'pTant', 'pSet']) { const e = $('#' + p); if (e) e.hidden = p !== id; } };
-function toMenu() { mode = 'menu'; jobs = []; deck = null; riwayatBunyi.length = 0; show('#card', false); show('#pause', false); show('#read', false); show('#akhir', false); document.body.classList.remove('gb', 'hidup'); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); prompt(''); ob(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (typeof Kantor !== 'undefined' && Kantor.bersihVM) Kantor.bersihVM(); Kendali.lepas(); Kendali.gelap(); if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); H.menu(); }
+function toMenu() { mode = 'menu'; jobs = []; deck = null; riwayatBunyi.length = 0; show('#card', false); show('#pause', false); show('#read', false); show('#akhir', false); document.body.classList.remove('gb', 'hidup'); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); prompt(''); ob(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; $('#cap').textContent = $('#snd').textContent = ''; if (typeof Kantor !== 'undefined' && Kantor.bersihVM) Kantor.bersihVM(); Kendali.lepas(); Kendali.gelap(); if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); H.menu(); }
 function begin(cont) { opt.dif = +$('#dif').value; store.set('opt', opt); Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume(); document.activeElement && document.activeElement.blur(); show('#menu', false); show('#pause', false); show('#akhir', false); $('#hud').classList.add('on'); jobs = []; keys = {}; riwayatBunyi.length = 0; Kendali.mulai(); lock(); mode = 'play'; H.start(cont); }
 function lock() { if (Kendali.sentuh) return; try { const p = $('#cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 let was = 'play';
@@ -77,16 +77,25 @@ function apply(k) {
   if (!k || k === 'gpu') { if (typeof Sinar !== 'undefined') Sinar.hidup = opt.gpu !== false; }
   if (!k || k === 'teks') document.documentElement.style.setProperty('--ts', clamp(+opt.teks || 1, .85, 1.5));
   if (k === 'hrtf') Snd.hrtf = opt.hrtf;
+  if (k === 'cap' && !opt.cap) { $('#snd').style.opacity = 0; $('#snd').textContent = ''; }
   if (!k || k === 'tombol' || k === 'kidal') Kendali.segar();
-  if (mode === 'pause' && (k === 'bright' || k === 'q' || k === 'gpu') && H.preview) H.preview();
+  if (mode === 'pause' && (k === 'bright' || k === 'q' || k === 'gpu' || k === 'soft') && H.preview) H.preview();
 }
 function settings(el, back) {
   el.innerHTML = '';
+  const fmt = v => Math.round(+v * 100) + '%';
   const row = (t, type, k, a = {}) => {
     const l = document.createElement('label'); l.append(t); let i;
-    if (type === 'select') { i = document.createElement('select'); for (const [v, n] of a.o) i.add(new Option(n, v)); i.value = String(opt[k]); }
-    else { i = document.createElement('input'); i.type = type; Object.assign(i, a); type === 'checkbox' ? i.checked = !!opt[k] : i.value = opt[k]; }
-    i.oninput = () => { opt[k] = type === 'checkbox' ? i.checked : type === 'range' || a.num ? +i.value : i.value; store.set('opt', opt); apply(k); }; l.append(i); el.append(l);
+    if (type === 'select') { i = document.createElement('select'); for (const [v, n] of a.o) i.add(new Option(n, v)); i.value = String(opt[k]); l.append(i); }
+    else if (type === 'range') {
+      const w = document.createElement('span'); w.className = 'rng-w';
+      i = document.createElement('input'); i.type = 'range'; Object.assign(i, a); i.value = opt[k];
+      const o = document.createElement('output'); o.className = 'val'; o.textContent = fmt(opt[k]);
+      i.oninput = () => { opt[k] = +i.value; o.textContent = fmt(opt[k]); store.set('opt', opt); apply(k); };
+      w.append(i, o); l.append(w); el.append(l); return;
+    }
+    else { i = document.createElement('input'); i.type = type; Object.assign(i, a); type === 'checkbox' ? i.checked = !!opt[k] : i.value = opt[k]; l.append(i); }
+    i.oninput = () => { opt[k] = type === 'checkbox' ? i.checked : a.num ? +i.value : i.value; store.set('opt', opt); apply(k); }; el.append(l);
   };
   row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 }); row('Kepekaan mouse', 'range', 'sens', { min: .2, max: 3, step: .1 }); row('Kecerahan', 'range', 'bright', { min: .5, max: 2.4, step: .1 });
   row('Grafis', 'select', 'q', { o: [['auto', 'Otomatis'], ['darurat', 'Darurat (paling ringan)'], ['kentang', 'Kentang'], ['ringan', 'Ringan'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']] });
@@ -103,7 +112,7 @@ function bukaArsip() {
 }
 
 /* ---------- masukan ---------- */
-document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (locked && !l && mode === 'play') pause(); locked = l; });
+document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (locked && !l) { keys = {}; drag = false; P.strafe = 0; P.lari = false; Kendali.lepas(); if (mode === 'play') pause(); } locked = l; });
 document.addEventListener('mousemove', e => {
   if (mode !== 'play' || !(locked || drag)) return; const k = .0021 * opt.sens, x = clamp(e.movementX, -180, 180), y = clamp(e.movementY, -180, 180);
   P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); P.mx = clamp(P.mx - x * .0009, -.16, .16); P.my = clamp(P.my - y * .0009, -.12, .12);
@@ -119,12 +128,13 @@ addEventListener('keydown', e => {
   if (mode !== 'play' && mode !== 'gambar') return; keys[e.code] = true; if (e.code === 'Escape' || e.code === 'KeyP') pause(); else H.key(e.code);
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (H.up && (mode === 'play' || mode === 'gambar')) H.up(e.code); });
-addEventListener('blur', () => { keys = {}; Kendali.lepas(); pause(); }); addEventListener('resize', () => { E.fit(); if (mode === 'pause' && H.preview) H.preview(); });
+addEventListener('blur', () => { keys = {}; drag = false; pm = {}; P.strafe = 0; P.lari = false; Kendali.lepas(); pause(); }); addEventListener('resize', () => { E.fit(); if (mode === 'pause' && H.preview) H.preview(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    keys = {}; drag = false; pm = {}; P.strafe = 0; P.lari = false; Kendali.lepas();
     const aktif = mode === 'play' || mode === 'gambar' || mode === 'card' || mode === 'read' || mode === 'pause';
     if (mode === 'play' || mode === 'gambar' || mode === 'card' || (mode === 'read' && read.hidup)) pause();
-    else if (mode === 'read') { keys = {}; Kendali.lepas(); Snd.suspend(); }
+    else if (mode === 'read') { Snd.suspend(); }
     Kendali.gelap();
     document.title = aktif ? GAME.away : GAME.title;
   } else {
@@ -135,7 +145,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* gamepad: gerak pandang, dan memilih tombol menu dengan arah + A */
-function look(x, y) { if (mode !== 'play') return; const k = .0021 * opt.sens; P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); }
+function look(x, y) { if (mode !== 'play') return; const k = .0021 * opt.sens; P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); P.mx = clamp(P.mx - x * .0009, -.16, .16); P.my = clamp(P.my - y * .0009, -.12, .12); }
 let pm = {};
 function padMenu(g) {
   if (mode !== 'menu' && mode !== 'pause') { pm.a = pm.s = 1; return false; } const b = i => !!(g.buttons[i] && g.buttons[i].pressed), y = g.axes[1] || 0, dn = b(13) || y > .6, up = b(12) || y < -.6;
@@ -165,7 +175,10 @@ function boot() {
 function walkInput(sp, run) {
   P.yaw += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 2.2; P.pitch = clamp(P.pitch + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * dt * 1.4, -1.3, 1.3);
   let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), pl = 1; const A = Kendali.an; if ((f || s) && (A.x || A.y)) { pl = clamp((Math.hypot(A.x, A.y) - .1) / .5, .35, 1); f = -A.y; s = A.x; } const l = Math.hypot(f, s), v = l ? (run ? run : sp * pl) * (f < -.3 ? .8 : 1) : 0;
-  P.sp = (P.sp || 0) + (v - (P.sp || 0)) * Math.min(1, dt * 10); if (l) { P.dx = (Math.sin(P.yaw) * f + Math.cos(P.yaw) * s) / l; P.dz = (-Math.cos(P.yaw) * f + Math.sin(P.yaw) * s) / l; }
+  P.sp = (P.sp || 0) + (v - (P.sp || 0)) * Math.min(1, dt * 10);
+  P.strafe = (P.strafe || 0) + ((l ? s / Math.max(1, l) : 0) - (P.strafe || 0)) * Math.min(1, dt * 9);
+  P.lari = !!(run && l > .2 && f >= -.2);
+  if (l) { P.dx = (Math.sin(P.yaw) * f + Math.cos(P.yaw) * s) / l; P.dz = (-Math.cos(P.yaw) * f + Math.sin(P.yaw) * s) / l; }
   P.x += (P.dx || 0) * P.sp * dt; P.z += (P.dz || 0) * P.sp * dt; return l;
 }
 /* sasaran yang ditunjuk pandangan: [{x,y,z,r,t,f,hold?}] */

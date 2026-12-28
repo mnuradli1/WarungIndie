@@ -57,12 +57,44 @@ function terang() {
 }
 function gelap() { if (jaga) { const w = jaga; jaga = null; try { w.release().catch(() => { }); } catch (e) { } } }
 
-/* getaran halus pada perangkat sentuh yang mendukung; ikut mati jika Goyangan layar dimatikan */
-function getar(p) {
-  if (!opt.shake || !navigator.vibrate) return;
+/* kurva stik analog konsol (deadzone radial 0.14 + kurva kubik) & haptik dual-rumble */
+const DZ_STIK = .14;
+function kurvaStik(x, y, kubik) {
+  const m = Math.hypot(x, y);
+  if (m <= DZ_STIK) return [0, 0];
+  const n = Math.min(1, (m - DZ_STIK) / (1 - DZ_STIK));
+  const g = kubik ? (n * n * n * .82 + n * .18) : (n * n * .35 + n * .65);
+  return [(x / m) * g, (y / m) * g];
+}
+function hentiGetarPad() {
+  if (!navigator.getGamepads) return;
   try {
-    const v = opt.soft ? (Array.isArray(p) ? p.map((x, i) => i % 2 ? x : Math.min(x, 16)) : Math.min(p, 16)) : p;
-    navigator.vibrate(v);
+    for (const gp of navigator.getGamepads()) {
+      const va = gp && gp.connected && gp.vibrationActuator;
+      if (va && typeof va.reset === 'function') va.reset().catch(() => { });
+      else if (va && typeof va.playEffect === 'function') va.playEffect('dual-rumble', { startDelay: 0, duration: 0, weakMagnitude: 0, strongMagnitude: 0 }).catch(() => { });
+    }
+  } catch (e) { }
+}
+/* getaran halus di HP & dual-rumble gamepad; patuh opt.shake dan opt.soft */
+function getar(p, h) {
+  if (!opt.shake) return;
+  if (p && navigator.vibrate) {
+    try {
+      const v = opt.soft ? (Array.isArray(p) ? p.map((x, i) => i % 2 ? x : Math.min(x, 16)) : Math.min(p, 16)) : p;
+      navigator.vibrate(v);
+    } catch (e) { }
+  }
+  if (opt.soft || !navigator.getGamepads) return;
+  const dur = h && h.dur ? h.dur : (Array.isArray(p) ? p.reduce((a, b) => a + b, 0) : (typeof p === 'number' ? p : 32));
+  const weak = h && h.w !== undefined ? h.w : clamp(dur / 120, .14, .62);
+  const strong = h && h.s !== undefined ? h.s : clamp(dur / 160, .06, .58);
+  try {
+    for (const gp of navigator.getGamepads()) {
+      const va = gp && gp.connected && gp.vibrationActuator;
+      if (!va || typeof va.playEffect !== 'function') continue;
+      va.playEffect('dual-rumble', { startDelay: 0, duration: clamp(Math.round(dur), 16, 420), weakMagnitude: clamp(weak, 0, 1), strongMagnitude: clamp(strong, 0, 1) }).catch(() => { });
+    }
   } catch (e) { }
 }
 
@@ -112,7 +144,11 @@ function tab(id) {
   focusFirst('#menu');
 }
 function focusFirst(sel) { if (!H.kb) return; const b = $$(sel + ' button,' + sel + ' select,' + sel + ' input').find(b => b.offsetParent); b && b.focus(); }
-function clearPad() { for (const k in pd) pd[k] = false; }
+function clearPad() {
+  for (const k in pd) pd[k] = false;
+  padRep = 0; padRS = false;
+  hentiGetarPad();
+}
 
 function toMenu() {
   mode = 'menu'; gelap(); clearPad(); jobs = []; sndT = 0;
@@ -229,12 +265,14 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (mode === 'play' && H.up) H.up(e.code); });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('blur', () => { clearPad(); if (H.setClose) H.setClose(); if (!GAME.uji) pause(); });
+addEventListener('blur', () => { clearPad(); if (H.blur) H.blur(); if (H.setClose) H.setClose(); if (!GAME.uji) pause(); });
 addEventListener('focus', () => { if (!document.hidden) document.title = GAME.title; });
-addEventListener('pagehide', () => { gelap(); if (H.setClose) H.setClose(); if (mode === 'play' && H.pagehide) H.pagehide(); });
+addEventListener('pagehide', () => { gelap(); clearPad(); if (H.blur) H.blur(); if (H.setClose) H.setClose(); if (mode === 'play' && H.pagehide) H.pagehide(); });
+addEventListener('gamepaddisconnected', () => { clearPad(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     clearPad(); gelap();
+    if (H.blur) H.blur();
     if (H.setClose) H.setClose();
     if (!GAME.uji) pause();
     if (mode === 'pause' || mode === 'play') document.title = GAME.away;
@@ -244,17 +282,41 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-/* gamepad */
-const pd = {};
-function pads() {
+/* gamepad: deadzone radial 0.14 + histeresis arah + kurva kubik stik kanan */
+const pd = {}; let padRep = 0, padRS = false;
+function pads(d) {
   if (!navigator.getGamepads) return; let g = null; try { for (const p of navigator.getGamepads()) if (p && p.connected) { g = p; break; } } catch (e) { return; } if (!g) return;
-  const ax = [g.axes[0] < -.6, g.axes[0] > .6, g.axes[1] < -.6, g.axes[1] > .6], b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  const L = kurvaStik(g.axes[0] || 0, g.axes[1] || 0, false);
+  const Rn = kurvaStik(g.axes[2] || 0, g.axes[3] || 0, true);
+  const thr = (v, prev) => prev ? v > .34 : v > .52;
+  const ax = [thr(-L[0], pd.left), thr(L[0], pd.right), thr(-L[1], pd.up), thr(L[1], pd.down)];
+  const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .45));
   const s = { up: b(12) || ax[2], down: b(13) || ax[3], left: b(14) || ax[0], right: b(15) || ax[1], a: b(0), b: b(1), x: b(2), y: b(3), l: b(4) || b(6), r: b(5) || b(7), start: b(9), sel: b(8) };
+  const sc = mode === 'pause' ? '#pause' : mode === 'menu' ? '#menu' : H.nav ? H.nav() : null;
+  /* stik kanan (kurva kubik): geser menu/arsip/slider atau sentil cepat kayon saat bermain */
+  const rm = Math.hypot(Rn[0], Rn[1]);
+  if (rm > .03) {
+    H.kb = true;
+    if (mode === 'play') {
+      if (!padRS && rm > .52 && H.stick) { padRS = true; H.stick(Rn[0], Rn[1], clamp(d || .016, .001, .05)); }
+    } else if (sc) {
+      const a = document.activeElement;
+      if (a && a.type === 'range' && Math.abs(Rn[0]) > .22) {
+        const stepV = (+a.step || 1) * Math.sign(Rn[0]) * Math.max(1, Math.round(Math.abs(Rn[0]) * 2));
+        const nxt = clamp(+a.value + stepV * clamp(d || .016, .001, .05) * 14, +a.min, +a.max);
+        if (Math.abs(nxt - +a.value) >= (+a.step || .01) * .5) { a.value = nxt; a.oninput && a.oninput(); }
+      } else if (Math.abs(Rn[1]) > .04) {
+        const el = $(sc); if (el) el.scrollTop += Rn[1] * 440 * clamp(d || .016, .001, .05);
+      }
+    }
+  } else if (rm < .2) padRS = false;
+  const skrg = performance.now();
+  const dirHeld = s.up || s.down || s.left || s.right;
   for (const k in s) if (s[k] !== !!pd[k]) {
     pd[k] = s[k]; if (s[k]) H.kb = true;
     if (s[k] && k === 'start') { mode === 'pause' ? resume() : pause(); continue; }
-    const sc = mode === 'pause' ? '#pause' : mode === 'menu' ? '#menu' : H.nav ? H.nav() : null, d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[k];
-    if (sc && d) { if (s[k]) nav(sc, ...d); } else if (sc && k === 'a') { if (s[k]) { const f = document.activeElement; f && f !== document.body ? f.click() : focusFirst(sc); } }
+    const dv = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[k];
+    if (sc && dv) { if (s[k]) { padRep = skrg + 300; nav(sc, ...dv); } } else if (sc && k === 'a') { if (s[k]) { const f = document.activeElement; f && f !== document.body ? f.click() : focusFirst(sc); } }
     else if (mode === 'pause' && k === 'b') {
       if (s[k]) {
         if ($('#pSet2') && !$('#pSet2').hidden) { if (H.setClose) H.setClose(); $('#pSet2').hidden = true; $('#pPause').hidden = false; focusFirst('#pause'); }
@@ -263,6 +325,12 @@ function pads() {
       }
     } else if (mode === 'menu' && k === 'b') { if (s[k]) tab('pMain'); } else if (mode === 'play' && H.pad) H.pad(k, s[k]);
   }
+  if (sc && dirHeld && padRep && skrg >= padRep) {
+    padRep = skrg + 170;
+    const dv = s.up ? [0, -1] : s.down ? [0, 1] : s.left ? [-1, 0] : [1, 0];
+    nav(sc, ...dv);
+  }
+  if (!dirHeld) padRep = 0;
 }
 
 function step(d) {
@@ -271,7 +339,7 @@ function step(d) {
   H.frame();
 }
 let last = 0;
-function loop(t) { requestAnimationFrame(loop); if (GAME.henti) return; pads(); const d = (t - last) / 1000; if (d < .0145) return; last = t; try { step(d); } catch (e) { console.error(e); } }
+function loop(t) { requestAnimationFrame(loop); if (GAME.henti) return; const rawD = last ? (t - last) / 1000 : .016; pads(rawD); if (last && rawD < .0145) return; last = t; try { step(rawD); } catch (e) { console.error(e); } }
 function boot() {
   $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false); $('#bHow').onclick = () => tab('pHow'); $('#bFull').onclick = full; $('#bFull').hidden = !document.documentElement.requestFullscreen;
   if ($('#bHari')) $('#bHari').onclick = () => begin('hari');

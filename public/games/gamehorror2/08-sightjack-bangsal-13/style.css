@@ -1331,3 +1331,54 @@ html, body {
 
 #hud-fuses-txt{position:relative}
 #hud-fuses-txt::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent 31%,#10201b 31% 35%,transparent 35% 64%,#10201b 64% 68%,transparent 68%),linear-gradient(90deg,#90f5c6 var(--reading,0%),#ffffff26 0)}
+
+/* Landscape phone — the touch surface and drawing share the same box. */
+@media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3){
+  html:root {--land-scene:clamp(max(235px,66.667dvh),40vw,82dvh)}
+  #stage-wrap {
+    --film:min(var(--land-scene),66.667dvh);
+    --rail:calc((var(--land-scene) - var(--film))/2);
+    --pad:max(10px,env(safe-area-inset-right));
+    background:linear-gradient(90deg,#030406 var(--land-scene),#548978 var(--land-scene),transparent calc(var(--land-scene) + 2px)),
+      repeating-linear-gradient(90deg,#89b09008 0 1px,transparent 1px 24px),linear-gradient(170deg,#112320,#050908 75%);
+  }
+  #stage-wrap > canvas {position:absolute;top:0;left:var(--rail);width:var(--film);height:100%}
+  #hud-top,#controls-deck {left:var(--land-scene);padding-right:var(--pad)}
+  #hud-top {padding-block:5px}
+  html body :is(#malam-note,#malam-dialogue) {
+    transform:none!important;max-width:none;padding:5px 9px;font-size:clamp(12px,3.5dvh,15px);line-height:1.28;
+    left:calc((100vw - var(--land-width))/2 + var(--land-scene) + 12px)!important;
+    top:21dvh!important;width:calc(var(--land-width) - var(--land-scene) - 24px)!important;
+  }
+  #radar-left {left:var(--rail)}
+  #radar-right {right:auto;left:calc(var(--rail) + var(--film));transform:translateX(-100%)}
+  #radar-top,#radar-bottom {left:var(--rail);width:var(--film)}
+  #controls-deck .tac-btn {min-height:clamp(62px,21dvh,92px)}
+  #controls-deck .tac-main {font-size:clamp(11px,1.6vw,15px)}
+  #controls-deck .tac-sub {font-size:clamp(10px,1.4vw,13px)}
+  #toast-banner {
+    left:calc(var(--land-scene) + 14px);right:var(--pad);
+    bottom:calc(clamp(62px,21dvh,92px) + 26px);
+    font-size:clamp(13px,4dvh,17px);line-height:1.35;text-wrap:balance;
+  }
+  #hide-overlay,#sj-overlay {left:var(--rail);width:var(--film);padding:9px}
+  #sj-overlay .sj-hud-top {letter-spacing:0}
+  #fuse-progress-wrap {left:calc(var(--land-scene)/2);width:calc(var(--film) - 14px);bottom:12px}
+  #hud-top {padding-block:10px}
+  #hud-top .hud-room {font-size:clamp(14px,2vw,19px)}
+  #hud-top :is(.hud-stat,.hud-clock) {font-size:clamp(10px,1.4vw,14px)}
+  #stage-wrap.sj-active {background:linear-gradient(110deg,#030406 var(--land-scene),#2c0c11,#0b0404)}
+  #dispatch[open] {
+    display:grid;grid-template-columns:44% 1fr;gap:6px clamp(10px,2vw,22px);
+    width:min(96vw,830px);max-height:96dvh;padding:clamp(8px,2.8dvh,16px);
+    align-content:center;
+  }
+  #dispatch h2 {font-size:clamp(17px,2.6vw,22px);margin:0}
+  #dispatch canvas {height:auto;max-height:none}
+  #dispatch p {font-size:clamp(13px,1.9vw,16px);line-height:1.28;margin:0}
+  #dispatch button {font-size:clamp(11px,1.6vw,14px)}
+  #dispatch :is(small,h2,canvas,p) {grid-column:1}
+  #dispatch-list {grid-area:1/2/5/3;grid-template-rows:repeat(3,1fr)}
+  #dispatch-go {grid-area:5/2}
+  #dispatch button {min-height:44px;padding:5px}
+}

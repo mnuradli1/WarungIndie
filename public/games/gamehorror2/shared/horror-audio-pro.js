@@ -14,6 +14,8 @@
   function createEngine(preset) {
     var ctx = null;
     var masterGain = null;
+    var spatialReturn = null;
+    var speechGain = null;
     var wetReverb = null;
     var reverbGain = null;
     var infraOsc1 = null;
@@ -68,7 +70,7 @@
       return buf;
     }
 
-    function ensure(existingCtx, existingMaster) {
+    function ensure(existingCtx, existingMaster, closeBus) {
       if (ctx) {
         if (ctx.state === 'suspended') {
           try { ctx.resume(); } catch (e) {}
@@ -82,6 +84,29 @@
         masterGain = ctx.createGain();
         masterGain.gain.value = muted ? 0.0001 : 0.92;
         masterGain.connect(existingMaster || ctx.destination);
+        // Some rooms physically close over the listener. Keep the direct
+        // story line on the same near bus as breathing, still under master
+        // mute and compression. Its wall reflections stay inside the room.
+        if(closeBus){
+          speechGain=ctx.createGain();
+          speechGain.gain.value=masterGain.gain.value;
+          speechGain.connect(closeBus);
+        }
+        // One stereo EQ after positioning for all overlapping cues. Leave
+        // footfall weight and the high edge of a scrape audible during VO.
+        spatialReturn=ctx.createBiquadFilter();
+        spatialReturn.type='peaking';
+        spatialReturn.frequency.value=2200;
+        spatialReturn.Q.value=.86;
+        spatialReturn.gain.value=0;
+        spatialReturn.connect(masterGain);
+        function makeSpace(e){
+          spatialReturn.gain.setTargetAtTime(e.detail?-3.6:0,ctx.currentTime,e.detail?.024:.19);
+        }
+        global.addEventListener('malam:talking',makeSpace);
+        ctx.addEventListener('statechange',function(){
+          if(ctx.state==='closed')global.removeEventListener('malam:talking',makeSpace);
+        });
 
         noiseBuf = buildNoiseBuffer(ctx);
         // Decode once per engine. Keep the old transients on unsupported devices.
@@ -100,7 +125,7 @@
         reverbGain = ctx.createGain();
         reverbGain.gain.value = prof.wet;
         wetReverb.connect(reverbGain);
-        reverbGain.connect(masterGain);
+        reverbGain.connect(spatialReturn);
 
         // Infrasound psychoacoustic beating layer (34 Hz + 37.8 Hz = 3.8 Hz dread throb)
         infraGain = ctx.createGain();
@@ -122,7 +147,7 @@
         infraOsc2.start();
 
         if (global.AntologiMix && global.AntologiRoom && global.AntologiFoley) {
-          mix = global.AntologiMix.create(ctx, masterGain, createSpatialNode, decode, true);
+          mix = global.AntologiMix.create(ctx, masterGain, createSpatialNode, decode, true, speechGain);
           mix.mute(muted);
         }
         if (ctx.state === 'suspended') ctx.resume();
@@ -152,7 +177,7 @@
         } else if (panner.setPosition) {
           panner.setPosition(px, py, pz);
         }
-        panner.connect(masterGain);
+        panner.connect(spatialReturn);
         if (sendReverb !== false && wetReverb) panner.connect(wetReverb);
         out = panner;
       } catch (e) {
@@ -160,11 +185,11 @@
         if (ctx.createStereoPanner) {
           var sp = ctx.createStereoPanner();
           sp.pan.value = clamp(x || 0, -1, 1);
-          sp.connect(masterGain);
+          sp.connect(spatialReturn);
           if (sendReverb !== false && wetReverb) sp.connect(wetReverb);
           out = sp;
         } else {
-          out = masterGain;
+          out = spatialReturn;
         }
       }
       return out;
@@ -180,8 +205,8 @@
       var now = ctx.currentTime;
       if (mix) mix.duck(type === 'shriek_scare' ? 1.5 : 0.8, 0.36);
       var vol = clamp(intensity === undefined ? 0.8 : intensity, 0.1, 1.2);
-      if (type === 'shriek_scare' && mix) {
-        vol *= mix.capture();
+      if (type === 'shriek_scare') {
+        vol *= mix ? mix.capture() : (global.AntologiMix?.impactLevel() ?? 1);
         if (!vol) return;
       }
       var dest = createSpatialNode(x || 0, y || 0, z === undefined ? 0.55 : z, true);
@@ -378,7 +403,7 @@
       tinG.gain.setValueAtTime(0.0001, now);
       tinG.gain.exponentialRampToValueAtTime(0.018, now + 0.3);
       tinG.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      tin.connect(tinG); tinG.connect(masterGain);
+      tin.connect(tinG); tinG.connect(global.AntologiMix?.impactBus(masterGain) || masterGain);
       tin.start(now); tin.stop(now + dur + 0.06);
     }
 
@@ -491,6 +516,7 @@
       if (mix) mix.mute(muted);
       if (ctx && masterGain) {
         masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.92, ctx.currentTime, 0.06);
+        if(speechGain)speechGain.gain.setTargetAtTime(muted ? 0.0001 : 0.92, ctx.currentTime, 0.06);
       }
     }
 

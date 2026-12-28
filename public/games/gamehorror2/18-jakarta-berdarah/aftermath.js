@@ -106,6 +106,7 @@ function detailVan(m, damaged) {
     box(m, 0x121a1b, s * 0.23, 1.35, -2.886, 0.126, 0.064, 0.064);
     box(m, "!#bf120c", s * 0.943, 0.886, -2.912, 0.145, 0.354, 0.075);
     box(m, 0x1c2531, s * 0.61, 2.306, 1.72, 0.65, 0.074, 0.321);
+    wardWindow(m,s,damaged);
     card(m, 9, s * 1.101, 2.44, -1.22, 1.94, 0.27, (s * PI) / 2);
     card(m, 14, s * 1.1, 0.738, -0.37, 2.17, 0.176, (s * PI) / 2);
   }
@@ -135,6 +136,30 @@ function detailVan(m, damaged) {
     box(m, 0x242b2e, 0, 2.37, 1.73, 0.58, 0.164, 0.28);
     groundArt(m, 13, 0.92, 0.044, 2.69, 1.43, 2.57, -0.4);
   }
+}
+// A passenger has a hand against the glass, visible from the street.
+function wardPrint(m,s){
+  const skin="!#372920", x=s*1.144;
+  ball(m,skin,x,1.877,.234,.017,.168,.129);
+  box(m,skin,x,1.702,.256,.018,.222,.093).rotation.x=-.17;
+  for(let i=-2;i<=2;i++){
+    const length=i===2?.084:.157-.015*Math.abs(i);
+    const finger=box(m,skin,x,i===2?1.922:1.941+length*.372,.234+i*.047,.016,length,.024);
+    finger.rotation.x=i===2?.83:i*.206;
+  }
+}
+function wardWindow(m,s,damaged){
+  if(!damaged)wardPrint(m,s);
+  box(m,0x213033,s*1.087,1.932,-.089,.05,.774,1.66);
+  box(m,damaged?0x172122:"!#897656",s*1.113,1.941,-.089,.013,.667,1.551);
+  for(let k=0;k<6;k++){
+    const h=1.686+k*.099;
+    box(m,damaged?0x354246:"!#635947",s*1.123,h,-.089,.012,.018,1.55);
+    box(m,0x545a51,s*1.136,h+.009,-.614,.013,.094,.489);
+  }
+  box(m,0x8f9386,s*1.147,1.921,-.361,.032,.664,.036);
+  box(m,0x182125,s*1.101,1.491,.603,.034,.079,.298);
+  box(m,0xa2aaa4,s*1.123,1.503,.604,.027,.034,.196);
 }
 function aftermath() {
   const root = group(scene);

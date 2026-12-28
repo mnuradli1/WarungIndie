@@ -53,8 +53,9 @@ const weaponEtch = [
   ["M7 23 90 9q19-8 21 6l-6 9-4-2q9-11-7-7L12 29l-8-2Z","M21 23l66-11-11 3Z"],
   ["M1 17h84l7-4 26 6-26 5-7-3H1Z","M87 18h20l-15 2Z"],
 ];
-function weaponPrint(slot) {
-  const [body, cut] = weaponEtch[slot === 6 && kit().tool ? 10 + kit().tool : slot];
+function weaponPrint(slot,tool) {
+  if(slot===6)tool??=kit().tool;
+  const [body, cut] = weaponEtch[slot === 6 && tool ? 10 + tool : slot];
   return '<svg class="etch" viewBox="0 0 120 36" aria-hidden="true"><path fill-rule="evenodd" d="' + body + cut + '"/></svg>';
 }
 

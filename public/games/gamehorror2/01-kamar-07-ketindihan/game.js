@@ -906,7 +906,7 @@
   function vibrate(pattern) {
     try {
       if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) {
-        navigator.vibrate(pattern);
+        window.NightPulse?.(pattern);
       }
     } catch (e) {}
   }
@@ -1190,6 +1190,16 @@
       return;
     }
 
+    // The studio tape rewinds this approach, never the room clock or the player.
+    if ((t.kind==='window'||t.kind==='wardrobe') && z!==t.kind &&
+        window.Malam?.carry==='kaset siaran' && window.Malam.useCarry()) {
+      t.rewind=1.25;
+      t.rewindFrom=t.timer;
+      AudioEng.playCorridorSteps(true);
+      AudioEng.playWhisper(t.kind==='window'?-.9:0);
+      showCaption('Kaset berputar balik. Langkahnya mundur! Sorot '+(t.kind==='window'?'jendela kiri.':'lemari tengah.'),3.3);
+      return;
+    }
     if (t.kind === 'window' && z !== 'window') {
       showCaption('bukan di sini... suara goresan dari arah kiri.', 2.2);
     } else if (t.kind === 'wardrobe' && z !== 'wardrobe') {
@@ -1251,10 +1261,10 @@
   ];
   function showChore(zone){
     var r=state.ritual, job=chores[r.step];
-    nightJob.hidden=!job || state.mode!=='playing'||state.view!=='room'||state.paused||
-      state.threat!=null||state.callActive||state.eyesClosed||r.step===3&&!r.swapped;
+    nightJob.toggleAttribute('hidden', !job || state.mode!=='playing'||state.view!=='room'||state.paused||
+      state.threat!=null||state.callActive||state.eyesClosed||r.step===3&&!r.swapped);
     if(nightJob.hidden)return;
-    nightJob.disabled=zone!==job[0];
+    nightJob.toggleAttribute('disabled', zone!==job[0]);
     var msg=(r.step===3?'Ada yang berubah':(r.step+1)+'/3')+' · '+job[1]+'\n'+job[2];
     if(nightJob.textContent!==msg)nightJob.textContent=msg;
   }
@@ -1342,11 +1352,11 @@
     var key = state.key;
     var taking = key.place === 'wardrobe' && zone === 'wardrobe' && !state.threat;
     var turning = key.place === 'pocket' && zone === 'door' && state.threat && state.threat.kind === 'door';
-    keyPanel.hidden = state.mode !== 'playing' || state.paused || state.view !== 'room' ||
-      state.callActive || state.eyesClosed || !(taking || turning);
+    keyPanel.toggleAttribute('hidden', state.mode !== 'playing' || state.paused || state.view !== 'room' ||
+      state.callActive || state.eyesClosed || !(taking || turning));
     if (keyPanel.hidden) return;
-    takeKey.hidden = !taking;
-    turnLock.hidden = !turning;
+    takeKey.toggleAttribute('hidden', !taking);
+    turnLock.toggleAttribute('hidden', !turning);
     if (turning) {
       var hint = (state.plus?'Cermin • tukar kiri dan kanan · ':'Ukiran • ') + key.order.map(function(dir,i){
         if(state.plus)dir=-dir;
@@ -2112,7 +2122,10 @@
       }
       // Once the bolt is braced, even a last-instant grab holds the strike.
       var braced=t.kind==='door' && state.holdingBolt && z==='door' && state.view==='room';
-      if(!braced)t.timer += dt;
+      if(t.rewind>0){
+        t.rewind=Math.max(0,t.rewind-dt);
+        t.timer=t.rewindFrom*(t.rewind/1.25);
+      }else if(!braced)t.timer += dt;
       t.stage = clamp(t.timer / t.duration, 0, 1);
 
       if (t.kind === 'wardrobe') {
@@ -2240,50 +2253,56 @@
     syncHud(z);
   }
 
+  // Replacing a text node even with its current value invalidates layout.
+  // Compare the live value so resets and puzzle overrides still take effect.
+  function readout(el,value){
+    if(el.textContent!==value)el.textContent=value;
+  }
+
   function syncHud(z) {
     var clk = formatGameClock(state.gameMin);
-    elGameClock.textContent = clk;
-    elRpClock.textContent = clk;
+    readout(elGameClock, clk);
+    readout(elRpClock, clk);
     syncKey(z);
     showChore(z);
-    elHudZone.textContent = zoneLabel(z);
+    readout(elHudZone, zoneLabel(z));
 
     var bpmInt = Math.round(state.bpm);
-    elHudBpm.textContent = bpmInt + ' BPM';
+    readout(elHudBpm, bpmInt + ' BPM');
     elHudBpm.classList.toggle('high', bpmInt >= 118);
 
     var batInt = Math.round(state.battery);
-    elHudBat.textContent = batInt + '%';
+    readout(elHudBat, batInt + '%');
     window.Malam?.gauge?.(elHudBat, batInt/100);
-    elRpBat.textContent = batInt + '%';
+    readout(elRpBat, batInt + '%');
     elHudBat.classList.toggle('low', batInt <= 20);
 
     var sigDead = (state.threat && state.threat.stage > 0.5) || state.gameMin > 105;
-    elRpCarrier.textContent = sigDead ? 'Tidak Ada Layanan' : '4G • Lemah';
+    readout(elRpCarrier, sigDead ? 'Tidak Ada Layanan' : '4G • Lemah');
     elRpCarrier.classList.toggle('dead', sigDead);
-    elSignalStat.textContent = sigDead ? 'Sinyal hilang' : 'Sinyal 1 bar';
+    readout(elSignalStat, sigDead ? 'Sinyal hilang' : 'Sinyal 1 bar');
     elViewHp.classList.toggle('panic-high', bpmInt >= 112);
 
     if (state.flashCd > 0) {
       var maxCd = state.waking?.active ? .85 : state.battery <= 5 ? 3.8 : 2.6;
-      elFlashSub.textContent = state.flashCd.toFixed(1) + 'd';
+      readout(elFlashSub, state.flashCd.toFixed(1) + 'd');
       elFlashCd.style.width = (clamp(1 - state.flashCd / maxCd, 0, 1) * 100).toFixed(0) + '%';
     } else {
-      elFlashSub.textContent = state.waking?.active ? (state.waking.locked?'terkunci':'siap') : state.battery <= 5 ? 'lemah' : 'siap';
+      readout(elFlashSub, state.waking?.active ? (state.waking.locked?'terkunci':'siap') : state.battery <= 5 ? 'lemah' : 'siap');
       elFlashCd.style.width = '0%';
     }
 
     var showBolt = (z === 'door' && state.view === 'room' && !state.waking?.active);
     if (!showBolt && state.holdingBolt) stopBoltHold();
-    btnBolt.hidden = !showBolt;
+    btnBolt.toggleAttribute('hidden', !showBolt);
     if (showBolt) {
       elBoltBar.style.width = Math.round(state.boltProgress * 100) + '%';
       if (state.holdingBolt && state.threat && state.threat.kind === 'door') {
-        elBoltSub.textContent = state.threat.kick>0?'TAHAN!':Math.round(state.boltProgress * 100) + '%';
+        readout(elBoltSub, state.threat.kick>0?'TAHAN!':Math.round(state.boltProgress * 100) + '%');
       } else if (state.threat && state.threat.kind === 'door') {
-        elBoltSub.textContent = 'TAHAN SEKARANG';
+        readout(elBoltSub, 'TAHAN SEKARANG');
       } else {
-        elBoltSub.textContent = 'tahan pintu';
+        readout(elBoltSub, 'tahan pintu');
       }
     }
 
@@ -2296,27 +2315,27 @@
     if (elEyesBar) elEyesBar.style.width = (ceilingActive ? eyesPct :
       state.focused ? 100 : Math.round(state.quietTime * 50)) + '%';
     if (state.eyesClosed && ceilingActive) {
-      elEyesSub.textContent = eyesPct + '%';
-      elEyesCaption.textContent = eyesPct > 55 ? 'gamelannya mulai menjauh...' : 'jangan buka dulu...';
+      readout(elEyesSub, eyesPct + '%');
+      readout(elEyesCaption, eyesPct > 55 ? 'gamelannya mulai menjauh...' : 'jangan buka dulu...');
     } else {
-      elEyesSub.textContent = state.eyesClosed ? 'terpejam' : (ceilingActive ? 'pejamkan' : 'tahan');
-      elEyesCaption.textContent = state.threat ? 'ada sesuatu di kamar. buka mata!'
+      readout(elEyesSub, state.eyesClosed ? 'terpejam' : (ceilingActive ? 'pejamkan' : 'tahan'));
+      readout(elEyesCaption, state.threat ? 'ada sesuatu di kamar. buka mata!'
         : state.focused ? 'fokus • waktu reaksi +2,5 dtk'
-        : 'dengarkan hujan... ' + Math.floor(state.quietTime * 50) + '%';
+        : 'dengarkan hujan... ' + Math.floor(state.quietTime * 50) + '%');
       if (state.focused) elEyesSub.textContent = 'fokus';
     }
 
     if(state.threat?.latching){
       var latched=Math.min(100,Math.floor(state.threat.latchTime*80));
-      elEyesCaption.textContent='tahan sampai terdengar klik… '+latched+'%';
-      elEyesSub.textContent=latched+'%';
+      readout(elEyesCaption, 'tahan sampai terdengar klik… '+latched+'%');
+      readout(elEyesSub, latched+'%');
       if(elEyesBar)elEyesBar.style.width=latched+'%';
     }else if(state.threat?.latchWindow>0&&!state.threat.triedLatch)elEyesSub.textContent='tahan!';
     if(state.fold.active){
-      elEyesSub.textContent='BUKA MATA';
-      elEyesCaption.hidden=true;
-      elRoomCaption.hidden=false;
-      elRoomCaption.textContent='FLASH • '+zoneLabel(state.fold.target)+' • '+Math.ceil(state.fold.wait)+' dtk — kembalikan lantai ke bawah';
+      readout(elEyesSub, 'BUKA MATA');
+      elEyesCaption.toggleAttribute('hidden', true);
+      elRoomCaption.toggleAttribute('hidden', false);
+      readout(elRoomCaption, 'FLASH • '+zoneLabel(state.fold.target)+' • '+Math.ceil(state.fold.wait)+' dtk — kembalikan lantai ke bawah');
     }else if(state.eyesClosed&&state.fold.amount>.2)elEyesCaption.textContent='kamarnya berputar... tetap pejam sampai bunyinya hilang';
     var t = state.threat;
     elEdgeLeft.classList.toggle('active', !!(t && t.kind === 'window' && z !== 'window' && t.stage > 0.18));

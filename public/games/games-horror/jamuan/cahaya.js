@@ -29,7 +29,10 @@ const GLSL_PANTUL = `
     vec3 wP = cameraPosition + (vec4(-vp,0.)*viewMatrix).xyz;
     vec3 kM = vec3(clamp(wP.x,-.6,.6),.76,clamp(wP.z,-8.1,8.1)) - wP; float jM = length(kM)+.03;
     vec3 kV = (viewMatrix*vec4(kM/jM,0.)).xyz;
-    return uPantul*max(0.,dot(n,kV)*.7+.3)/(1.+4.2*jM*jM)*smoothstep(.62,.80,wP.y);
+    /* pantulan taplak putih siang + bayangan kontak halus tepat di pertemuan taplak & peralatan meja */
+    float diMeja = step(abs(wP.x), .68) * step(abs(wP.z), 8.2);
+    float kontak = 1. - diMeja * (1. - smoothstep(.755, .86, wP.y)) * .22 * smoothstep(.52, .755, wP.y);
+    return uPantul*max(0.,dot(n,kV)*.7+.3)/(1.+4.2*jM*jM)*smoothstep(.62,.80,wP.y)*kontak;
   }`;
 /* sambungkan cahaya pantul ke bahan bawaan tanpa merusak sisipan yang sudah ada.
    tambah: potongan GLSL setelah semua cahaya dihitung */
@@ -42,8 +45,10 @@ function pantulkan(m, kunci, tambah = '', umum = '', uni = null) {
   };
   m.customProgramCacheKey = () => k0 + '|pantul|' + kunci; return m;
 }
-/* cahaya yang merembes di dalam kulit: hangat pada yang hidup, kelabu seperti lilin pada yang mati */
+/* cahaya yang merembes di dalam kulit + Fresnel tepi siang: hangat pada yang hidup, kelabu seperti lilin pada yang mati */
 const GLSL_KULIT = (w, k = '1.') => `
-  { float nl = dot(normal, directionalLights[0].direction); vec3 wr = mix(vec3(.46,.20,.11), vec3(.13,.15,.16), ${w});
-    reflectedLight.directDiffuse += (max(vec3(0.),(nl+wr)/(1.+wr)) - max(0.,nl))*directionalLights[0].color*BRDF_Lambert(diffuseColor.rgb)*.8*${k};
-    reflectedLight.directSpecular *= mix(1.6,.22,${w}); }`;
+  { float nl = dot(normal, directionalLights[0].direction); vec3 wr = mix(vec3(.48,.21,.11), vec3(.13,.15,.16), ${w});
+    reflectedLight.directDiffuse += (max(vec3(0.),(nl+wr)/(1.+wr)) - max(0.,nl))*directionalLights[0].color*BRDF_Lambert(diffuseColor.rgb)*.82*${k};
+    float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.1);
+    reflectedLight.indirectDiffuse += mix(vec3(.22,.14,.08), vec3(.08,.10,.11), ${w}) * fr * .42 * ${k};
+    reflectedLight.directSpecular *= mix(1.65,.24,${w}); }`;

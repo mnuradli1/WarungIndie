@@ -12,7 +12,7 @@ const chapters = [
   [
     "NIGHT 1",
     "Closing Time",
-    "The lights go out. Closing orders come over the radio. Enter through a green gate, stun the mutant with UV and activate the terminal.",
+    "The lights go out. Closing orders come over the radio. Enter a green gate. Use UV or answer the animal’s knock, then solve the yellow terminal.",
     [-6, 2, 58, -5, 1.6, 56, -5, 1.8, 43],
     "Fifteen voices answer the closing call.",
   ],
@@ -92,7 +92,7 @@ Object.assign(badges, {
 const nightStops = [
   [
     [-5, 58, "Last ticket"],
-    [-20, 39, "Deer fence"],
+    [-18.68, 39, "Deer fence"],
     [-20, 20, "Fire alarm"],
   ],
   [],
@@ -565,8 +565,8 @@ function chapterOpen(i) {
 }
 
 function chapterNote(i) {
-  const action = mobile ? "USE" : pad17.connected ? "A" : labels17.KeyE;
-  const uv = mobile ? "UV" : pad17.connected ? "RT" : labels17.Space;
+  const action = control17("KeyE");
+  const uv = control17("Space");
   const note = [
     "Follow the gold marker. Press " +
       action +
@@ -575,7 +575,7 @@ function chapterNote(i) {
       uv +
       ", press " +
       action +
-      " at the yellow terminal and solve its puzzle.",
+      " at the yellow terminal and solve its puzzle. Or hold "+control17("KeyC")+" and follow the animal’s cue. Release on its second knock to calm it.",
     "Find the western crate. At the trough, decide who gets your help.",
     "Pass through the east gate. Inspect both wristbands with " + action + ".",
     "Find the key at the Ranger House, then unlock the lab. The two bands share your name. Walk eight steps on open ground. Raise the compass, then press " + action + " to send your footsteps back the way you came. This costs 18 stamina. Mother Mist won’t follow them.",
@@ -673,7 +673,7 @@ function routeBrief() {
     chapters[i][1],
     "<p>" +
       nightEntry(i) +
-      "</p>" +
+      "</p>" + (i===2&&rollCall17.kept().length?"<p>The terminal printed a keeper’s name. Find it in Log → Night Roster. Three names open a new choice at the gate.</p>":"")+
       (i === 7 ? "" : chapterChecklist()) +
       "<p>" +
       chapterNote(i) +
@@ -1073,6 +1073,9 @@ function nightAftermath(id) {
   // Each coda follows the ending already chosen. Older saves without a
   // conversation keep the original witness and tickets.
   const coda = {
+    roll17: voice==="boy"
+      ?"Bima takes the pencil. In the space for the next keeper, he writes his own name."
+      :"Ratri crosses out 017. Next to the last name there’s room for your signature.",
     escape: call === "home"
       ? "Your phone lights up. Bima’s mother wants to know if you can hear him in there."
       : "A voice from the trunk spells a name. By the second letter you know who got out with you.",
@@ -1183,7 +1186,7 @@ function campaignEnd(id, fallen = false) {
       " deaths · " +
       formatRouteTime(elapsed) +
       "<br>" +
-      (run.stats.rewinds||0)+" echoes / "+(run.stats.slips || 0) + " sidesteps / " + (run.stats.closeShots || 0) + " close flashes<br>" +
+      rollCall17.kept().length+" names / "+(run.stats.rewinds||0)+" echoes / "+(run.stats.slips || 0) + " sidesteps / " + (run.stats.closeShots || 0) + " close flashes<br>" +
       run.stats.uv +
       " UV · " +
       run.stats.scars +

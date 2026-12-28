@@ -12,6 +12,8 @@
   var lastFileName = 'sertifikat-nyali.png';
   var lastShareText = '';
   var stylesInjected = false;
+  var returnTo,printReady,printSerial=0;
+  var base = document.currentScript?.src;
 
   function injectStyles() {
     if (stylesInjected) return;
@@ -39,7 +41,26 @@
       '.nyali-act-btn{padding:10px 8px;border-radius:9px;border:1px solid #3a2a2e;background:#1a1216;color:#f3e6e8;' +
       'font-size:11.5px;font-weight:700;cursor:pointer;letter-spacing:0.4px;}' +
       '.nyali-act-btn.primary{background:linear-gradient(160deg,#8e1a22,#5c1015);border-color:#d83a44;color:#fff;}' +
-      '.nyali-status{font-size:11px;color:#9a96a6;text-align:center;min-height:14px;}';
+      '.nyali-status{font:13px/1.45 system-ui;color:#c4bcad;text-align:center;min-height:14px;}' +
+      '#horror-share-modal{margin:0;border:0;max-width:none;max-height:none;width:100%;height:100dvh;box-sizing:border-box;}' +
+      '#horror-share-modal::backdrop{background:#010204d9}' +
+      '#horror-share-modal *{box-sizing:border-box}' +
+      '#horror-share-modal .nyali-modal-box{max-height:94dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;border-radius:3px;background:#101111;border-color:#514a3e;gap:7px;padding:8px 14px 14px}' +
+      '#horror-share-modal button{min-height:44px;min-width:44px;border-radius:3px;font:600 13px system-ui;touch-action:manipulation}' +
+      '#horror-share-modal .nyali-preview-img{border-radius:0;border:0;max-height:min(61dvh,100dvh - 211px);background:#080908}' +
+      '#horror-share-modal .nyali-act-btn{background:#181919;color:#f8eada;border-color:#675846}' +
+      '#horror-share-modal .nyali-act-btn.primary{background:#e3c798;color:#211b12;border-color:#cfaf7b}' +
+      '#horror-share-modal .nyali-modal-head{color:#e3cca8}' +
+      '#nyali-next{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;min-height:44px;padding:6px 0;border-top:1px solid #564a3b;font:600 13px/1.35 system-ui;color:#f5d099;text-align:left;text-transform:none;letter-spacing:0;text-decoration:none}' +
+      '#nyali-next[hidden]{display:none!important}#nyali-next::after{content:"→";font:20px Georgia}' +
+      '#horror-share-modal:has(#nyali-next:not([hidden])) .nyali-preview-img{max-height:min(59dvh,100dvh - 265px)}' +
+      '@media(min-aspect-ratio:4/3) and (max-height:620px){' +
+      '#horror-share-modal .nyali-modal-box{display:grid;grid-template-columns:45dvh 1fr;grid-template-rows:auto 1fr auto;width:100%;max-width:685px;padding:10px;gap:0 16px}' +
+      '#horror-share-modal .nyali-preview-img{grid-column:1;grid-row:1/4;height:80dvh;max-height:80dvh}' +
+      '#horror-share-modal .nyali-actions{grid-column:2;grid-row:3}' +
+      '#horror-share-modal .nyali-status{grid-column:2;grid-row:2;text-align:left}' +
+      '#horror-share-modal #nyali-next{grid-column:2;grid-row:4;margin-top:4px}' +
+      '#horror-share-modal:has(#nyali-next:not([hidden])) .nyali-preview-img{max-height:80dvh;grid-row:1/5}}';
     document.head.appendChild(st);
   }
 
@@ -277,28 +298,35 @@
   function ensurePreviewModal() {
     injectStyles();
     if (previewOverlay) return previewOverlay;
-    var el = document.createElement('div');
+    var el = document.createElement('dialog');
     el.className = 'nyali-modal-backdrop';
     el.id = 'horror-share-modal';
+    el.setAttribute('aria-labelledby','nyali-label');
     el.innerHTML =
       '<div class="nyali-modal-box">' +
         '<div class="nyali-modal-head">' +
-          '<span>📸 SERTIFIKAT NYALI (9:16 PNG)</span>' +
-          '<button type="button" class="nyali-close-btn" id="nyali-close">✕</button>' +
+          '<span id="nyali-label">KARTU NYALI</span>' +
+          '<button type="button" class="nyali-close-btn" id="nyali-close" aria-label="Tutup kartu">✕</button>' +
         '</div>' +
         '<img class="nyali-preview-img" id="nyali-img" alt="Kartu Sertifikat Nyali" />' +
         '<div class="nyali-actions">' +
-          '<button type="button" class="nyali-act-btn primary" id="nyali-share-btn">📤 BAGIKAN</button>' +
-          '<button type="button" class="nyali-act-btn" id="nyali-dl-btn">⬇ SIMPAN PNG</button>' +
+          '<button type="button" class="nyali-act-btn primary" id="nyali-share-btn">Bagikan</button>' +
+          '<button type="button" class="nyali-act-btn" id="nyali-dl-btn">Simpan PNG</button>' +
         '</div>' +
-        '<div class="nyali-status" id="nyali-status">Siap dibagikan ke WA Status / IG Story / TikTok</div>' +
+        '<div class="nyali-status" id="nyali-status" role="status"></div>' +
+        '<a id="nyali-next" hidden></a>' +
       '</div>';
     document.body.appendChild(el);
-    el.querySelector('#nyali-close').addEventListener('click', function () {
+    function close(){
+      printSerial++;
       el.classList.remove('open');
-    });
+      if(el.open)el.close();
+      if(returnTo?.isConnected)returnTo.focus({preventScroll:true});
+    }
+    el.addEventListener('cancel',function(e){e.preventDefault();close()});
+    el.querySelector('#nyali-close').addEventListener('click',close);
     el.addEventListener('click', function (e) {
-      if (e.target === el) el.classList.remove('open');
+      if (e.target === el) close();
     });
     el.querySelector('#nyali-dl-btn').addEventListener('click', function () {
       if (!lastDataUrl) return;
@@ -308,7 +336,7 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      el.querySelector('#nyali-status').textContent = '✓ Tersimpan sebagai ' + lastFileName;
+      el.querySelector('#nyali-status').textContent = 'Unduhan dimulai. Cari ' + lastFileName + ' di folder unduhan.';
     });
     el.querySelector('#nyali-share-btn').addEventListener('click', function () {
       var st = el.querySelector('#nyali-status');
@@ -329,9 +357,7 @@
           return;
         }
       } catch (e) {}
-      // Fallback to download
-      el.querySelector('#nyali-dl-btn').click();
-      st.textContent = 'Browser tidak mendukung direct share — PNG langsung diunduh!';
+      st.textContent = 'Berbagi langsung belum tersedia. Pilih Simpan PNG untuk mengunduh kartunya.';
     });
     previewOverlay = el;
     return el;
@@ -339,14 +365,27 @@
 
   function openShareModal(opts) {
     var modal = ensurePreviewModal();
-    lastDataUrl = renderCard(opts);
+    returnTo=opts?.trigger||document.activeElement;
+    var print=opts?.print;
+    lastDataUrl = print?.data||renderCard(opts);
     var slug = String((opts && opts.gameTitle) || 'antologi').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     lastFileName = 'nyali-' + slug + '.png';
     lastShareText = (opts && opts.won ? 'Saya selamat di ' : 'Saya tewas di ') +
       ((opts && opts.gameTitle) || 'Antologi Malam 02:00') + ' — Mainkan di WarungIndie.com!';
+    modal.querySelector('#nyali-label').textContent=print?.name||'KARTU NYALI';
     modal.querySelector('#nyali-img').src = lastDataUrl;
-    modal.querySelector('#nyali-status').textContent = 'Siap dibagikan ke WA Status / IG Story / TikTok';
+    modal.querySelector('#nyali-img').alt=print?.description||[opts?.gameTitle,opts?.headline,opts?.summary].filter(Boolean).join('. ')||'Kartu Nyali';
+    modal.querySelector('#nyali-status').textContent = print?.caption||'Simpan kartu ini atau bagikan ke temanmu.';
+    var next=modal.querySelector('#nyali-next');
+    next.hidden=!print?.next;
+    if(print?.next){
+      next.textContent='Bawa '+print.next.item+' ke '+print.next.place;
+      next.href=print.next.href;
+      next.setAttribute('aria-description',print.next.tip);
+    }else next.removeAttribute('href');
     modal.classList.add('open');
+    if(!modal.open&&modal.showModal)modal.showModal();
+    modal.querySelector('#nyali-close').focus({preventScroll:true});
 
     // Notify WarungIndie.com parent frame if embedded
     try {
@@ -359,6 +398,42 @@
       }
     } catch (e) {}
     return lastDataUrl;
+  }
+
+  function loadPrintFile(file){
+    return new Promise(function(resolve,reject){
+      var script=document.createElement('script');
+      script.onload=()=>{script.remove();resolve()};
+      script.onerror=()=>{script.remove();reject(new Error(file))};
+      script.src=new URL(file,base);
+      document.head.append(script);
+    });
+  }
+  // Defer the extra painter until a result is requested, and never pop it
+  // over a fresh attempt if the player opted to retry during the load.
+  async function openPrint(run,trigger){
+    if(!Number.isInteger(run?.id)||run.id<1||run.id>16||!trigger||trigger.disabled)return;
+    var serial=++printSerial,print;
+    trigger.disabled=true;
+    trigger.setAttribute('aria-busy','true');
+    try{
+      if(!printReady)printReady=Promise.all([
+        global.NightCovers||loadPrintFile('cover-art.js'),
+        global.NightPrint||loadPrintFile('keepsakes.js')
+      ]);
+      await printReady;
+      if(serial!==printSerial||!trigger.getClientRects().length)return;
+      print=global.NightPrint.render(run);
+    }catch{
+      // An older cache may not have the new artwork yet.
+      printReady=null;
+    }finally{
+      trigger.removeAttribute('aria-busy');
+      trigger.disabled=false;
+    }
+    if(serial!==printSerial||!trigger.getClientRects().length)return;
+    if(trigger.matches('.btn-share-nyali')&&global.Malam?.lastRun!==run)return;
+    return openShareModal({trigger,print,won:run.won,gameTitle:run.title,headline:run.ending});
   }
 
   // Extract clean text summary from an end-screen DOM container
@@ -425,7 +500,8 @@
         btn.className = 'btn-share-nyali';
         btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>SIMPAN KARTU NYALI (PNG)</span>';
         (function (targetEl) {
-          btn.addEventListener('click', function () {
+          btn.addEventListener('click', function (event) {
+            if(global.Malam?.lastRun)return openPrint(global.Malam.lastRun,event.currentTarget);
             openShareModal(scrapeEndScreen(targetEl, c));
           });
         })(el);
@@ -448,6 +524,7 @@
 
   global.HorrorShare = {
     renderCard: renderCard,
+    openPrint: openPrint,
     openShareModal: openShareModal,
     attachAuto: attachAuto
   };

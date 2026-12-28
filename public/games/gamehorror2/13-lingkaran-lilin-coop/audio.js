@@ -703,7 +703,7 @@
     g.gain.exponentialRampToValueAtTime(0.55, now + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
     o.connect(g);
-    g.connect(masterGain);
+    g.connect(window.AntologiMix.impactBus(masterGain));
     o.start(now);
     o.stop(now + 0.6);
   }
@@ -773,7 +773,7 @@
         navigator.userActivation &&
         navigator.userActivation.isActive
       ) {
-        navigator.vibrate(pattern || 55);
+        window.NightPulse?.(pattern || 55);
       }
     } catch (e) {}
     var app = document.getElementById('phone-shell');

@@ -82,7 +82,7 @@ const Siang = (() => {
 
   /* ---------- tiap bingkai ---------- */
   function frame() {
-    const h = G.hari; let yaw = 0, pitch = 0, fov = 74; kedipT -= dt; if (kedipT < 0) { kedipT = R(5, 16) / (1 + h * .3); lampuF = 1; S.kd = .55; } if (S.kd > 0) { S.kd -= dt; lampuF = 1 - (opt.soft ? .06 : .16) * (.5 - .5 * Math.cos(S.kd * 14)); } else lampuF = 1;
+    const h = G.hari; let yaw = 0, pitch = 0, fov = 74; kedipT -= dt; if (kedipT < 0) { kedipT = R(6, 17) / (1 + h * .28); lampuF = 1; S.kd = .65; } if (S.kd > 0) { S.kd -= dt; lampuF = 1 - (opt.soft ? .05 : .14) * (.5 - .5 * Math.cos(S.kd * 9.5)); } else lampuF = 1;
     if (S.sub === 'jalan') {
       if (mode === 'play') { berjalan(); for (const o of Kantor.orang) if (!o.sembunyi) { const d = dist(o.x, o.z, P.x, P.z); if (d < .42 && d > .01) { P.x = o.x + (P.x - o.x) / d * .42; P.z = o.z + (P.z - o.z) / d * .42; } } pakai(sasaran()); } info(`${Cerita.HARI[h - 1]}, ${Cerita.TGL[h - 1]} November\n${kasus().n} menunggu di ruang gambar.`); milik(Object.keys(G.hilang).length ? { indra: {}, w: null } : null);
       for (const o of Kantor.orang) { const d = dist(o.x, o.z, P.x, P.z), a = d < 3.6 ? clamp(wrap(Math.atan2(P.x - o.x, P.z - o.z) - o.ry), -1.15, 1.15) : 0; if (o.buta) { o.noleh += (a * .5 - o.noleh) * Math.min(1, dt * 1.2); continue; } o.noleh += (a - o.noleh) * Math.min(1, dt * 3); if (d < 2.6 && o.temu && !o.duduk) { const q = wrap(Math.atan2(P.x - o.x, P.z - o.z) - o.ry); if (Math.abs(q) > .9) o.ry += q * Math.min(1, dt * 2); } }

@@ -26,7 +26,7 @@ function memoryButtons(button) {
   let html = tins ? button("The Fourth Tin", kit().tin ? "Read the last page" : tins + "/3 · Lunch tins", readTins) : "";
   for (let i = 0; i < 3; i++) {
     if (total < 1 + i * 2) {
-      html += button("Recording " + (i + 1), "Search " + (1 + i * 2) + " buildings", null, true);
+      html += button("Recording " + (i + 1), i===0?"Search 1 building":"Search "+(1+i*2)+" buildings", null, true);
       break;
     }
     if (i && !kit().records[i - 1]) break;

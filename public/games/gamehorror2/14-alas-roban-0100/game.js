@@ -717,7 +717,7 @@
 
   function shiftPassenger() {
     var b = state.backseat;
-    if (!b.active || b.slide > 0) return;
+    if (!b.active || b.slide > 0 || b.receipt) return;
     // Hide in the least recently searched part of the rear bench.
     var options = [0,1,2].filter(function (i) {return i !== b.seat;});
     var ranks = state.memory.seats;
@@ -743,6 +743,7 @@
     bank.hidden = false;
     var label = b.slide > 0 ? 'Dia pindah. Lihat lagi.' : state.cabinCooldown > 0 ?
       'Lampu mengisi ulang…' : b.seenInMirror ? 'Sorot jok sesuai letak wajah di spion.' : 'Tahan spion untuk mencari wajah.';
+    if(b.receipt && b.seenInMirror && state.cabinCooldown<=0) label='Bon menahannya di jok '+seatNames[b.seat]+'. Sorot sekarang!';
     if(b.patience<3)label=Math.ceil(Math.max(0,b.patience))+' dtk • '+(b.seenInMirror?'Sorot jok sekarang!':'Cari di spion!');
     else if (b.locks > 1) label = 'Dua sorotan • ' + label;
     if ($('seat-cue').textContent !== label) $('seat-cue').textContent = label;
@@ -823,7 +824,7 @@
         }
         if (Audio) Audio.playCabinLight(!wrong);
         shiftPassenger();
-        showCaption(wrong ? 'Kain jok masih dingin. Kau salah menyorot.' : 'Bayangannya lepas. Cari tubuh aslinya!', 'danger', 2);
+        showCaption(wrong ? 'Kain jok masih dingin. Kau salah menyorot.' : b.receipt?'Bayangannya lepas. Sorot lagi di jok yang sama!':'Bayangannya lepas. Cari tubuh aslinya!', 'danger', 2);
         syncSeats();
         return;
       }
@@ -1013,7 +1014,7 @@
     state.backseat.active = true;
     var seat = Math.floor(Math.random()*3);
     if (seat===state.memory.last) seat=(seat+1)%3;
-    Object.assign(state.backseat,{seat:seat, from:seat, slide:0, focus:0, moves:0,
+    Object.assign(state.backseat,{seat:seat, from:seat, slide:0, focus:0, moves:0, receipt:false,
       locks:state.plus ? 2:1, locked:null, shiftAfter:1.28-.38*(window.Malam?.pressure||0)});
     state.backseat.kind = kinds[Math.floor(Math.random() * kinds.length)];
     // A corpse stays wedged in its seat. A shadow slips away quickly.
@@ -2185,7 +2186,13 @@
       bs.slide = Math.max(0,(bs.slide||0)-dt);
       if (state.mirrorHeld && state.mirrorZoom > .56 && !bs.slide) {
         bs.focus += dt;
-        if (bs.focus >= .18) bs.seenInMirror=true;
+        if (bs.focus >= .18 && !bs.seenInMirror) {
+          bs.seenInMirror=true;
+          if(global.Malam?.carry==='bon pertama' && global.Malam.useCarry()) {
+            bs.receipt=true;
+            showCaption('Bon warung menempel di spion. Dia tak bisa pindah jok.', '', 2.6);
+          }
+        }
         if (bs.focus>bs.shiftAfter && bs.moves<1 && bs.patience>2) shiftPassenger();
       }
       syncSeats();
@@ -3554,7 +3561,7 @@
       var offset = b.active ? lerp(b.seat??1,b.from??1,slide*slide*(3-2*slide))-1 : 0;
       var headX = VW*.5+offset*mw*.26;
       var reach=b.active ? clamp(1-b.patience/3,0,1) : 0;
-      var ready=b.active && !b.moves && b.patience>2 ? clamp((b.focus-b.shiftAfter+.36)/.36,0,1) : 0;
+      var ready=b.active && !b.receipt && !b.moves && b.patience>2 ? clamp((b.focus-b.shiftAfter+.36)/.36,0,1) : 0;
       var gScale = lerp(.32,.89+stareRatio*.34,z)+reach*.14;
       var gBottomY = my + mh * lerp(1.16, 1.08 - stareRatio * 0.06, z);
       var gVis = state.backseat.active
@@ -3600,6 +3607,14 @@
           }
           gctx.restore();
         }
+        gctx.restore();
+      }
+
+      if(b.active && b.receipt){
+        gctx.save();gctx.translate(headX,my+mh*.74);gctx.rotate(-.12);
+        gctx.fillStyle='#e6cd93';gctx.fillRect(-9,-3,18,14);
+        gctx.fillStyle='#453228';gctx.fillRect(-6,0,12,1);gctx.fillRect(-6,3,7,1);gctx.fillRect(-6,6,8,1);
+        gctx.strokeStyle='#9e2920';gctx.lineWidth=1;gctx.beginPath();gctx.arc(5,5,3,0,Math.PI*2);gctx.stroke();
         gctx.restore();
       }
 

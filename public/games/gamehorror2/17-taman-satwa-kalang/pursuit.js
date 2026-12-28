@@ -45,10 +45,11 @@ const senses17 = (() => {
     contact.hidden = true;
     key.hidden = true;
     keys.KeyC = false;
+    thumbs17.listen=null;
     grid17.reset();
   }
   function begin(dt) {
-    const pressed = keys.KeyC || pad17.listen;
+    const pressed = listening17();
     if (!pressed) winded = false;
     if (pressed && stamina < 2) winded = true;
     const wasHeld = held;
@@ -150,7 +151,7 @@ const senses17 = (() => {
       }
     }
     if (active && !enclosure && stun <= 0) consider(hunter);
-    if (enclosure && !enclosure.done && enclosure.freeze <= 0)
+    if (rollCall17.threat(enclosure))
       consider(enclosure.mob);
     if (dogTimer > 0) consider(dog.body.position);
     consider(dreadTarget());
@@ -162,17 +163,7 @@ const senses17 = (() => {
     hideElement17(key,!hidden&&!available());
     key.classList.toggle("listen", !hidden);
     key.classList.toggle("listening", held);
-    const prefix = mobile
-      ? ""
-      : pad17.connected
-        ? "L2  "
-        : (
-            (config.bindings.KeyC &&
-              Object.keys(config.bindings).find(
-                (k) => config.bindings[k] === "KeyC",
-              )) ||
-            "KeyC"
-          ).replace("Key", "") + "  ";
+    const prefix=mobile&&!pad17.using?"":control17("KeyC")+"  ";
     const caption = hidden
       ? holdingBreath()
         ? "STAY STILL…"
@@ -188,6 +179,11 @@ const senses17 = (() => {
     }
     hideElement17(contact,!(held||search)||!available());
     if (contact.hidden) return;
+    if(enclosure?.answer&&!enclosure.done){
+      showText17(contact,enclosure.answer);
+      contact.classList.toggle("urgent",enclosure.beats===2);
+      return;
+    }
     const who = nearest(),
       d = who ? distance(who, p) : 100;
     let text = "NO MOVEMENT";

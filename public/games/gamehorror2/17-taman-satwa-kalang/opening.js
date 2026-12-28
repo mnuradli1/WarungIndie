@@ -1,11 +1,11 @@
 "use strict";
 // The ticket, the deer fence and the alarm advance separate, skippable scenes.
 // Keep progression in the campaign save. The actors are only a view of it.
-const { openingFrame, openingReset, depotCast, trailFawn17 } = (() => {
+const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() => {
   Object.assign(shots, {
     visitors: [-4, 1.5, 59, -2.1, 1.16, 60.8, -1, 1.3, 63, ""],
     chapter0: [-6.2, 1.5, 60.5, -6, 1.5, 59.3, -6, 1.43, 58, chapters[0][4]],
-    deerWatch: [-19, 1.28, 39, -20, 1.28, 39, -22.6, 1.26, 39, ""],
+    deerWatch: [-26.58, 1.29, 39, -27.42, 1.29, 39, -30.4, 1.22, 39, "Ratri taps once on the glass. They answer twice."],
     lastCall: [
       -20,
       1.5,
@@ -947,7 +947,8 @@ const { openingFrame, openingReset, depotCast, trailFawn17 } = (() => {
   }
 
   function deer(z, scale, angle, parent=stage) {
-    const root = groupIn(parent, -22.86, 0, z);
+    const root = groupIn(parent, -30.4, .072, z);
+    root.name="Day herd / "+z;
     root.rotation.y = pi / 2 + angle;
     root.scale.setScalar(scale);
     const calf=scale<.9, fur=calf?0xac6235:0x926044,point=0x5e3826,horn=0x70553b;
@@ -1254,6 +1255,12 @@ const { openingFrame, openingReset, depotCast, trailFawn17 } = (() => {
       shot = name;
       start = film.t;
       chime = false;
+      if(name==="deerWatch"){
+        // A single tap at the viewer. Two lower answers from the enclosure.
+        ambience.strike("knock",.38,.32,1.32,null,.44);
+        ambience.strike("knock",.52,.99,.84,null,-.36);
+        ambience.strike("knock",.54,1.63,1.07,null,-.13);
+      }
       if (name === "lastCall") {
         effect(radioFX);
         for(let j=0;j<5;j++)ambience.strike("gong",j<2?.152:.103,.06+j*.42,1.005-j*.006,null,-.21);
@@ -1514,13 +1521,14 @@ const { openingFrame, openingReset, depotCast, trailFawn17 } = (() => {
         girl.forearms[0].rotation.x += 0.086 * Math.sin(t * 1.29 + 0.7);
       } else girl.forearms[0].rotation.z = 0;
     }
-    const turn = atFence ? ease(elapsed, 0.96, 1.54) : step >= 2 ? 1 : 0;
-    if (atFence && turn > 0 && !chime) {
+    if (atFence && !chime) {
       chime = true;
       sfx("lock", 0.29, 0.75);
     }
     for (const { root, pose, angle } of herd) {
       root.visible = atFence || walk;
+      const wait=angle<0?.99:angle<1.16?1.63:1.11;
+      const turn=atFence?ease(elapsed,wait,wait+.44):step>=2?1:0;
       const target = Math.atan2(
         cam.position.x - root.position.x,
         cam.position.z - root.position.z,
@@ -1528,5 +1536,59 @@ const { openingFrame, openingReset, depotCast, trailFawn17 } = (() => {
       pose(t,(1-turn)*(.515+(reduce?0:.18*Math.sin(t+angle))),turn*(target-pi/2-angle));
     }
   }
-  return { openingFrame, openingReset, depotCast, trailFawn17:g=>deer(0,.813,0,g) };
+  // Walk straight through the real south gate. The last keeper stops and
+  // turns back. The same measured travel drives both bootfall and leg pose.
+  function lastStaff17(parent){
+    const cast=[[-.93,1.023,0x498477],[.08,.968,0xbd7d41],[1.06,1.07,0x4e6c62]]
+      .map(([x,height,c],i)=>{
+        const a=visitor(parent,x,0,0,c,height);
+        model(a.head,(o,r,f)=>{
+          f(c,[[.046,.106,.101,-.005],[.09,.114,.13,-.019],[.153,.088,.103,-.013],[.167,.02,.035,-.012]]);
+          o(c,0,.066,.116,.107,.014,.09,.11);
+          o(0xe4c492,0,.109,.102,.027,.021,.006);
+        });
+        model(a.waist,(o,r,f)=>{
+          r(0x342719,[-.119,.521,.088],[0,.28,.175],.008);
+          r(0x342719,[.119,.521,.088],[0,.28,.175],.008);
+          o(0xcdb98b,0,.259,.186,.062,.049,.005);
+        });
+        return a;
+      });
+    let lastTime=-1;
+    return (shot,t,part)=>{
+      const dt=Math.max(0,t-lastTime);
+      lastTime=t;
+      cast.forEach((a,i)=>{
+        a.root.visible=shot>0;
+        if(!shot)return;
+        const u=Math.max(0,t-3.6-i*.19),v=i===1?1.42:1.62;
+        const end=i===1?3.91:6.38;
+        const slow=.71,coast=Math.min(slow,Math.max(0,u-end));
+        const travel=(Math.min(end,u)+coast-.5*coast*coast/slow)*v;
+        const turn=i===1?ease(u,3.72,5.28):0;
+        const z=(i===1?60.26:60.96)+travel;
+        a.root.position.set(a.x+(i-1)*.21*ease(u,2,4.6),0,z);
+        a.root.rotation.set(0,turn*pi,0);
+        a.head.rotation.set(.05,Math.sin(pi*turn)*.92,0);
+        const speed=(1-coast/slow)*v;
+        breathe(a,t,i+.6,0,0,travel,speed);
+        a.forearms[0].rotation.z=0;
+        if(turn>.64){
+          const come=ease(turn,.64,1);
+          a.arms[0].rotation.z-=.59*come;
+          a.arms[0].rotation.x-=.84*come;
+          a.forearms[0].rotation.x-=(1.2+.31*Math.sin((u-4.86)*6.2))*come;
+          a.forearms[0].rotation.z=.82*come;
+          a.head.rotation.x=.05+.19*come*Math.sin(Math.min(pi,Math.max(0,(u-5.1)*2.46)));
+        }
+        const beat=Math.floor(travel/(.79*a.root.scale.x));
+        if(beat!==a.lastFoot){
+          if(beat>0&&dt<.2&&speed>.3)ambience.sound("sole"+(beat+i)%3,i===1?.34:.18,null,
+            .91+i*.072,false,false,{cinematic:true,side:(i-1)*.45,offset:.044,duration:.36});
+          a.lastFoot=beat;
+        }
+      });
+    };
+  }
+  return { openingFrame, openingReset, depotCast, lastStaff17, trailFawn17:g=>deer(0,.813,0,g) };
 })();

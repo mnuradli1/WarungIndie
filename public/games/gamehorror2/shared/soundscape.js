@@ -166,6 +166,31 @@
     return buf;
   }
 
+  // One physical accent follows a visible change in each capture. These
+  // normalized cue points follow the animation even when the frame rate drops.
+  // [pose, stereo position, peak trim, ...damped resonator layers]
+  const impacts=entry&&[
+    null,
+    [.34,-.57,.13,[0,297,94,9,.79],[13,1356,127,17,.4],[65,2230,168,33,.22]], // tag on brass
+    [.20,-.26,.10,[0,517,53,7,.7],[34,607,46,6,.7],[68,679,38,5,.6],[102,490,42,5,.65],[131,265,87,6,.74]],
+    [.32,.43,.105,[0,850,68,8,.54],[7,3760,122,32,.46],[29,5071,159,25,.23],[51,1921,88,13,.4]], // glass
+    [.47,0,.085,[0,1360,67,1,.47],[31,311,58,7,.75],[37,3230,168,1,.42]],
+    [.39,-.28,.135,[0,149,176,5,.97],[13,698,117,1,.38],[42,2976,156,1,.32],[75,1202,92,2,.21]], // wet heel
+    [.44,.37,.12,[0,457,207,1,.37],[18,2060,195,1,.48],[46,167,188,4,.8]],
+    [.33,-.65,.125,[0,914,54,14,.7],[8,2991,149,60,.33],[68,751,114,19,.41]], // needle stop
+    [.41,-.56,.105,[0,3640,91,46,.31],[12,2210,114,37,.4],[67,613,84,5,.63]],
+    [.43,.47,.135,[0,243,159,14,.84],[16,840,112,22,.35],[27,3330,214,45,.21],[90,271,98,11,.38]],
+    [.28,-.24,.135,[0,587,64,12,.68],[53,709,66,12,.62],[108,638,72,10,.55],[154,3190,118,1,.21]], // tiles and salt
+    [.32,-.54,.12,[0,754,122,11,.44],[13,1633,161,25,.53],[62,320,146,6,.65]],
+    [.48,.23,.085,[0,3532,163,1,.44],[11,2290,71,1,.46],[73,584,61,4,.68]],
+    [.47,.39,.125,[0,2800,108,1,.26],[13,1560,218,2,.45],[42,477,235,1,.51]],
+    [.41,-.09,.125,[0,217,106,10,.75],[33,1204,97,26,.33],[45,2118,110,17,.41]],
+    [.55,.66,.135,[0,335,98,6,.66],[11,2268,190,43,.42],[26,3437,165,53,.31],[94,750,116,11,.36]],
+    [.43,.25,.117,[0,2751,59,5,.36],[6,1023,66,31,.8],[41,574,85,7,.43],[79,4121,106,22,.24]]
+  ][Number(entry.dataset.encounter)];
+  let stageVoice=null;
+  function stage(pose){stageVoice?.(pose)}
+
   // Some games call the story cue just before creating their audio context.
   // Bind only the gameplay master. A preview or test mixer must not double it.
   var narrator=null, requested=false;
@@ -189,9 +214,24 @@
       if(ctx.state==='closed')global.removeEventListener('malam:talking',adjust);
     });
   }
-  function create(ctx, destination, spatial, decode, gameplay) {
+  const impactSends=new WeakMap();
+  function impactLevel(){
+    const opt=global.NightOptions;
+    return Math.max(0,Math.min(1,(opt?.scare??100)/100))*(opt?.gentle?.38:1);
+  }
+  // Share a gain per destination. A layer of synthesized bass, static or
+  // ringing must obey the same slider as the creature and captured foley.
+  function impactBus(destination){
+    let send=impactSends.get(destination);
+    if(!send){
+      send=destination.context.createGain();
+      send.connect(destination);impactSends.set(destination,send);
+    }
+    send.gain.value=impactLevel();
+    return send;
+  }
+  function create(ctx, destination, spatial, decode, gameplay, closeSpeech) {
     var prefs=global.NightOptions;
-    var impact=prefs ? prefs.scare/100*(prefs.gentle?.38:1):1;
     var ambience=prefs ? prefs.ambience/100:1;
     var clips = Object.create(null);
     var lastHit = Object.create(null);
@@ -209,6 +249,13 @@
     level.connect(focus);
     focus.connect(visibility);
     visibility.connect(destination);
+    // Optional dry dialogue return before the game's output limiter.
+    var speechOut=visibility;
+    if(closeSpeech){
+      speechOut=ctx.createGain();
+      speechOut.gain.value=visibility.gain.value;
+      speechOut.connect(closeSpeech);
+    }
     var speech=null, bufferVO=null, waiting=false;
     var dialogue=prefs ? prefs.voice/100 : 1;
     var recording=global.MalamRecording;
@@ -250,8 +297,8 @@
         var side=(ambient?(outcome%2?1:-1):id===5||id===15?-1:1)*(prefs?.phone?.24:1);
         pan.pan.setValueAtTime((outcome===1?.84:.42)*side,ctx.currentTime);
         pan.pan.linearRampToValueAtTime((id===6||outcome===1?-.32:.12)*side,ctx.currentTime+buffer.duration);
-        volume.connect(pan);pan.connect(visibility);
-      }else volume.connect(visibility);
+        volume.connect(pan);pan.connect(speechOut);
+      }else volume.connect(speechOut);
       speech={source:source,volume:volume,ambient};
       global.dispatchEvent(new CustomEvent('malam:talking',{detail:true}));
       source.onended=function(){
@@ -296,11 +343,35 @@
       inactive = document.hidden || ended;
       if (inactive) {fadePresence();stopSpeech()}
       visibility.gain.setTargetAtTime(inactive ? 0 : 1, ctx.currentTime, document.hidden ? 0.015 : 0.18);
+      if(closeSpeech)speechOut.gain.setTargetAtTime(inactive ? 0 : 1, ctx.currentTime, document.hidden ? 0.015 : 0.18);
     }
     var observer = new MutationObserver(syncVisibility);
     results.forEach(function (el) { observer.observe(el, { attributes:true, attributeFilter:['class','hidden','style'] }); });
     document.addEventListener('visibilitychange', syncVisibility);
     syncVisibility();
+    if(gameplay && impacts){
+      const [mark,pan,trim,...parts]=impacts;
+      const detail=impactLevel()&&!prefs?.gentle?contactBuffer(ctx,parts):null;
+      let last=-1;
+      const soundAt=pose=>{
+        const prior=last;last=pose;
+        if(!detail||prior<0||prior>=mark||pose<mark||pose>mark+.16||
+           muted||inactive||quiet||document.hidden||prefs?.gentle||!impactLevel()||
+           ctx.state!=='running'||!global.Malam?.active)return;
+        const src=ctx.createBufferSource(),gain=ctx.createGain(),spread=ctx.createStereoPanner?.();
+        src.buffer=detail;gain.gain.value=trim;src.connect(gain);
+        const out=impactBus(visibility);
+        if(spread){
+          spread.pan.value=pan*(prefs?.phone?.3:1);gain.connect(spread);spread.connect(out);
+        }else gain.connect(out);
+        src.onended=()=>{src.disconnect();gain.disconnect();spread?.disconnect()};
+        src.start();
+      };
+      stageVoice=soundAt;
+      ctx.addEventListener('statechange',()=>{
+        if(ctx.state==='closed' && stageVoice===soundAt)stageVoice=null;
+      });
+    }
     if(gameplay && recording && entry){
       var owner={start:startSpeech,stop:stopSpeech};
       narrator=owner;
@@ -507,7 +578,9 @@
       play: play,
       capture: function () {
         stopSpeech();
-        if (!signature || !clips[signature[0]] || !clips[config.presence]) return 1;
+        const impact=impactLevel();
+        if (!impact || muted || inactive || document.hidden) return 0;
+        if (!signature || !clips[signature[0]] || !clips[config.presence]) return impact;
         fadePresence();
         nextCue = ctx.currentTime + 6;
         var side = signature[2];
@@ -533,5 +606,5 @@
       }
     };
   }
-  global.AntologiMix = { create: create, narrate: narrate, cut: cut, dialogueBed: dialogueBed,relay:i=>narrator?.start(i) };
+  global.AntologiMix = { create: create, impactBus, impactLevel, stage, narrate: narrate, cut: cut, dialogueBed: dialogueBed,relay:i=>narrator?.start(i) };
 })(window);

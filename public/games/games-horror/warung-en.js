@@ -181,7 +181,10 @@ window.WARUNG_EN = {
     'Mode Streamer': 'Streamer Mode',
     'Kartu PNG tersimpan': 'PNG Card Saved',
     'Kartu dibagikan': 'Card Shared',
-    'Ringkasan tersalin': 'Summary Copied'
+    'Ringkasan tersalin': 'Summary Copied',
+    'Medali Arsip': 'Archive Medals',
+    'Terkunci': 'Locked',
+    'Terbuka': 'Unlocked'
   },
 
   // Pola regex untuk HUD dinamis, caption bunyi berarah, dan petunjuk kontekstual

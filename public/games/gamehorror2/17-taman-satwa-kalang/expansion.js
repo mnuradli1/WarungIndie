@@ -1082,7 +1082,7 @@ function expansionAct() {
     notify(
       mobile
         ? "Push the stick to drive. Swipe to steer. Tap USE to get out."
-        : "W / S forward and back · Mouse or ← → to steer · E to get out",
+        : pad17.using ? "Left stick to drive. Right stick to steer. A to get out." : labels17.KeyW+" / "+labels17.KeyS+" forward and back · Mouse or ← → to steer · "+labels17.KeyE+" to get out",
       5,
     );
   } else if (action === "CALL TRAIN") {

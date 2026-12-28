@@ -81,8 +81,50 @@ function pauseSub(id) {
   for (const p of ['pPause', 'pSet2', 'pArs']) if ($('#' + p)) $('#' + p).hidden = p !== id;
   focusFirst('#pause');
 }
+/* kurva stik analog konsol (deadzone radial 0.14 + kurva kubik) & haptik dual-rumble */
+const DZ_STIK = .14;
+function kurvaStik(x, y, kubik) {
+  const m = Math.hypot(x, y);
+  if (m <= DZ_STIK) return [0, 0];
+  const n = Math.min(1, (m - DZ_STIK) / (1 - DZ_STIK));
+  const g = kubik ? (n * n * n * .82 + n * .18) : (n * n * .35 + n * .65);
+  return [(x / m) * g, (y / m) * g];
+}
+function hentiGetarPad() {
+  if (!navigator.getGamepads) return;
+  try {
+    for (const gp of navigator.getGamepads()) {
+      const va = gp && gp.connected && gp.vibrationActuator;
+      if (va && typeof va.reset === 'function') va.reset().catch(() => { });
+      else if (va && typeof va.playEffect === 'function') va.playEffect('dual-rumble', { startDelay: 0, duration: 0, weakMagnitude: 0, strongMagnitude: 0 }).catch(() => { });
+    }
+  } catch (e) { }
+}
+function rumble(ms, h) {
+  if (!opt.shake) return;
+  if (ms && navigator.vibrate) {
+    try {
+      if (!navigator.userActivation || navigator.userActivation.hasBeenActive) {
+        const p = opt.soft ? (Array.isArray(ms) ? ms.map(v => Math.min(45, (v * .5) | 0)) : Math.min(60, (ms * .5) | 0)) : ms;
+        navigator.vibrate(p);
+      }
+    } catch (e) { }
+  }
+  if (opt.soft || !navigator.getGamepads) return;
+  const dur = h && h.dur ? h.dur : (Array.isArray(ms) ? ms.reduce((a, b) => a + b, 0) : (typeof ms === 'number' ? ms : 38));
+  const weak = h && h.w !== undefined ? h.w : clamp(dur / 140, .14, .62);
+  const strong = h && h.s !== undefined ? h.s : clamp(dur / 180, .06, .58);
+  try {
+    for (const gp of navigator.getGamepads()) {
+      const va = gp && gp.connected && gp.vibrationActuator;
+      if (!va || typeof va.playEffect !== 'function') continue;
+      va.playEffect('dual-rumble', { startDelay: 0, duration: clamp(Math.round(dur), 16, 450), weakMagnitude: clamp(weak, 0, 1), strongMagnitude: clamp(strong, 0, 1) }).catch(() => { });
+    }
+  } catch (e) { }
+}
+
 function toMenu() {
-  mode = 'menu'; gelap(); jobs = []; sndT = 0;
+  mode = 'menu'; gelap(); clearPad(); jobs = []; sndT = 0;
   $('#snd').classList.remove('on'); show('#pause', false); show('#menu', true);
   document.title = GAME.title;
   $('#bCont').hidden = !store.get('save', null);
@@ -90,7 +132,7 @@ function toMenu() {
 }
 function begin(cont) {
   Snd.init(); Snd.setVol(opt.vol); Snd.resume();
-  jobs = []; now = 0; sndT = 0; $('#snd').classList.remove('on');
+  clearPad(); jobs = []; now = 0; sndT = 0; $('#snd').classList.remove('on');
   if (cont !== true) clearCueLog();
   show('#menu', false); show('#pause', false);
   mode = 'play'; document.title = GAME.title; terang();
@@ -99,7 +141,7 @@ function begin(cont) {
 }
 function pause() {
   if (mode !== 'play') return;
-  mode = 'pause'; gelap();
+  mode = 'pause'; gelap(); clearPad();
   if (H.pause) H.pause();
   show('#pause', true); pauseSub('pPause');
   Snd.suspend();
@@ -162,11 +204,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (mode === 'play' && H.up) H.up(e.code); });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('blur', () => { if (!GAME.uji) pause(); });
-addEventListener('pagehide', () => { gelap(); if ((mode === 'play' || mode === 'pause') && H.keluarSementara) H.keluarSementara(); if (!GAME.uji && mode === 'play') pause(); });
+addEventListener('blur', () => { clearPad(); if (H.blur) H.blur(); if (!GAME.uji) pause(); });
+addEventListener('pagehide', () => { gelap(); clearPad(); if (H.blur) H.blur(); if ((mode === 'play' || mode === 'pause') && H.keluarSementara) H.keluarSementara(); if (!GAME.uji && mode === 'play') pause(); });
+addEventListener('gamepaddisconnected', () => { clearPad(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    gelap();
+    gelap(); clearPad(); if (H.blur) H.blur();
     const aktif = mode === 'play' || mode === 'pause';
     if (!GAME.uji && mode === 'play') pause();
     document.title = aktif ? GAME.away : GAME.title;
@@ -176,19 +219,43 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-/* gamepad */
-const pd = {};
-function pads() {
+/* gamepad: deadzone radial 0.14 + histeresis arah kiri + kurva kubik stik kanan */
+const pd = {}; let padRep = 0;
+function clearPad() {
+  for (const k in pd) pd[k] = false;
+  padRep = 0;
+  hentiGetarPad();
+}
+function pads(d) {
   if (!navigator.getGamepads) return; let g = null; try { for (const p of navigator.getGamepads()) if (p && p.connected) { g = p; break; } } catch (e) { return; } if (!g) return;
-  const ax = [g.axes[0] < -.6, g.axes[0] > .6, g.axes[1] < -.6, g.axes[1] > .6], b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  const L = kurvaStik(g.axes[0] || 0, g.axes[1] || 0, false);
+  const Rn = kurvaStik(g.axes[2] || 0, g.axes[3] || 0, true);
+  const thr = (v, prev) => prev ? v > .34 : v > .52;
+  const ax = [thr(-L[0], pd.left), thr(L[0], pd.right), thr(-L[1], pd.up), thr(L[1], pd.down)];
+  const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .45));
   const s = { up: b(12) || ax[2], down: b(13) || ax[3], left: b(14) || ax[0], right: b(15) || ax[1], a: b(0), b: b(1), x: b(2), y: b(3), l: b(4) || b(6), r: b(5) || b(7), start: b(9), sel: b(8) };
+  const sc = mode === 'pause' ? '#pause' : mode === 'menu' ? '#menu' : H.nav ? H.nav() : null;
+  /* gulir halus / geser foto memakai stik kanan (kurva kubik) */
+  if (Rn[0] || Rn[1]) {
+    H.kb = true;
+    if (H.stick) H.stick(Rn[0], Rn[1], clamp(d || .016, .001, .05));
+    else if (sc && Math.abs(Rn[1]) > .04) { const el = $(sc); if (el) el.scrollTop += Rn[1] * 420 * clamp(d || .016, .001, .05); }
+  }
+  const skrg = performance.now();
+  const dirHeld = s.up || s.down || s.left || s.right;
   for (const k in s) if (s[k] !== !!pd[k]) {
     pd[k] = s[k]; if (s[k]) H.kb = true;
     if (s[k] && k === 'start') { mode === 'pause' ? resume() : pause(); continue; }
-    const sc = mode === 'pause' ? '#pause' : mode === 'menu' ? '#menu' : H.nav ? H.nav() : null, d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[k];
-    if (sc && d) { if (s[k]) nav(sc, ...d); } else if (sc && k === 'a') { if (s[k]) { const f = document.activeElement; f && f !== document.body ? f.click() : focusFirst(sc); } }
+    const dv = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[k];
+    if (sc && dv) { if (s[k]) { padRep = skrg + 310; nav(sc, ...dv); } } else if (sc && k === 'a') { if (s[k]) { const f = document.activeElement; f && f !== document.body ? f.click() : focusFirst(sc); } }
     else if (mode === 'pause' && k === 'b') { if (s[k]) pauseBack(); } else if (mode === 'menu' && k === 'b') { if (s[k]) tab('pMain'); } else if (mode === 'play' && H.pad) H.pad(k, s[k]);
   }
+  if (sc && dirHeld && padRep && skrg >= padRep) {
+    padRep = skrg + 170;
+    const dv = s.up ? [0, -1] : s.down ? [0, 1] : s.left ? [-1, 0] : [1, 0];
+    nav(sc, ...dv);
+  }
+  if (!dirHeld) padRep = 0;
 }
 
 function step(d) {
@@ -197,7 +264,7 @@ function step(d) {
   H.frame();
 }
 let last = 0;
-function loop(t) { requestAnimationFrame(loop); if (GAME.henti) return; pads(); const d = (t - last) / 1000; if (d < .0145) return; last = t; try { step(d); } catch (e) { console.error(e); } }
+function loop(t) { requestAnimationFrame(loop); if (GAME.henti) return; const rawD = last ? (t - last) / 1000 : .016; pads(rawD); if (last && rawD < .0145) return; last = t; try { step(rawD); } catch (e) { console.error(e); } }
 function boot() {
   $('#bCont').onclick = () => begin(true); $('#bPlay').onclick = () => begin(false);
   if ($('#bHari')) $('#bHari').onclick = () => begin('hari');

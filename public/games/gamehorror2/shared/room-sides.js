@@ -5,7 +5,7 @@
 const room=Number(document.currentScript.dataset.room);
 const shell=document.querySelector('.phone-shell,.phone-frame,.app-shell');
 if(!shell)return;
-const wide=matchMedia('(min-width:680px) and (min-height:440px)');
+const wide=matchMedia('(min-width:680px) and (min-height:541px)');
 const W=456,H=760,panels=[];
 function draw(c,room,left){
  const W=c.width,H=c.height;
@@ -122,11 +122,39 @@ function draw(c,room,left){
  }
  function person(x,y,size,lit=false){
    g.save();g.translate(x,y);g.scale(size,size);
-   const col=lit?'#141010':'#07080b';
-   dot(0,0,21,31,col,-.22);
-   poly([-16,12,-37,44,-48,135,-36,154,-27,88,-31,210,52,219,34,74,53,161,64,169,44,48,16,16],col);
-   for(let i=0;i<24;i++)cord(2,-25,Math.sin(i)*42,1,Math.sin(i)*28+6,38+rnd()*56,2,col);
+   const cold=room===8||room===9,guard=room===4;
+   const col=lit?'#141010':'#07080b',edge=cold?'#799c9f':'#856552';
+   // Feet and hands are slightly out of line with the shoulders. The body
+   // is in silhouette, but light from the window still catches folds and hair.
+   for(const d of [-1,1]){
+     const foot=d*16+6,elbow=d*40+8,hand=d*45+11;
+     line(d*13,148,foot,256,16,col);dot(foot+2,262,13,6.5,col,d*.31);
+     line(d*25,48,elbow,92,19,col);line(elbow,92,hand,138+d*11,13,col);
+     dot(hand,141+d*11,7,13,col,d*.19);
+     for(let f=-1;f<3;f++)line(hand+f*2,143+d*11,hand+f*3+d*2,157+d*11-Math.abs(f)*2.5,2.3,col);
+   }
+   dot(2,20,11,26,col);
+   g.beginPath();g.moveTo(-8,22);g.quadraticCurveTo(-42,29,-33,58);
+   g.bezierCurveTo(-20,99,-22,111,-35,197);
+   for(let i=0;i<=28;i++)g.lineTo(-35+i*3,204+Math.sin(i*.62)*6+rnd()*12);
+   g.bezierCurveTo(34,136,28,96,37,53);g.quadraticCurveTo(42,30,9,21);
+   g.fillStyle=grad(-35,0,46,0,edge+'75',col,'#0e0d11','#08080c',col);g.fill();
+   for(let i=-5;i<=5;i++)cord(i*4,73,i*3+5,136,i*7+6,204,1+rnd()*3,edge+'13');
+   if(room===11){line(-23,32,10,110,7,'#342f2a');box(-6,96,45,32,'#18171a');bolt(24,109,2)}
+   if(room===8){line(1,31,5,149,2,'#655759');for(let j=0;j<5;j++)dot(3,60+16*j,1.8,1.8,'#80766b')}
+   g.save();g.rotate(left?.31:-.28);
+   dot(-1,-2,22,28,col);dot(1,7,16,19,grad(-16,0,19,5,'#38302c',col,'#0e0d10'));
+   if(guard||cold){
+     poly([-20,-10,-22,-27,17,-35,24,-16],guard?'#181f1e':'#5b6260');
+     if(guard)dot(3,-11,27,4,col,-.04);else line(-12,-15,18,-18,2,'#2e2221');
+   }
+   if(!guard)for(let i=0;i<45;i++){
+     const d=i%2?1:-1,r=rnd();
+     cord(d*(6+13*r),cold?-12:-22,d*(18+r*15),9,d*(10+22*r)+12,26+rnd()*77,.8+rnd()*3,i%6?col:'#342d29');
+   }
    if(lit){dot(-6,-1,2.6,1,'#ab9875');dot(8,-4,2,1,'#bf9d69')}
+   else{dot(-6,-2,5,2,'#010305');dot(-5,-2,1.4,.91,edge)}
+   g.restore();
    g.restore();
  }
  function finish(){
@@ -271,27 +299,92 @@ function draw(c,room,left){
    }
    if(room===16){
      timber();box(0,0,W,H,'#10171990');
-     const sx=left?256:163,y=left?289:389;
-     for(let i=-1;i<=1;i++)cord(sx+97*i,0,sx+i*109-rnd()*44,151,sx+i*41,y+44,1.5,'#967861');
-     g.save();g.translate(sx,y);g.rotate(left?-.21:.25);if(!left)g.scale(.8,.8);
-     for(const d of [-1,1]){
-       line(d*28,86,d*47,201,34,'#775740');line(d*42,39,d*84,96,21,'#745539');
-       dot(d*47,203,20,17,'#291719');dot(d*84,96,16,16,'#99805d');
+     const sx=left?250:175,y=left?261:348;
+     glow(sx+51,y,245,'#8c67484d');
+     for(let j=0;j<3;j++)cord(sx+106*(j-1),0,sx+(j-1)*81,131,sx+(j-1)*42,y+67,1.4,j===1?'#a94136':'#90755b');
+     g.save();g.translate(sx,y);g.rotate(left?-.11:.12);if(!left)g.scale(-.85,.85);
+     // Tarnished brass pivots, a mismatched shin and loose thread at the heel.
+     function segment(x,y,X,Y,width){
+       const a=Math.atan2(Y-y,X-x),length=Math.hypot(X-x,Y-y);
+       g.save();g.translate(x,y);g.rotate(a);
+       const d=width/2;
+       line(0,4,length,4,width+2,'#000000b3');
+       line(0,0,length,0,width,grad(0,-d,0,d,'#39241c','#8e6e52','#ad8a69','#49342c','#181214'));
+       for(let j=0;j<7;j++)line(0,rnd()*width-d,length,rnd()*width-d,.75,'#26191280');
+       for(const end of [0,length]){
+         dot(end,0,d+1,d+1,'#3a2b24');dot(end-1,-1,d-1,d-1,'#745742');bolt(end,0,3.2);
+       }
+       g.restore();
      }
-     poly([-38,31,38,31,63,144,-61,144],left?'#652f27':'#334b48');
-     for(let j=0;j<50;j++)dot(rnd()*71-36,48+rnd()*84,1.5,2,'#c99b66a0');
-     for(let i=-5;i<=5;i++)cord(i*5,-55,i*21,-9,i*15,69+rnd()*31,9,'#181311');
-     dot(0,0,62,60,grad(-62,0,62,0,'#4d3024','#bc9a69','#74533e'));
      for(const d of [-1,1]){
-       dot(d*26,-5,13,13,ink);dot(d*26,-5,10,10,d===1?'#19191a':'#423934');
-       for(let i=0;i<2;i++)line(d*26-5,-10+i*9,d*26+5,-1-i*9,2,'#987559');
+       segment(d*25,105,23*d,177,23);
+       segment(23*d,177,31*d+8,225+d*11,19);
+       dot(35*d+8,233+d*11,19,11,'#1b1013',.25*d);
+       line(20*d+8,230+d*11,43*d+8,226+d*11,2,'#815236');
+       const hand=d<0?-77:83,h=d<0?124:64;
+       segment(d*29,54,d*55,91,19);segment(d*55,91,hand,h,14);
+       dot(hand,h+5,9,12,'#6b503e');
+       for(let j=0;j<4;j++){
+         const u=hand-6+j*3.5;
+         line(u,h+10,u+d*4,h+22-(j-1)**2,3,'#927152');
+         line(u-1,h+15,u+3,h+14,1,'#30231e');
+       }
+       cord(hand,h+4,hand+d*9,-63,hand+d*24,-436,1.3,'#ab9882');
      }
-     cord(-29,19,0,47,29,21,2,'#281319');
-     for(let j=-25;j<=25;j+=6)line(j,27-j*j*.017,j+2,37-j*j*.015,1.7,'#402120');
-     cord(27,22,90,112,46,196,1.7,'#b13627');
+     // Sewn bodice and frayed hem, with one row of faded flower printing.
+     poly([-35,39,31,39,43,62,27,79,59,163,-58,154,-29,81,-46,66],
+       grad(-50,0,56,0,'#241216',left?'#71332c':'#244043','#291c1b',left?'#672c2c':'#314641','#170f14'));
+     for(let j=-7;j<=7;j++){
+       line(j*3,81,j*7,151+j*.7,j%3?2:5,'#10091161');
+       cord(j*7,153+j*.7,j*8,166,j*6+5,151+rnd()*23,1,'#967967');
+       for(let k=0;k<4;k++)dot(j*7+Math.sin(k*1.57)*2,141+j+Math.cos(k*1.57)*2,.9,1.5,'#bca381a5');
+     }
+     line(-31,86,32,88,5,'#2c1d17');line(-31,85,32,87,1,'#b59875');
+     poly([-35,38,-3,66,0,43,13,62,31,41],'#ad9776');
+     dot(3,65,6,5,'#2b1814');bolt(3,65,3);
+     g.save();g.rotate(left?-.26:.35);
+     for(let j=0;j<115;j++){
+       const d=j%2?-1:1;
+       cord(d*rnd()*26,-57,d*(55+rnd()*44),-28,d*(34+rnd()*45),39+rnd()*88,1+rnd()*5,j%9?'#100c0e':'#46332c');
+     }
+     const glaze=stops(g.createRadialGradient(-16,-21,1,-8,-9,73),['#d8c6a9','#b6a084','#775c49','#37211d','#100d11']);
+     dot(0,-4,53,61,'#160e0c');dot(0,-6,51,59,glaze);dot(2,17,38,39,glaze);
+     for(let j=0;j<600;j++){
+       const a=rnd()*6.28,r=Math.sqrt(rnd());
+       dot(Math.cos(a)*47*r,Math.sin(a)*52*r-5,.3+rnd()*.9,.4+rnd(),j%3?'#412a2555':'#ffe2bf40');
+     }
+     for(const d of [-1,1]){
+       const ex=d*20,ey=d*-3;
+       cord(ex-14,ey-15,ex-2,ey-24,ex+14,ey-15,2.1,'#281b1b');
+       dot(ex,ey+3,18,16,'#6e493955');dot(ex,ey,16,14,'#392821');
+       dot(ex,ey,14,12,'#08080b');
+       if(d===-1){
+         dot(ex-1,ey+1,12,10,grad(ex-9,ey,ex+8,ey,'#726959','#d8c9b2','#4b4139'));
+         dot(ex-2,ey-1,8.5,9,'#36273d');dot(ex-2,ey-1,5.5,6,ink);
+         dot(ex-5,ey-4,2.5,1.7,'#d1e7df');dot(ex-1,ey+3,1.3,.9,'#dfc1a4');
+       }else{
+         for(let j=0;j<7;j++)line(ex+12*Math.cos(j*.47),ey+11*Math.sin(j*.47),ex+12*Math.cos(j*.47)+2,ey+17*Math.sin(j*.47),1.4,'#231418');
+         cord(ex+1,ey+4,ex-7,ey+41,ex+19,91,2,'#751d19');
+       }
+     }
+     dot(2,15,6,4,'#583c2e');dot(0,13,5,3,'#baa384');
+     cord(-20,32,1,21,19,31,5,'#43181a');
+     cord(-20,32,0,29,19,31,2,'#110c10');
+     for(let j=-18;j<=19;j+=6)line(j,25+j*j*.012,j+3,34+j*j*.011,1.45,'#1b1214');
+     for(const [start,top] of [[-10,-63],[44,-16],[-41,19]]){
+       let a=start,b=top;
+       for(let j=0;j<8;j++){
+         const end=a-Math.sign(start)*(rnd()*5),down=b+2+rnd()*5;
+         line(a,b,end,down,1.4,'#3e251f');line(a+1,b,end+1,down,.7,'#e3bf946b');
+         a=end;b=down;
+       }
+     }
+     for(let j=0;j<39;j++)cord(rnd()*55-29,-58,-48+rnd()*21,-44,-42+rnd()*16,31+rnd()*43,j%4?1.3:3,j%6?'#130e10':'#402d22');
+     g.restore();
+     cord(-40,210,-15,252,52,252,1.5,'#952f26');
      g.restore();
      if(left){box(0,563,W,35,'#221c14');box(0,563,W,4,'#95826a');box(0,598,W,162,ink)}
-     glow(x,263,219,'#b97b3c46');
+     glow(x,263,219,'#b97b3c1d');
    }
  }
  function electronics(){

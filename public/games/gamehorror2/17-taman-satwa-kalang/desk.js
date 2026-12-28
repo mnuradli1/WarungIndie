@@ -195,8 +195,8 @@ const desk17 = (() => {
     ticket.classList.toggle(
       "hazard",
       !!(
-        (enclosure && !enclosure.done) ||
-        (active && stun <= 0 && !hidden && distance(p, hunter) < 14)
+        rollCall17.threat(enclosure) ||
+        (!enclosure && active && stun <= 0 && !hidden && distance(p, hunter) < 14)
       ),
     );
     tick.style.transform =
@@ -300,8 +300,15 @@ const desk17 = (() => {
         }
       }
       if (pen) {
-        ctx.fillStyle = pen.done ? "#85ff95" : "#ffba50";
-        ctx.fillRect(-1.75, 7, 3.5, 3.5);
+        const keeper=pen.done && rollCall17.name(id);
+        if(keeper){
+          ctx.fillStyle="#85ffce";
+          ctx.font="bold 4.7px monospace";
+          ctx.fillText(keeper,0,11,25);
+        }else{
+          ctx.fillStyle = pen.done ? "#85ff95" : "#ffba50";
+          ctx.fillRect(-1.75, 7, 3.5, 3.5);
+        }
         ctx.fillStyle = "#95cfc2";
         for (const sign of [-1, 1]) ctx.fillRect(-7, sign * 14 - 2, 4, 4);
       }
@@ -345,5 +352,25 @@ const desk17 = (() => {
     }
     ctx.restore();
   }
-  return { title, page, audio, update, icon, parkPlan, fold };
+  function mapPins(ctx) {
+    const transform=ctx.getTransform(),paper=$("paperPlan17");
+    const help=document.createElement("span");
+    help.textContent="Select an animal for keeper notes and a route.";
+    $("keyPlan17").append(help);
+    for(const pen of pens.values()){
+      const centre=transform.transformPoint({x:pen.x,y:pen.z});
+      const mark=document.createElement("button");
+      mark.type="button";
+      mark.title=names[pen.id]+" · "+(rollCall17.name(pen.id)||pen.title);
+      mark.setAttribute("aria-label",mark.title);
+      mark.dataset.pin=pen.id;
+      mark.style.left=(100*centre.x/ctx.canvas.width)+"%";
+      mark.style.top=(100*centre.y/ctx.canvas.height)+"%";
+      if(rollCall17.tracked(pen))mark.setAttribute("aria-current","true");
+      mark.onclick=()=>rollCall17.book(pen.id,true);
+      paper.append(mark);
+    }
+    if(pad17.using)$("card").querySelector(":scope > .primary").focus({preventScroll:true});
+  }
+  return { title, page, audio, update, icon, parkPlan, fold, mapPins };
 })();

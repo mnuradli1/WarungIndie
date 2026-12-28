@@ -37,6 +37,7 @@ function playFilm(outro = false) {
 function finishFilm() {
   if (!reel) return;
   const { actors, outro, saved } = reel;
+  filmBeacon(false,0,true);
   reel = null;
   stopDialogue();
   $("film").hidden = true;
@@ -55,6 +56,39 @@ function finishFilm() {
   updateObjective();
   homeToGame();
   dispatch();
+}
+// Stage the same street from two angles. Distances are measured from each mark.
+function streetBlocking(i,shot,p){
+  if(shot===1){
+    if(i===0)return {x:1.63-p*.81,z:42.1+p*2.32,yaw:-.336,d:2.46*p};
+    if(i===1){
+      const reach=smooth01(p*1.56);
+      return {x:1.69-1.11*reach,z:47.18+.43*reach,yaw:-1.21-.29*reach,d:1.19*reach};
+    }
+    if(i===2)return {x:3.38-.94*p,z:45.64+2.01*p,yaw:-.438-.34*p,d:2.22*p};
+    return {x:4.63-1.24*p,z:49.24+3.15*p,yaw:-.375,d:p*3.39};
+  }
+  if(i===3)return {x:.46-.78*p,z:132+7.55*p,yaw:-.104,d:7.59*p};
+  return {x:[-2.6,-.54,2.18][i]+(.28-i*.21)*p,z:121+i*3.28+2.94*p,yaw:.09-i*.071,d:2.95*p};
+}
+function filmStride(e,i,shot,t,meters){
+  const touch=shot===1&&i===1?Math.min(1,Math.max(0,(t-4.47)/.48)):0;
+  e.pound=touch*(.91+.078*Math.sin(8*t));
+  e.walk=(1-touch)*(i===3?.96:.81);
+  e.stride=meters*2*PI/(gaitLength(e,e.type===1)*e.model.scale.x);
+}
+function filmLunge(e,t,calm){
+  e.windTime=.61;
+  e.windup=!calm&&t>9.07&&t<9.68?9.68-t:0;
+  e.swing=!calm&&t>=9.68?Math.max(0,10.07-t):0;
+}
+function filmBeacon(on,t,calm){
+  burstLight.color.setHex(on?0xff4526:0xff6925);
+  if(on)burstLight.position.set(.82,2.66,49.78);
+  burstLight.intensity=on?(calm?7:4+19*Math.pow(.5+.5*Math.sin(7*t),3)):0;
+}
+function monasLens(p){
+  return [5.8-10.6*p,12.3-5.18*p,65-5*p,0,29.5-1.65*p,0,72];
 }
 function filmFrame(dt) {
   if (document.hidden) return;
@@ -75,6 +109,7 @@ function filmFrame(dt) {
   }
   if (t >= 9.8) return finishFilm();
   const p = opt.calm ? 0.54 : smooth01((t - [0, 3, 6.35][shot]) / [3, 3.35, 3.45][shot]);
+  let cue;
   if (r.shot !== shot) {
     r.shot = shot;
     r.waitTime = 0;
@@ -114,7 +149,7 @@ function filmFrame(dt) {
     const line = (end ? finale : intro)[shot];
     setText("slate", line[0]);
     setText("sub", line[1]);
-    sayLine(line[1]);
+    cue = line[1];
     play(shot === 0 ? "stalker" : "radiofx", shot === 0 ? 0.36 : 0.58, shot === 0 ? 0.81 : 0.93);
   }
   if (t > 5.09 + r.loop * 0.42 && r.loop < 2) {
@@ -130,10 +165,11 @@ function filmFrame(dt) {
   ambulance.visible = !end ? shot === 1 : g.convoy;
   chopper.visible = end;
   rotor.rotation.y = t * 24;
+  filmBeacon(!end&&shot===1,t,opt.calm);
   if (!end) {
     ambulance.position.set(-1, 0, 48);
     ambulanceGlow.material.opacity = opt.calm ? 0.62 : 0.6 + 0.35 * Math.sin(t * 7);
-    if (shot === 0) view(9 - 7 * p, 15 + 5 * p, 58 - 5 * p, 0, 33 - 4 * p, 0, 74);
+    if (shot === 0) view(...monasLens(p));
     if (shot === 1) {
       const narrow = camera.aspect < 0.75;
       view(
@@ -146,17 +182,18 @@ function filmFrame(dt) {
         narrow ? 62 : 53,
       );
     }
-    if (shot === 2) view(-1.35 + 0.61 * p, 1.11 + 0.44 * p, 141, 0, 1.53, 136, 56 - 5 * p);
+    if (shot === 2) view(-1.12+.67*p,1.13+.29*p,141,-.11,1.49,136,57-6*p);
     r.actors.forEach((e, i) => {
       if (shot === 0) {
         e.model.visible = false;
         return;
       }
-      e.x = shot === 1 ? i * 0.91 + 0.56 : i === 3 ? 0 : (i - 1) * 2.5;
-      e.z = shot === 1 ? 44 + i * 0.84 + p * 1.76 : i === 3 ? 132 + 5.9 * p : 120 + i * 3 + 4 * p;
-      e.yaw = 0;
-      e.stride = t * (i === 3 ? 12.6 : 7);
-      e.windup = i === 3 && t > 9.39 ? Math.max(0.001, 9.74 - t) : 0;
+      const mark=streetBlocking(i,shot,(t-(shot===1?3:6.35))/(shot===1?3.35:3.45));
+      e.x=mark.x;
+      e.z=mark.z;
+      e.yaw=mark.yaw;
+      filmStride(e,i,shot,t,mark.d);
+      if(i===3)filmLunge(e,t,opt.calm);
       pose(e, t, camera.position);
       e.model.visible = true;
     });
@@ -176,6 +213,8 @@ function filmFrame(dt) {
   if (!end && shot === 0) scene.fog.density = 0.009;
   if (end) scene.fog.color.setRGB(0.12, 0.113, 0.15);
   drawWorld();
+  // A cold shader compile can take longer than the dialogue decoder watchdog.
+  if (cue) sayLine(cue);
 }
 $("skip").onclick = finishFilm;
 

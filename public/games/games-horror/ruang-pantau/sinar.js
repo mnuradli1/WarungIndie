@@ -36,6 +36,10 @@ float vis(vec2 sp,float iz){
   return texelFetch(S,q,0).r>iz*1.032+.004?0.:1.;
 }
 vec2 sm(vec3 v){return SR*.5+vec2(v.x-HO.x,-(v.y-HO.y))*SF/max(v.z,.05);}
+vec3 vAt(ivec2 q){ivec2 qc=clamp(q,ivec2(0),ivec2(R)-1);float iq=texelFetch(Z,qc,0).r;float zq=iq>0.?1./iq:42.;return vec3((float(qc.x)-R.x*.5)/FOC,(R.y*.5-float(qc.y))/FOC,1.)*zq;}
+vec3 recN(ivec2 p,vec3 v){vec3 vL=vAt(p-ivec2(1,0)),vR=vAt(p+ivec2(1,0)),vD=vAt(p+ivec2(0,1)),vU=vAt(p-ivec2(0,1));vec3 dX=(abs(vR.z-v.z)<abs(v.z-vL.z))?(vR-v):(v-vL);vec3 dY=(abs(vU.z-v.z)<abs(v.z-vD.z))?(vU-v):(v-vD);vec3 n=cross(dX,dY);float ln=dot(n,n);if(ln<1e-9)return vec3(0.,0.,-1.);n*=inversesqrt(ln);return dot(n,-v)<0.?-n:n;}
+float pcf8(vec2 s,float iz,float rad,float ang){vec2 pd[8]=vec2[8](vec2(-.61,.18),vec2(.29,.64),vec2(.69,-.24),vec2(-.21,-.67),vec2(-.91,-.35),vec2(.88,.41),vec2(-.15,.94),vec2(.32,-.89));float ca=cos(ang),sa=sin(ang),a=0.;for(int i=0;i<8;i++){vec2 d=vec2(pd[i].x*ca-pd[i].y*sa,pd[i].x*sa+pd[i].y*ca)*rad;a+=vis(s+d,iz);}return a*.125;}
+vec3 filmicHDR(vec3 col,float tb,float dith){vec3 x=pow(max(col,vec3(0.))/275.,vec3(1./(.92+.28*tb)))*(.90+.15*tb);vec3 toe=x*x/(x+.024);vec3 s=max(toe-.72,vec3(0.));vec3 y=min(toe,vec3(.72))+.28*(1.-exp(-s/.28));float hi=smoothstep(.82,1.55,max(x.r,max(x.g,x.b)));y=mix(y,vec3(dot(y,vec3(.299,.587,.114))),hi*.34);return clamp(y+dith/255.,0.,1.);}
 vec3 sampleScene(ivec2 p,out float outZ,out float outEm,out float outCm,out vec3 outV){
   vec2 P=vec2(p);
   float iz=texelFetch(Z,p,0).r;
@@ -55,18 +59,18 @@ vec3 sampleScene(ivec2 p,out float outZ,out float outEm,out float outCm,out vec3
   float at=1.55/(1.+.10*z/reach+.075*z*z/(reach*reach));
   float sh=1.;
   if(shade>0.&&fl>0.&&lq<200.){
-    vec2 s=sm(v);float a=0.;
-    for(int i=0;i<4;i++)a+=vis(s+vec2(float(i&1),float(i>>1))*1.15-.575,iz);
-    sh=mix(1.,a*.25,shade);
+    vec2 s=sm(v);
+    if(ao>0.){sh=mix(1.,pcf8(s,iz,mix(.95,1.8,clamp(z/8.,0.,1.)),h1(P)*6.28318),shade);}
+    else{float acc=0.;for(int i=0;i<4;i++)acc+=vis(s+vec2(float(i&1),float(i>>1))*1.15-.575,iz);sh=mix(1.,acc*.25,shade);}
   }
   float o=1.;
   if(ao>0.&&lq<200.){
     float s=0.;float rr=clamp(.28*FOC/z,2.,R.y*.12);
     float a0=h1(P)*6.283;
     for(int i=0;i<8;i++){
-      float a=a0+float(i)*2.399;
+      float ang=a0+float(i)*2.399;
       float d=rr*(float(i)+.7)/8.;
-      vec2 of=vec2(cos(a),sin(a))*d;
+      vec2 of=vec2(cos(ang),sin(ang))*d;
       vec2 t1=clamp(P+of,vec2(0.),R-1.),t2=clamp(P-of,vec2(0.),R-1.);
       float z2=1./max(texelFetch(Z,ivec2(t1),0).r,.001);
       float z3=1./max(texelFetch(Z,ivec2(t2),0).r,.001);
@@ -75,7 +79,24 @@ vec3 sampleScene(ivec2 p,out float outZ,out float outEm,out float outCm,out vec3
     }
     o=1.-ao*min(1.,s/4.3);
   }
+  vec3 nv=recN(p,v);
+  vec3 nw=normalize(rx*nv.x+ux*nv.y+fx*nv.z);
+  vec3 V=normalize(-v);
   vec3 w=cam+rx*v.x+ux*v.y+fx*v.z;
+  vec3 Vw=normalize(cam-w);
+  float hemi=lq>=200.?1.:(.87+.16*nw.y);
+  float fres=pow(1.-max(dot(nv,V),0.),3.0);
+  float F=cm*q.x*at*fl/256.*sh;
+  vec3 specSum=vec3(0.);
+  float tileGloss=clamp(.32+.32*max(nw.y,0.)+(cctv>.5?.18:0.),.24,.82);
+  if(lq<200.&&F>.002){
+    vec3 Lf=normalize(vec3(HO.x,HO.y,0.)-v);
+    float ndl=max(dot(nv,Lf),0.);
+    vec3 Hf=normalize(Lf+V);
+    float ndh=max(dot(nv,Hf),0.);
+    float sp=(pow(ndh,16.)*.13+pow(ndh,52.)*tileGloss*.42)*smoothstep(.05,.24,ndl);
+    specSum+=fRGB*F*sp*170.;
+  }
   vec3 pt=vec3(0.);
   for(int i=0;i<4;i++){
     float rad=PL[i].w;
@@ -84,13 +105,21 @@ vec3 sampleScene(ivec2 p,out float outZ,out float outEm,out float outCm,out vec3
       float d=length(dl);
       if(d<rad){
         float u=1.-d/rad;
-        pt+=PC[i].rgb*(u*u)/(1.+.34*d*d);
+        float att=(u*u)/(1.+.34*d*d);
+        vec3 ldir=dl/max(d,.001);
+        float wrap=lq>=200.?1.:clamp(dot(nw,ldir)*.54+.46,.22,1.);
+        pt+=PC[i].rgb*att*wrap;
+        if(lq<200.){
+          vec3 Hp=normalize(ldir+Vw);
+          float psp=pow(max(dot(nw,Hp),0.),30.)*max(dot(nw,ldir),0.)*tileGloss*.34;
+          specSum+=PC[i].rgb*att*psp*125.;
+        }
       }
     }
   }
-  float F=cm*q.x*at*fl/256.*sh;
   float fk=1.-exp(-z*fogD);
-  vec3 litC=c*(amb*o+l*lamp*(lq>=200.?1.:o)+pt*(lq>=200.?.14:mix(.55,1.,o))+F*fRGB);
+  vec3 rim=(amb*18.+fog*.15+fRGB*F*28.)*fres*.24*o*(lq>=200.?0.:1.);
+  vec3 litC=c*(amb*o*hemi+l*lamp*(lq>=200.?1.:o)+pt*(lq>=200.?.14:mix(.55,1.,o))+F*fRGB)+specSum+rim;
   return mix(litC,fog,fk);
 }
 void main(){
@@ -117,16 +146,21 @@ void main(){
   }
   float z,em,cm;vec3 v;
   vec3 r=sampleScene(p,z,em,cm,v);
-  /* pendar lembut sumber nyala (tabung lampu, LED panel, layar monitor) di ruang pantau */
-  if(booth>.5&&ao>0.&&em<.5){
+  /* pendar lembut sumber nyala (tabung lampu, LED panel, layar monitor, suar koridor) 8-tap optik */
+  if(ao>0.&&em<.5){
     vec3 glow=vec3(0.);
-    ivec2 dirs[4]=ivec2[4](ivec2(2,0),ivec2(-2,0),ivec2(0,2),ivec2(0,-2));
-    for(int i=0;i<4;i++){
-      ivec2 np=clamp(p+dirs[i],ivec2(0),ivec2(R)-1);
+    float bsc=max(1.,R.y/230.),a0=h1(vec2(p)+3.1)*6.28318;
+    for(int i=0;i<8;i++){
+      float ang=a0+float(i)*.785398;
+      float rad=((i&1)==0?2.4:5.5)*bsc;
+      ivec2 np=clamp(p+ivec2(cos(ang)*rad,sin(ang)*rad),ivec2(0),ivec2(R)-1);
       float lq=texelFetch(L,np,0).g*255.;
-      if(lq>=200.)glow+=texelFetch(C,np,0).rgb*255.*(lq*.0022);
+      if(lq>=195.){
+        float wgt=(i&1)==0?1.:.55;
+        glow+=texelFetch(C,np,0).rgb*255.*(lq*.0026)*wgt;
+      }
     }
-    r+=glow*.14*lamp;
+    r+=glow*(booth>.5?.14:.09)*lamp;
   }
   /* debu melayang di sorot lampu darurat / IR kamera */
   if(vol>0.&&fl>0.){
@@ -165,9 +199,7 @@ void main(){
   if(cctv>.5){
     float m0=dot(r,vec3(.32,.54,.14));
     r+=(m0-r)*gray;
-    /* sedikit pengangkatan bayangan tengah ala IR night-vision */
     r=r*(.92+.18*smoothstep(18.,180.,m0));
-    /* garis pindai horizontal + pita pelacakan lambat (~0.25 Hz, aman) */
     float scan=1.-.12*(.5+.5*sin(gl_FragCoord.y*3.14159));
     float barY=fract(tm*.22);
     float humBar=exp(-pow((uv.y-barY)/.045,2.))*.075*(1.+anom);
@@ -176,7 +208,6 @@ void main(){
     float m0=dot(r,vec3(.35,.5,.15));
     r+=(m0-r)*gray;
     if(photo>.5){
-      /* foto arsip siang: sedikit warna kertas lama dan kontras bersih */
       float lm=clamp(dot(r,vec3(.35,.5,.15))/240.,0.,1.);
       r=mix(r,vec3(204.,188.,150.)*(.38+.74*lm),.14);
     }
@@ -184,11 +215,11 @@ void main(){
   vec2 a=uv*2.-1.;
   float d=dot(a,a)*.62;
   r*=1.-vig*min(1.,d*d*1.15);
-  float n=(h1(vec2(p)+seed*61.)*2.-1.)*grain+bay(p)*.7;
-  r=r*tint*edgeMask+n;
-  r=pow(clamp(r,0.,300.)/300.,vec3(1./(.92+.28*tb)))*262.*(.86+.14*tb);
-  r=floor(min(r,255.)/4.)*4.;
-  vec3 colOut=r/255.;
+  float visMask=smoothstep(.003,.04,edgeMask*max(tint.r,max(tint.g,tint.b)));
+  float gNoise=(h1(vec2(p)+seed*61.)*2.-1.)*grain*.52*visMask;
+  float dith=(bay(p)/7.-.5)*.9*visMask;
+  r=r*tint*edgeMask+gNoise;
+  vec3 colOut=filmicHDR(r,tb,dith);
   /* jejak fosfor tabung CRT dari bingkai sebelumnya */
   if(gh>.5){
     vec3 prev=texture(PR,vec2(gl_FragCoord.x/R.x,gl_FragCoord.y/R.y)).rgb;
@@ -202,7 +233,7 @@ void main(){
       c = document.getElementById('cvgl');
       if (!c) {
         c = document.createElement('canvas');
-        c.id = 'cvgl';
+        c.id = 'cvgl'; c.style.imageRendering = 'auto';
         c.setAttribute('aria-hidden', 'true');
         c.style.display = 'none';
         document.getElementById('cv').after(c);

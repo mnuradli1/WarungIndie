@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "title": "Archipelago Wild: Nusantara Animal GP \u2014 Audio Manifest",
+  "totalFiles": 35,
+  "totalSizeBytes": 7526980,
+  "categories": {
+    "music": {
+      "menu_theme": {
+        "path": "./audio/music/menu_theme.mp3",
+        "duration": 55.385,
+        "loop": true
+      },
+      "bali_terraces": {
+        "path": "./audio/music/bali_terraces.mp3",
+        "duration": 50.909,
+        "loop": true
+      },
+      "bromo_caldera": {
+        "path": "./audio/music/bromo_caldera.mp3",
+        "duration": 55.652,
+        "loop": true
+      },
+      "borobudur_rush": {
+        "path": "./audio/music/borobudur_rush.mp3",
+        "duration": 53.333,
+        "loop": true
+      },
+      "komodo_coast": {
+        "path": "./audio/music/komodo_coast.mp3",
+        "duration": 53.333,
+        "loop": true
+      },
+      "raja_ampat": {
+        "path": "./audio/music/raja_ampat.mp3",
+        "duration": 54.084,
+        "loop": true
+      },
+      "victory_fanfare": {
+        "path": "./audio/music/victory_fanfare.mp3",
+        "duration": 19.5,
+        "loop": false
+      }
+    },
+    "animals": {
+      "sumbawa_stallion_call": {
+        "path": "./audio/sfx/animals/sumbawa_stallion_call.mp3",
+        "duration": 1.771,
+        "loop": false
+      },
+      "toraja_buffalo_call": {
+        "path": "./audio/sfx/animals/toraja_buffalo_call.mp3",
+        "duration": 1.975,
+        "loop": false
+      },
+      "sumatran_tiger_call": {
+        "path": "./audio/sfx/animals/sumatran_tiger_call.mp3",
+        "duration": 1.988,
+        "loop": false
+      },
+      "komodo_dragon_call": {
+        "path": "./audio/sfx/animals/komodo_dragon_call.mp3",
+        "duration": 2.022,
+        "loop": false
+      },
+      "sumatran_elephant_call": {
+        "path": "./audio/sfx/animals/sumatran_elephant_call.mp3",
+        "duration": 1.845,
+        "loop": false
+      },
+      "kintamani_pack_call": {
+        "path": "./audio/sfx/animals/kintamani_pack_call.mp3",
+        "duration": 1.988,
+        "loop": false
+      },
+      "cassowary_sulky_call": {
+        "path": "./audio/sfx/animals/cassowary_sulky_call.mp3",
+        "duration": 1.906,
+        "loop": false
+      },
+      "rooster_quartet_call": {
+        "path": "./audio/sfx/animals/rooster_quartet_call.mp3",
+        "duration": 2.196,
+        "loop": false
+      }
+    },
+    "surfaces": {
+      "hoof_light": {
+        "path": "./audio/sfx/surfaces/hoof_light.mp3",
+        "duration": 0.28,
+        "loop": false
+      },
+      "hoof_heavy": {
+        "path": "./audio/sfx/surfaces/hoof_heavy.mp3",
+        "duration": 0.38,
+        "loop": false
+      },
+      "paw": {
+        "path": "./audio/sfx/surfaces/paw.mp3",
+        "duration": 0.26,
+        "loop": false
+      },
+      "claw": {
+        "path": "./audio/sfx/surfaces/claw.mp3",
+        "duration": 0.3,
+        "loop": false
+      },
+      "stomp": {
+        "path": "./audio/sfx/surfaces/stomp.mp3",
+        "duration": 0.55,
+        "loop": false
+      },
+      "pack_paws": {
+        "path": "./audio/sfx/surfaces/pack_paws.mp3",
+        "duration": 0.48,
+        "loop": false
+      },
+      "bird_stride": {
+        "path": "./audio/sfx/surfaces/bird_stride.mp3",
+        "duration": 0.42,
+        "loop": false
+      },
+      "rooster_patter": {
+        "path": "./audio/sfx/surfaces/rooster_patter.mp3",
+        "duration": 0.45,
+        "loop": false
+      },
+      "water_splash": {
+        "path": "./audio/sfx/surfaces/water_splash.mp3",
+        "duration": 0.76,
+        "loop": false
+      },
+      "drift_skid": {
+        "path": "./audio/sfx/surfaces/drift_skid.mp3",
+        "duration": 1.5,
+        "loop": true
+      }
+    },
+    "ui": {
+      "countdown_tick": {
+        "path": "./audio/sfx/ui/countdown_tick.mp3",
+        "duration": 0.95,
+        "loop": false
+      },
+      "countdown_go": {
+        "path": "./audio/sfx/ui/countdown_go.mp3",
+        "duration": 2.15,
+        "loop": false
+      },
+      "boost_surge": {
+        "path": "./audio/sfx/ui/boost_surge.mp3",
+        "duration": 1.25,
+        "loop": false
+      },
+      "drift_release": {
+        "path": "./audio/sfx/ui/drift_release.mp3",
+        "duration": 0.88,
+        "loop": false
+      },
+      "orb_pickup": {
+        "path": "./audio/sfx/ui/orb_pickup.mp3",
+        "duration": 0.78,
+        "loop": false
+      },
+      "lap_complete": {
+        "path": "./audio/sfx/ui/lap_complete.mp3",
+        "duration": 1.68,
+        "loop": false
+      },
+      "finish_fanfare": {
+        "path": "./audio/sfx/ui/finish_fanfare.mp3",
+        "duration": 2.25,
+        "loop": false
+      },
+      "bump_impact": {
+        "path": "./audio/sfx/ui/bump_impact.mp3",
+        "duration": 0.52,
+        "loop": false
+      },
+      "ui_hover": {
+        "path": "./audio/sfx/ui/ui_hover.mp3",
+        "duration": 0.18,
+        "loop": false
+      },
+      "ui_click": {
+        "path": "./audio/sfx/ui/ui_click.mp3",
+        "duration": 0.34,
+        "loop": false
+      }
+    }
+  },
+  "assets": [
+    {
+      "id": "menu_theme",
+      "category": "music",
+      "path": "./audio/music/menu_theme.mp3",
+      "duration": 55.385,
+      "sizeBytes": 1108844,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": true
+    },
+    {
+      "id": "bali_terraces",
+      "category": "music",
+      "path": "./audio/music/bali_terraces.mp3",
+      "duration": 50.909,
+      "sizeBytes": 1019564,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": true
+    },
+    {
+      "id": "bromo_caldera",
+      "category": "music",
+      "path": "./audio/music/bromo_caldera.mp3",
+      "duration": 55.652,
+      "sizeBytes": 1114124,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": true
+    },
+    {
+      "id": "borobudur_rush",
+      "category": "music",
+      "path": "./audio/music/borobudur_rush.mp3",
+      "duration": 53.333,
+      "sizeBytes": 1068044,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": true
+    },
+    {
+      "id": "komodo_coast",
+      "category": "music",
+      "path": "./audio/music/komodo_coast.mp3",
+      "duration": 53.333,
+      "sizeBytes": 1068044,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": true
+    },
+    {
+      "id": "raja_ampat",
+      "category": "music",
+      "path": "./audio/music/raja_ampat.mp3",
+      "duration": 54.084,
+      "sizeBytes": 1082924,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": true
+    },
+    {
+      "id": "victory_fanfare",
+      "category": "music",
+      "path": "./audio/music/victory_fanfare.mp3",
+      "duration": 19.5,
+      "sizeBytes": 391244,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "sumbawa_stallion_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/sumbawa_stallion_call.mp3",
+      "duration": 1.771,
+      "sizeBytes": 36524,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "toraja_buffalo_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/toraja_buffalo_call.mp3",
+      "duration": 1.975,
+      "sizeBytes": 40844,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "sumatran_tiger_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/sumatran_tiger_call.mp3",
+      "duration": 1.988,
+      "sizeBytes": 40844,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "komodo_dragon_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/komodo_dragon_call.mp3",
+      "duration": 2.022,
+      "sizeBytes": 41804,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "sumatran_elephant_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/sumatran_elephant_call.mp3",
+      "duration": 1.845,
+      "sizeBytes": 37964,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "kintamani_pack_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/kintamani_pack_call.mp3",
+      "duration": 1.988,
+      "sizeBytes": 40844,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "cassowary_sulky_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/cassowary_sulky_call.mp3",
+      "duration": 1.906,
+      "sizeBytes": 39404,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "rooster_quartet_call",
+      "category": "animals",
+      "path": "./audio/sfx/animals/rooster_quartet_call.mp3",
+      "duration": 2.196,
+      "sizeBytes": 45164,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "hoof_light",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/hoof_light.mp3",
+      "duration": 0.28,
+      "sizeBytes": 6764,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "hoof_heavy",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/hoof_heavy.mp3",
+      "duration": 0.38,
+      "sizeBytes": 8684,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "paw",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/paw.mp3",
+      "duration": 0.26,
+      "sizeBytes": 6284,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "claw",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/claw.mp3",
+      "duration": 0.3,
+      "sizeBytes": 7244,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "stomp",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/stomp.mp3",
+      "duration": 0.55,
+      "sizeBytes": 12044,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "pack_paws",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/pack_paws.mp3",
+      "duration": 0.48,
+      "sizeBytes": 10604,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "bird_stride",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/bird_stride.mp3",
+      "duration": 0.42,
+      "sizeBytes": 9644,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "rooster_patter",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/rooster_patter.mp3",
+      "duration": 0.45,
+      "sizeBytes": 10124,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "water_splash",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/water_splash.mp3",
+      "duration": 0.76,
+      "sizeBytes": 16364,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "drift_skid",
+      "category": "surfaces",
+      "path": "./audio/sfx/surfaces/drift_skid.mp3",
+      "duration": 1.5,
+      "sizeBytes": 31244,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": true
+    },
+    {
+      "id": "countdown_tick",
+      "category": "ui",
+      "path": "./audio/sfx/ui/countdown_tick.mp3",
+      "duration": 0.95,
+      "sizeBytes": 20204,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "countdown_go",
+      "category": "ui",
+      "path": "./audio/sfx/ui/countdown_go.mp3",
+      "duration": 2.15,
+      "sizeBytes": 44204,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "boost_surge",
+      "category": "ui",
+      "path": "./audio/sfx/ui/boost_surge.mp3",
+      "duration": 1.25,
+      "sizeBytes": 26444,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "drift_release",
+      "category": "ui",
+      "path": "./audio/sfx/ui/drift_release.mp3",
+      "duration": 0.88,
+      "sizeBytes": 18764,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "orb_pickup",
+      "category": "ui",
+      "path": "./audio/sfx/ui/orb_pickup.mp3",
+      "duration": 0.78,
+      "sizeBytes": 16844,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "lap_complete",
+      "category": "ui",
+      "path": "./audio/sfx/ui/lap_complete.mp3",
+      "duration": 1.68,
+      "sizeBytes": 34604,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "finish_fanfare",
+      "category": "ui",
+      "path": "./audio/sfx/ui/finish_fanfare.mp3",
+      "duration": 2.25,
+      "sizeBytes": 46124,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "bump_impact",
+      "category": "ui",
+      "path": "./audio/sfx/ui/bump_impact.mp3",
+      "duration": 0.52,
+      "sizeBytes": 11564,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "ui_hover",
+      "category": "ui",
+      "path": "./audio/sfx/ui/ui_hover.mp3",
+      "duration": 0.18,
+      "sizeBytes": 4844,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    },
+    {
+      "id": "ui_click",
+      "category": "ui",
+      "path": "./audio/sfx/ui/ui_click.mp3",
+      "duration": 0.34,
+      "sizeBytes": 8204,
+      "sampleRate": 48000,
+      "channels": 2,
+      "loop": false
+    }
+  ]
+}

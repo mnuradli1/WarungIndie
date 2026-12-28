@@ -346,6 +346,14 @@
     }
   }
 
+  var parentPause = false;
+  function syncPause() {
+    setPaused(parentPause || !el.modalHelp.hidden || document.hidden);
+  }
+  function closeHelp() {
+    el.modalHelp.hidden = true;
+    syncPause();
+  }
   function setPaused(isPaused) {
     state.paused = !!isPaused;
     if (state.paused) resetHoldInputs();
@@ -1194,6 +1202,15 @@
       g.restore();
     }
 
+    if (state.draftActive && state.chalkLeft>0) {
+      // A broken line of chalk erodes toward the approaching gust.
+      g.save();
+      g.strokeStyle='#ffefd2';g.lineWidth=1.6;g.setLineDash([7,2,2,1]);
+      var notch=state.draftDir===1?Math.PI:0;
+      var arc=Math.PI*Math.min(1,state.chalkLeft/1.15);
+      g.beginPath();g.ellipse(cx,cy-2,53,35,0,notch-arc,notch+arc);g.stroke();
+      g.restore();
+    }
     if (state.draftActive && state.flameShieldHeld) {
       g.save();
       var shieldAlpha = 0.26 + 0.12 * Math.sin(t * 10);
@@ -2504,7 +2521,8 @@
     }
     state.wasSteady=stable;
     var left=Math.max(1,Math.ceil(3.6-state.nightAnimTime));
-    var label=noise?'Pelan! Suaramu menggoyang api.':
+    var label=state.chalkLeft>0?'Kapur menahan angin • '+state.chalkLeft.toFixed(1)+' dtk. Tahan lagi!':
+      noise?'Pelan! Suaramu menggoyang api.':
       state.flameShieldHeld?(stable?'Asap mulai terbaca. Tahan ':'Api pulih. Tahan ')+left+' dtk':
       tilt?'Luruskan ponsel dan tahan api!':stable?'Tahan api supaya asapnya terbaca.':'Tahan! Asapnya buyar di bawah 72%.';
     if(el.flameSub.textContent!==label)el.flameSub.textContent=label;
@@ -2512,6 +2530,7 @@
   }
   function beginNightDraft() {
     state.wasSteady=true;
+    state.chalkLeft=0;
     state.recoveryCue=false;
     state.draftActive = true;
     el.draftWarningTag.hidden = false;
@@ -3516,7 +3535,9 @@
         state.draftIntensity = clamp(state.draftIntensity + dt * 1.4, 0, 1);
 
         // Build resistance smoothly, then let the hand spring back on release.
-        state.wardPressure += ((state.flameShieldHeld?1:0)-state.wardPressure)*
+        var warded=state.chalkLeft>0;
+        if(warded)state.chalkLeft=Math.max(0,state.chalkLeft-dt);
+        state.wardPressure += ((state.flameShieldHeld||warded?1:0)-state.wardPressure)*
           (1-Math.exp(-dt*(state.flameShieldHeld?9:5)));
         // Drain flame stability during cold draft unless held steady
         var drain = 0.24;
@@ -3534,7 +3555,7 @@
 
         if (state.flameShieldHeld) {
           state.flameStability = clamp(state.flameStability + (0.34 - (micSpiked ? 0.22 : 0)) * dt, 0, 1);
-        } else {
+        } else if (!warded) {
           state.flameStability = clamp(state.flameStability - drain * (state.nightmare ? 1.6 : state.hardRitual ? 1.25 : window.Malam?.easy ? .65 : 1) * dt, 0, 1);
         }
 
@@ -3596,6 +3617,7 @@
   // --------------------------------------------------------------------------
   function setupMetaHorror() {
     document.addEventListener('visibilitychange', function () {
+      if (state.phase !== 'setup' && state.phase !== 'ended') syncPause();
       if (document.hidden) {
         if (state.phase !== 'setup' && state.phase !== 'ended') {
           state.tabLeftCount += 1;
@@ -3668,6 +3690,14 @@
       if (!state.flameShieldHeld) return;
       if (ev && flamePointerId !== null && ev.pointerId !== undefined && ev.pointerId !== flamePointerId) return;
       state.flameShieldHeld = false;
+      // Only a public, deliberate release can spend chalk. Never use
+      // role/action information, pointer cancellation or a lost capture.
+      if (state.draftActive && state.phase==='night' && state.nightAnimTime<3.5 &&
+          (!ev || ev.type==='pointerup') && window.Malam?.carry==='potongan kapur' && window.Malam.useCarry()) {
+        state.chalkLeft=Math.min(1.15,3.6-state.nightAnimTime);
+        window.RitualAudio?.playTap?.(420);
+        showDraftCue(false,false);
+      }
       flamePointerId = null;
       el.btnHoldFlame.classList.remove('held');
       if (window.RitualAudio) window.RitualAudio.stopHoldHum();
@@ -3682,7 +3712,7 @@
     window.addEventListener('keydown', function (ev) {
       if (ev.repeat) return;
       if (ev.key === 'Escape' && !el.modalHelp.hidden) {
-        el.modalHelp.hidden = true;
+        closeHelp();
         return;
       }
       if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
@@ -3724,9 +3754,10 @@
     el.btnHelp.addEventListener('click', function () {
       if (window.RitualAudio) window.RitualAudio.playTap(265);
       el.modalHelp.hidden = false;
+      syncPause();
     });
-    el.btnCloseHelp.addEventListener('click', function () { el.modalHelp.hidden = true; });
-    el.btnResumeHelp.addEventListener('click', function () { el.modalHelp.hidden = true; });
+    el.btnCloseHelp.addEventListener('click', closeHelp);
+    el.btnResumeHelp.addEventListener('click', closeHelp);
     el.btnBackSetup.addEventListener('click', returnToSetup);
 
     el.btnMute.addEventListener('click', function () {
@@ -3751,7 +3782,8 @@
         syncMuteUI();
       });
       window.WarungIndieSDK.onParentCommand('pause', function (paused) {
-        setPaused(!!paused);
+        parentPause = !!paused;
+        syncPause();
       });
     }
   }

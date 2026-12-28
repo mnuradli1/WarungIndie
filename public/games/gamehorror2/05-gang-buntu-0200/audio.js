@@ -741,7 +741,7 @@
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.32, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-    sub.connect(g); g.connect(compressor);
+    sub.connect(g); g.connect(window.AntologiMix.impactBus(compressor));
     sub.start(now); sub.stop(now + 0.34);
   }
 
@@ -758,7 +758,7 @@
     var sg = ctx.createGain();
     sg.gain.setValueAtTime(0.58, now);
     sg.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
-    sub.connect(sg); sg.connect(compressor);
+    sub.connect(sg); sg.connect(window.AntologiMix.impactBus(compressor));
     sub.start(now); sub.stop(now + 0.65);
   }
 
@@ -772,7 +772,7 @@
     var sg = ctx.createGain();
     sg.gain.setValueAtTime(0.42, now);
     sg.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-    sub.connect(sg); sg.connect(compressor);
+    sub.connect(sg); sg.connect(window.AntologiMix.impactBus(compressor));
     sub.start(now); sub.stop(now + 0.5);
 
     var src = ctx.createBufferSource();
@@ -782,7 +782,7 @@
     var ng = ctx.createGain();
     ng.gain.setValueAtTime(0.24, now);
     ng.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-    src.connect(bp); bp.connect(ng); ng.connect(compressor);
+    src.connect(bp); bp.connect(ng); ng.connect(window.AntologiMix.impactBus(compressor));
     src.start(now, 0, 0.38);
   }
 
@@ -896,7 +896,7 @@
   function vibrate(pattern, shakeEl, hard) {
     try {
       if (navigator.vibrate && navigator.userActivation && navigator.userActivation.isActive) {
-        navigator.vibrate(pattern);
+        window.NightPulse?.(pattern);
       }
     } catch (e) {}
     if (shakeEl) {

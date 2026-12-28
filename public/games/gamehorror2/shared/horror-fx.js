@@ -10,6 +10,9 @@
   var grainTile = null;
   var ditherTile = null;
   var scareOverlayEl = null;
+  var reduced = global.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function stillFrame(){return !!(reduced?.matches||global.NightOptions?.still||global.NightOptions?.gentle)}
+  function dimFlash(){return !!(global.NightOptions?.gentle||global.NightOptions?.dim)}
 
   function mulberry32(seed) {
     var a = seed >>> 0;
@@ -186,6 +189,8 @@
    */
   function drawPostFX(ctx, w, h, t, tension, style) {
     var ten = clamp(tension || 0, 0, 1);
+    var still=stillFrame();
+    if(still)t=0;
     var st = style || 'chiaroscuro';
     ctx.save();
 
@@ -222,7 +227,7 @@
         ctx.fillRect(0, y, w, 1);
       }
       // Rolling VHS tracking bar on high tension
-      if (ten > 0.25 || st === 'vhs') {
+      if (!still && (ten > 0.25 || st === 'vhs')) {
         var barY = ((t * (28 + ten * 40)) % (h + 40)) - 20;
         var barH = 6 + ten * 14;
         ctx.globalAlpha = 0.08 + ten * 0.16;
@@ -230,7 +235,7 @@
         ctx.fillRect(0, barY, w, barH);
       }
       // Chromatic RGB tear glitch lines at high tension
-      if (ten > 0.48 && Math.sin(t * 47) > 0.72) {
+      if (!still && !dimFlash() && ten > 0.48 && Math.sin(t * 47) > 0.72) {
         var gy = ((Math.sin(t * 91) * 0.5 + 0.5) * h) | 0;
         var gh = 2 + ((ten * 8) | 0);
         ctx.globalAlpha = 0.22 * ten;
@@ -285,6 +290,7 @@
       draw: function (ctx, w, h, tint) {
         if (flashVal > 0.01) {
           ctx.save();
+          if(dimFlash()||stillFrame())ctx.globalAlpha*=.13;
           ctx.fillStyle = tint || 'rgba(235, 244, 255, ' + (flashVal * 0.85).toFixed(3) + ')';
           ctx.fillRect(0, 0, w, h);
           ctx.restore();
@@ -295,7 +301,7 @@
           ctx.restore();
         }
       },
-      getFlash: function () { return flashVal; },
+      getFlash: function () { return dimFlash()?Math.min(.16,flashVal):flashVal; },
       getBlind: function () { return blindVal; }
     };
   }
@@ -547,7 +553,7 @@
     var scCanvas = scareOverlayEl.firstChild;
     var sctx = scCanvas.getContext('2d');
     scareOverlayEl.style.display = 'flex';
-    var still = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var still = stillFrame();
     var start = performance.now();
 
     function frame(now) {
@@ -559,7 +565,7 @@
       }
       var p = elapsed / duration;
       var step = Math.floor(elapsed / 85); // ~11 FPS brutal stutter
-      var invert = !still && step === 4;
+      var invert = !still && !dimFlash() && step === 4;
 
       sctx.save();
       sctx.fillStyle = invert ? '#dcd6ce' : '#030104';

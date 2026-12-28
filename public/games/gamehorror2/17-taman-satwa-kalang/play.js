@@ -62,6 +62,7 @@ const title = desk17.title();
 function page(name, html, buttons) {
   endMonitor();
   relayVoice17.interrupt();
+  rollCall17.clear(enclosure);
   if (playingShift && mode === "play" && !death) saveShift(name === "pause");
   mode = name;
   $("card").className = "";
@@ -90,6 +91,7 @@ function page(name, html, buttons) {
   $("card").scrollTop = 0;
   $("sound").hidden = name === "book" || name === "map" || name === "panel";
   keys = {};
+  thumbs17.listen=thumbs17.run=null;
   resetStick();
   drag = null;
   document.exitPointerLock?.();
@@ -117,22 +119,21 @@ function home() {
       "</p>",
     homeActions(),
   );
+  if(checkpoint&&transientSlots17.has(currentSlot)){
+    const flag=document.createElement("strong");
+    flag.textContent="THIS TAB ONLY";
+    flag.className="transient17";
+    $("card").querySelector(".primary i").replaceWith(flag);
+  }
   const q=checkpoint?.notes?.route;
   if(q?.mode==="campaign" && chapters[q.chapter]) {
     $("card").querySelector("p").textContent=chapterLabel(q.chapter)+" · "+chapters[q.chapter][1]+
       " / "+formatRouteTime(checkpoint.time);
-    $("card").querySelector(".primary i").textContent="RE-ENTRY";
+    const stub=$("card").querySelector(".primary i");
+    if(stub)stub.textContent="RE-ENTRY";
   }
 }
-function help() {
-  sheet(
-    "KEEPER HANDBOOK",
-    "Night shift",
-    "<p><b>Story</b> · Find out what happened to Ratri. Take the ticket from the red dispenser ahead. Raise your wrist with K or tap Compass for the ticket and next turn. Press again to lower it. The light dips while you read. For a permanent marker, enable Always show route in Settings.</p><p><b>Expedition</b> · Enter any six enclosures through the green gates. Aim UV at a mutant, then solve the yellow terminal. Collect the quarantine keycard and return to the south gate.</p><p>Drag to look, push the stick past its rim to sprint. Desktop controls are WASD, Shift, E to use, Space for UV, F to photograph, M for map, J for log and B for bag. Hold LISTEN (C or L2) to lower your light and track nearby threats by ear. On touchscreens drag from LISTEN to turn. When the hunter braces, step sideways or use UV to interrupt it. Running draws the Crawler. Break sight around a corner and stay quiet to shake a pursuer. Throw glass to draw ground animals off your path before they commit to a strike. Face Mother Mist to stop her. In blue lockers the same control holds your breath.</p><p>Violet lines on the roads are UV traps. Use one and lead the hunter through the beam within 15 seconds.</p><p>Tap the zone name or press K for your compass. Fire UV at a UV-17 tank from over 5.5 m away. Use a hydrant to recharge UV and stamina.</p><p>Bag → Tactics (I) includes crouch and crawl (Z), lean (Q/V), thermal (T), bottles (G), barricades (Y), CCTV and power. The arc around your health shows stamina. The eye tracks composure, and the bars show how much noise you make.</p>",
-    [["BACK", home]],
-    home,
-  );
-}
+function help(){handbook17.open(false)}
 function notify(msg, d = 3.6) {
   $("note").classList.toggle("dialHint", /^(Compass|Kompas) ·/.test(msg));
   $("note").textContent = msg;
@@ -283,6 +284,9 @@ function resume() {
 function pause() {
   if (mode !== "play" || death) return;
   gait17.brakeNow();
+  pauseCard17();
+}
+function pauseCard17(){
   page(
     "pause",
     "<small>SHIFT ON HOLD / " + duty17.name.toUpperCase() + "</small><h2>Paused</h2>" +
@@ -294,6 +298,7 @@ function pause() {
       ["BAG", pack],
       ["PHOTO MODE", photoStudio],
       ["7 WATCH POSTS", () => wingsMenu()],
+      ["HANDBOOK", () => handbook17.open(true)],
       ["SETTINGS", () => preferences(true)],
       ["MAIN MENU", home],
     ],
@@ -304,7 +309,7 @@ function pause() {
   stub.children[1].textContent=m.action;
   stub.lastChild.textContent=m.sector+" / "+m.title;
   $("saveLine17").textContent=(practiceShift?"Chapter replay · Progress will not be saved":
-    saveLocal?"Saved to slot 0"+(currentSlot+1):"Unsaved · Keep this page open")+
+    saveLocal?"Saved to slot 0"+(currentSlot+1):"This tab only · Keep this page open")+
     "  ·  "+formatRouteTime(time);
   terrorPause();
 }
@@ -347,7 +352,7 @@ function atlas(floor) {
   if (!cycle) floor = p.x > 107 ? 3 : p.z < -114 ? 1 : 0;
   page(
     "map",
-    '<canvas width="740" height="740" id="map"></canvas><p>Red · relay &nbsp; Green · active &nbsp; Blue · locker<br>□ · clinic file &nbsp; ▲ · you &nbsp; ◆ · south gate</p>',
+    '<div id="paperPlan17"><canvas width="740" height="740" id="map" aria-label="Visitor map"></canvas></div><p id="keyPlan17"></p>',
     [
       ["CLOSE MAP", resume],
       ["PARK", () => atlas(0)],
@@ -405,6 +410,7 @@ function atlas(floor) {
   grid17.map(c);
   let [g] = objective();
   missionMap(c, floor);
+  if(floor===0 && !bossActive() && ![-2,0].includes(campaignNight()))desk17.mapPins(c);
   c.strokeStyle = "#fff6bc";
   c.beginPath();
   c.arc(g.x, g.z, 7, 0, 7);
@@ -419,12 +425,12 @@ function atlas(floor) {
 function near(list, r = 2.9) {
   return list.find((a) => distance(a, p) < r);
 }
+const relayLenses17=[0xff3017,0x83ffac].map(color=>new T.MeshBasicMaterial({color}));
+const sealedLens17=new T.MeshBasicMaterial({color:0x98ffdf});
 function setRelay(a, on) {
   a.done = on;
   a.light.material.color.setHex(on ? 0x26ff87 : 0xff2410);
-  a.bulb.material = new T.MeshBasicMaterial({
-    color: on ? 0x83ffac : 0xff3017,
-  });
+  a.bulb.material = relayLenses17[+!!on];
 }
 function spawn(min = 26) {
   let choices = nodes
@@ -538,7 +544,7 @@ function act() {
   if (technician) return panel(a);
   powerOn(a);
 }
-function powerOn(a) {
+function powerOn(a,answered=false) {
   setRelay(a, true);
   animateHand();
   ambience.sound("saklar", 0.68, a);
@@ -552,7 +558,7 @@ function powerOn(a) {
   if (n === 1) {
     spawn();
     grace = 6;
-    fright(1);
+    if(!answered)fright(1);
     notify("Find the next relay. Sidestep the lunge or use UV.", 6);
   }
   if (n > 1) {
@@ -565,8 +571,10 @@ function powerOn(a) {
     notify(msg, n === 6 ? 8 : 5);
     grace = Math.max(grace, 3.5);
     cool = Math.min(cool, 3);
-    if (Math.random() < 0.56) fright([1, 5, 6][species], 0.78);
-    else cue([5, 3, 4][species], 0.8);
+    if(!answered){
+      if (Math.random() < 0.56) fright([1, 5, 6][species], 0.78);
+      else cue([5, 3, 4][species], 0.8);
+    }
   }
 }
 let uvLightUntil = 0, chargeReadUntil = 0, quickCycle17 = false;
@@ -582,30 +590,45 @@ function counterFlash(who) {
   notify("Close flash." + gain + " UV in " + cool + "s.", 2.3);
   return true;
 }
-function updateDanger(dist) {
-  const b = enclosure,
-    ring = $("alertRing");
-  const other = dreadTarget();
-  const street = dist<15 && stun<=0 ? hunter : null;
-  const sideTarget = !hidden && !b && !other && dogTimer<=0 &&
-    (!street || facing(street)<=.68 || !clear(p,street)) ? roadPredators.beam() : null;
-  const predator = hidden
-    ? null
-    : doorway?.seen
-      ? lurker.position
-      : b
-        ? !b.done && b.freeze <= 0
-          ? b.mob
-          : null
-        : dogTimer > 0
-          ? dog.body.position
-          : other || sideTarget || street;
-  const range = predator ? distance(p, predator) : Infinity;
-  const visible = range < (b && predator===b.mob ? 16 : 15) && (b || dogTimer > 0 || clear(p, predator));
+// Resolve a single primary target for both the sight and the trigger. The
+// nearest valid contact gets the flash even with a haunt behind it. Keep
+// drawing the direction of an off-axis threat without promising a hit.
+const sight17={who:null,range:Infinity,kind:"",locked:false};
+function beamSight17(){
+  const s=sight17;
+  s.who=null;s.range=Infinity;s.kind="";s.locked=false;
+  if(hidden||death||bossActive()||field17.cam>=0)return s;
+  if(doorway?.seen)contact17(lurker.position,"door",.58,15,true);
+  if(enclosure){
+    if(rollCall17.threat(enclosure))contact17(enclosure.mob,"pen",.55,16,true);
+    return s;
+  }
+  if(dogTimer>0)contact17(dog.body.position,"dog",.55,15,true);
+  if(active&&stun<=0)contact17(hunter,"hunter",.68,15,false);
+  const spirit=dread.aim();
+  if(spirit)contact17(spirit,"haunt",-2,15.01,true);
+  else if(!s.locked){
+    const warning=dreadTarget();
+    if(warning)contact17(warning,"haunt",2,15,false);
+  }
+  const side=roadPredators.beam();
+  if(side)contact17(side,"side",-2,15,true);
+  return s;
+}
+function contact17(who,kind,threshold,limit,clearPath){
+  const s=sight17,range=distance(p,who);
+  if(range>=limit)return;
+  const hit=range<.001||facing(who)>threshold;
+  if((s.locked&&!hit)||(hit===s.locked&&range>=s.range)||(!clearPath&&!clear(p,who)))return;
+  s.who=who;s.range=range;s.kind=kind;s.locked=hit;
+}
+function updateDanger() {
+  const b=enclosure, ring=$("alertRing");
+  const {who:predator,range,kind,locked}=beamSight17();
+  const visible=!!predator;
   hideElement17(ring,!visible);
-  const limit = doorway?.seen ? 0.58 : b || dogTimer > 0 ? 0.55 : sideTarget ? .62 : 0.68;
-  const ready = visible && cool <= 0 && facing(predator) > limit;
-  const closeShot = !!ready && range <= 4 && !doorway?.seen && !other;
+  const ready = visible && cool <= 0 && locked;
+  const closeShot = ready && range <= 4 && kind!=="door" && kind!=="haunt";
   $("reticle17").classList.toggle("pointBlank", closeShot);
   $("dot").classList.toggle("locked", !!ready);
   $("burst").classList.toggle("locked", !!ready);
@@ -638,34 +661,22 @@ function uv() {
   run.stats.uv++;
   uvLightUntil = time + (reduce ? 0.08 : 0.27);
   cool = duty17.uv;
-  if (
-    doorway?.seen &&
-    facing(lurker.position) > 0.58 &&
-    distance(p, lurker.position) < 15
-  ) {
+  const sight=beamSight17(), hit=sight.locked?sight.who:null;
+  if (hit && sight.kind==="door") {
     doorway = null;
     cool = 2;
     cue(5, 1.45);
     notify("The shadow is gone. Path clear.", 2);
     return;
   }
-  if (dreadUV() || penUV()) return;
+  if (dreadUV(hit) || penUV()) return;
   const repelled=roadPredators.beam(true);
-  if (
-    dogTimer > 0 &&
-    distance(p, dog.body.position) < 15 &&
-    facing(dog.body.position) > 0.55
-  ) {
+  if (hit && sight.kind==="dog") {
     dogTimer = 0;
     if (!counterFlash(dog.body.position)) notify("The black dog fled.", 1.7);
     return;
   }
-  if (
-    active &&
-    distance(p, hunter) < 15 &&
-    clear(p, hunter) &&
-    facing(hunter) > 0.68
-  ) {
+  if (hit && sight.kind==="hunter") {
     stun = 5;
     stalk17.flash();
     if (!counterFlash(hunter)) notify("Stunned for 5 seconds. Run!");
@@ -687,6 +698,7 @@ function facing(a) {
 onkeydown = (e) => {
   if (lostView17) {e.preventDefault();return}
   if (bindingKey(e)) return;
+  if (mode==="book" && handbook17.key(e.code,true)) {e.preventDefault();return}
   if (e.repeat && e.code==="Enter") { e.preventDefault(); return; }
   if (mode==="book" && line17.active() && (e.repeat || line17.key(e.code))) {
     e.preventDefault();
@@ -747,6 +759,7 @@ onkeydown = (e) => {
   }
 };
 onkeyup = (e) => {
+  if (mode==="book")handbook17.key(e.code,false);
   // Two rebound keys can be held together. Release only this physical key's action.
   keys[config.bindings?.[e.code] || e.code] = false;
 };
@@ -758,6 +771,10 @@ $("pause").onclick = pause;
 $("atlas").onclick = atlas;
 $("use").onclick = act;
 $("burst").onclick = uv;
+$("level17").onclick = () => {
+  pitch = 0;
+  field17.lean = 0;
+};
 // Secondary touch pointers do not reliably produce a click while the stick is held.
 for (const id of [
   "pause",
@@ -768,6 +785,10 @@ for (const id of [
   "photo",
   "bag",
   "stance17",
+  "check17",
+  "zone",
+  "level17",
+  "link17",
 ]) {
   const button = $(id),
     invoke = button.onclick;
@@ -779,14 +800,18 @@ for (const id of [
     invoke();
   };
   button.onclick = (e) => {
-    if (e.detail === 0 || performance.now() - touchTime > 700) invoke();
+    if (!e || e.detail === 0 || (e.pointerType!=="touch" &&
+        !e.sourceCapabilities?.firesTouchEvents && performance.now() - touchTime > 700)) invoke();
   };
 }
 $("run").onpointerdown = (e) => {
-  keys.ShiftLeft = true;
-  e.target.setPointerCapture(e.pointerId);
+  if (mode!=="play" || death || thumbs17.run!=null) return;
+  thumbs17.run=e.pointerId;
+  e.currentTarget.setPointerCapture(e.pointerId);
 };
-$("run").onlostpointercapture = () => (keys.ShiftLeft = false);
+$("run").onlostpointercapture = e=>{
+  if (thumbs17.run===e.pointerId) thumbs17.run=null;
+};
 let stickSprint = false;
 function resetStick() {
   stickSprint = false;
@@ -830,12 +855,9 @@ onpointerup = (e) => {
   if (e.pointerId === stickId) resetStick();
 };
 onpointercancel = onpointerup;
-$("level17").onclick = () => {
-  pitch = 0;
-  field17.lean = 0;
-};
 window.addEventListener("blur", () => {
   keys = {};
+  thumbs17.listen=thumbs17.run=null;
   drag = null;
   resetStick();
 });
@@ -941,7 +963,7 @@ function update(dt) {
     len = Math.hypot(f, s);
   senses17.begin(dt);
   let sprint =
-    !senses17.held && (pad17.run || stickSprint || keys.ShiftLeft || keys.ShiftRight) &&
+    !senses17.held && (pad17.run || stickSprint || thumbs17.run!=null || keys.ShiftLeft || keys.ShiftRight) &&
     len > 0.2 &&
     stamina > 0 &&
     !hidden;
@@ -1074,19 +1096,19 @@ function update(dt) {
     readout17.hint = enclosure.done
       ? ""
       : distance(enclosure, p) < 3.2
-        ? e + " CONTAIN MUTANT"
+        ? e + (rollCall17.calm(enclosure)?" SAVE NAME":rollCall17.tracked(enclosure)?" SEAL WITHOUT NAME":" CONTAIN MUTANT")
         : enclosure.aim && enclosure.age < enclosure.phase
           ? enclosure.id===12 ? "REVERSE!" : "SIDESTEP!"
-          : enclosure.freeze <= 0 && distance(p, enclosure.mob) < 4 && cool <= 0
+          : rollCall17.threat(enclosure) && distance(p, enclosure.mob) < 4 && cool <= 0
             ? "FLASH NOW"
-            : "";
+            : rollCall17.prompt(enclosure);
   if($("energy").value!==stamina)$("energy").value=stamina;
   showText17($("flash"),
     cool > 0
       ? "UV " + Math.ceil(cool) + "s"
-      : mobile
+      : mobile&&!pad17.using
         ? "UV READY"
-        : "["+(pad17.connected ? "RT" : labels17.Space)+"] UV");
+        : "["+control17("Space")+"] UV");
   const statusLine = hasPass
     ? "SOUTH GATE"
     : count() === 6
@@ -1099,6 +1121,8 @@ function update(dt) {
       : enclosure
         ? enclosure.done
           ? "SAFE " + completed + "/15"
+          : rollCall17.calm(enclosure)
+            ? "SETTLED · GO TO TERMINAL"
           : enclosure.distracted
             ? "INVESTIGATING"
           : enclosure.restUntil>enclosure.age
@@ -1118,8 +1142,8 @@ function update(dt) {
               : hasPass
                 ? "FIND THE MARK ◆"
                 : "ENTER FROM N / S"
-            : document.pointerLockElement
-              ? "WASD · SHIFT · E"
+            : pad17.using ? "LS · LB · A" : document.pointerLockElement
+              ? walkKeys17()+" · SHIFT · "+labels17.KeyE
               : "CLICK TO AIM");
   if (bossActive())
     taskText =
@@ -1149,7 +1173,7 @@ function update(dt) {
   kitTick(dt, dist);
   campaignTick(dt);
   tanksTick(dt);
-  updateDanger(dist);
+  updateDanger();
   if (mode === "play" && !death) {
     instinctsTick(dt);
     dispatchTick(dt);
@@ -1331,7 +1355,7 @@ renderer.domElement.addEventListener("webglcontextlost",e=>{
   if(lostView17)return;
   lostView17=true;
   pause();
-  keys={};resetStick();drag=null;
+  keys={};thumbs17.listen=thumbs17.run=null;resetStick();drag=null;
   if(playingShift&&mode!=="pause")saveShift(true);
   audio.forEach(a=>a.pause());
   ambience.halt();
@@ -1368,7 +1392,7 @@ function loop(now) {
   prev = now;
   clock += dt;
   gamepad17(dt);
-  if(mode==="book")line17.tick(dt);
+  if(mode==="book"){line17.tick(dt);handbook17.tick(dt)}
   if (mode === "gallery") {
     galleryTick(dt);
     requestAnimationFrame(loop);
@@ -1455,12 +1479,15 @@ function panel(a) {
     [["CLOSE PANEL", resume]],
   );
   $("screen").className = "panel";
+  $("card").classList.add("terminal17");
   for (let i of slots) {
     let button = document.createElement("button");
+    button.dataset.number=i+1;
     button.onclick = () => {
       if (mode !== "panel") return;
       if (type === 2) board.dials[i] = (board.dials[i] + 1) % 4;
       else board.state ^= type === 0 ? 1 << i : flips[i];
+      ambience.paper("contact");
       draw();
       if (
         type === 0

@@ -1,6 +1,20 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
+  /* STUDIO_MASTER_EQ_V1 */
+  let ambDuck = null, duckVoiceEnd = 0;
+  function duckVoice(dur, delay = 0) {
+    if (!c || !ambDuck || !(dur > 0.14)) return;
+    const t0 = now() + Math.max(0, delay), tEnd = t0 + Math.min(dur, 12);
+    duckVoiceEnd = Math.max(duckVoiceEnd, tEnd);
+    const g = ambDuck.gain;
+    try {
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t0);
+      else { g.cancelScheduledValues(t0); g.setValueAtTime(Math.max(0.001, g.value), t0); }
+      g.setTargetAtTime(0.62, t0, 0.055);
+      g.setTargetAtTime(1.0, duckVoiceEnd, 0.24);
+    } catch (e) { }
+  }
   let c, revBus, revL, revP, revO, wetL, wetP, wetO, roomKind = 'pabrik', roomScale = 1, jalur = null, master, comp, dry, amb, ambHp, ambLp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, jeda = false, suspTok = 0;
   const R = (a, b) => a + Math.random() * (b - a);
   function init() {
@@ -9,12 +23,12 @@ const Snd = (() => {
     master = c.createGain(); master.gain.value = vol;
     comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 16; comp.attack.value = 0.002; comp.release.value = 0.2;
     const cap = c.createGain(); cap.gain.value = 0.85;
-    master.connect(comp); comp.connect(cap); cap.connect(c.destination);
+    const _eqL = c.createBiquadFilter(); _eqL.type = 'lowshelf'; _eqL.frequency.value = 78; _eqL.gain.value = 1.6; const _eqM = c.createBiquadFilter(); _eqM.type = 'peaking'; _eqM.frequency.value = 2750; _eqM.Q.value = 0.9; _eqM.gain.value = 1.5; const _eqH = c.createBiquadFilter(); _eqH.type = 'lowpass'; _eqH.frequency.value = 15800; _eqH.Q.value = 0.55; master.connect(_eqL); _eqL.connect(_eqM); _eqM.connect(_eqH); _eqH.connect(comp); comp.connect(cap); cap.connect(c.destination);
     dry = c.createGain(); dry.connect(master);
     amb = c.createGain();
     ambHp = c.createBiquadFilter(); ambHp.type = 'highpass'; ambHp.frequency.value = 62; ambHp.Q.value = 0.7;
     ambLp = c.createBiquadFilter(); ambLp.type = 'lowpass'; ambLp.frequency.value = 18000; ambLp.Q.value = 0.5;
-    amb.connect(ambHp); ambHp.connect(ambLp); ambLp.connect(dry);
+    ambDuck = c.createGain(); ambDuck.gain.value = 1; amb.connect(ambDuck); ambDuck.connect(ambHp); ambHp.connect(ambLp); ambLp.connect(dry);
     /* tiga profil akustik paralel agar perpindahan ruang mulus tanpa klik:
        'loker' (kotak seng sempit), 'pabrik' (aula besi & bata bergema panjang), 'luar' (halaman malam terbuka) */
     const sr = c.sampleRate;
@@ -318,10 +332,39 @@ const Snd = (() => {
     let sg = null; if (to) v.connect(to); else sg = out(v, o.send ?? 0.35);
     s.onended = () => { try { s.disconnect(); v.disconnect(); if (sg) sg.disconnect(); } catch (e) { } };
     s.start(t0);
-    return buf[k].duration / rate;
+    const _vd = buf[k].duration / rate; duckVoice(_vd, o.t || 0); return _vd;
   }
   const putus = n => { if (c && n && n.gain) { const t = now(); n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0, t, 0.015); } };
-  const api = { putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, setRoom, get room() { return roomKind; }, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  function ui(kind = 'click') {
+    if (!c || c.state !== 'running') return;
+    const t = now();
+    const isHov = kind === 'hover', isBack = kind === 'back';
+    const g = isHov ? 0.038 : isBack ? 0.068 : 0.085;
+    const f = isHov ? 2200 : isBack ? 764 : 980;
+    try {
+      const s = c.createBufferSource(), fl = c.createBiquadFilter(), gn = c.createGain();
+      s.buffer = nb; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 2;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(g, t + 0.002);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.036);
+      s.connect(fl); fl.connect(gn); gn.connect(dry);
+      s.onended = () => { try { s.disconnect(); fl.disconnect(); gn.disconnect(); } catch (e) { } };
+      s.start(t, Math.random()); s.stop(t + 0.056);
+      if (!isHov) {
+        const o = c.createOscillator(), og = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(isBack ? 116 : 145, t);
+        o.frequency.exponentialRampToValueAtTime(80, t + 0.038);
+        og.gain.setValueAtTime(0.0001, t);
+        og.gain.linearRampToValueAtTime(g * 0.65, t + 0.002);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+        o.connect(og); og.connect(dry);
+        o.onended = () => { try { o.disconnect(); og.disconnect(); } catch (e) { } };
+        o.start(t); o.stop(t + 0.05);
+      }
+    } catch (e) { }
+  }
+  const api = { ui,  putus, jalurDi: (x, z) => jalur ? jalur(x, z) : [x, z, 0], ruang, setRoom, get room() { return roomKind; }, set jalur(f) { jalur = f; }, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, fx, R, get ready() { return !!c; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, redam() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1, rekam: () => 0 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

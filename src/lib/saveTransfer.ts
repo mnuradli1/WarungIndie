@@ -7,6 +7,8 @@ const STREAK_KEY = 'warungindie_streak_v1';
 
 /** Prefix kunci localStorage milik game-game di WarungIndie yang aman ikut dipindahkan. */
 const GAME_SAVE_PREFIXES = [
+  'archipelago_wild_gp_',
+  'aow_chronicles_',
   'kalang.',
   'jb_',
   'kk_',

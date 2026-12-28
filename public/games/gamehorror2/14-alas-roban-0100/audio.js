@@ -646,7 +646,7 @@
     }
   }
 
-  function playPotholeHit(heavy) {
+  function playPotholeHit(heavy, stinger) {
     if (!ensureAudio() || muted) return;
     var now = ctx.currentTime;
     var sub = ctx.createOscillator();
@@ -656,7 +656,7 @@
     sub.frequency.exponentialRampToValueAtTime(24, now + 0.25);
     sg.gain.setValueAtTime(heavy ? 0.50 : 0.36, now);
     sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.29);
-    sub.connect(sg); sg.connect(masterGain);
+    sub.connect(sg); sg.connect(stinger ? window.AntologiMix.impactBus(masterGain) : masterGain);
     sub.start(now); sub.stop(now + 0.31);
 
     // Chassis undercarriage clank
@@ -669,7 +669,7 @@
     var ng = ctx.createGain();
     ng.gain.setValueAtTime(heavy ? 0.30 : 0.18, now);
     ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
-    ns.connect(bp); bp.connect(ng); ng.connect(masterGain);
+    ns.connect(bp); bp.connect(ng); ng.connect(stinger ? window.AntologiMix.impactBus(masterGain) : masterGain);
     ns.start(now); ns.stop(now + 0.25);
   }
 
@@ -776,7 +776,7 @@
     if (pro) {
       pro.playVocalHorror('shriek_scare', 0, 0, 0.22, 1.05);
     }
-    playPotholeHit(true);
+    playPotholeHit(true, true);
   }
 
   function playVictoryDawn() {
@@ -819,7 +819,7 @@
   function vibrate(pattern) {
     try {
       if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) {
-        navigator.vibrate(pattern);
+        window.NightPulse?.(pattern);
       }
     } catch (e) {}
   }

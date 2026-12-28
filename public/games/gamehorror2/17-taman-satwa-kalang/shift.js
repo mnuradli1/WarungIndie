@@ -12,6 +12,7 @@ function readLocal(key) {
     return null;
   }
 }
+const transientSlots17=new Set();
 let checkpoint = readLocal(shiftKey),
   signature = "",
   saveLocal = true,
@@ -82,7 +83,7 @@ function preferences(inGame) {
   const back = inGame ? resume : home;
   let entries = [
 
-    ["guided", "Always show route", "Keep the ticket and directional marker on screen. Otherwise raise your wrist with K or tap Compass. Help appears after 90 seconds without progress."],
+    ["guided", "Always show route", "Keep the ticket and directional marker on screen. Otherwise check your wrist with "+control17("KeyK")+". Help appears after 90 seconds without progress."],
     ["view", "Field of view", "Normal • Wide • Minimal"],
     [
       "grade",
@@ -238,17 +239,22 @@ function saveShift(force = false) {
     relays: relays.map((r) => r.done),
     notes: {
       ...run,
-      route: run.route ? JSON.parse(JSON.stringify(run.route)) : null,
+      route: run.route || null,
       traces: [...run.traces],
       deaths: run.deaths + Number(death),
       photos: [...run.photos],
     },
   };
   try {
-    slotCache[currentSlot] = checkpoint;
-    localStorage.setItem(shiftKey, JSON.stringify(checkpoint));
+    // The in-memory slot is a snapshot too. Later actions in this shift
+    // must never change a saved bag, call or roster by object reference.
+    const data=JSON.stringify(checkpoint);
+    slotCache[currentSlot]=checkpoint=JSON.parse(data);
+    localStorage.setItem(shiftKey,data);
+    transientSlots17.delete(currentSlot);
     saveLocal = true;
   } catch {
+    transientSlots17.add(currentSlot);
     saveLocal = false;
   }
 }
@@ -277,7 +283,7 @@ function loadShift(data) {
     b.done = true;
     completed++;
     b.beacon.material.color.setHex(0x39ff94);
-    b.bulb.material = materials["#ffcf90"];
+    b.bulb.material = sealedLens17;
   }
 }
 function continueShift() {
@@ -394,12 +400,14 @@ function selectSlot(i) {
   checkpoint = slotCache[i];
   try {
     localStorage.setItem("kalang.slot", String(i));
+    saveLocal=!transientSlots17.has(i);
   } catch {
     saveLocal = false;
   }
 }
 function retireSlot() {
   checkpoint = slotCache[currentSlot] = null;
+  transientSlots17.delete(currentSlot);
   try {
     localStorage.removeItem(shiftKey);
   } catch {
@@ -430,7 +438,7 @@ function slotMenu() {
             "SLOT 0" +
             (i + 1) +
             "</strong>" +
-            info +
+            (transientSlots17.has(i)?"This tab only · ":"") + info +
             "</button>"
           );
         })

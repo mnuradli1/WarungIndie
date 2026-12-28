@@ -952,7 +952,7 @@ const dread = (() => {
       const actor = cache[i],
         visible = actor.body.visible;
       actor.body.visible = true;
-      renderer.render(scene, cam);
+      drawWorld17();
       actor.body.visible = visible;
       // Crop around the subject's chest, including when the device is vertical.
       const center = new T.Vector3(
@@ -1336,16 +1336,18 @@ const dread = (() => {
       say("It knows the sound of the door. Hold your breath until the second knock.", 3.1);
     }
   }
-  function uv() {
+  function aim(){
+    if(disabled() || hidden || enclosure) return null;
+    const jaws=trap && close(trap,11) && facing(trap)>.72 && clear(p,trap);
+    if (visit && visit.type!==4 && visit.type!==8 && visit.type!==10 && visit.type!==12 &&
+        close(visit,15) && facing(visit)>.68 && (visit.fence || clear(visit,p)) &&
+        (!jaws || distance(p,visit)<distance(p,trap))) return visit;
+    return jaws ? trap : null;
+  }
+  function uv(hit=aim()) {
     const mem = run.dread;
     mem.shots++;
-    if (
-      visit &&
-      ![4, 8, 10, 12].includes(visit.type) &&
-      close(visit, 15) &&
-      facing(visit) > 0.68 &&
-      (visit.fence || clear(visit, p))
-    ) {
+    if (visit && hit===visit) {
       if (visit.type === 5 && !nightVision() && !visit.marked) {
         say("The lens absorbs UV. Use the camera.");
         cool = 2;
@@ -1358,7 +1360,7 @@ const dread = (() => {
       cue(5, 1.23);
       return true;
     }
-    if (trap && close(trap, 11) && facing(trap) > 0.72) {
+    if (trap && hit===trap) {
       trap = null;
       bearTrap.visible = false;
       cool = 3;
@@ -1367,6 +1369,7 @@ const dread = (() => {
       return true;
     }
     if (
+      hit===hunter &&
       !enclosure &&
       blink > 0 &&
       active &&
@@ -1691,6 +1694,7 @@ const dread = (() => {
     render,
     clearScene,
     target,
+    aim,
     uv,
     camera,
     album,

@@ -91,17 +91,17 @@ function fieldPanel() {
   sheet(
     "TEAM 17 / TACTICS",
     "Field equipment",
-    "<p>Hold LISTEN (C or L2) to walk quietly. Slip behind a wall and stay quiet until the hunt breaks. Mother Mist tracks you by sight. Face her to stop her. Bottles lure hunters. A barricade stops the first pursuer. Cameras and thermal vision drain the battery.</p><p>Use the violet tripline on a road and lead the hunter across within 15 seconds. The generator powers lights and speeds up sanity recovery in one sector.</p>",
+    "<p>Hold "+control17("KeyC")+" to walk quietly. Slip behind a wall and stay quiet until the hunt breaks. Mother Mist tracks you by sight. Face her to stop her. Bottles lure hunters. A barricade stops the first pursuer. Cameras and thermal vision drain the battery.</p><p>Use the violet tripline on a road and lead the hunter across within 15 seconds. The generator powers lights and speeds up sanity recovery in one sector.</p>",
     [
       [
-        "Z · " + ["CROUCH", "CRAWL", "STAND"][field17.stance],
+        shortcut17("KeyZ")+"" + ["CROUCH", "CRAWL", "STAND"][field17.stance],
         () => fieldUse("z"),
       ],
-      ["T · THERMAL", () => fieldUse("t")],
-      ["Q · LEFT", () => fieldUse("q")],
-      ["V · RIGHT", () => fieldUse("v")],
-      ["G · BOTTLE ×" + b.glass, () => fieldUse("g")],
-      ["Y · BARRICADE ×" + b.boards, () => fieldUse("y")],
+      [shortcut17("KeyT")+"THERMAL", () => fieldUse("t")],
+      [shortcut17("KeyQ")+"LEFT", () => fieldUse("q")],
+      [shortcut17("KeyV")+"RIGHT", () => fieldUse("v")],
+      [shortcut17("KeyG")+"BOTTLE ×" + b.glass, () => fieldUse("g")],
+      [shortcut17("KeyY")+"BARRICADE ×" + b.boards, () => fieldUse("y")],
       ["CCTV", monitorMenu],
       [
         "GENERATOR",
@@ -135,7 +135,7 @@ function monitorMenu() {
   sheet(
     "LIVE FEED",
     "CCTV",
-    "<p>Time keeps moving. Press E or DISCONNECT to return. The camera cuts out automatically if danger approaches.</p>",
+    "<p>Time keeps moving. Select DISCONNECT to return. The camera cuts out automatically if danger approaches.</p>",
     [
       ...liveCams.map((c, i) => [
         "0" + (i + 1) + " · " + c[2],
@@ -229,7 +229,7 @@ function tickField(dt, moving, sprint) {
   a.duck += ([0, 0.59, 1.11][a.stance] - a.duck) * Math.min(1, dt * 9);
   a.tip += (a.lean - a.tip) * Math.min(1, dt * 12);
   const enemy =
-    enclosure && !enclosure.done ? enclosure.mob : active ? hunter : null;
+    enclosure ? (rollCall17.threat(enclosure)?enclosure.mob:null) : active ? hunter : null;
   const gap = enemy ? distance(enemy, p) : 100;
   if (a.heat || a.cam >= 0) {
     run.bag.cell = Math.max(0, run.bag.cell - dt * 4.6);
@@ -247,7 +247,7 @@ function tickField(dt, moving, sprint) {
       0,
       b.mind +
         dt *
-          (hidden
+          (rollCall17.calm(enclosure) ? 3.4 : hidden
             ? 6
             : scare > 0
               ? -18

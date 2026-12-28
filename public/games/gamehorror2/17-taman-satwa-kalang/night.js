@@ -196,6 +196,19 @@ rain.material.onBeforeCompile = (shader) => {
 };
 rain.frustumCulled = false;
 scene.add(rain);
+function mistFade17(s) {
+  s.vertexShader = "varying float veil17;\n" + s.vertexShader.replace(
+    "#include <project_vertex>",
+    `#include <project_vertex>
+     float height17=(modelMatrix*vec4(transformed,1.)).y;
+     veil17=height17;`,
+  );
+  s.fragmentShader = "varying float veil17;\n" + s.fragmentShader.replace(
+    "#include <alphamap_fragment>",
+    `#include <alphamap_fragment>
+     diffuseColor.a*=smoothstep(.13,.83,veil17);`,
+  );
+}
 const mistMap = field(128, 220);
 const patches = Array.from({ length: 16 }, (_, i) => {
   let m = new T.Mesh(
@@ -210,6 +223,9 @@ const patches = Array.from({ length: 16 }, (_, i) => {
       alphaMap: halo,
     }),
   );
+  // Feather the mist at real ground contact. A hard intersection used to
+  // read as a straight, moving seam right across the road.
+  m.material.onBeforeCompile = mistFade17;
   m.scale.set(38, 5, 1);
   scene.add(m);
   return m;

@@ -102,7 +102,7 @@
 
         if (global.HorrorAudioPro) {
           pro = global.HorrorAudioPro.create('kosan');
-          pro.ensure(ctx, envBus);
+          pro.ensure(ctx, envBus, closeBus);
         }
 
         if (ctx.state === 'suspended') ctx.resume();
@@ -819,7 +819,7 @@
       rg.gain.setValueAtTime(0.001, now);
       rg.gain.exponentialRampToValueAtTime(0.28, now + 0.33);
       rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-      rise.connect(rg); rg.connect(closeBus);
+      rise.connect(rg); rg.connect(window.AntologiMix.impactBus(closeBus));
       rise.start(now); rise.stop(now + 0.38);
     }
 
@@ -839,7 +839,7 @@
       sub.frequency.exponentialRampToValueAtTime(24, now + 0.58);
       subG.gain.setValueAtTime(0.78, now);
       subG.gain.exponentialRampToValueAtTime(0.0001, now + 0.74);
-      sub.connect(subG); subG.connect(closeBus);
+      sub.connect(subG); subG.connect(window.AntologiMix.impactBus(closeBus));
       sub.start(now); sub.stop(now + 0.78);
 
       var freqs = [311, 444, 622, 879];
@@ -851,7 +851,7 @@
         o.frequency.exponentialRampToValueAtTime(freqs[i] * 0.74, now + 0.85);
         g.gain.setValueAtTime(0.11, now);
         g.gain.exponentialRampToValueAtTime(0.0001, now + 0.90);
-        o.connect(g); g.connect(closeBus);
+        o.connect(g); g.connect(window.AntologiMix.impactBus(closeBus));
         o.start(now); o.stop(now + 0.94);
       }
 
@@ -862,7 +862,7 @@
       var ng = ctx.createGain();
       ng.gain.setValueAtTime(0.46, now);
       ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-      ns.connect(bp); bp.connect(ng); ng.connect(closeBus);
+      ns.connect(bp); bp.connect(ng); ng.connect(window.AntologiMix.impactBus(closeBus));
       ns.start(now); ns.stop(now + 0.70);
 
       if (pro && pro.playVocalHorror) pro.playVocalHorror('shriek_scare', 0, 0, -0.1);

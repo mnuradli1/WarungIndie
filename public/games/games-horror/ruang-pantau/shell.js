@@ -86,7 +86,20 @@ function nextCard() {
 }
 
 /* ---------- menu, jeda, setelan ---------- */
-const tab = id => { for (const p of ['pMain', 'pHow', 'pSet', 'pMod']) { const el = $('#' + p); if (el) el.hidden = p !== id; } };
+const REDUCED_MOTION = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function veilFlash() {
+  const v = $('#veil'); if (!v || REDUCED_MOTION()) return;
+  v.classList.add('on');
+  v.offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on')));
+}
+const tab = id => {
+  for (const p of ['pMain', 'pHow', 'pSet', 'pMod']) {
+    const el = $('#' + p); if (!el) continue;
+    const on = p === id; el.hidden = !on;
+    if (on) { el.classList.remove('tabFade'); el.offsetWidth; el.classList.add('tabFade'); }
+  }
+};
 function daftar() {
   const el = $('#rec'); if (!el) return;
   const e = store.get('ends', []);
@@ -95,6 +108,7 @@ function daftar() {
   else el.textContent = `Akhir yang sudah terbuka: ${e.length} dari 4.`;
 }
 function toMenu() {
+  const wasInGame = mode !== 'menu';
   mode = 'menu'; tip(''); ob(''); sndL = []; jobs = []; deck = null;
   Kendali.gelap();
   show('#card', false); show('#pause', false); show('#read', false); show('#menu', true);
@@ -103,6 +117,7 @@ function toMenu() {
   if (document.pointerLockElement) document.exitPointerLock();
   $('#bCont').hidden = !store.get('save', null);
   daftar(); H.menu();
+  if (wasInGame) veilFlash();
 }
 function begin(cont, cfg) {
   cerita = cont ? store.get('cerita', []) : []; teks = [];
@@ -110,6 +125,7 @@ function begin(cont, cfg) {
   Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume();
   Kendali.mulai();
   document.activeElement && document.activeElement.blur();
+  veilFlash();
   show('#menu', false); show('#pause', false); $('#hud').classList.add('on');
   jobs = []; keys = {}; lock(); mode = 'play'; H.start(cont, cfg);
 }
@@ -144,15 +160,27 @@ function apply(k) {
   if (!k || k === 'hrtf') Snd.hrtf = opt.hrtf;
   if (!k || k === 'teks') document.documentElement.style.setProperty('--t', opt.teks);
   if (!k || k === 'gpu') if (typeof Sinar !== 'undefined') Sinar.hidup = !!opt.gpu;
+  if (k === 'cap' && !opt.cap) { sndL = []; sndShow(); }
+  if (k && mode === 'pause' && H.redraw && /^(bright|q|gpu)$/.test(k)) H.redraw();
 }
 function settings(el, back) {
   el.innerHTML = '';
+  const fmtPct = v => Math.round(+v * 100) + '%';
   const row = (t, type, k, a = {}) => {
-    const l = document.createElement('label'); l.append(t); let i;
-    if (type === 'select') { i = document.createElement('select'); for (const [v, n] of a.o) i.add(new Option(n, v)); i.value = String(opt[k]); }
-    else { i = document.createElement('input'); i.type = type; Object.assign(i, a); type === 'checkbox' ? i.checked = !!opt[k] : i.value = opt[k]; }
-    i.oninput = () => { opt[k] = type === 'checkbox' ? i.checked : type === 'range' || k === 'teks' ? +i.value : i.value; store.set('opt', opt); apply(k); };
-    l.append(i); el.append(l); return i;
+    const l = document.createElement('label'); l.append(t); let i, out = null;
+    if (type === 'select') { i = document.createElement('select'); for (const [v, n] of a.o) i.add(new Option(n, v)); i.value = String(opt[k]); l.append(i); }
+    else if (type === 'range') {
+      const w = document.createElement('span'); w.className = 'rWrap';
+      i = document.createElement('input'); i.type = 'range'; Object.assign(i, a); i.value = opt[k];
+      out = document.createElement('output'); out.className = 'rVal'; out.textContent = fmtPct(opt[k]);
+      w.append(i, out); l.append(w);
+    } else { i = document.createElement('input'); i.type = type; Object.assign(i, a); i.checked = !!opt[k]; l.append(i); }
+    i.oninput = () => {
+      opt[k] = type === 'checkbox' ? i.checked : type === 'range' || k === 'teks' ? +i.value : i.value;
+      if (out) out.textContent = fmtPct(opt[k]);
+      store.set('opt', opt); apply(k);
+    };
+    el.append(l); return i;
   };
   row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 });
   row(Kendali.on ? 'Kepekaan menoleh' : 'Kepekaan mouse', 'range', 'sens', { min: .2, max: 3, step: .1 });
@@ -162,7 +190,7 @@ function settings(el, back) {
   const gcb = row(gpuAda ? 'Cahaya GPU (bayangan & CRT)' : 'Cahaya GPU (tidak tersedia)', 'checkbox', 'gpu');
   if (!gpuAda) { gcb.checked = false; gcb.disabled = true; }
   row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf');
-  row('Teks untuk bunyi penting', 'checkbox', 'cap');
+  row('Teks bunyi berarah', 'checkbox', 'cap');
   row('Ukuran teks', 'select', 'teks', { o: [['0.85', 'Kecil'], ['1', 'Biasa'], ['1.25', 'Besar'], ['1.5', 'Sangat besar']] });
   row('Kartu cerita menunggu tombol', 'checkbox', 'tunggu');
   row('Kejutan lebih lembut', 'checkbox', 'soft');
@@ -188,7 +216,12 @@ function settings(el, back) {
 }
 
 /* ---------- masukan ---------- */
-document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (locked && !l) pause(); locked = l; });
+document.addEventListener('pointerlockchange', () => {
+  const l = !!document.pointerLockElement;
+  if (!l) { keys = {}; drag = false; Kendali.lepas(); }
+  if (locked && !l) pause();
+  locked = l;
+});
 document.addEventListener('mousemove', e => {
   if (GAME.free) return;
   if (mode !== 'play' || !(locked || drag)) return;
@@ -203,14 +236,18 @@ addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', () => { drag = false; keys.Zoom = false; });
 addEventListener('contextmenu', e => e.preventDefault());
-/* gamepad di menu: panah memindahkan pilihan, tombol aksi menekan */
+/* gamepad di menu: panah memindahkan pilihan, tombol A menekan, B kembali/lanjut */
 function nav(c) {
-  const box = mode === 'pause' ? '#pause' : '#menu', l = [...document.querySelectorAll(box + ' button, ' + box + ' select, ' + box + ' input')].filter(b => b.offsetParent);
+  const box = mode === 'pause' ? '#pause' : '#menu', l = [...document.querySelectorAll(box + ' button, ' + box + ' select, ' + box + ' input')].filter(b => b.offsetParent && !b.disabled);
   let i = l.indexOf(document.activeElement); if (!l.length) return;
   if (c === 'ArrowDown') l[(i + 1) % l.length].focus();
   else if (c === 'ArrowUp') l[(i - 1 + l.length) % l.length].focus();
   else if (c === 'KeyE') { if (i < 0) l[0].focus(); else l[i].click(); }
-  else if (/Arrow(Left|Right)/.test(c) && i >= 0) {
+  else if (c === 'Space') {
+    if (mode === 'pause' && $('#pPause') && !$('#pPause').hidden) return resume();
+    const bk = l.find(b => b.hasAttribute('data-back') || /^Kembali$/i.test((b.textContent || '').trim()));
+    if (bk) bk.click();
+  } else if (/Arrow(Left|Right)/.test(c) && i >= 0) {
     const e = l[i], k = c === 'ArrowRight' ? 1 : -1;
     if (e.tagName === 'SELECT') e.selectedIndex = clamp(e.selectedIndex + k, 0, e.options.length - 1);
     else if (e.type === 'range') k > 0 ? e.stepUp() : e.stepDown();
@@ -242,13 +279,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (mode !== 'menu' && H.quit) H.quit();
     Kendali.lepas(); Kendali.gelap(); keys = {}; drag = false;
-    if (Kendali.on && (mode === 'play' || mode === 'card')) pause();
+    if (mode === 'play' || mode === 'card') pause();
   } else if (mode === 'play' || mode === 'card') {
     Kendali.terang();
   }
   document.title = document.hidden && (mode === 'pause' || mode === 'play' || mode === 'card') ? GAME.away : GAME.title;
 });
-addEventListener('pagehide', () => { if (mode !== 'menu' && H.quit) H.quit(); });
+addEventListener('pagehide', () => { Kendali.lepas(); keys = {}; drag = false; if (mode !== 'menu' && H.quit) H.quit(); });
 addEventListener('beforeunload', () => { if (mode !== 'menu' && H.quit) H.quit(); });
 
 /* ---------- putaran utama ---------- */

@@ -1335,3 +1335,58 @@ html, body {
 .console-deck .hw-btn:active{box-shadow:inset 0 3px #000a;transform:translateY(2px)}
 
 .tele-fill{background-image:repeating-linear-gradient(90deg,#130b0777 0 1px,transparent 1px 4px)}
+
+/* Landscape station */
+@media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  #stage-wrap {
+    --picture:min(var(--land-scene),66.667dvh);
+    background:linear-gradient(90deg,#030302 0 var(--land-scene),#77432b var(--land-scene),transparent calc(var(--land-scene) + 2px)),
+               var(--panel), radial-gradient(ellipse at 65% 10%,#77432b29,transparent 75%),#070707;
+  }
+  #stage-wrap>canvas { position:absolute; inset:0 auto 0 calc((var(--land-scene) - var(--picture))/2); width:var(--picture); height:100% }
+  #screen-start { display:grid; grid-template-columns:var(--land-scene) minmax(0,1fr); grid-template-rows:auto 1fr; padding:0 }
+  #screen-start .start-top-row { grid-area:1/2; padding:6px 12px; gap:4px }
+  #screen-start .start-center { grid-area:1/1/3; margin:auto; padding:6px; min-width:0; max-width:100% }
+  #screen-start .start-title { font-size:clamp(20px,3.4vw,34px); letter-spacing:.025em }
+  #screen-start .start-bottom { grid-area:2/2; padding:4px 5%; margin:auto 0; gap:clamp(6px,2.8dvh,15px) }
+  #hud-top { left:var(--land-scene); padding:5px 9px }
+  #console-deck { left:var(--land-scene); padding:5px 9px; gap:clamp(4px,1.4dvh,8px) }
+  .end-veil { align-items:safe center; padding:10px 16px }
+  .end-veil .end-inner { width:100%; max-width:660px; margin:auto; flex-shrink:0 }
+  .modal-veil .modal-sheet { max-width:620px }
+  #hud-top .hud-icon { width:clamp(30px,9.5dvh,40px); height:clamp(30px,9.5dvh,40px) }
+  @media (min-width:700px) and (min-height:370px) {
+    #screen-start :is(.start-sub,.start-hint,.start-clock) { font-size:12px; line-height:1.4 }
+    #hud-top { padding:7px 10px }
+  }
+  html body :is(#malam-note,#malam-dialogue) {
+    inset:auto auto 5px calc((100vw - var(--land-width))/2 + 5px)!important;
+    transform:none!important; width:calc(var(--land-scene) - 10px)!important;
+    font-size:12px; line-height:1.25; padding:4px 7px;
+  }
+  #stage-wrap { --panel:repeating-radial-gradient(circle at 94% 16%,#ecac6108 1px,transparent 2px 6px) }
+  #stage-wrap :is(.edge-top,.edge-bottom,.edge-right,.edge-all) { right:calc(100% - var(--land-scene)) }
+  #booth-whisper { inset:6px auto auto 6px; width:calc(var(--land-scene) - 12px) }
+  #console-deck :is(#spill,#spectrum,#dispatch,#chorus) { max-height:calc(100dvh - 70px) }
+  #caller-transcript { min-height:32px; max-height:58px }
+  #caller-panel:has(#tape:not([hidden])) { gap:2px }
+  #tape { padding:4px 0 }
+  @media (max-height:388px) {
+    #console-deck:has(#tape:not([hidden])) #caller-transcript { max-height:29px; min-height:0; line-height:14px }
+    #console-deck:has(#tape:not([hidden])) #caller-panel { padding:3px 6px }
+    #console-deck:has(#tape:not([hidden])) { gap:3px }
+    #console-deck:has(#tape:not([hidden])) .tuner-bar { flex-direction:row; align-items:center; padding:2px 5px }
+    #console-deck:has(#tape:not([hidden])) .tuner-meta-row { flex-direction:column; gap:1px }
+    #console-deck:has(#tape:not([hidden])) :is(#signal-lock-tag,.slider-bound) { display:none }
+    #console-deck:has(#tape:not([hidden])) .slider-row { flex:1 }
+    #tape { padding:2px 0; font-size:12px; line-height:1.16 }
+    #tape-rule { margin:0 0 3px }
+    #tape button,.caller-actions .call-act-btn { min-height:35px; padding:4px }
+    #console-deck:has(#tape:not([hidden])) .hw-btn { min-height:40px; padding:2px }
+  }
+  @media (min-width:700px) and (min-height:390px) {
+    .hw-row .hw-main { font-size:12px }
+    .hw-row .hw-sub { font-size:11px }
+    #console-deck:not(:has(#tape:not([hidden]))) .hw-btn { min-height:clamp(54px,16dvh,76px) }
+  }
+}

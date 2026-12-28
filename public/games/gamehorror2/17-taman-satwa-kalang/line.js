@@ -30,7 +30,7 @@ const line17=(()=>{
   }
   function open(){
     const q=run.route, spot=missionStop();
-    const action=mobile?"Tap":pad17.connected?"Press A":"Press Space";
+    const action=pad17.using?"Press A":mobile?"Tap":"Press "+control17("KeyE");
     const armed=!!(q.contacts & (1<<q.step));
     const body='<div id="dialBox17"><div id="meter17">'+gauge()+
       '<i></i><i></i></div><div class="legend17"><b>01</b><b>02</b><strong id="target17"></strong></div>'+

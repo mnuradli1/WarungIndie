@@ -74,14 +74,26 @@ function injectBridgeTags(html) {
   return html;
 }
 
+function writeFileSafe(destPath, content) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      fs.writeFileSync(destPath, content, 'utf8');
+      return;
+    } catch (err) {
+      if (attempt === 5) throw err;
+      sleepSync(150 * (attempt + 1));
+    }
+  }
+}
+
 function injectWarungIndieBridge(htmlPath) {
   const html = injectBridgeTags(fs.readFileSync(htmlPath, 'utf8'));
-  fs.writeFileSync(htmlPath, html, 'utf8');
+  writeFileSafe(htmlPath, html);
 }
 
 function copyWithBridge(srcPath, destPath) {
   const html = injectBridgeTags(fs.readFileSync(srcPath, 'utf8'));
-  fs.writeFileSync(destPath, html, 'utf8');
+  writeFileSafe(destPath, html);
 }
 
 const sleepBuf = new Int32Array(new SharedArrayBuffer(4));
@@ -277,10 +289,73 @@ function guardEarlyFit(gamesDir) {
       /(\n  function fit\(\) \{)(\r?\n)(?!    if \(!canvas\) return;)/,
       '$1$2    if (!canvas) return;$2'
     );
-    if (fixed !== code) fs.writeFileSync(enginePath, fixed, 'utf8');
+    if (fixed !== code) writeFileSafe(enginePath, fixed);
   }
 }
 guardEarlyFit(gh1Target);
+
+// 2b. Sync game 3D standalone di folder D:\SENJUSTUDIO (Archipelago Wild GP, Age of War: Chronicles, dll.)
+const SENJU_STANDALONE_GAMES = [
+  {
+    id: 'archipelago-wild-gp',
+    sourceDir: 'Animal Racing Game',
+    distSubdir: 'dist',
+    rewriteRootPaths: true,
+  },
+  {
+    id: 'age-of-war-chronicles',
+    sourceDir: 'War of The Worlds',
+    distSubdir: 'dist',
+    rewriteRootPaths: false,
+  },
+];
+
+function rewriteCopiedRelativePaths(rootDir) {
+  const htmlPath = path.join(rootDir, 'index.html');
+  if (fs.existsSync(htmlPath)) {
+    const raw = fs.readFileSync(htmlPath, 'utf8');
+    const fixed = raw.replace(/(["'])\/(assets|audio)\//g, '$1./$2/');
+    if (fixed !== raw) writeFileSafe(htmlPath, fixed);
+  }
+  const assetsDir = path.join(rootDir, 'assets');
+  if (fs.existsSync(assetsDir)) {
+    for (const entry of fs.readdirSync(assetsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.js')) continue;
+      const jsPath = path.join(assetsDir, entry.name);
+      const raw = fs.readFileSync(jsPath, 'utf8');
+      const fixed = raw
+        .replace(/function\(([a-zA-Z_$][\w$]*)\)\{return"\/"\+\1\}/g, 'function($1){return"./"+$1}')
+        .replace(/new URL\((["'])\/assets\//g, 'new URL($1./')
+        .replace(/(['"`])\/audio\//g, '$1./audio/');
+      if (fixed !== raw) writeFileSafe(jsPath, fixed);
+    }
+  }
+  const manifestPath = path.join(rootDir, 'audio', 'manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    const raw = fs.readFileSync(manifestPath, 'utf8');
+    const fixed = raw.replace(/"\/audio\//g, '"./audio/');
+    if (fixed !== raw) writeFileSafe(manifestPath, fixed);
+  }
+}
+
+const senjuTargetRoot = path.resolve(projectRoot, 'public', 'games', 'senjustudio');
+let senjuSynced = 0;
+for (const entry of SENJU_STANDALONE_GAMES) {
+  const srcRoot = path.resolve(projectRoot, '..', entry.sourceDir, entry.distSubdir);
+  if (!fs.existsSync(path.join(srcRoot, 'index.html'))) continue;
+  const destDir = path.join(senjuTargetRoot, entry.id);
+  fs.mkdirSync(destDir, { recursive: true });
+  copyRecursive(srcRoot, destDir, 0);
+  if (entry.rewriteRootPaths) {
+    rewriteCopiedRelativePaths(destDir);
+  }
+  injectWarungIndieBridge(path.join(destDir, 'index.html'));
+  pruneNonRuntime(destDir);
+  senjuSynced++;
+}
+if (senjuSynced > 0) {
+  console.log(`[sync-games] Synced Senju Studio standalone 3D (${senjuSynced} games) -> ${senjuTargetRoot}`);
+}
 
 // 3. Sync GamesHorror3 (dijalankan manual: npm run sync-gh3)
 // Sengaja tidak ikut `npm run build`: folder sumbernya masih dikerjakan, jadi yang dirilis

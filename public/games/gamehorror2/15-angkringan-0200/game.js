@@ -416,6 +416,11 @@
 
     // A face in raking light. The height field supplies a real surface normal
     // for the brow, alae, nasolabial fold and lower lip in both camera views.
+    var slim=gear==='hoodie'||gear==='hijab_neat', broad=gear==='towel'||gear==='kerudung';
+    var faceScale=slim?.9:broad?1.08:gear==='peci'?.95:1;
+    var jaw=gear==='cap'?.09:gear==='helmet'?.15:slim?.28:.22;
+    var nose=gear==='towel'?1.23:gear==='peci'?1.12:slim?.88:1;
+    var smile=gear==='kerudung'?-.058:gear==='towel'?.036:gear==='hijab_neat'?-.032:.006;
     function relief(u, v) {
       var a = Math.abs(u);
       function mound(cx,cy,w,h) {
@@ -423,15 +428,15 @@
         return Math.exp(-dx*dx-dy*dy);
       }
       return .35*Math.sqrt(Math.max(.01,1-u*u*4.6-(v+.06)*(v+.06)*2.9))
-        + .062*mound(.16,-.18-.17*a,.14,.058)
-        - .078*mound(.165,-.1,.123,.061)
+        + .044*mound(.16,-.18-.17*a,.14,.058)
+        - .055*mound(.165,-.1,.123,.061)
         + .056*mound(.205,.012,.125,.092)
-        - .044*mound(.251,.137,.075,.104)
+        - (slim?.017:.024)*mound(.251,.137,.075,.104)
         + .094*mound(0,-.03,.052,.18)
-        + .13*mound(0,.072,.066,.064)
+        + .096*mound(0,.072,.066*nose,.064)
         + .056*mound(.067,.093,.033,.042)
         - .025*mound(.055,.116,.021,.021)
-        - .028*mound(.096+(v-.084)*.48,.173,.017,.087)
+        - (slim?.008:.016)*mound(.096+(v-.084)*.48,.173,.021,.087)
         + .025*mound(.047,.211,.09,.024)
         + .036*mound(0,.255,.109,.025)
         + .06*mound(0,.349,.125,.061);
@@ -475,25 +480,25 @@
         }
 
         // 3. Sculpted Human Face (height-field brow, cheeks, nose bridge, jaw, tired eyes)
-        var headW = ny < 0.02 ? 0.44 : (0.44 - Math.max(0, ny - 0.02) * 0.22);
+        var headW = faceScale*(.44-Math.max(0,ny-.02)*jaw);
         var fd = Math.sqrt((nx / Math.max(0.18, headW)) * (nx / Math.max(0.18, headW)) + ((ny + 0.06) / 0.56) * ((ny + 0.06) / 0.56));
         if (fd < 0.96) {
-          var u = nx + .027*Math.sin(seed) + .18*nx*nx;
+          var u = (nx + .027*Math.sin(seed) + .12*nx*nx)/faceScale;
           var v = ny + nx*.065*Math.sin(seed*7);
           var a = Math.abs(u);
           var dx = (relief(u-.011,v)-relief(u+.011,v))/.022;
           var dy = (relief(u,v-.011)-relief(u,v+.011))/.022;
           var light = (.41 + .56*dx - .71*dy)/Math.sqrt(1+dx*dx+dy*dy);
-          var lit = .155 + Math.max(0, light)*.92 + (tex-.5)*.17;
+          var lit = .315 + Math.max(0, light)*.74 + (tex-.5)*.19;
           var eye = a-.164;
           var lid = v+.093+eye*.12;
           var eyeMask = eye*eye*115 + lid*lid*1120;
-          lit *= .35+.65*ssFn(.15,1.6,eye*eye*50+lid*lid*118);
+          lit *= .52+.48*ssFn(.15,1.6,eye*eye*50+lid*lid*118);
           if (Math.abs(v+.184+.025*Math.cos(eye*20)) < .025 && Math.abs(eye)<.118) lit *= .27;
           if (Math.abs(v-.106)<.018 && Math.abs(a-.058)<.026) lit *= .19;
-          if (Math.abs(v-.232-.011*Math.sin(a*14)) < .016 && a<.137) lit *= .13;
+          if (Math.abs(v-.232-.009*Math.sin(a*14)-smile*a*6) < .013 && a<.157) lit *= .13;
           if (v>.24 && gear==='cap') lit *= .69 + tex*.16;
-          if (v<-.08 && (gear==='helmet'||gear==='cap')) lit *= .57;
+          if (v<-.115 && (gear==='helmet'||gear==='cap')) lit *= .83;
           var fa = ssFn(.96,.83,fd);
           var fr = skinRgb[0]*lit*.88;
           var fg = skinRgb[1]*lit*.90;
@@ -512,10 +517,10 @@
         // 4. Authentic Indonesian Headgear (Ojol helmet, satpam cap, peci, hoodie, hijab, hair)
         if (gear === 'helmet' || gear === 'broken_helmet') {
           var hd = Math.sqrt((nx / 0.54) * (nx / 0.54) + ((ny + 0.20) / 0.52) * ((ny + 0.20) / 0.52));
-          if (hd < 1.0 && ny < -0.02) {
+          if (hd < 1.0 && (ny < -.26+nx*nx*.36 || Math.abs(nx)>.41)) {
             var hSpec = Math.exp(-((nx + 0.15) * (nx + 0.15) * 18) - ((ny + 0.42) * (ny + 0.42) * 24)) * 0.42;
             var hSh = clamp(0.45 * Math.sqrt(Math.max(0, 1 - hd * hd)) + hSpec - tex * 0.08, 0.12, 0.9);
-            var isVisor = ny > -0.24 && ny < -0.03 && Math.abs(nx) < 0.44;
+            var isVisor = ny > -.46+nx*nx*.39 && Math.abs(nx)<.44;
             if (isVisor) {
               var vGlint = Math.exp(-((nx + 0.16) * (nx + 0.16) * 28)) * 0.35;
               r = 22 + vGlint * 140; g = 28 + vGlint * 125; b = 30 + vGlint * 95;
@@ -539,9 +544,9 @@
             alpha = 255;
           }
         } else if (gear === 'hijab_neat' || gear === 'kerudung') {
-          var hjW = 0.54 + Math.max(0, ny + 0.1) * 0.22;
-          var inHj = (Math.abs(nx) < hjW && ny > -0.66 + nx * nx * 0.7 && ny < 0.68);
-          var faceHole = (nx * nx / (0.34 * 0.34) + (ny + 0.04) * (ny + 0.04) / (0.42 * 0.42)) < 1.0;
+          var hjW = .495 + Math.max(0, ny + .1) * .15;
+          var inHj = (Math.abs(nx) < hjW && ny > -0.66 + nx * nx * 0.7 && ny < .81-.49*Math.abs(nx)+.13*nx);
+          var faceHole = (nx * nx / (.357*.357*faceScale*faceScale) + (ny + 0.01) * (ny + 0.01) / (.462*.462)) < 1.0;
           if (inHj && !faceHole) {
             var hjFold = Math.sin(nx * 16 + ny * 4 + tex * 2.5) * 0.12;
             var hjSh = clamp(0.48 - ny * 0.14 + hjFold - tex * 0.14, 0.14, 0.76);
@@ -550,8 +555,8 @@
             alpha = 252;
           }
         } else if (gear === 'hoodie') {
-          var hdW = 0.58 + Math.max(0, ny + 0.2) * 0.16;
-          var inHd = (Math.abs(nx) < hdW && ny > -0.72 + nx * nx * 0.65 && ny < 0.64);
+          var hdW = 0.51 + Math.max(0, ny + 0.2) * 0.16;
+          var inHd = (Math.abs(nx) < hdW && ny > -0.72 + nx * nx * 0.65 && ny < .41+.6*Math.abs(nx));
           var innerFace = (nx * nx / (0.36 * 0.36) + (ny + 0.04) * (ny + 0.04) / (0.46 * 0.46)) < 1.0;
           if (inHd && !innerFace) {
             var hdSh = clamp(0.46 - ny * 0.15 - tex * 0.14, 0.14, 0.74);
@@ -561,7 +566,7 @@
         } else {
           // Natural dark hair cap
           var hrD = Math.sqrt((nx / 0.47) * (nx / 0.47) + ((ny + 0.28) / 0.42) * ((ny + 0.28) / 0.42));
-          if (hrD < 1.0 && ny < -0.22 + (tex - 0.5) * 0.12) {
+          if (hrD < 1.0 && ny < -0.31 + (tex - 0.5) * 0.12+nx*nx*.83) {
             var hrSh = clamp(0.16 + (1 - hrD) * 0.14 + (tex - 0.5) * 0.08, 0.06, 0.35);
             r = 28 * hrSh; g = 24 * hrSh; b = 22 * hrSh;
             alpha = 252;
@@ -625,30 +630,165 @@
     }
     pctx.fillStyle='rgba(229,157,119,.6)';pctx.fillRect(-.055,.255,.094,.012);
     pctx.restore();
+    guestWardrobe(pctx,gear,pw,ph);
     c.eyeX=pw*(.5-.0135*Math.sin(seed));c.eyeY=ph*.42-.0465*pw;
-    c.eyeTilt=-.065*Math.sin(seed*7);c.phase=seed%3;
-    c.visor=gear==='helmet'||gear==='broken_helmet';
-    humanPortraitCache[key] = c;
+    c.eyeTilt=-.065*Math.sin(seed*7);c.phase=Math.abs(Math.sin(seed*.379))*3;
+    c.faceScale=faceScale;c.smile=smile;c.tilt=.056*Math.sin(seed);
+    humanPortraitCache[key]=c;
     return c;
+  }
+
+  // Small costume landmarks are drawn once per cached portrait in local
+  // coordinates. A revenant wearing a returning guest inherits these too.
+  function guestWardrobe(h,gear,width,height){
+    h.save();h.translate(width*.5,height*.42);h.scale(width/92,width/92);
+    h.lineJoin=h.lineCap='round';
+    function patch(color,path){h.fillStyle=color;h.fill(new Path2D(path))}
+    function stitch(color,size,path){h.strokeStyle=color;h.lineWidth=size;h.stroke(new Path2D(path))}
+    function dot(color,x,y,r){h.fillStyle=color;h.beginPath();h.arc(x,y,r,0,6.29);h.fill()}
+    var brass='#937442',thread='#897a65',coal='#181416',steel='#778b86';
+    if(gear==='cap'||gear==='towel'||gear==='peci'){
+      // Different growth patterns, a clipped moustache, dense whiskers and
+      // the older watchman's silver goatee. Leave space for articulation.
+      if(gear==='peci'){
+        for(var j=-6;j<=6;j++){
+          stitch(j%3?'#42352e':'#7a716a',1,'M'+j+' 15l'+(j*.25)+' '+(6-Math.abs(j)*.59));
+        }
+        stitch('#917665',.7,'M-11 -13Q-1 -15 9 -13 M-10 -11Q-3 -12 6 -11');
+      }else{
+        var driver=gear==='towel';
+        patch('#2b1c18',driver?'M-10 13L-7 8L0 6L8 8L10 14L6 11L0 9L-5 10Z':'M-7 10L-6 7L0 6L6 7L7 10L0 9Z');
+        for(j=-6;j<=6;j+=2)stitch('#684d3c',.68,'M'+j+' 7l'+(j*.33)+' 2');
+        if(driver) for(j=0;j<36;j++){
+          var sx=Math.sin(j*1.83),sy=Math.cos(j*1.83);
+          dot('#2f211a9a',sx*(11+j%3),13+sy*(4+j%3),.45);
+        }
+      }
+    }
+    if(gear==='helmet'||gear==='broken_helmet'){
+      // Water beads on a raised visor, chin strap, wet reflective jacket.
+      patch('#245134','M-26 -8Q-24 -36 1 -34Q24 -33 26 -8L23 7L17 7L19 -14Q0 -22 -19 -15L-17 7L-23 7Z');
+      stitch('#588866',1.4,'M-22 -13Q-17 -33 3 -32 M18 -24L22 -17');
+      patch('#1d292c','M-22 -20Q-1 -29 22 -20L19 -8Q-2 -14 -19 -8Z');
+      stitch('#76928c',1.2,'M-19 -9Q0 -14 19 -9 M-14 -20Q-7 -22 -3 -22');
+      patch('#88a4a261','M-14 -20L-8 -22L-12 -11L-16 -10Z');
+      for(var d=0;d<8;d++)dot('#b2b7a596',-16+d*4,-14-(d*13%7),.45+d%2*.33);
+      for(var k of [-1,1]){
+        dot(coal,22*k,-7,3.2);dot(steel,22*k,-7,1.35);
+        stitch('#171c20',2.3,'M'+19*k+' 4Q'+15*k+' 22 0 22');
+        h.save();h.scale(k,1);
+        stitch('#789579',2,'M12 31L26 35L28 41');
+        stitch('#162324',4,'M1 41L15 25');
+        h.restore();
+      }
+      stitch('#6e7c74',1,'M0 34V60');stitch('#567566',2,'M-14 49L-6 46');
+    }else if(gear==='cap'){
+      // Embroidered shield, peaked brim and the guard's clipped radio.
+      patch('#171c2e','M-23 -12Q-2 -19 20 -12L24 -7Q1 -12 -23 -8Z');
+      stitch('#897141',1.25,'M-19 -14Q-2 -19 17 -15');
+      patch('#927237','M-6 -27L-1 -29L4 -27L3 -21L-1 -18L-5 -21Z');
+      stitch('#e4c682',1,'M-4 -26L-1 -23L2 -26 M-1 -23V-20');
+      stitch('#484d56',3,'M-22 26L-12 24 M11 24L22 26');
+      patch('#11171c','M-21 35L-9 34L-7 51L-19 53Z');
+      stitch(coal,2,'M-18 35L-21 20');
+      stitch('#647575',1,'M-17 39H-11 M-17 42H-11 M-16 45H-11');
+      dot('#ca7047',-11,36,.9);
+      stitch(brass,2,'M7 38L16 39');
+    }else if(gear==='towel'){
+      patch('#241d19','M-18 -14L-13 -17L-8 -25L2 -23L7 -18L18 -14L11 -14L6 -16L-9 -17Z');
+      for(var i=0;i<13;i++){
+        var a=i*2.6-16;
+        stitch(i%4===0?'#665547':'#403530',.65,'M'+a+' '+(-14-(i*7%4))+'l4 -5');
+      }
+      stitch('#795f4e',.7,'M-11 -11Q-2 -13 6 -11 M-7 -14Q-1 -15 6 -14');
+      patch('#7c715f','M-19 25L-11 21L-9 33L-14 55L-22 53L-18 35Z M10 21L16 24L21 42L12 46L10 34Z');
+      stitch('#908570',1.5,'M-16 26L-14 32L-19 49 M13 25L17 41');
+      stitch('#70432f',1.4,'M-20 48L-14 50 M-21 51L-14 53 M13 41L19 39');
+      stitch('#3e2a21',1,'M0 35V56');
+      dot(thread,0,41,1);
+    }else if(gear==='hoodie'){
+      patch('#170f12','M-16 -9Q-9 -25 1 -23L11 -20L16 -12L10 -14L5 -8L6 -16L-6 -10L-3 -15Z');
+      stitch('#7c7469',.9,'M-12 -14L-6 -18 M8 -17L3 -12');
+      stitch('#88847e',1,'M-19 -14Q-28 -1 -20 20L-10 32 M18 -17Q25 -4 21 14');
+      stitch('#8b806b',1.2,'M-10 30L-13 47 M10 29L9 51');
+      stitch(coal,2,'M-13 46V48 M9 51V53');
+      stitch('#6f5645',4,'M-21 29L7 55');
+      stitch('#8e775f',.8,'M-22 30L5 55');
+    }else if(gear==='peci'){
+      patch('#211b1b','M-21 -18L-22 -32Q-6 -38 20 -34L19 -17Q3 -20 -21 -18Z');
+      stitch('#6f6658',1.2,'M-21 -31Q-8 -36 18 -33 M-19 -20Q-5 -22 18 -19');
+      h.save();h.clip(new Path2D('M-16 25L0 38L16 25L25 41L20 65L-21 65L-25 41Z'));
+      h.rotate(-.085);
+      for(i=-26;i<25;i+=6)stitch('#4d3932',.8,'M'+i+' 25v40');
+      for(i=0;i<7;i++)stitch('#50362a',i%2?.8:1.5,'M-28 '+(26+i*6)+'h56');
+      h.restore();
+      stitch('#181614',2,'M1 33V55');
+      dot(thread,1,38,1);dot(thread,1,45,.9);
+    }else if(gear==='hijab_neat'||gear==='kerudung'){
+      var market=gear==='kerudung';
+      stitch(market?'#77463d':'#53626b',1.9,'M-18 -8Q-9 -32 11 -22 M-17 9Q-10 26 14 31 M-22 16Q-9 30 5 34 M19 6Q14 18 5 21');
+      stitch(market?'#a47562':'#7b8b8e',.9,'M-20 -5Q-16 -19 -8 -23 M-15 16Q-5 26 9 29');
+      if(market){
+        for(var side of [-1,1])for(i=0;i<5;i++){
+          var u=side*(20+Math.sin(i)*2),v=-13+i*9;
+          dot('#704f47',u-1,v,1.2);dot('#865846',u+1,v,1.2);dot('#6e483f',u,v-1.4,1.1);dot(brass,u,v,.65);
+        }
+        stitch('#765139',4,'M19 27L-6 57');
+        stitch('#896747',1,'M20 28L-4 57');
+      }else{
+        dot('#94a1ab',13,25,2.7);dot('#d1d3c6',12,24,1);
+        stitch('#38676d',2.7,'M-14 30L3 45L17 30');
+        patch('#a6aca4','M-2 43H8V56H-2Z');
+        patch('#42646d','M-2 43H8V46H-2Z M0 48H4V52H0Z');
+      }
+    }
+    h.restore();
   }
 
   function drawLivingGuest(g,portrait,x,y,t){
     var calm=lowMotion.matches||window.NightOptions?.still;
     var breath=calm?0:Math.sin(t*2.3+portrait.phase);
+    var checking=state.camMode==='money',waiting=state.flow==='waiting';
+    var frown=waiting?clamp((.52-state.patience)*2.7,0,1):0;
+    var served=state.flow==='serving'?clamp(1.6-state.flowTimer,0,.6):0;
+    var warm=clamp(state.bulbIntensity,.03,1);
+    var blink=calm?0:Math.max(0,1-Math.abs((t+portrait.phase)%(3.1+portrait.phase*.5)-.12)/.105);
+    var opening=(1-blink)*(.95-frown*.35-served*.48);
+    var glance=checking?.15:calm?0:Math.sin(t*.78+portrait.phase)*(.45+frown*.65);
+    var down=checking?.52:served;
     g.save();g.translate(x+portrait.width*.5,y+portrait.height*.78);
-    g.rotate(breath*.014);
+    g.rotate(breath*.014+(calm?0:frown*portrait.tilt));
     g.translate(-portrait.width*.5,-portrait.height*.78);
     g.drawImage(portrait,0,0);
-    if(!calm && !portrait.visor){
-      var close=Math.max(0,1-Math.abs((t+portrait.phase)%(3.1+portrait.phase*.5)-.12)/.105);
-      if(close>0){
-        g.translate(portrait.eyeX,portrait.eyeY);g.rotate(portrait.eyeTilt);
-        g.scale(portrait.width*.5,portrait.width*.5);
-        for(var side=-1;side<=1;side+=2){
-          g.beginPath();g.ellipse(.164*side,0,.099,.048*close,0,0,Math.PI*2);
-          g.fillStyle='#583e30';g.fill();g.fillStyle='#201714';g.fillRect(.164*side-.09,.028*close,.18,.012);
+    g.translate(portrait.eyeX,portrait.eyeY);g.rotate(portrait.eyeTilt);
+    g.scale(portrait.width*portrait.faceScale/92,portrait.width/92);
+    // Thin lower rims stay in shadow while an upper lid descends. Keep
+    // tungsten catchlights local to the iris, never glowing in a blackout.
+    for(var side=-1;side<=1;side+=2){
+      var cx=7.55*side,cy=.25*side+down,aperture=opening*(side===1?1.7:1.45);
+      g.fillStyle='#472a20';
+      g.beginPath();g.ellipse(cx,cy,4.55,2.06,-side*.06,0,6.29);g.fill();
+      if(aperture>.35){
+        g.fillStyle='#988575';g.beginPath();g.ellipse(cx,cy,3.85,aperture,-side*.06,0,6.29);g.fill();
+        g.fillStyle='#24130f';g.beginPath();g.arc(cx+glance,cy,1.83,0,6.29);g.fill();
+        if(warm>.24 && aperture>.95){
+          g.fillStyle=warm>.6?'#d4b795':'#ac8663';g.fillRect(cx+glance+.15,cy-.85,1,1);
         }
       }
+      g.strokeStyle='#291815';g.lineWidth=1.25;g.beginPath();g.moveTo(cx-4.45,cy+.12);
+      g.quadraticCurveTo(cx,cy-3.8*opening, cx+4.3,cy-.2);g.stroke();
+      g.strokeStyle='#a57256';g.lineWidth=.72;g.beginPath();g.moveTo(cx-3,cy+1.84);
+      g.quadraticCurveTo(cx,cy+2.9,cx+3.6,cy+1.8);g.stroke();
+      g.strokeStyle='#2d201b';g.lineWidth=1.8;g.beginPath();g.moveTo(cx-side*4.5,-4+frown*1.84);
+      g.quadraticCurveTo(cx,-6.2-side*.66,cx+side*5,-4.9);g.stroke();
+    }
+    // A brief word of thanks, or a pursed lip if kept waiting.
+    var talk=calm?0:served?Math.max(0,Math.sin(served*13)):waiting&&state.patience>.86?Math.max(0,Math.sin(t*13+portrait.phase))*.53:0;
+    var corner=portrait.smile*37+frown*1.7-served*3;
+    g.strokeStyle='#3f211b';g.lineWidth=1.4;g.beginPath();g.moveTo(-6.8,15+corner);
+    g.quadraticCurveTo(0,15.4,6.3,15.2+corner*.85);g.stroke();
+    if(talk>.12){
+      g.fillStyle='#3a1e19';g.beginPath();g.ellipse(0,15.65,4.5,1.62*talk,.03,0,6.29);g.fill();
     }
     g.restore();
   }
@@ -1052,7 +1192,13 @@
     state.wrongOrders = 0;
     state.ghostsServed = 0;
     state.falseBanishes = 0;
-    if(continuing)for(var field of checkpointFields)state[field]=saved[field];
+    if(continuing){
+      for(var field of checkpointFields)state[field]=saved[field];
+      // A completed customer's ink survives the same shift's checkpoint.
+      if(window.Malam?.carry==='karcis tol' && state.queue.slice(0,state.custIndex).some(c=>c.inked)){
+        window.Malam.useCarry();
+      }
+    }
     saltSparks.length = 0;
     lastFrame = performance.now();
 
@@ -1169,8 +1315,17 @@
       state.inspectedFeet = true;
       updateHUD();
     } else if (mode === 'money') {
+      // Ink transfers only on a counterfeit. Inspecting actual customers
+      // and revisiting a ghost already revealed by salt do not burn the stub.
+      if (!silent && c.isGhost && !c.salted && window.Malam?.carry==='karcis tol' && window.Malam.useCarry()) {
+        var original=GHOST_POOL.find(function(g){return g.id===c.id});
+        c.inked=true;
+        c.hideMoneyTell=false;
+        if(original){c.moneyType=original.moneyType;c.moneyNote=original.moneyNote}
+        state.moneyStareTime=0;
+      }
       var uncannyMoney = c.isGhost && (!c.hideMoneyTell || c.salted);
-      elInspectNote.textContent = 'lepek: ' + c.moneyNote;
+      elInspectNote.textContent = c.inked ? 'Tinta karcis luntur. Uang palsu! Tutup terpal.' : 'lepek: ' + c.moneyNote;
       elInspectNote.className = 'inspect-note' + (uncannyMoney ? ' uncanny' : '');
       elInspectNote.hidden = false;
       if (!silent && window.WarungAudio) {
@@ -2473,10 +2628,10 @@
         }
         if (state.camMode === 'money') {
           var before=state.moneyStareTime;
-          var safe=state.saltRevealTimer>0;
+          var safe=state.saltRevealTimer>0 || state.current.inked;
           if(!safe)state.moneyStareTime=Math.min(4,before+dt*(state.nightmare?1.17:window.Malam?.easy?.78:1));
           var gaze=state.moneyStareTime;
-          var warning=safe?'GARAM • AMAN':gaze>=2.6?'LEPAS SEKARANG':gaze>=1.45?'DIA MENATAP BALIK':'CEK BAYAR';
+          var warning=state.current.inked?'KARCIS • PALSU':safe?'GARAM • AMAN':gaze>=2.6?'LEPAS SEKARANG':gaze>=1.45?'DIA MENATAP BALIK':'CEK BAYAR';
           if(elCamBadge.textContent!==warning)elCamBadge.textContent=warning;
           if(before<1.45 && gaze>=1.45){
             if(window.WarungAudio)window.WarungAudio.playInspectSound('money',true);
@@ -3714,6 +3869,15 @@
 
     if (cust) {
       drawZoomedPayment(g, W * 0.5, slabY + 46, cust.moneyType, t);
+      if(cust.inked){
+        g.save();g.translate(W*.5+48,slabY+53);g.rotate(.18);
+        g.fillStyle='#e6cf98';g.fillRect(-15,-25,30,49);
+        g.fillStyle='#3b2b21';
+        for(var cut=0;cut<11;cut++)g.fillRect(-12+cut*2,-20,cut%3===0?2:1,7);
+        g.font='bold 8px monospace';g.textAlign='center';g.fillText('KM 10',0,-4);
+        g.fillStyle='#941c16';g.fillRect(-27,1,35,2);g.fillRect(-9,2,3,14);g.fillRect(3,2,1,9);
+        g.beginPath();g.arc(-19,2,5,0,Math.PI*2);g.fill();g.restore();
+      }
       // Fingers creep over the counter from opposite sides of the payment.
       if(cust.isGhost && state.moneyStareTime>1.1 && !state.saltRevealTimer){
         var bend=clamp((state.moneyStareTime-1.1)/1.65,0,1);

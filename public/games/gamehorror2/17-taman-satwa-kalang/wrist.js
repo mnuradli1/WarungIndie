@@ -85,11 +85,7 @@ const routeWatch17 = (() => {
     ));
     const prompt = checking
       ? "Lower"
-      : mobile
-        ? "Compass"
-        : pad17.connected
-          ? "RS · Compass"
-          : labels17.KeyK + " · Compass";
+      : shortcut17("KeyK")+"Compass";
     if (trigger.lastChild.textContent !== prompt)
       trigger.lastChild.textContent = prompt;
     if (trigger.getAttribute("aria-pressed") !== String(checking))

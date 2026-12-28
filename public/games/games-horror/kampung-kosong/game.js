@@ -64,6 +64,22 @@ function acak(rng = Math.random) {
 }
 const NUM = ['satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh'];
 let G = null, W = null, amb = {}, hum = null, D = null;
+const CAM_FX = { roll: 0, fov: 72, lastFov: 0, lastW: 0, stepDip: 0, vStep: 0, vRight: 0 };
+const VM_SP = { x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, lyaw: 0, lpitch: 0 };
+function setFovSmart(f) {
+  const w = E.W || 0;
+  if (Math.abs(f - CAM_FX.lastFov) > 0.05 || w !== CAM_FX.lastW) {
+    CAM_FX.lastFov = f; CAM_FX.lastW = w;
+    E.setFov(f);
+  }
+}
+function vmKick(vx = 0, vy = 0, vr = 0) {
+  if (!opt.shake) return;
+  const k = opt.soft ? .5 : 1;
+  VM_SP.vx = clamp(VM_SP.vx + vx * k, -180, 180);
+  VM_SP.vy = clamp(VM_SP.vy + vy * k, -180, 180);
+  VM_SP.vrot = clamp(VM_SP.vrot + vr * k, -4.5, 4.5);
+}
 const has = id => G.found.includes(id), flip = () => G.found[G.found.length - 1] === 'lonceng' && G.found.length < 7 && !G.fin;
 
 /* ---------- bunyi khas ---------- */
@@ -172,6 +188,8 @@ function reset() {
     moonX: P.x, moonZ: P.z - 6, moonK: 0,
     kunang: mkKunang(), wisps: mkWisps()
   });
+  Object.assign(CAM_FX, { roll: 0, fov: 72, stepDip: 0, vStep: 0, vRight: 0 });
+  Object.assign(VM_SP, { x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, lyaw: P.yaw, lpitch: P.pitch });
   G.jer = [mkJer(), mkJer()];
   G.em = { on: false, x: 0, z: -99, ry: 0, seen: 0, linger: 0, lCue: 0, wait: 0, warnT: 0, hum: 0, v: 0 };
   G.dec = W.decoys.map(d => ({ x: d[0], z: d[1], ry: d[2] })).concat(G.graves.map(g => ({ x: g[0], z: g[1], ry: g[2], mine: true })));
@@ -286,7 +304,7 @@ function updJer(j) {
       j.near = true; j.warn = opt.soft ? 1.25 : .92;
       Snd.duck(.7, .5);
       const s = src(j.x, j.z, { ref: 1.5 });
-      fx.hop(s, 1.45); Snd.fx.bisik(s, .65);
+      fx.hop(s, 1.45); Snd.fx.bisik(s, .65); Sentuh.rumble(0.28, 0.48, 100);
       cue('jerami bergesek, dekat sekali', j.x, j.z);
     }
     if (j.warn > 0) { j.warn -= dt; return; }
@@ -314,7 +332,7 @@ function updJer(j) {
         if (d < 5.2 && now > j.cueT) { j.cueT = now + 4.5; cue('jerami mendadak kaku', j.x, j.z); }
         if (d < 3.5) {
           j.pose = 2;
-          if (!j.boo) { j.boo = now; Snd.fx.sting(opt.soft ? .24 : .68); G.tear = opt.soft ? .1 : .45; }
+          if (!j.boo) { j.boo = now; Snd.fx.sting(opt.soft ? .24 : .68); G.tear = opt.soft ? .1 : .45; Sentuh.rumble(0.38, 0.58, 120); vmKick(28, -24, 1.1); }
         }
       }
     }
@@ -457,7 +475,7 @@ function direct() {
   const stT = G.em.on && !G.em.leave && G.em.seen > .15 ? clamp(G.em.seen / 2.2, 0, 1) : 0;
   G.stare += (stT - G.stare) * Math.min(1, dt * 3.5);
   amb.fear.set(k * k * .8, .3);
-  if (k > .3) { G.hbT -= dt; if (G.hbT < 0) { G.hbT = 1.05 - k * .5; Snd.fx.heart(k * .55); } }
+  if (k > .3) { G.hbT -= dt; if (G.hbT < 0) { G.hbT = 1.05 - k * .5; Snd.fx.heart(k * .55); Sentuh.rumble(.1 + k * .22, .24 + k * .45, 70); } }
   /* AI adaptif: bila pemain terlalu lama mundur sambil membekukan Jerami, Emak memotong koridor belakang dengan peringatan spasial yang adil */
   G.mundurCd = Math.max(0, (G.mundurCd || 0) - dt);
   if (G.mundurT > 4.2 && G.mundurCd <= 0 && !G.fin && !G.dead && !safeAt(P.x, P.z) && G.found.length >= 2) {
@@ -556,7 +574,7 @@ const SC = {
   hitung() { if (inside()) return; const y = P.yaw; const bx0 = P.x - Math.sin(y) * 9, bz0 = P.z + Math.cos(y) * 9; const played = Snd.rekam('hitung_pelan', src(bx0, bz0, { ref: 3, far: .5 }, 9), .95); for (let i = 0; i < 7; i++) after(i * 1.15, () => { const r = 13 - i * 1.7, bx = P.x - Math.sin(y) * r, bz = P.z + Math.cos(y) * r, s = src(bx, bz, { ref: 2.4, far: .5 }, 2.5); if (!played) Snd.voice(NUM[i], 290 - i * 12, s, { step: .2, size: 1.2, g: .8, breath: .2 }); if (i % 3 === 0) cue(i ? 'hitungan itu makin dekat' : 'ada yang berhitung di belakangmu', bx, bz); }); after(8.3, () => { amb.crickets.set(0, .05); after(2.5, () => { if (G.phase === 'calm') quiet(3); }); }); return 1; },
   padam() { if (G.phase !== 'calm' || G.found.length < 2 || !G.flash || inside() || !open(4.6) || !open(7)) return; G.off = 2.3; amb.crickets.set(0, .05); amb.wind.set(0, .1); amb.daun.set(0, .1); Snd.fx.click(); cue('sentermu mati'); after(1.1, () => { const p = open(4.4); if (p) { G.ap.push({ k: 'emak', x: p[0], z: p[1], ry: -P.yaw + Math.PI, t: 2.5 }); fx.lull(src(p[0], p[1], { ref: 2 }, 3), true); cue('senandung perempuan, dekat sekali', p[0], p[1]); } }); after(3.6, () => { G.off = .4; Snd.fx.click(); tenang(2); }); return 1; },
   atap() { const h = W.shut.find(q => { const d = dist(P.x, P.z, q[0], q[1]); return d < 16 && d > 7 && visible(q[0], q[1] + (q[1] > P.z ? -1 : 1) * (q[3] / 2 + .3), 3); }); if (!h) return; const s = src(h[0], h[1], { ref: 4 }, 3, 4); G.ap.push({ k: 'kid', i: 4, x: h[0], z: h[1], y: 4.02, lamp: 12, ry: Math.atan2(P.x - h[0], P.z - h[1]), t: 7, look: 1, hush: 5.2 }); for (let i = 0; i < 5; i++) Snd.noise({ f: 480, q: 2, d: .09, g: .8, t: i * .26, to: s }); cue('genting berderak di atap', h[0], h[1]); return 1; },
-  pintu() { const l = W.shut.filter(q => dist(P.x, P.z, q[0], q[1]) < 26).sort((a, b) => dist(b[0], b[1], P.x, P.z) - dist(a[0], a[1], P.x, P.z)); if (l.length < 3 || G.found.length < 1) return; l.forEach((h, i) => after(i * .75, () => { const s = src(h[0], h[1], { ref: 4, far: .6 }, 3); Snd.tone({ f: 88, f2: 40, d: .4, g: 1, to: s }); Snd.noise({ f: 300, q: .8, d: .2, g: 1, to: s }); })); cue('pintu-pintu dibanting, makin dekat', l[0][0], l[0][1]); return 1; },
+  pintu() { const l = W.shut.filter(q => dist(P.x, P.z, q[0], q[1]) < 26).sort((a, b) => dist(b[0], b[1], P.x, P.z) - dist(a[0], a[1], P.x, P.z)); if (l.length < 3 || G.found.length < 1) return; l.forEach((h, i) => after(i * .75, () => { const s = src(h[0], h[1], { ref: 4, far: .6 }, 3); Snd.tone({ f: 88, f2: 40, d: .4, g: 1, to: s }); Snd.noise({ f: 300, q: .8, d: .2, g: 1, to: s }); Sentuh.rumble(0.24, 0.45, 90); })); cue('pintu-pintu dibanting, makin dekat', l[0][0], l[0][1]); return 1; },
   ikut() { if (G.found.length < 3 || P.v < 1.5 || inside()) return; const p = ahead(-1.5); if (!World.free(p[0], p[1])) return; G.ap.push({ k: 'ikut', i: 2, x: p[0], z: p[1], t: 14, n: 0 }); cue('ada tangan kecil memegang ujung bajumu', p[0], p[1]); return 1; },
   bayang() { if (G.found.length < 1 || inside()) return; const a = open(10, 3.6), b = open(10, -4); if (!a || !b) return; G.ap.push({ k: 'kid', i: 6, x: a[0], z: a[1], b, sp: 7.2, t: 1.35, run: 1 }); fx.patter(src(a[0], a[1], { ref: 3.2 }, 2), 6); cue('sosok kecil melintas cepat', a[0], a[1]); return 1; },
   bisik() { if (G.found.length < 2 || G.phase !== 'calm') return; const p = dist(P.x, P.z, -12, 19.6) < 12 ? [-12, 19.6] : dist(P.x, P.z, -26, 15) < 13 ? [-26, 15] : null; if (!p) return; Snd.duck(.65, 2.0); const s = src(p[0], p[1], { ref: 2.5, far: .4 }, 4); if (!Snd.rekam('sembilan_belum', s, .95)) Snd.voice('sembilan, belum', 320, s, { whisper: true, breath: 1.3, step: .2, size: 1.25, g: .75 }); cue('bisikan pelan dari gelap', p[0], p[1], 3); return 1; },
@@ -576,7 +594,7 @@ function scares() {
       if (e > .1) { const s = Math.min(e, a.sp * dt); a.ry = Math.atan2(a.b[0] - a.x, a.b[1] - a.z); a.x += (a.b[0] - a.x) / e * s; a.z += (a.b[1] - a.z) / e * s; }
       else if (a.k === 'kid') a.t = 0;
     }
-    if (a.shy && d < a.shy) { for (const q of G.ap) if (q.shy) q.t = 0; Snd.fx.drop(); G.tear = opt.soft ? .14 : .6; G.flick = .5; tenang(2); }
+    if (a.shy && d < a.shy) { for (const q of G.ap) if (q.shy) q.t = 0; Snd.fx.drop(); G.tear = opt.soft ? .14 : .6; G.flick = .5; Sentuh.rumble(0.35, 0.55, 130); tenang(2); }
     if (a.k === 'swing') { a.c -= dt; if (a.c < 0) { a.c = 1.35; Snd.fx.creak(src(a.x, a.z, { ref: 3 }, 2)); } if (d < 5) { a.t = Math.min(a.t, 0); fx.laugh(src(a.x, a.z)); cue('tawa anak di ayunan', a.x, a.z); } }
     if (a.k === 'win' && d < 5.5) a.t = 0;
     if (a.hush && d < a.hush) { a.t = 0; fx.laugh(src(a.x, a.z, { ref: 2 }, 3, 4)); cue('tawa anak dari atap', a.x, a.z); }
@@ -590,7 +608,7 @@ function scares() {
       a.ry = Math.atan2(P.x - a.x, P.z - a.z);
       if (visible(a.x, a.z, 1.1)) {
         a.sn = (a.sn || 0) + dt;
-        if (!a.bo) { a.bo = 1; Snd.fx.sting(opt.soft ? .2 : .75); G.tear = opt.soft ? .1 : .5; }
+        if (!a.bo) { a.bo = 1; Snd.fx.sting(opt.soft ? .2 : .75); G.tear = opt.soft ? .1 : .5; Sentuh.rumble(0.4, 0.65, 140); }
         if (a.sn > .5) { a.t = 0; G.flick = .6; after(.4, () => fx.laugh(src(P.x, P.z, { ref: 1 }), 440, 4)); }
       }
     }
@@ -608,11 +626,34 @@ function scares() {
 }
 
 /* ---------- memejamkan mata ---------- */
+let meremKey = '';
+function setMeremNote(showNote, countInt, isFin) {
+  const el = $('#meremNote'); if (!el) return;
+  if (!showNote) {
+    if (meremKey !== '') { meremKey = ''; el.style.opacity = 0; el.classList.remove('urg'); }
+    return;
+  }
+  const urg = !isFin && countInt >= 7;
+  const k = (isFin ? 'F' : 'N') + ':' + countInt;
+  if (k === meremKey) return;
+  meremKey = k;
+  let pips = '';
+  for (let i = 0; i < 10; i++) {
+    const on = i <= countInt;
+    pips += `<span class="mPip${on ? (urg || i >= 7 && !isFin ? ' urg' : ' on') : ''}"></span>`;
+  }
+  const msg = isFin
+    ? 'Hitung sampai sepuluh · hadapi arah tawa, hindari senandung'
+    : urg ? 'Jari dingin di kelopak — buka mata sekarang!' : 'Merem · dengarkan tawa mereka, buka sebelum sepuluh';
+  el.classList.toggle('urg', urg);
+  el.innerHTML = `${msg}<div class="mPips">${pips}</div>`;
+  el.style.opacity = 1;
+}
 function eyes() {
   const want = keys.Space && !G.dead; G.blT = 0;
   if (has('layangan') && !G.fin && !want) {
-    G.blink -= dt; if (G.blink < 0) { G.bl = .42; G.blink = R(8, 13); }
-    if (G.blink < 1 && !G.bw) { G.bw = 1; cue('matamu perih'); }
+    G.blink -= dt; if (G.blink < 0) { G.bl = .42; G.blink = R(8, 13); Sentuh.rumble(0.18, 0.1, 45); }
+    if (G.blink < 1 && !G.bw) { G.bw = 1; cue('matamu perih'); Sentuh.rumble(0.22, 0.08, 45); }
     if (G.blink > 2) G.bw = 0;
   }
   G.bl = Math.max(0, G.bl - dt);
@@ -623,21 +664,25 @@ function eyes() {
   if (want && G.shut > .9) {
     if (!G.eyes) amb.breath.set(.35, .3);
     G.eyes += dt; const c = G.count; G.count += dt / 1.15;
-    $('#num').textContent = NUM[Math.min(9, G.count | 0)]; $('#num').style.opacity = .16 + G.count * .05;
+    const ci = Math.min(9, G.count | 0);
+    $('#num').textContent = NUM[ci]; $('#num').style.opacity = .18 + G.count * .055;
+    setMeremNote(true, ci, false);
     if ((G.count | 0) !== (c | 0) && G.count < 10) {
-      const n = NUM[Math.min(9, G.count | 0)], a = ahead(-1.4, Math.sin(G.count * 2));
+      const n = NUM[ci], a = ahead(-1.4, Math.sin(G.count * 2));
       Snd.voice(n, 330, src(a[0], a[1], { ref: 1 }), { whisper: true, breath: 1.2, step: .16, g: .35 + G.count * .07, size: 1.25 });
-      if ((G.count | 0) === 7) { cue('jari dingin menyentuh kelopakmu. Buka mata!', a[0], a[1]); const sk = src(a[0], a[1], { ref: 1 }); if (!Snd.rekam('napas_kelopak', sk, .95)) fx.rasp(sk); }
+      Sentuh.rumble(.08 + G.count * .035, .12 + G.count * .055, 55);
+      if ((G.count | 0) === 7) { cue('jari dingin menyentuh kelopakmu. Buka mata!', a[0], a[1]); Sentuh.rumble(0.42, 0.68, 170); const sk = src(a[0], a[1], { ref: 1 }); if (!Snd.rekam('napas_kelopak', sk, .95)) fx.rasp(sk); }
     }
     G.idle = 0; G.giggle -= dt; if (G.giggle < 0) { G.giggle = 2; listenKids(); }
     if (G.count >= 10) return die('tangan');
   } else {
+    setMeremNote(false, 0, false);
     if (G.eyes) {
       amb.breath.set(0, .3); $('#num').style.opacity = 0;
       if (G.eyes > 3.6 && !G.did.includes('muka') && G.found.length >= 2 && open(1.5) && !want) {
         G.did.push('muka'); const p = ahead(1.35);
         G.ap.push({ k: 'kid', i: 0, mad: 1, x: p[0], z: p[1], ry: -P.yaw, t: .65 });
-        P.pitch = -.3; Snd.fx.sting(opt.soft ? .32 : .95);
+        P.pitch = -.3; Snd.fx.sting(opt.soft ? .32 : .95); Sentuh.rumble(0.5, 0.78, 180);
         if (!Snd.rekam('ketemu', null, .95)) Snd.voice('ketemu', 520, null, { g: .7, size: 1.4, step: .3 });
       }
       G.eyes = 0;
@@ -679,12 +724,13 @@ function finale(want) {
   if (!want) { f.o = (f.o || 0) + dt; if (f.o > .3) die('intip'); return; }
   f.o = 0; if (f.tg) return hadap(f);
   f.t += dt; const n = f.t / 1.75 | 0;
-  $('#num').textContent = NUM[Math.min(9, n)]; $('#num').style.opacity = .5;
+  $('#num').textContent = NUM[Math.min(9, n)]; $('#num').style.opacity = .56;
+  setMeremNote(true, Math.min(9, n), true);
   amb.fear.set(Math.min(.8, n * .09), .4);
   if (n !== f.n) {
     f.n = n; if (n >= 10) return ending(G.me ? 'terakhir' : 'inglo');
     Snd.voice(NUM[n], 175, null, { step: .17, g: .55, breath: .15 });
-    Snd.fx.heart(.3 + n * .05); if (n < 7) Snd.saron(n, null, .16);
+    Snd.fx.heart(.3 + n * .05); Sentuh.rumble(.12 + n * .03, .2 + n * .05, 65); if (n < 7) Snd.saron(n, null, .16);
     if ((n === 3 || n === 5 || n === 7) && f.salah < 4) tanya(f, n);
     const at = (d, s) => { const p = ahead(d, s); return [src(p[0], p[1], { ref: 1.4 }, 5), p]; };
     if (n === 1) { const [s, p] = at(-3, 2); fx.patter(s, 12); cue('langkah kaki mengelilingi pohon', p[0], p[1]); }
@@ -719,12 +765,13 @@ const WAKE = { jerami: 'Mulutmu penuh jerami.', emak: 'Tanganmu masih terasa dig
 function die(k, who) {
   if (G.dead) return;
   G.dead = { k, t: 0, y: P.yaw, who }; if (!G.how.includes(k)) G.how.push(k); G.deaths++;
-  G.shut = 0; $('#lid').style.opacity = 0; $('#num').style.opacity = 0; prompt('');
+  G.shut = 0; $('#lid').style.opacity = 0; $('#num').style.opacity = 0; setMeremNote(false, 0, false); prompt('');
   amb.fear.set(1, .02); amb.breath.set(0, .1);
   G.ap = []; G.mir = false; $('#mir').style.display = 'none'; P.pitch = .02;
   $('#cap').style.opacity = $('#snd').style.opacity = 0; $('#info').textContent = G.inf = '';
   if (who) P.yaw = Math.atan2(who.x - P.x, -(who.z - P.z));
   const s = opt.soft ? .3 : 1;
+  Sentuh.rumble(0.7, 1.0, 350);
   if (k === 'jerami') { Snd.fx.scream(s, 165); Snd.noise({ f: 2600, d: 1.3, g: .9 * s }); for (let i = 0; i < 7; i++) Snd.noise({ f: R(900, 3400), q: 3, d: .08, g: .9 * s, t: .1 + i * R(.07, .13) }); }
   else if (k === 'emak') { fx.lull(null, true); after(.75, () => Snd.fx.scream(s, 780)); }
   else if (k === 'tangan') { if (!Snd.rekam('sepuluh', null, 1 * s)) Snd.voice('sepuluh', 430, null, { step: .22, size: 1.35, g: 1 * s }); after(.35, () => Snd.fx.sting(s)); }
@@ -773,7 +820,7 @@ const ENDS = {
   giliran: () => [['', 'Lima jaket. Lima orang-orangan.\nYang keenam tidak butuh jaket.'], ['', 'Pagi datang dan kamu tidak bisa menoleh.\nAda jerami di dalam lengan bajumu.'], ['Giliranmu jaga', 'Akhir 4 dari 4']]
 };
 function ending(k) {
-  $('#lid').style.opacity = 0; $('#num').style.opacity = 0;
+  $('#lid').style.opacity = 0; $('#num').style.opacity = 0; setMeremNote(false, 0, false);
   for (const a in amb) amb[a].set(0, 1);
   const e = store.get('ends', []); if (!e.includes(k)) { e.push(k); store.set('ends', e); }
   store.set('lastQuit', { t: Date.now(), found: G.found.length, end: k, quit: false });
@@ -850,13 +897,19 @@ function move() {
   const l = walkInput(2.15 * slow, P.run && 3.95);
   P.st = clamp(P.st + (P.run && l ? -dt / 6.5 : dt / 6), 0, 1); collide();
   const m = dist(ox, oz, P.x, P.z); P.v = m / dt; P.bob += m; P.step += m;
+  CAM_FX.vRight = ((P.x - ox) * Math.cos(P.yaw) + (P.z - oz) * Math.sin(P.yaw)) / Math.max(dt, .008);
   /* lacak kebiasaan berjalan mundur untuk membekukan Jerami */
   const fDot = (P.x - ox) * Math.sin(P.yaw) + (P.z - oz) * (-Math.cos(P.yaw));
   const jerAktif = G.jer.some(j => j.on && !j.latih && !j.leave);
   const jerPin = G.jer.some(j => j.on && !j.latih && !j.leave && j.pin);
   if (fDot < -0.22 * dt && jerAktif) G.mundurT = (G.mundurT || 0) + dt * (jerPin ? 1.15 : .7);
   else G.mundurT = Math.max(0, (G.mundurT || 0) - dt * .42);
-  if (P.step > (P.run ? 1.15 : .78)) { P.step = 0; Snd.fx.step(P.run, inside()); }
+  if (P.step > (P.run ? 1.15 : .78)) {
+    P.step = 0; Snd.fx.step(P.run, inside());
+    const sgn = Math.sin(P.bob * 4) >= 0 ? 1 : -1;
+    CAM_FX.vStep = clamp(CAM_FX.vStep - (P.run ? .25 : .13), -.42, .42);
+    vmKick(sgn * (P.run ? 24 : 11), P.run ? 34 : 16, sgn * (P.run ? .35 : .14));
+  }
   if (P.st < .25 && now > (G.gasp || 0)) { G.gasp = now + 1; Snd.noise({ f: 1100, q: 1, a: .2, d: .6, g: .12 }); }
 }
 function targets() {
@@ -894,6 +947,7 @@ function targets() {
 function take(d) {
   if (G.ob && G.ob.on) { G.ob.on = false; store.set('ob', true); }
   G.idle = 0; G.found.push(d.id); G.cp = [P.x, P.z, P.yaw]; saveGame();
+  vmKick(-18, 44, .45); Sentuh.rumble(0.24, 0.22, 95);
   Snd.saron(nomor(d.id), null, .4); Snd.saron(nomor(d.id), null, .2, .45);
   after(.9, () => fx.laugh(src(P.x, P.z + .4), 430, 9));
   const n = left(), belajar = G.jer[0].latih; calm(n ? R(9, 13) : 24);
@@ -904,13 +958,13 @@ function take(d) {
   });
 }
 function takeMe() {
-  G.me = true; saveGame(); Snd.fx.drop();
+  G.me = true; saveGame(); Snd.fx.drop(); vmKick(-22, 52, .6); Sentuh.rumble(0.35, 0.55, 160);
   cards([['', 'Baju anak lelaki, lembap, dan topi merah.\nDi kerahnya ada nama yang dijahit. Namamu.', 6]], () => { say('Pulang malam itu… aku pulang, kan?', 5); hunt('je'); });
 }
 function light(i) {
   const l = W.lamps[i]; l.on = true; G.lampT[i] = 45; G.lampUsed[i] = 1; G['lw' + i] = 0;
   if (G.ob && G.ob.on) G.ob.pelita = true;
-  G.cp = [P.x, P.z, P.yaw]; fx.match(); rebake(l.x, l.z); saveGame();
+  G.cp = [P.x, P.z, P.yaw]; fx.match(); vmKick(-28, -58, -1.1); Sentuh.rumble(0.26, 0.16, 80); rebake(l.x, l.z); saveGame();
   say('Tersimpan. Selama pelita menyala, mereka tidak bisa mendekat.', 4);
   if (G.phase === 'hunt') G.pt = Math.min(G.pt, 12);
 }
@@ -942,24 +996,59 @@ function book(lihatArsip) {
 }
 function drawMap() {
   const cv = $('#map'); if (!cv) return;
-  const g = cv.getContext('2d'), q = v => 150 + v * 4;
-  g.strokeStyle = g.fillStyle = '#3a2c1c'; g.lineWidth = 6; g.globalAlpha = .25;
+  const g = cv.getContext('2d'), q = v => 150 + v * 3.9;
+  g.clearRect(0, 0, 300, 300);
+  /* kertas peta kampung tua dengan bingkai garis halus & arah mata angin */
+  const bg = g.createRadialGradient(150, 150, 30, 150, 150, 195);
+  bg.addColorStop(0, '#ddd3b1'); bg.addColorStop(1, '#c3b58c');
+  g.fillStyle = bg; g.fillRect(0, 0, 300, 300);
+  g.strokeStyle = 'rgba(66,50,30,.12)'; g.lineWidth = 1;
+  for (let i = 30; i < 300; i += 30) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 300); g.moveTo(0, i); g.lineTo(300, i); g.stroke(); }
+  /* jalan setapak kampung */
+  g.strokeStyle = 'rgba(72,56,34,.28)'; g.lineWidth = 7; g.lineCap = 'round';
   const ln = (...p) => { g.beginPath(); g.moveTo(q(p[0]), q(p[1])); g.lineTo(q(p[2]), q(p[3])); g.stroke(); };
-  ln(0, 36, 0, -25); ln(-33, 0, 33, 0); ln(-28, 16, 0, 16); ln(0, 13.6, 19, 13.6);
-  g.globalAlpha = 1; g.lineWidth = 1.5; g.font = '12px "Segoe Print",cursive'; g.textAlign = 'center';
+  ln(0, 35, 0, -25); ln(-32, 0, 32, 0); ln(-28, 16, 0, 16); ln(0, 13.6, 19, 13.6);
+  g.strokeStyle = 'rgba(92,70,42,.38)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+  ln(0, 35, 0, -25); ln(-32, 0, 32, 0);
+  g.setLineDash([]);
+  /* bangunan dan petak kampung */
+  g.font = '11.5px "Segoe Print","Bradley Hand",cursive'; g.textAlign = 'center';
   for (const [x, z, w, d, t] of [[0, -29, 13, 7, 'sekolah'], [-15, -10, 7, 6, 'rumah Tini'], [15, -10, 8, 6.4, 'rumah Emak'], [8.5, 18.6, 5.4, 4.6, 'warung'], [26, -26, 7.4, 6, 'lumbung'], [26.5, 14.5, 15, 21, 'sawah'], [-26.5, 15, 13, 14, 'kuburan'], [-27, -24, 14, 15, 'kebun pisang'], [-12, 19.6, 2, 2, 'sumur'], [0, 0, 3, 3, 'beringin']]) {
-    const i = G.items.find(q => tempat(q.p) === t);
-    g.strokeRect(q(x - w / 2), q(z - d / 2), w * 4, d * 4);
-    g.fillText(t + (i && has(i.id) ? ' ✓' : ''), q(x), q(z + (d < 4 ? 4 : 1)));
+    const it = G.items.find(z0 => tempat(z0.p) === t);
+    const done = !!(it && has(it.id)), heard = !!(it && !done && G.dengar.includes(it.id));
+    const rx = q(x - w / 2), ry = q(z - d / 2), rw = w * 3.9, rh = d * 3.9;
+    g.fillStyle = done ? 'rgba(84,126,74,.2)' : heard ? 'rgba(182,110,40,.22)' : 'rgba(66,50,30,.08)';
+    g.fillRect(rx, ry, rw, rh);
+    g.strokeStyle = done ? '#456b3c' : heard ? '#9d5818' : '#4a3823';
+    g.lineWidth = heard || done ? 1.8 : 1.3;
+    g.strokeRect(rx, ry, rw, rh);
+    g.fillStyle = done ? '#2c4c26' : heard ? '#7a3c0c' : '#2a1f13';
+    g.fillText(t + (done ? ' ✓' : heard ? ' !' : ''), q(x), q(z + (d < 4 ? 4.4 : 1.2)));
   }
-  g.fillText('gerbang', q(0), q(36));
-  W.lamps.forEach((l, i) => { g.fillStyle = G.lampUsed[i] ? '#8a7a5c' : '#c0701c'; g.beginPath(); g.arc(q(l.x), q(l.z), 3.5, 0, 7); g.fill(); });
-  g.fillStyle = '#9b2415'; g.save(); g.translate(q(P.x), q(P.z)); g.rotate(P.yaw); g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(-5, 6); g.fill(); g.restore();
+  g.fillStyle = '#3b2c1c'; g.fillText('gerbang', q(0), q(35.5));
+  /* kompas kecil sudut kanan atas */
+  g.strokeStyle = '#5c482e'; g.lineWidth = 1.2;
+  g.beginPath(); g.arc(276, 22, 11, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#8e1510'; g.font = 'bold 9.5px "Segoe UI",sans-serif'; g.fillText('U', 276, 17);
+  g.fillStyle = '#4a3823'; g.fillText('S', 276, 31);
+  /* pelita & posisi pemain */
+  W.lamps.forEach((l, i) => {
+    g.fillStyle = G.lampUsed[i] ? '#8a7a5c' : '#c86e18';
+    g.beginPath(); g.arc(q(l.x), q(l.z), 3.6, 0, 7); g.fill();
+    g.strokeStyle = '#3a2c1c'; g.lineWidth = .8; g.stroke();
+  });
+  g.fillStyle = '#9b2415'; g.save(); g.translate(q(P.x), q(P.z)); g.rotate(P.yaw);
+  g.beginPath(); g.moveTo(0, -8); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.closePath(); g.fill(); g.restore();
+  /* legenda ringkas di bawah */
+  g.fillStyle = 'rgba(220,210,176,.88)'; g.fillRect(0, 282, 300, 18);
+  g.fillStyle = '#3c2d1c'; g.font = '10.5px "Segoe UI",sans-serif'; g.textAlign = 'center';
+  g.fillText('● Pelita   ▲ Kamu   ! Terdengar   ✓ Ketemu', 150, 294);
 }
 H.key = c => {
   if (G.dead || G.scene) return;
   if (c === 'KeyF') {
     G.flash = !G.flash; G.vmClick = 1; Snd.fx.click();
+    vmKick(10, 34, .35); Sentuh.rumble(0.14, 0.04, 24);
     if (G.ob && G.ob.on) G.ob.flash = true;
   }
   else if (c === 'KeyJ' && !G.fin) book(false);
@@ -1124,21 +1213,35 @@ function drawViewmodel() {
   if (vmCv.style.display !== 'block') vmCv.style.display = 'block';
   const g = vmG, w = vmCv.width, h = vmCv.height;
   g.clearRect(0, 0, w, h);
-  const shk = opt.shake ? 1 : 0, spd = clamp((P.v || 0) / 3.1, 0, 1.35);
-  const bobK = shk ? 1 : .12;
-  const bx = Math.cos((P.bob || 0) * 4) * (3.2 + (P.run ? 3.4 : 0)) * spd * bobK;
-  const by = Math.abs(Math.sin((P.bob || 0) * 4)) * (4.8 + (P.run ? 4.2 : 0)) * spd * bobK + Math.sin(now * 1.45) * 1.3 * (shk ? 1 : .2);
+  const shk = opt.shake ? 1 : 0, softK = opt.soft ? .5 : 1, spd = clamp((P.v || 0) / 3.1, 0, 1.35);
+  /* pegas inersia orde-2 (Loop 5): kecepatan menoleh, ayunan figure-8 langkah/lari, napas, & sentakan alat */
+  const yawRate = clamp(wrap(P.yaw - VM_SP.lyaw) / Math.max(dt, .008), -9, 9);
+  const pitchRate = clamp((P.pitch - VM_SP.lpitch) / Math.max(dt, .008), -7, 7);
+  VM_SP.lyaw = P.yaw; VM_SP.lpitch = P.pitch;
+  const figX = Math.sin((P.bob || 0) * 4) * (3.6 + (P.run ? 3.8 : 0)) * spd * shk;
+  const figY = Math.sin((P.bob || 0) * 8) * (3.1 + (P.run ? 3.4 : 0)) * spd * shk;
+  const breathX = Math.sin(now * 1.4) * 1.15 * shk;
+  const breathY = Math.cos(now * 2.8) * 1.35 * shk;
+  const targX = clamp(-yawRate * 3.1, -16, 16) * shk + figX + breathX;
+  const targY = clamp(pitchRate * 2.6, -12, 12) * shk + figY + breathY + G.vmClick * 4.5;
+  const targR = clamp(-yawRate * .026 - (CAM_FX.vRight || 0) * .014, -.16, .16) * shk + Math.sin((P.bob || 0) * 4) * .028 * spd * shk + (P.run ? .09 : 0);
+  const kS = 148, cS = 17.2;
+  VM_SP.vx += ((targX - VM_SP.x) * kS - VM_SP.vx * cS) * dt;
+  VM_SP.vy += ((targY - VM_SP.y) * kS - VM_SP.vy * cS) * dt;
+  VM_SP.vrot += ((targR - VM_SP.rot) * 124 - VM_SP.vrot * 15) * dt;
+  VM_SP.x = clamp(VM_SP.x + VM_SP.vx * dt, -22, 22);
+  VM_SP.y = clamp(VM_SP.y + VM_SP.vy * dt, -18, 22);
+  VM_SP.rot = clamp(VM_SP.rot + VM_SP.vrot * dt, -.28, .28);
   const trm = shk ? clamp(Math.max((G.near || 0) - .14, (G.stare || 0) - .16), 0, 1) * (opt.soft ? .85 : 2.3) : 0;
   const tx = trm ? Math.sin(now * 19.3) * trm + Math.cos(now * 13.7) * trm * .5 : 0;
   const ty = trm ? Math.cos(now * 17.1) * trm : 0;
-  const lx = clamp((P.mx || 0) * 68, -14, 14), ly = clamp((P.my || 0) * 62, -12, 12);
   let pelW = 0;
   for (const l of W.lamps) if (l.on) pelW = Math.max(pelW, clamp(1 - dist(l.x, l.z, P.x, P.z) / 9, 0, 1));
   const fl = clamp(G.fl || 0, 0, 1);
 
   g.save();
-  g.translate(154 + bx + lx + tx, 134 + by + ly + ty + G.vmDrop * 96 + G.vmClick * 4);
-  g.rotate(-.46 + bx * .007 + G.vmDrop * .44 + (P.run ? .08 : 0));
+  g.translate(154 + VM_SP.x + tx, 134 + VM_SP.y + ty + G.vmDrop * 96);
+  g.rotate(-.46 + VM_SP.rot + G.vmDrop * .44);
 
   /* pendar halus di mulut senter saat menyala */
   if (fl > .04) {
@@ -1227,10 +1330,25 @@ function updOnboard() {
   }
 }
 function render() {
-  const q = G.dead, b = opt.shake ? 1 : 0;
+  const q = G.dead, b = opt.shake ? 1 : 0, softK = opt.soft ? .45 : 1;
+  /* Loop 6: pegas bobot langkah, strafe banking ±1.1°, dan FOV dinamis lari/tegang/cermin/zoom */
+  CAM_FX.vStep += ((-CAM_FX.stepDip) * 165 - CAM_FX.vStep * 19) * dt;
+  CAM_FX.stepDip = clamp(CAM_FX.stepDip + CAM_FX.vStep * dt, -.045, .04);
+  const strafeTarget = (mode === 'play' && !q && !G.scene && !G.mir) ? clamp(-(CAM_FX.vRight || 0) / 2.5, -1, 1) * .0192 : 0;
+  const dreadTilt = (mode === 'play' && !q && !G.mir) ? Math.sin(now * 1.15) * .0075 * Math.max(G.near || 0, G.stare || 0) * softK : 0;
+  CAM_FX.roll += ((strafeTarget + dreadTilt) - CAM_FX.roll) * Math.min(1, dt * 8.5);
   cam.x = P.x; cam.z = P.z;
-  cam.y = (G.cy || 1.6) + Math.sin(P.bob * 8) * .024 * b + Math.sin(now * 1.3) * .005 * b;
-  cam.yaw = P.yaw + (G.mir ? Math.PI : 0); cam.pitch = G.mir ? 0 : P.pitch; cam.roll = 0; let fade = 1;
+  cam.y = (G.cy || 1.6) + (Math.sin(P.bob * 8) * .021 + CAM_FX.stepDip + Math.sin(now * 1.3) * .005) * b;
+  cam.yaw = P.yaw + (G.mir ? Math.PI : 0);
+  cam.pitch = G.mir ? 0 : P.pitch + CAM_FX.stepDip * .22 * b;
+  cam.roll = G.mir ? 0 : CAM_FX.roll * b;
+  const tension = Math.max(G.near || 0, G.stare || 0);
+  const sprintFov = (P.run && (P.v || 0) > 2.2 && !G.mir) ? 4.2 : 0;
+  const breathFov = b * softK * Math.sin(now * 1.25) * (.4 + tension * .85);
+  const targetFov = G.mir ? 66 : (keys.Zoom && !q && !G.scene) ? 52 : (72 + sprintFov - tension * 2.6 * softK + breathFov);
+  CAM_FX.fov += (targetFov - CAM_FX.fov) * Math.min(1, dt * 7);
+  setFovSmart(CAM_FX.fov);
+  let fade = 1;
   if (q) {
     const s = (opt.soft ? .2 : 1) * b;
     cam.roll = Math.sin(q.t * 29) * .035 * s; cam.yaw += Math.sin(q.t * 41) * .014 * s;
@@ -1314,7 +1432,8 @@ function deathScene(q) {
 H.redraw = () => { if (G && W) render(); };
 H.frame = () => {
   if (mode === 'menu') {
-    P.yaw = 2.2 + Math.sin(now * .13) * .12; G.fl = 1; G.jer[0].hopT = 0;
+    const drift = opt.shake && !REDUCED_MOTION() ? 1 : 0;
+    P.yaw = 2.2 + Math.sin(now * .12) * .11 * drift; P.pitch = .02 + Math.sin(now * .18) * .02 * drift; G.fl = 1; G.jer[0].hopT = 0;
     const cyc = now % 13;
     if (cyc > 12.2 && !G.mv) { G.mv = 1; G.jer[0].pose = G.jer[0].pose === 3 ? 1 : 3; }
     else if (cyc < 1) G.mv = 0;
@@ -1334,13 +1453,23 @@ H.frame = () => {
   }
   const mir = has('cermin') && !!keys.KeyQ && G.shut < .5 && !G.fin && !G.buram;
   G.kabut = clamp(G.kabut + (mir ? dt / 3.4 : -dt / 5), 0, 1);
-  if (mir) $('#mir').style.setProperty('--f', (G.kabut * G.kabut * .85).toFixed(2));
+  if (mir) {
+    $('#mir').style.setProperty('--f', (G.kabut * G.kabut * .85).toFixed(2));
+    const mt = $('#mirTag'), fogPct = Math.round(G.kabut * 100);
+    if (mt) {
+      const mKey = Math.round(fogPct / 5);
+      if (mKey !== G.mirKey) {
+        G.mirKey = mKey;
+        mt.innerHTML = `CERMIN BELAKANG · Embun ${fogPct}%<small>Yang tampak di cermin tetap terhitung dilihat</small><div class="mirFog"><i style="width:${fogPct}%"></i></div>`;
+      }
+    }
+  }
   if (G.kabut >= 1) { G.buram = true; cue('cermin berembun, tunggu sebentar'); } else if (G.kabut < .3) G.buram = false;
   if (mir !== G.mir) {
-    G.mir = mir; $('#mir').style.display = mir ? 'block' : 'none';
+    G.mir = mir; $('#mir').style.display = mir ? 'block' : 'none'; G.mirKey = -1;
     if (mir && !G.did.includes('cerminan')) {
       const p = ahead(-1.7);
-      if (World.free(p[0], p[1])) { G.did.push('cerminan'); G.ap.push({ k: 'kid', i: 3, x: p[0], z: p[1], ry: Math.PI - P.yaw, t: 1.1 }); Snd.fx.sting(opt.soft ? .2 : .6); }
+      if (World.free(p[0], p[1])) { G.did.push('cerminan'); G.ap.push({ k: 'kid', i: 3, x: p[0], z: p[1], ry: Math.PI - P.yaw, t: 1.1 }); Snd.fx.sting(opt.soft ? .2 : .6); Sentuh.rumble(0.4, 0.65, 150); }
     }
   }
   if (!G.fin) {
@@ -1383,8 +1512,26 @@ H.frame = () => {
   } else G.hold = 0;
   prompt(t && !G.dead ? t.t : '', G.hold);
   const batas = G.mut && G.mut.satu ? 1 : 5;
-  const inf = `Ketemu ${G.found.length} dari 7${flip() ? '\nTERBALIK' : ''}${safeAt(P.x, P.z) ? '\nAman' : ''}${G.mut && G.mut.senter ? '\nSenter ' + Math.round((G.bat ?? 1) * 100) + '%' : ''}${G.mut && G.mut.satu ? '\nSatu nyawa' : G.deaths ? '\nJaket tersisa ' + (batas - G.deaths) : ''}${G.harian ? '\nHarian #' + G.harian : ''}`;
-  if (inf !== G.inf) { G.inf = inf; $('#info').textContent = inf; $('#info').classList.toggle('flip', flip()); }
+  const flp = flip(), sf = safeAt(P.x, P.z), batP = G.mut && G.mut.senter ? Math.round((G.bat ?? 1) * 100) : -1;
+  const hasMir = has('cermin'), hasKel = has('kelereng');
+  const infKey = [G.found.length, G.dengar.length, flp ? 1 : 0, sf ? 1 : 0, G.flash ? 1 : 0, hasKel ? 1 : 0, hasMir ? (G.buram ? 2 : 1) : 0, batP >= 0 ? Math.round(batP / 2) * 2 : -1, G.deaths, G.mut && G.mut.satu ? 1 : 0, G.harian || 0].join('|');
+  if (infKey !== G.inf) {
+    G.inf = infKey;
+    const dots = ITEMS.map(it => `<span class="kkDot${has(it.id) ? ' on' : G.dengar.includes(it.id) ? ' heard' : ''}" title="${aman(it.kid)}"></span>`).join('');
+    let badges = '';
+    if (flp) badges += '<span class="kkBadge flip">ATURAN TERBALIK</span>';
+    if (sf) badges += '<span class="kkBadge safe">Pelita · Aman</span>';
+    if (!G.flash) badges += `<span class="kkBadge ${hasKel && !flp ? 'warn' : 'dim'}">Senter padam</span>`;
+    if (hasMir) badges += `<span class="kkBadge ${G.buram ? 'warn' : 'dim'}">${G.buram ? 'Cermin berembun' : 'Cermin siap'}</span>`;
+    if (G.mut && G.mut.satu) badges += '<span class="kkBadge warn">Satu nyawa</span>';
+    else if (G.deaths) badges += `<span class="kkBadge">Jaket ${batas - G.deaths}</span>`;
+    if (G.harian) badges += `<span class="kkBadge">Harian #${G.harian}</span>`;
+    let html = `<div class="kkTop"><span>Ketemu ${G.found.length} / 7</span><span>${G.found.length === 7 ? 'Ke beringin' : 'Anak'}</span></div><div class="kkDots" aria-hidden="true">${dots}</div>`;
+    if (batP >= 0) html += `<div class="kkBat"><div class="kkBatLbl"><span>Senter</span><span>${batP}%</span></div><div class="kkBatTrack"><div class="kkBatFill" style="width:${batP}%"></div></div></div>`;
+    if (badges) html += `<div class="kkBadges">${badges}</div>`;
+    $('#info').innerHTML = html;
+    $('#info').classList.toggle('flip', flp);
+  }
   if (G.shut < .97) render();
   drawViewmodel();
 };
@@ -1405,7 +1552,7 @@ H.tampil = () => G.dead || G.scene ? null : {
 };
 H.menu = () => {
   G = fresh(); G.mut = { senter: false, kabut: false, satu: false }; reset();
-  $('#lid').style.opacity = 0; $('#num').style.opacity = 0; $('#mir').style.display = 'none';
+  $('#lid').style.opacity = 0; $('#num').style.opacity = 0; setMeremNote(false, 0, false); $('#mir').style.display = 'none';
   drawViewmodel();
   P.x = 1.2; P.z = 13; G.flash = true;
   G.jer[0] = Object.assign(mkJer(), { on: true, x: 4.4, z: 16.2, ry: Math.PI + .9, pose: 3 });

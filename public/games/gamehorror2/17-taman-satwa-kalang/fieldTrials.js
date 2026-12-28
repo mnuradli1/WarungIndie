@@ -184,7 +184,7 @@ const fieldTrials = (() => {
         (count === 5
           ? "Every station is safe. The last entry in the keeper’s ledger is in your handwriting."
           : "Select a station to track it. Stand outside the south fence, face a control and press " +
-            (mobile ? "USE" : "E") +
+            control17("KeyE") +
             ". The last station is below the west platform.") +
         "</p>" +
         sites

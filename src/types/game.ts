@@ -5,6 +5,7 @@ export type GameStatus =
   | 'Full Web Release (Games Horror 3D)'
   | 'Full Web Release (Games Horror)'
   | 'Full Web Release (GamesHorror3)'
+  | 'Full Web Release (Senju Studio 3D)'
   | 'Playable Beta'
   | 'Full Release'
   | 'Coming Soon';

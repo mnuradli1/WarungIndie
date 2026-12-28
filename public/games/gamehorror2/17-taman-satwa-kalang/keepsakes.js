@@ -108,7 +108,7 @@ const keepsakes17=(()=>{
       b(coal,.182,.381,.05,.05,.28,.045,-.33);
     });
     label(g,"DEER FENCE","017   /   1 COIN",.98,.15,.641,.194,undefined,undefined,true);
-    return {y:.5,z:.08};
+    return {y:.5,z:.08,angle:-.35};
   }
   function alarm(g) {
     hardware(g,(b,r)=>{
@@ -382,5 +382,5 @@ const keepsakes17=(()=>{
     }
     return false;
   }
-  return {hide,frame,solid,recall(spot,t){last=draw(spot,t,false,true)}};
+  return {hide,frame,solid,label,recall(spot,t){last=draw(spot,t,false,true)}};
 })();

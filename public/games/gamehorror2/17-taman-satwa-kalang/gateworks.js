@@ -512,6 +512,105 @@ const gateworks17 = (() => {
     for (const side of sides) addGate(b, side, i);
     i++;
   }
+  // All 15 cabinets have a solid low-detail body in the static park.
+  // Their centres are at least 40 m apart, so a single service assembly
+  // and one live name plate can supply the close detail for both faces.
+  let cabinet;
+  function makeCabinet(){
+    const root=new T.Group();
+    root.name="K17 / isolation console";
+    scene.add(root);
+    const casework=new T.Mesh(assembly((box,rod)=>{
+      box(steel,0,1.82,0,1.32,.049,.51);
+      for(const s of sides){
+        // Corner edging, enamel service doors and recessed service plates.
+        box(black,0,.22,s*.456,1.55,.16,.037);
+        box(steel,0,.911,s*.49,1.54,.88,.068);
+        box(black,0,1.19,s*.53,1.42,.45,.042);
+        box(brass,0,1.412,s*.54,1.46,.033,.046);
+        box(copper,0,.969,s*.54,1.46,.024,.046);
+        box(green,0,.697,s*.538,1.36,.45,.062);
+        box(black,0,.82,s*.581,.93,.147,.072);
+        for(let i=-3;i<=3;i++){
+          box(i===-3?enamelRed:i===3?brass:0xe0d199,i*.13,.827,s*.628,.104,.09,.062);
+          box(black,i*.13,.832,s*.661,.054,.014,.012);
+        }
+        for(let i=0;i<4;i++)box(black,0,.51+.059*i,s*.576,.71,.034,.047);
+        for(const x of sides){
+          box(black,.718*x,.729,s*.511,.079,1.346,.1);
+          box(brass,.72*x,.742,s*.566,.028,1.319,.025);
+          box(brass,.526*x,.59,s*.58,.162,.072,.053);
+          for(const y of [.22,.929,1.475]){
+            rod(black,.68*x,y,s*.549,.064,.085,0,true);
+            rod(nickel,.68*x,y,s*.594,.036,.017,0,true);
+          }
+          for(let n=0;n<4;n++)box(0xbe8b37,x*(.114+n*.166),.223,s*.483,.067,.116,.022,-.45*s);
+        }
+        // Pressure buffers along each edge. No protrusions in the route.
+        box(black,s*.789,.9,0,.054,1.09,.75);
+        box(green,s*.824,.88,0,.043,.988,.61);
+        for(let k=0;k<7;k++)box(black,s*.85,.55+k*.079,0,.043,.033,.41);
+        for(const z of [-.367,.367]){
+          rod(copper,s*.815,.8,z,.067,1.27);
+          for(const y of [.28,1.296])rod(nickel,s*.814,y,z,.093,.095);
+        }
+        box(brass,0,1.554,s*.532,1.696,.037,.016);
+        box(black,0,1.843,s*.2,1.24,.043,.031);
+        for(let i=-3;i<=3;i++)box(black,.194*i,1.711,s*.23,.029,.19,.026);
+      }
+    }),metal);
+    root.add(casework);
+    const lum=new T.Mesh(assembly(box=>{
+      for(const s of sides)for(const x of sides)
+        box(0xffffff,.522*x,.79,s*.589,.087,.133,.044);
+    }),new T.MeshBasicMaterial({color:0xffb546}));
+    root.add(lum);
+    const map=texture(512,144,()=>{}), plate=new T.MeshBasicMaterial({map});
+    const screen=new T.Mesh(new T.PlaneGeometry(1.343,.39),plate);
+    screen.position.set(0,1.19,.554);root.add(screen);
+    const back=screen.clone();
+    back.position.z=-.554;back.rotation.y=pi;root.add(back);
+    const bolt=new T.Mesh(assembly(box=>{
+      for(const s of sides)box(brass,0,0,s*.493,.6,.045,.054);
+    }),metal);
+    bolt.position.set(0,.36,0);root.add(bolt);
+    return {root,map,lum,bolt};
+  }
+  function cabinetFrame(t,menu){
+    let nearest=null,d=18**2;
+    if(!menu||mode==="film")for(const pen of pens.values()){
+      const distance=(cam.position.x-pen.x)**2+(cam.position.z-pen.z)**2;
+      if(distance<d){d=distance;nearest=pen}
+    }
+    if(!nearest){if(cabinet)cabinet.root.visible=false;return}
+    const b=nearest,unit=cabinet??=makeCabinet();
+    const {root,lum,map,bolt}=unit;
+    root.visible=true;
+    root.position.set(b.x,0,b.z);
+    const name=rollCall17.name(b.id);
+    const state=name?"NAME RETURNED":b.done?"SECURED":rollCall17.calm(b)?"LISTENING":
+      campaignNight()===-2?"OFFLINE":b.freeze>0?"UV HOLD":"CONTAINMENT";
+    if(unit.pen!==b){bolt.position.x=b.done?.292:-.292;unit.pen=b}
+    const progress=reduce?1:Math.min(1,Math.max(0,t-(unit.last??0))*8);
+    unit.last=t;
+    bolt.position.x+=((b.done?.292:-.292)-bolt.position.x)*progress;
+    if(unit.state===state&&unit.id===b.id&&unit.name===name)return;
+    unit.state=state;unit.id=b.id;unit.name=name;
+    const c=map.image.getContext("2d"),ink=b.done?"#8ffff0":state==="UV HOLD"?"#dcbeff":"#ffcd63";
+    lum.material.color.set(ink);
+    c.fillStyle="#071b18";c.fillRect(0,0,512,144);
+    c.fillStyle=c.strokeStyle=ink;
+    c.strokeRect(7,7,498,130);
+    c.save();c.translate(18,17);c.scale(1.07,1.07);
+    c.fill(new Path2D(records[b.id][0]),"evenodd");c.restore();
+    c.textAlign="left";c.font="bold 22px monospace";
+    c.fillText("K-17  /  "+String(b.id+1).padStart(2,"0")+"   "+state,137,49,346);
+    c.fillRect(136,62,346,2);
+    c.font="bold 54px Georgia";
+    c.fillText((name||names[b.id]).toUpperCase(),135,114,351);
+    c.fillStyle="#03120b3a";for(let i=2;i<144;i+=4)c.fillRect(0,i,512,1);
+    map.needsUpdate=true;
+  }
   return {
     mark(id) { return records[id]?.[0]; },
     hardware(parent,draw) {
@@ -520,6 +619,7 @@ const gateworks17 = (() => {
       return mesh;
     },
     frame(t, menu) {
+      cabinetFrame(t,menu);
       const level = config.grade;
       const far = 14 + level * 5,
         near = 8 + level * 2;

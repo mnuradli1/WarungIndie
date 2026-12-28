@@ -7,18 +7,33 @@ export type GameOrientation = 'portrait' | 'landscape' | 'any';
 /** Memisahkan HP, Tablet (iPad / Android Tab), dan PC secara akurat agar UX tiap layar optimal. */
 export function detectDeviceClass(): DeviceClass {
   if (typeof window === 'undefined') return 'desktop';
-  const w = window.innerWidth;
   const ua = navigator.userAgent || '';
   const hasTouch =
     (typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0) ||
-    window.matchMedia?.('(pointer: coarse)').matches;
+    Boolean(window.matchMedia?.('(pointer: coarse)').matches);
 
   const isIPad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
   const isAndroidTablet = /Android/i.test(ua) && !/Mobile/i.test(ua);
+  const isPhoneUA = /iPhone|iPod/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
 
-  if (w < 768) return 'mobile';
+  // Gunakan lebar terkecil yang sah (CSS media query / clientWidth / visualViewport / innerWidth)
+  // agar HP tidak pernah salah terbaca sebagai tablet saat layout viewport meluas atau posisi miring.
+  const cssCompact = Boolean(window.matchMedia?.('(max-width: 767px)').matches);
+  const docW = document.documentElement?.clientWidth || window.innerWidth;
+  const vvW = window.visualViewport?.width || window.innerWidth;
+  const effectiveW = Math.min(window.innerWidth, docW, vvW);
+  const shortSide = Math.min(
+    window.innerWidth,
+    window.innerHeight,
+    window.screen?.width || 9999,
+    window.screen?.height || 9999
+  );
+
+  if (isPhoneUA) return 'mobile';
+  if (cssCompact || effectiveW < 768) return 'mobile';
+  if (hasTouch && !isIPad && !isAndroidTablet && shortSide < 540) return 'mobile';
   if (isIPad || isAndroidTablet) return 'tablet';
-  if (hasTouch && w <= 1280) return 'tablet';
+  if (hasTouch && effectiveW <= 1280) return 'tablet';
   return 'desktop';
 }
 

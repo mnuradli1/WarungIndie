@@ -927,7 +927,7 @@
       g.gain.setValueAtTime(0.32, now);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
       osc.connect(g);
-      g.connect(this.master);
+      g.connect(window.AntologiMix.impactBus(this.master));
       osc.start(now);
       osc.stop(now + 0.36);
     }
@@ -968,7 +968,7 @@
         shG.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
         shSrc.connect(shHP);
         shHP.connect(shG);
-        shG.connect(this.master);
+        shG.connect(window.AntologiMix.impactBus(this.master));
         shSrc.start(now);
         shSrc.stop(now + 0.58);
       }
@@ -989,7 +989,7 @@
         g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         osc.connect(lp);
         lp.connect(g);
-        g.connect(this.master);
+        g.connect(window.AntologiMix.impactBus(this.master));
         osc.start(now);
         osc.stop(now + dur + 0.04);
       }, this);
@@ -1043,7 +1043,7 @@
     vibrate(pattern, shakeStrength) {
       if (canVibrate()) {
         try {
-          global.navigator.vibrate(pattern);
+          window.NightPulse?.(pattern);
         } catch (e) {}
       }
       if (this.shakeCallback && shakeStrength) {

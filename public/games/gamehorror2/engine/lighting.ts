@@ -3,6 +3,8 @@
 // Reserve the first page for film response, grain, projection tables and masks.
 export const FILM:i32=4096, NOISE:i32=5120, BAYER:i32=37888;
 export const COLOR:i32=37952, X:i32=38912, EDGE:i32=40960, LIGHT:i32=43008;
+// Up to 128 light rectangles, 6 floats each. They fit before the source image.
+export const BOXES:i32=45056;
 export const IN:i32=49152, OUT:i32=524288;
 
 @inline function v(f:f32):v128 { return f32x4.splat(f); }
@@ -18,7 +20,7 @@ export const IN:i32=49152, OUT:i32=524288;
 @inline function pack(r:i32,g:i32,b:i32):u32 {
   return 0xff000000|load<u8>(FILM+r)|(load<u8>(FILM+g)<<8)|(load<u8>(FILM+b)<<16);
 }
-export function shade(width:i32,offset:i32,yDist:f32,row:f32,base:f32,
+function shade(width:i32,offset:i32,yDist:f32,row:f32,base:f32,
     beamPower:f32,factor:f32,red:f32,noiseScale:f32,grain:i32,matrix:i32,
     shift:i32,lit:i32,green:i32):void {
   const r0=color(0),r1=color(1),g0=color(2),g1=color(3),b0=color(4),b1=color(5);
@@ -61,5 +63,43 @@ export function shade(width:i32,offset:i32,yDist:f32,row:f32,base:f32,
     store<u32>(out+4,pack(i32x4.extract_lane(R,1),i32x4.extract_lane(G,1),i32x4.extract_lane(B,1)));
     store<u32>(out+8,pack(i32x4.extract_lane(R,2),i32x4.extract_lane(G,2),i32x4.extract_lane(B,2)));
     store<u32>(out+12,pack(i32x4.extract_lane(R,3),i32x4.extract_lane(G,3),i32x4.extract_lane(B,3)));
+  }
+}
+
+// Batch a whole camera pass. No per-scanline JavaScript/wasm boundary.
+export function frame(width:i32,height:i32,cy:f32,invR:f32,base:f32,beam:f32,
+    rim:f32,noise:f32,seed:i32,shift:i32,boxes:i32,nvg:i32,scan:i32,lid:f32):void {
+  for(let y=0;y<height;y++){
+    const row=y*width,py=f32(y);
+    const grain=(y*397+seed*881+((y*seed)&255))&16383;
+    const edge=min<f32>(py-lid,f32(height)-lid-py);
+    if(lid>1 && edge<0){
+      for(let x=0;x<width;x++){
+        const phos=f32(load<i8>(NOISE+((x+grain)&16383)))*f32(.0234375);
+        const r=u32(nearest<f32>(5+phos));
+        const g=u32(nearest<f32>(3+phos*.4));
+        const b=u32(nearest<f32>(4+phos*.4));
+        store<u32>(OUT+((row+x)<<2),0xff000000|r|(g<<8)|(b<<16));
+      }
+      continue;
+    }
+    let lit=0;
+    for(let i=0;i<boxes;i++){
+      const p=BOXES+i*24;
+      if(py<load<f32>(p+8)||py>load<f32>(p+12))continue;
+      const start=i32(load<f32>(p)),end=i32(load<f32>(p+4));
+      let power=load<f32>(p+16);
+      const feather=load<f32>(p+20);
+      if(feather>0)power*=1-Mathf.abs((py-load<f32>(p+8))*feather-1);
+      if(power<=0)continue;
+      if(!lit){memory.fill(LIGHT,0,width*4);lit=1}
+      for(let k=LIGHT+start*4;k<=LIGHT+end*4;k+=4){
+        store<f32>(k,max<f32>(power,load<f32>(k)));
+      }
+    }
+    const dy=py-cy,vy=py/f32(height)*2-1;
+    let factor:f32=scan && (y&1) ? .84 : 1;
+    if(lid>1&&edge<20)factor*=edge/20;
+    shade(width,row,dy*dy*invR,1-vy*vy*.34,base,beam,factor,rim,noise,grain,(y&3)*4,shift,lit,nvg);
   }
 }

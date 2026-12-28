@@ -106,6 +106,39 @@ function createSkin() {
 }
 // Each template is built once in bind space. One skinned draw per infected, including hands.
 // Attach behind the ear, with the base anchored to the upper chest.
+function sleeveRoll(x,upper,side) {
+  return [
+    [1.246,.064,.062,.003,x+.011*side,upper,.04],
+    [1.259,.078,.073,.006,x+.009*side,upper,.07],
+    [1.275,.079,.068,.004,x+.008*side,upper,.1],
+    [1.284,.071,.068,.006,x+.007*side,upper,.13],
+    [1.303,.083,.082,.009,x+.004*side,upper,.18],
+    [1.342,.069,.072,.01,x,upper,.27]
+  ];
+}
+function brokenTooth(i,sign,look,x,z,root,end) {
+  const tilt=.0019*Math.sin(i*2.9+look+sign);
+  const enamel=Math.abs(i)<2?.0053:.0045;
+  const tip=end+sign*(.004+.0028*Math.sin(2.4*i+sign+look));
+  const point=Math.abs(i)===3?.27:.71;
+  const rows=[
+    [root,.0051,.0059,z-.001,x],
+    [root*.8+tip*.2,enamel+.0004,.0056,z+.001,x+tilt*.34],
+    [root*.24+tip*.76,enamel,.0049,z+.002,x+tilt*.71],
+    [tip,enamel*point,.0028,z+.0015,x+tilt]
+  ];
+  return sign>0?rows.reverse():rows;
+}
+function throatContour(neck){
+  return [
+    [1.432,.121,.085,.042],
+    [1.492,.093,.082,.065,0,neck,.88],
+    [1.535,.078,.081,.077,0,neck,.61],
+    [1.566,.079,.075,.085,0,neck,.23],
+    [1.598,.081,.079,.093,0,neck],
+    [1.646,.069,.068,.094,0,neck]
+  ];
+}
 function neckBand(side, neck) {
   return [
     [1.449, .006, .005, .123, .021*side],
@@ -114,6 +147,10 @@ function neckBand(side, neck) {
     [1.614, .011, .012, .103, .079*side, neck],
     [1.659, .006, .008, .083, .09*side, neck],
   ];
+}
+function jawUV(fy){
+  // Reserve a strip of the cheek texture for the curved underside of the jaw.
+  return clamp(fy<.86 ? fy : .86+(fy-.86)*.61,.014,.978);
 }
 function skullProfile(row,type,strain) {
   const [y,w,d,z] = row;
@@ -124,7 +161,7 @@ function skullProfile(row,type,strain) {
   const shift = strain==="peniru" ? -.008 : fast ? .004 : heavy ? -.003 : .002;
   return [y,w*width,d, z + (heavy?.005:fast?-.004:0)*cheek, lower*shift];
 }
-function infected(look, detail = 0, kind = "") {
+function infected(look, detail = 0, kind = "", alternate=false) {
   const low = detail > 0,
     far = detail === 2;
   let jaw, hairRoot;
@@ -133,12 +170,12 @@ function infected(look, detail = 0, kind = "") {
     tank = type === 2 || type === 5,
     giant = type >= 3,
     queen = type === 3;
-  const face = [0, 1, 4, 5, 1, 4][type],
+  const face = alternate ? (runner?0:4) : [0, 1, 4, 5, 1, 4][type],
     shirt = runner ? 3 : 2,
     cloth = 6,
     skin = 7;
   const scale = [1, 0.955, 1.17, 2.14, 1.35, 1.82][type];
-  const width = tank ? 1.28 : runner ? 0.88 : queen ? 1.13 : 1;
+  const width = tank ? 1.28 : runner ? (alternate?.98:.88) : queen ? 1.13 : alternate?1.12:1;
   let p = [],
     indices = [],
     uv = [],
@@ -193,7 +230,8 @@ function infected(look, detail = 0, kind = "") {
             fx = xx / 0.292,
             fy = (1.841 - y) / 0.276;
           u = clamp(0.5 + fx, 0.08, 0.92);
-          v = clamp(fy, 0.014, 0.978);
+          v = jawUV(fy);
+          if(fy>.86)light*=1-.66*smooth01((fy-.86)/.187);
           const lump = (cx, cy, w, d) =>
             Math.exp(-(((Math.abs(fx) - cx) / w) ** 2 + ((fy - cy) / d) ** 2));
           if (front) {
@@ -259,6 +297,10 @@ function infected(look, detail = 0, kind = "") {
           (kind === "rag" || kind === "scalp") && h < 0.01
             ? (b === neck ? 0.011 : 0.024) * (1 + Math.cos(7 * a + x * 4)) + 0.008 * Math.sin(15 * a)
             : 0;
+        if(kind==="throat"){
+          // Bake the soft cast shadow from the jaw and the rim of the collar.
+          light*=.38+.53*Math.sin(.08+2.88*h);
+        }
         if (kind === "leg") {
           light *= 0.65 + 0.3 * Math.sin(22 * y + sn) * Math.sin(14 * y);
         }
@@ -322,7 +364,7 @@ function infected(look, detail = 0, kind = "") {
   loft(
     spine,
     queen ? skin : shirt,
-    queen
+    alternate ? (runner?0xe2aa72:0x718b87) : queen
       ? 0x977966
       : type === 5
         ? 0xae683e
@@ -351,11 +393,7 @@ function infected(look, detail = 0, kind = "") {
     "shirt",
     0.054,
   );
-  loft(spine, skin, tones.skin, [
-    [1.432, 0.121, 0.085, 0.042],
-    [1.52, 0.083, 0.08, 0.075],
-    [1.619, 0.076, 0.068, 0.093, 0, neck],
-  ]);
+  loft(spine, skin, tones.skin, throatContour(neck),low?6:10,"throat");
   for (let side of [-1, 1]) {
     let x = side * 0.103,
       thigh = joint(hip, x, 0.889, 0),
@@ -441,7 +479,7 @@ function infected(look, detail = 0, kind = "") {
     loft(
       shoulder,
       queen ? skin : cloth,
-      queen ? 0xab725a : look === 0 ? 0xb4a997 : look === 1 ? 0x78a5aa : look === 2 ? 0xe08345 : 0xa39a8e,
+      alternate ? (runner?0xca8451:0x607775) : queen ? 0xab725a : look === 0 ? 0xb4a997 : look === 1 ? 0x78a5aa : look === 2 ? 0xe08345 : 0xa39a8e,
       [
         [1.207, 0.09 * m, 0.096 * m, 0.001, el],
         [1.24, 0.084 * m, 0.098 * m, 0, el],
@@ -709,8 +747,9 @@ function infected(look, detail = 0, kind = "") {
   // Closed head contour from chin to crown.
   let rows = [];
   let skull = [
-    [1.552, 0.012, 0.02, 0.162],
-    [1.578, 0.069, 0.084, 0.142],
+    [1.552, 0.024, 0.036, 0.141],
+    [1.566, 0.054, 0.068, 0.141],
+    [1.584, 0.072, 0.087, 0.14],
     [1.613, 0.087, 0.112, 0.112],
     [1.669, 0.101, 0.128, 0.093],
     [1.717, 0.119, 0.137, 0.084],
@@ -804,22 +843,13 @@ function infected(look, detail = 0, kind = "") {
             continue;
           const y = 1.641 + sign * (0.027 - dy),
             end = y - sign * (0.019 + 0.005 * Math.cos(3 * j + sign + look) + 0.004 * (j === -3));
-          let rows = [
-            [y, 0.0063, 0.008, z, x],
-            [y * 0.62 + end * 0.38, 0.0061, 0.007, z + 0.001, x],
-            [end, 0.0037, 0.004, z + 0.0025, x + 0.0015 * Math.sin(j)],
-          ];
-          loft(
-            sign > 0 ? neck : jaw,
-            skin,
-            j % 3 ? 0xe6d4ae : 0xc2ab84,
-            sign > 0 ? rows.reverse() : rows,
-            5,
-          );
+          const seed=look+(alternate?9:0);
+          const enamel=[0xe8d6ae,0xded2b2,0xb2865d,0xd5bd8b,0x997658];
+          loft(sign>0?neck:jaw,skin,enamel[(j+7+sign+seed)%5],brokenTooth(j,sign,seed,x,z,y,end),5);
         }
       }
     }
-    if (!tank && !queen) infectedHair(loft, neck, low, runner, look);
+    if (!tank && !queen && (!alternate || runner)) infectedHair(loft, neck, low, runner && !alternate, alternate?6:look);
   }
   // Pustules and plates deform with the torso, using the existing skin atlas.
   if (look === 6 || look === 7) {
@@ -895,6 +925,14 @@ function infected(look, detail = 0, kind = "") {
         0xeacc91,
       );
     }
+  if(!low&&look<3){
+    for(const ids of arms){
+      const arm=ids[0],x=joints[arm].x, side=Math.sign(x);
+      if(side<0 && !alternate)continue;
+      const tone=alternate ? (runner?0xc99158:0x5d6a67) : runner?0x719a92:tank?0xaf6c41:0x9b8a74;
+      loft(spine,cloth,tone,sleeveRoll(x,arm,side),mobile?6:9,"rag",.08);
+    }
+  }
   if (!far && look < 3) outbreakWardrobe(look, loft, spike, spine, hip, arms, width, low);
   if (kind) strainAnatomy(kind, loft, spike, joints, arms, neck, jaw, spine, hip, low, far);
   // Additional cuts share the skeleton and appear only where the infected was hit.
@@ -1023,7 +1061,14 @@ function infected(look, detail = 0, kind = "") {
 const retiredRigs = [];
 // Specialized bind geometry is generated only on first sight and shared per LOD.
 const strainMeshes = new Map();
+// Reuse the same rig and atlas. Keep two shared alternate templates for
+// ordinary survivors, with the lightest silhouette still used in the distance.
+const civilianMeshes=[[],[]];
 function actorSurface(e, lod) {
+  if(!e.terror && e.look<=1 && e.phase>=4 && lod<2) {
+    const variants=civilianMeshes[e.look];
+    return variants[lod]??(variants[lod]=infected(e.look,lod,"",true));
+  }
   if (!e.terror) return zombies[e.look === 8 && !e.armor ? 2 : e.look][lod];
   let levels = strainMeshes.get(e.terror);
   if (!levels) strainMeshes.set(e.terror, (levels = []));
@@ -1232,6 +1277,19 @@ function voiceGesture(e, t) {
   e.throat = Math.max(0, Math.min(1, (e.throat || 0) + dt * (reach ? 4 : -6)));
   return smooth01(e.throat);
 }
+function jawRest(t,phase,action){
+  if(action>=1)return 0;
+  const tension=Math.sin(phase*2.3+t*1.81);
+  return (-.172+.04*tension+.018*Math.cos(phase*7.2))*(1-action);
+}
+function wristLag(draw,rake,through,stagger){
+  return .24*draw-.31*rake+.34*through+.19*stagger;
+}
+function restlessLook(t,phase,idle) {
+  if(!idle)return 0;
+  const shift=Math.sin(t*1.34+phase*.95);
+  return .34*idle*Math.tanh(shift*3.4)*Math.max(0,Math.cos(t*.82+phase*3));
+}
 function pose(e, t, viewer = g) {
   const root = e.model,
     model = root.children[0],
@@ -1291,6 +1349,7 @@ function pose(e, t, viewer = g) {
   const stagger = e.flinch * (1 - e.flinch) * 4;
   const idle = e.idleWeight || 0;
   const sway = idle * Math.sin(.93 * clock + e.phase);
+  const search=restlessLook(clock,e.phase,idle*(1-walk)*(1-throat)*(1-Math.max(draw,rake)));
   const aim = (1 - idle) * smooth01((4.5 - range) / 3);
   const agony = e.flinch,
     flop = e.hitSide;
@@ -1414,7 +1473,7 @@ function pose(e, t, viewer = g) {
       .24 * howl - .29 * inhale) *
       alive +
       0.18 * back * fall,
-    (track - hand*.5*coil +
+    (track + search - hand*.5*coil +
       0.12 * twist * stagger +
       (listening ? 0.37 * Math.sin(t * 1.87) : 0) -
       hand * (0.28 * draw - 0.29 * rake) +
@@ -1425,7 +1484,7 @@ function pose(e, t, viewer = g) {
       alive +
       flop * 0.69 * fall,
     (-bank * 0.56 +
-      (throat ? throat*(-.36+.065*Math.sin(3*t)) : listening ? .43 : e.frozen ? .33 : 0) +
+      search*.36 + (throat ? throat*(-.36+.065*Math.sin(3*t)) : listening ? .43 : e.frozen ? .33 : 0) +
       0.126 * twist +
       0.076 * Math.sin(clock * 2.6 + e.phase) +
       0.15 * tremor +
@@ -1446,7 +1505,7 @@ function pose(e, t, viewer = g) {
   );
   b[jaw].rotation.set(
     -0.044 +
-      (e.call ? borrowedJaw(e, t) : 0) +
+      (e.call ? borrowedJaw(e, t) : jawRest(clock,e.phase,Math.max(draw,rake,gag,howl,inhale,agony))*alive) +
       (stalk ? 0.084 : 0) +
       0.067 * breath +
       0.079 * aim +
@@ -1564,6 +1623,12 @@ function pose(e, t, viewer = g) {
       0.19 * k * walk + side * (0.72 + 0.6 * aim + 0.49 * draw + 0.89 * attack - 0.28 * through),
       side * (0.07 + 0.15 * attack) + 0.24 * flop * agony,
     );
+    if (striking && !e.call) {
+      const lag=wristLag(draw,rake,through,stagger)*alive;
+      b[wrist].rotation.x+=lag;
+      b[wrist].rotation.z+=side*lag*.62;
+      b[elbow].rotation.y-=side*.17*through*alive;
+    }
     if (throat && side === hand) {
       const armPose = b[arm].rotation, fore = b[elbow].rotation, palm = b[wrist].rotation;
       armPose.x += (-.72 - bend - armPose.x)*throat;

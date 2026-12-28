@@ -242,6 +242,8 @@ function dressPen(b) {
       for (let j = 0; j < 25; j++) {
         let X = x + s * between(4, 10),
           Z = z + between(-13, 13);
+        // The planks run at x - 5, with a spur from there to the cabinet.
+        if (s < 0 && X > x - 7.5) X = x - 7.5 - (X - x + 7.5) * .66;
         rock(0x426044, X, 0.13, Z, 0.91, 0.06, 1.08);
         if (j % 5 === 0) rock(0xead8be, X, 0.22, Z, 0.3, 0.23, 0.3);
       }
@@ -261,12 +263,13 @@ function dressPen(b) {
         }
       }
     } else {
-      let X = x + 11.2 * s;
-      for (let k of [-1, 1]) box(wood, X, 1.91, z + k * 3, 0.23, 3.82, 0.23);
+      // Leave an opening facing the public viewing glass for the day herd.
+      const X = x + 11.2 * s, Z = z + (id === 6 && s === 1 ? 8 : 0);
+      for (let k of [-1, 1]) box(wood, X, 1.91, Z + k * 3, 0.23, 3.82, 0.23);
       for (let i = 0; i < 14; i++)
-        box(wood, X, 3.86, z - 3.25 + i * 0.5, 4, 0.23, 0.471, 0, 0, s * 0.18);
+        box(wood, X, 3.86, Z - 3.25 + i * 0.5, 4, 0.23, 0.471, 0, 0, s * 0.18);
       for (let i = 0; i < 4; i++)
-        box(wood, X, 1.1 + i * 0.27, z, 0.22, 0.17, 6.1);
+        box(wood, X, 1.1 + i * 0.27, Z, 0.22, 0.17, 6.1);
     }
     if (id === 17) {
       for (let k = 0; k < 18; k++) {

@@ -506,7 +506,7 @@
     g.gain.setValueAtTime(0.28, now + 0.04);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
     th.connect(g);
-    g.connect(compressor);
+    g.connect(window.AntologiMix.impactBus(compressor));
     th.start(now + 0.04);
     th.stop(now + 0.26);
   }
@@ -550,7 +550,7 @@
     playStaticBurst(0.09, 0.13);
   }
 
-  function playStaticBurst(duration, level) {
+  function playStaticBurst(duration, level, stinger) {
     if (!isReady || isMuted || isPaused || !noiseBuffer) return;
     var now = ctx.currentTime;
     var dur = duration || 0.14;
@@ -569,7 +569,7 @@
 
     src.connect(filter);
     filter.connect(g);
-    g.connect(masterGain);
+    g.connect(stinger ? window.AntologiMix.impactBus(masterGain) : masterGain);
     src.start(now, Math.random() * 1.2, dur + 0.02);
   }
 
@@ -1068,7 +1068,7 @@
     var sg = ctx.createGain();
     sg.gain.setValueAtTime(0.56, now);
     sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
-    sub.connect(sg); sg.connect(masterGain);
+    sub.connect(sg); sg.connect(window.AntologiMix.impactBus(masterGain));
     sub.start(now); sub.stop(now + 0.74);
 
     var freqs = [570, 612, 1160, 1680];
@@ -1080,11 +1080,11 @@
       var og = ctx.createGain();
       og.gain.setValueAtTime(0.14, now);
       og.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
-      o.connect(og); og.connect(masterGain);
+      o.connect(og); og.connect(window.AntologiMix.impactBus(masterGain));
       o.start(now); o.stop(now + 0.8);
     }
 
-    playStaticBurst(0.76, 0.34);
+    playStaticBurst(0.76, 0.34, true);
   }
 
   function playDawnChime() {
@@ -1110,7 +1110,7 @@
       var canVib = global.navigator && typeof global.navigator.vibrate === 'function' &&
         !!(global.navigator.userActivation && global.navigator.userActivation.isActive);
       if (canVib) {
-        global.navigator.vibrate(pattern);
+        window.NightPulse?.(pattern);
       }
     } catch (e) {}
     if (shakeType) {

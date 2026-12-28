@@ -410,7 +410,7 @@
   for(var gi=0;gi<grainTile.length;gi++)grainTile[gi]=(hash2(gi,71)*256|0)-128;
   var nightTables=new WeakMap();
   // Generated from engine/lighting.ts by tests/build-light.cjs.
-  const lightingKernel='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';
+  const lightingKernel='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';
   let lightUnit;
   function getLighting(){
     if(lightUnit!==undefined)return lightUnit;
@@ -426,8 +426,8 @@
       new Int8Array(mem,lib.NOISE.value+grainTile.length,8).set(grainTile.subarray(0,8));
       float(lib.BAYER,16).set(BAYER4);
       const size=lib.OUT.value-lib.IN.value;
-      lightUnit={shade:lib.shade,color:float(lib.COLOR,9),x:float(lib.X,512),edge:float(lib.EDGE,512),
-        mask:float(lib.LIGHT,512),input:new Uint8Array(mem,lib.IN.value,size),out:new Uint8ClampedArray(mem,lib.OUT.value,size)};
+      lightUnit={frame:lib.frame,color:float(lib.COLOR,9),x:float(lib.X,512),edge:float(lib.EDGE,512),
+        boxes:float(lib.BOXES,128*6),input:new Uint8Array(mem,lib.IN.value,size),out:new Uint8ClampedArray(mem,lib.OUT.value,size)};
     }catch{} // A script policy may disallow WebAssembly. JS uses the same tables below.
     return lightUnit;
   }
@@ -467,8 +467,8 @@
     var xDist=tables.x, vignette=tables.v;
     for(var xx=0;xx<W;xx++) xDist[xx]=(xx-beamCx)*(xx-beamCx)*invRadiusSq*2800;
     var grainScale=((mode==='nvg'?14:8)+panic*10)/256;
-    if(global.NightOptions?.dim)flash=Math.min(.16,flash);
-    if (global.NightOptions?.still || (reducedMotion && reducedMotion.matches)) {
+    if(global.NightOptions?.dim||global.NightOptions?.gentle)flash=Math.min(.16,flash);
+    if (global.NightOptions?.still || global.NightOptions?.gentle || (reducedMotion && reducedMotion.matches)) {
       chromaShift = 0;
       flash = Math.min(flash, 0.32);
       grainSeed = 0;
@@ -491,13 +491,28 @@
     var dither=crt?10:9;
     var rgbOffset=4*chromaShift;
     var color=[r0,r1,g0,g1,b0,b1,greenGrain,blueGrain,dither];
-    var fast=W<=512&&W%4===0&&chromaShift<=4&&getLighting();
+    var fast=W<=512&&W%4===0&&chromaShift<=4&&(!lights||emissiveBoxes.length<=128)&&getLighting();
     if(fast&&srcData.length>fast.input.length)fast=null;
     if(fast){
       fast.input.set(srcData);fast.color.set(color);fast.x.set(xDist);fast.edge.set(vignette);
-      if(lights)lights=fast.mask;
+      // Clamp rectangles on the host. Only bounded, nonempty spans are sent
+      // to the batched kernel, including lamps partially off the left edge.
+      var boxCount=0;
+      if(lights)for(var li=0;li<emissiveBoxes.length;li++){
+        var lamp=emissiveBoxes[li],strength=lamp.boost??.6;
+        var left=Math.max(0,Math.ceil(lamp.x)),right=Math.min(W-1,Math.floor(lamp.x+lamp.w));
+        if(!(left<=right&&strength>0&&lamp.y<H&&lamp.y+lamp.h>=0))continue;
+        var pos=6*boxCount++,boxes=fast.boxes;
+        boxes[pos]=left;boxes[pos+1]=right;
+        boxes[pos+2]=lamp.y;boxes[pos+3]=lamp.y+lamp.h;
+        boxes[pos+4]=strength;boxes[pos+5]=lamp.featherY&&lamp.h>0?2/lamp.h:0;
+      }
+      fast.frame(W,H,beamCy,invRadiusSq*2800,effAmbient+flash*1.65,effBeam,Math.max(0,panic-.52)*86,
+        grainScale,grainSeed,rgbOffset,boxCount,Number(nvg),Number(!!scanlines),eyeClosePx);
+      dstData.set(fast.out.subarray(0,dstData.length));
+      dstCtx.putImageData(outImg,0,0);
+      return;
     }
-    var lidData=fast?fast.out:dstData;
 
     for (var py = 0; py < H; py++) {
       var inLid = eyeClosePx > 1 && (py < eyeClosePx || py > H - eyeClosePx);
@@ -528,13 +543,8 @@
       if(inLid){
         for(var q=0;q<W;q++){
           var v=(rowOff+q)*4,phos=grainTile[(q+grainOffset)&16383]*.0234375;
-          lidData[v]=5+phos;lidData[v+1]=3+phos*.4;lidData[v+2]=4+phos*.4;lidData[v+3]=255;
+          dstData[v]=5+phos;dstData[v+1]=3+phos*.4;dstData[v+2]=4+phos*.4;dstData[v+3]=255;
         }
-        continue;
-      }
-      if(fast){
-        fast.shade(W,rowOff,dySq,rowLight,effAmbient+flash*1.65,effBeam,scanMul*lidFade,
-          Math.max(0,panic-.52)*86,grainScale,grainOffset,bRow,rgbOffset,!!lights,nvg);
         continue;
       }
       if(economy){
@@ -611,7 +621,6 @@
       }
     }
 
-    if(fast)dstData.set(fast.out.subarray(0,dstData.length));
     dstCtx.putImageData(outImg, 0, 0);
     if(adaptive){
       var cost=performance.now()-passStart;
@@ -743,6 +752,7 @@
   function capture(c, W, H, kind, time, still, cause) {
     var variant=global.Malam?.scareTake||0;
     var t = still ? 0.54 : time+(variant===1?-.085:variant===2?.062:0)*Math.sin(time*Math.PI);
+    if(!still)global.AntologiMix?.stage?.(t);
     var k = encounter, i, x, y;
     function ease(a,b) { return smoothstep(a,b,t); }
     function rect(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h); }

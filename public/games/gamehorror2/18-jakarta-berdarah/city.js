@@ -264,17 +264,55 @@ function vehicle(root, x, z, bus, turn, fire) {
     flat(p, blazes.pool, 0, 0.033, 0, 11, 11);
   }
 }
+function monasFlame(p){
+  cyl(p,0xb19458,0,57.73,0,2.36,.52,2.36);
+  for(let i=0;i<3;i++){
+    const a=i*PI*2/3;
+    for(let j=0;j<6;j++){
+      const t=j/6, angle=a+t*2.3, r=.54*(1-t);
+      const tongue=mesh(p,new T.CylinderGeometry(.72*(1-t-1/6),.72*(1-t),.81,6),
+        ["!#ffb72d","!#ffdf72","!#e98824"][i],
+        r*Math.cos(angle)+.33*Math.sin(6*t),58.21+j*.71,r*Math.sin(angle));
+      tongue.rotation.z=-.35*Math.cos(t*6);
+    }
+  }
+}
 function monas(p) {
   solid(0, 0, 15, 15, 6);
-  box(p, 0x959c91, 0, 1, 0, 15, 2, 15);
-  box(p, 0xa8afa3, 0, 3, 0, 10, 5, 10);
-  for (let i = 0; i < 5; i++) box(p, 0xc7c6af, 0, 5 + i * 0.51, 0, 11 + i * 2, 0.55, 11 + i * 2);
-  box(p, "!#ffcf7b", 0, 7.7, 0, 19, 0.13, 19);
+  // The cawan flares above recessed museum doors, lit only along the cornice.
+  box(p,0x727b75,0,.63,0,15,1.26,15);
+  box(p,0x253333,0,3,0,11.9,3.54,11.9);
+  mesh(p,new T.CylinderGeometry(13.43,8.77,2.51,4),0xc3bfa8,0,5.84,0).rotation.y=PI/4;
+  box(p,0xdad1b4,0,7.21,0,19.2,.29,19.2);
+  box(p,0x6d756c,0,7.43,0,18.54,.17,18.54);
+  box(p,0x8f9281,0,7.72,0,5.6,.48,5.6);
+  for(let i=0;i<4;i++){
+    const face=group(p);
+    face.rotation.y=i*PI/2;
+    for(let k=-3;k<=3;k++){
+      const x=k*1.94;
+      box(face,0xb4b29f,x,2.94,6.12,.36,3.53,.43);
+      box(face,0x686958,x,4.53,6.12,.56,.22,.57);
+      if(k<3)box(face,k===-2||k===1?"!#ffbe6c":0x585841,x+.97,4.1,5.973,1.39,.16,.047);
+    }
+    box(face,0x414848,0,7.81,9.24,18.59,.06,.064);
+    for(let k=-6;k<=6;k++)box(face,0x414848,k*1.54,7.64,9.24,.044,.37,.044);
+    for(let s of [-1,1]){
+      box(face,"!#ffd386",s*6.42,7.245,9.61,5.89,.078,.039);
+      box(face,0x444840,s*4.1,7.64,3.86,.57,.27,.54);
+      box(face,"!#ffbf5c",s*4.1,7.81,3.86,.43,.13,.31);
+    }
+  }
   mesh(p, new T.CylinderGeometry(1.52, 2.85, 48, 4), 0xeeeece, 0, 31, 0).rotation.y = PI / 4;
-  for (let i = 0; i < 4; i++) box(p, 0xd4cebb, 0, 55 + i * 0.51, 0, 4 + i, 0.55, 4 + i);
-  box(p, "!#fff6bd", 0, 56.6, 0, 7.3, 0.15, 7.3);
-  mesh(p, coneG, "!#ffbc43", 0, 59.4, 0, 3, 5.7, 3);
-  ball(p, "!#ff9a2c", 0, 58, 0, 3, 2.3, 3);
+  mesh(p,new T.CylinderGeometry(4.98,2.21,1.98,4),0xd4cebb,0,54.88,0).rotation.y=PI/4;
+  box(p,0x272d31,0,56.51,0,6.26,1.31,6.26);
+  for(let s of [-1,1])for(let j=-3;j<=3;j++){
+    const glass=(j+s)%3?"!#d49852":0x535652;
+    box(p,glass,j*.837,56.57,s*3.14,.63,.51,.05);
+    box(p,glass,s*3.14,56.57,j*.837,.05,.51,.63);
+  }
+  box(p,0xebe6d0,0,57.28,0,7.31,.29,7.31);
+  monasFlame(p);
   for (let x of [-23, 23]) for (let z of [-28, -14, 0, 14, 28]) palm(p, x, z);
 }
 // These meshes only change visibility. Commit their world matrices once.

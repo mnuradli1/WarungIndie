@@ -1,4 +1,24 @@
 "use strict";
+// The park's scene root is fixed at the origin. Revisit transformed actors
+// when they come back into view. A hidden enclosure or cinematic cast should
+// not pay for joint and prop matrices every simulation frame.
+function drawWorld17(){
+  const auto=scene.matrixWorldAutoUpdate,lights=renderer.shadowMap;
+  const shadows=lights.autoUpdate;
+  try{
+    if(auto){
+      scene.matrixWorldAutoUpdate=false;
+      for(const item of scene.children)if(item.visible)item.updateMatrixWorld();
+    }
+    // Retain the shadow atlas while the torch is off. This avoids a shadow
+    // pass in daylight without changing the shader or its light count.
+    if(torch.intensity<=0)lights.autoUpdate=false;
+    renderer.render(scene,cam);
+  }finally{
+    scene.matrixWorldAutoUpdate=auto;
+    lights.autoUpdate=shadows;
+  }
+}
 // One world pass. Low-end devices keep the direct path and allocate no buffers.
 const cinema17 = (() => {
   const size = new T.Vector2();
@@ -202,7 +222,7 @@ const cinema17 = (() => {
         uniforms.px.value.set(1 / w, 1 / h);
       }
       renderer.setRenderTarget(target);
-      renderer.render(scene, cam);
+      drawWorld17();
       const u = uniforms,
         night =
           1 - Math.min(1, Math.max(0, (scene.background.r - 0.055) * 4.7));
@@ -246,7 +266,7 @@ const cinema17 = (() => {
           fx.dispose();
           fx = null;
         }
-        renderer.render(scene, cam);
+        drawWorld17();
         return;
       }
       const auto = renderer.info.autoReset;
@@ -258,7 +278,7 @@ const cinema17 = (() => {
         failed = true;
         renderer.setRenderTarget(null);
         console.warn("Direct render fallback", e);
-        renderer.render(scene, cam);
+        drawWorld17();
       } finally {
         renderer.info.autoReset = auto;
       }

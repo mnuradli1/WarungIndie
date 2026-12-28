@@ -172,6 +172,8 @@ interface StoreContextValue extends StoreState {
 const STORAGE_KEY = 'warungindie_store_v7';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
+  'archipelago-wild-gp': { gameId: 'archipelago-wild-gp', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'age-of-war-chronicles': { gameId: 'age-of-war-chronicles', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
   '8-detik': { gameId: '8-detik', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   genggam: { gameId: 'genggam', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   hitung: { gameId: 'hitung', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
@@ -300,9 +302,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const onResize = () => setDeviceClass(detectDeviceClass());
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
     };
   }, []);
 

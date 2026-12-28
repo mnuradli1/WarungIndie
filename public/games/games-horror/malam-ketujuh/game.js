@@ -54,6 +54,43 @@ function say(t, sound, d, x, z) {
   capT = d || Math.max(2.6, t.length * .065);
 }
 function show(id, on) { $(id).classList.toggle('on', on); }
+let fadeTimer = 0;
+function crossFade(ms = 360) {
+  const f = $('#fade'); if (!f) return;
+  clearTimeout(fadeTimer);
+  f.style.transition = 'none';
+  f.style.opacity = 1;
+  void f.offsetWidth;
+  f.style.transition = `opacity ${ms}ms ease-out`;
+  fadeTimer = setTimeout(() => { f.style.opacity = 0; }, 32);
+}
+function setPadMode(on) {
+  const r = document.documentElement;
+  if (on) { if (r.dataset.pad !== '1') { r.dataset.pad = '1'; G.ps = null; } }
+  else if (r.dataset.pad) { delete r.dataset.pad; G.ps = null; }
+}
+function updClosetCue() {
+  const slat = $('#slat'), cueEl = $('#clCue'), air = $('#air');
+  if (!slat || !cueEl) return;
+  const hiding = G.mode === 'play' && !!P && !!P.hide;
+  slat.style.display = hiding ? 'block' : 'none';
+  if (air) air.classList.toggle('low', !!(P && (P.air < .35 || (tamu && tamu.peer > 0 && !P.holding))));
+  let txt = '', cls = '';
+  if (hiding) {
+    const peer = !!(tamu && tamu.peer > 0), near = (G.near || 0) > .35;
+    slat.classList.toggle('peer', peer);
+    slat.classList.toggle('near', !peer && near);
+    slat.classList.toggle('soft', !!opt.soft);
+    if (peer) { txt = P.holding ? 'Di luar celah — terus tahan napas' : 'Napas tepat di luar celah!'; cls = 'on'; }
+    else if (near) { txt = 'Ada langkah di depan lemari'; cls = 'on'; }
+  } else {
+    slat.classList.remove('peer', 'near', 'soft');
+    if (G.mode === 'play' && ev && ev.knock) { txt = 'Pintu sedang diketuk — jangan dibuka'; cls = 'on'; }
+    else if (G.mode === 'play' && tamu && tamu.st === 'tanda' && tamu.jbk !== null && W && W.hides && W.hides[tamu.jbk] && dist(P.x, P.z, W.hides[tamu.jbk].x, W.hides[tamu.jbk].z) < 4.2) { txt = 'Suara napas dari dalam lemari'; cls = 'on'; }
+  }
+  if (cueEl.textContent !== txt) cueEl.textContent = txt;
+  cueEl.className = cls ? (opt.soft ? 'on soft' : 'on') : '';
+}
 
 /* ---------- alur malam, mutator, ruang akustik, & orientasi awal ---------- */
 /* tingkat kesulitan: Santai, Biasa, Kelam
@@ -117,7 +154,7 @@ function newGame(sv, jenis = 'cerita') {
   store.set('name', $('#nm').value.trim()); logTeks = []; jobs = [];
   if (!amb.drone) for (const k of ['drone', 'crickets', 'wind', 'fear', 'hum', 'breath']) amb[k] = Snd.loop(k);
   if (!G.tamuSnd) G.tamuSnd = Snd.at(0, 0, -50, { ref: 1.1, roll: 1.25 });
-  show('#menu', false); show('#pause', false); $('#hud').classList.add('show', 'on');
+  show('#menu', false); show('#pause', false); $('#hud').classList.add('show', 'on'); crossFade(360);
   Kendali.terang(); lock();
   const ml = mutLabel(G.mut), mSub = ml ? `\nMutator: ${ml}.` : '';
   const ret = Cerita.infoKembali();
@@ -149,9 +186,11 @@ function startNight(fresh) {
   for (const k in amb) amb[k].set(0, .1);
   amb.drone.set(.32 + G.night * .035, 2); amb.crickets.set(G.night === 5 ? .25 : 1, 2); amb.wind.set(.14, 2);
   $('#fade').style.opacity = 0; $('#air').style.display = 'none';
+  const cc = $('#clCue'); if (cc) { cc.textContent = ''; cc.className = ''; }
+  crossFade(320);
   if (G.night === 7) say('Ada baris baru di kertas pamali. Dan sebuah buku di samping pintu.', false, 5);
   if (G.night === 3 && G.bohong.length) say('Tulisan di kertas pamali agak berbeda malam ini.', false, 5);
-  lampSet(); E.setAtt((1.2 - G.night * .045) * (G.mut && G.mut.redup ? .72 : 1), .012); Hor.reset(); syncRoom(); Kendali.terang(); save();
+  lampSet(); E.setAtt((1.2 - G.night * .045) * (G.mut && G.mut.redup ? .72 : 1), .012); Hor.reset(); resetFeel(); syncRoom(); Kendali.terang(); save();
 }
 /* kapan Tamu datang pada malam ini; null berarti menunggu pelanggaran */
 function plan() {
@@ -167,7 +206,8 @@ function plan() {
 function card(h, p, fn, ms = 3000) {
   G.mode = 'card'; jobs = []; clearVM();
   $('#card h2').textContent = h; $('#card p').textContent = p;
-  show('#card', true); $('#slat').style.display = 'none'; $('#air').style.display = 'none';
+  show('#card', true); $('#slat').style.display = 'none'; $('#slat').className = ''; $('#air').style.display = 'none';
+  const cc = $('#clCue'); if (cc) { cc.textContent = ''; cc.className = ''; }
   $('#pr').textContent = ''; $('#cap').style.opacity = 0; $('#snd').style.opacity = 0;
   const ob = $('#ob'); if (ob) ob.style.opacity = 0;
   for (const k in amb) amb[k].set(0, .2);
@@ -190,6 +230,8 @@ function decide(back) {
 function violate(why) {
   G.anger++; say(why, false, 4); Snd.fx.sting(opt.soft ? .28 : .55);
   G.tear = opt.soft ? .2 : .7; G.flick = .9;
+  addShock(.68, -.024, (Math.random() < .5 ? -1 : 1) * .018);
+  Kendali.rumble(.55, .72, 145);
   if (tamu.st === 'sepi') sign(R(3.2, 6.2)); else tamu.det = Math.min(1, tamu.det + .5);
 }
 
@@ -236,7 +278,7 @@ function updBreath(holdReq) {
   P.air = clamp(P.air + (hold ? -dt / 6 : dt / 3), 0, 1);
   if (hold && P.air < .45) {
     G.hbAir = (G.hbAir || 0) - dt;
-    if (G.hbAir < 0) { G.hbAir = .55 + P.air * .8; Snd.fx.heart(.28 + (1 - P.air) * .35); }
+    if (G.hbAir < 0) { G.hbAir = .55 + P.air * .8; Snd.fx.heart(.28 + (1 - P.air) * .35); Kendali.rumble(.14, .22 + (1 - P.air) * .18, 70); }
   }
   const bar = $('#air');
   if (holdReq || P.air < .98) { bar.style.display = 'block'; bar.firstChild.style.width = Math.round(P.air * 100) + '%'; }
@@ -295,7 +337,7 @@ function updTamu() {
   }
   let k = t.st === 'buru' ? 1 : clamp(1.15 - d / 11, 0, 1) * (see ? 1 : .55);
   G.near = k; amb.fear.set(k * k * .85, .3);
-  if (k > .35) { G.hb = (G.hb || 0) - dt; if (G.hb < 0) { G.hb = 1.05 - k * .55; Snd.fx.heart(k * .6); } }
+  if (k > .35) { G.hb = (G.hb || 0) - dt; if (G.hb < 0) { G.hb = 1.05 - k * .55; Snd.fx.heart(k * .6); if (k > .5) Kendali.rumble(.15 + k * .14, .25 + k * .32, 95); } }
   if (d < 2.4 && Math.random() < dt * .7) Snd.voice('aaauu', 58, G.tamuSnd.in, { whisper: true, breath: 1.4, step: .4, g: .8 });
 
   if (t.peer > 0) return peer(t);
@@ -316,7 +358,8 @@ function updTamu() {
     if (t.det > .55 && !t.warn) { t.warn = 1; t.paused = true; t.wait = 1.1; Snd.voice('aaa', 52, G.tamuSnd.in, { breath: .8, g: .8 }); cue('Ia berhenti', t.x, t.z, 2.4); }
     if (t.det >= 1 || t.ketahuan) {
       t.ketahuan = 0; t.st = 'buru'; t.t = 0; t.lostT = 0; t.paused = false;
-      Snd.fx.sting(opt.soft ? .35 : 1); G.tear = opt.soft ? .25 : 1; say('Ia melihatmu', false, 2); return;
+      Snd.fx.sting(opt.soft ? .35 : 1); G.tear = opt.soft ? .25 : 1; say('Ia melihatmu', false, 2);
+      addShock(.9, -.032, .022); Kendali.rumble(.7, .9, 180); return;
     }
     if (t.cium > 0) {
       t.cium -= dt; const hold = updBreath(true);
@@ -401,7 +444,7 @@ function vanish() {
   ev.spawnAt = G.anger > 1 && G.night < 7 ? { corner: false, t: G.nt + R(32, 55) } : null;
 }
 const DIE = [1.6, 3.5, 3.7];
-function shriek() { amb.fear.set(1, .02); Snd.fx.scream(opt.soft ? .35 : 1); G.tear = opt.soft ? .2 : 1; G.hit = G.dt; }
+function shriek() { amb.fear.set(1, .02); Snd.fx.scream(opt.soft ? .35 : 1); G.tear = opt.soft ? .2 : 1; G.hit = G.dt; addShock(1, -.04, .028); Kendali.rumble(.7, .9, 180); }
 function caught() {
   G.dk = Math.min(2, G.caught); G.caught++; G.mode = 'dead'; G.dt = 0; G.hit = 0; jobs = []; Hor.clear();
   tamu.peer = tamu.cium = tamu.lean = 0;
@@ -409,10 +452,12 @@ function caught() {
   if (G.dk === 0) shriek();
   else {
     G.hit = null; amb.fear.set(0, .05); for (const k in amb) amb[k].set(0, .05);
-    if (G.dk === 1) { Snd.noise({ f: 160, d: .5, g: opt.soft ? .7 : 1.2 }); Snd.tone({ f: 90, f2: 30, d: .6, g: opt.soft ? .55 : .9 }); Snd.fx.drag(null, .9); }
-    else Snd.fx.click();
+    if (G.dk === 1) { Snd.noise({ f: 160, d: .5, g: opt.soft ? .7 : 1.2 }); Snd.tone({ f: 90, f2: 30, d: .6, g: opt.soft ? .55 : .9 }); Snd.fx.drag(null, .9); addShock(.85, -.03, .025); Kendali.rumble(.7, .9, 180); }
+    else { Snd.fx.click(); Kendali.rumble(.15, .05, 35); }
   }
-  $('#slat').style.display = 'none'; $('#air').style.display = 'none'; P.hide = null; syncRoom(); clearVM();
+  $('#slat').style.display = 'none'; $('#slat').className = ''; $('#air').style.display = 'none';
+  const cc = $('#clCue'); if (cc) { cc.textContent = ''; cc.className = ''; }
+  P.hide = null; syncRoom(); clearVM();
 }
 
 /* ---------- kejadian pamali & foley rumah ---------- */
@@ -470,6 +515,7 @@ function updEvents() {
       if (k.n-- > 0) {
         const p = k.d === 'kit' ? [W.XE + .2, -14] : [0, .2];
         Snd.fx.knock(Snd.once(p[0], 1.2, p[1], { ref: 2 }), 3);
+        addShock(.32, -.01, (Math.random() < .5 ? -1 : 1) * .01); Kendali.rumble(.25, .55, 110);
         cue('tiga ketukan di pintu', p[0], p[1], 2); k.nx = R(2.6, 5.5);
       } else e.knock = null;
     }
@@ -481,6 +527,7 @@ function updEvents() {
       e.final = R(4.8, 7.8); e.fn = (e.fn || 0) + 1;
       const s = Snd.once(0, 1.2, .25, { ref: 3.4, roll: .7 }, 7);
       Snd.fx.knock(s, 3);
+      if (dist(P.x, P.z, 0, .25) < 7) { addShock(.26, -.008, .008); Kendali.rumble(.25, .55, 110); }
       if (e.fn % 2 === 0) {
         const idx = (e.fn / 2 - 1) % 4;
         const l = ['Bukakan. Di luar dingin.', 'Aku sudah tujuh malam di sini.', G.name + '. Itu tertulis di kertas.', 'Kamu anak yang patuh.'][idx];
@@ -513,7 +560,7 @@ function updEvents() {
       G.petir = 1;
       const jauh = R(.35, .72);
       after(R(.45, 1.05), () => {
-        if (G.mode === 'play') { Snd.fx.thunder(jauh); cue('guntur menggema di kejauhan', 3, -12.2, 2.8); }
+        if (G.mode === 'play') { Snd.fx.thunder(jauh); addShock(.24 * jauh, -.008 * jauh, .009 * jauh); Kendali.rumble(.25, .55, 110); cue('guntur menggema di kejauhan', 3, -12.2, 2.8); }
       });
     }
   }
@@ -549,11 +596,12 @@ function collide() {
 }
 function updPlayer() {
   const turn = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); P.yaw += turn * dt * 2.1; P.pitch = clamp(P.pitch + ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * dt * 1.3, -1.25, 1.25);
-  if (P.hide) { P.v = 0; P.yaw = clamp(wrap(P.yaw - P.hide.yaw), -.5, .5) + P.hide.yaw; P.pitch = clamp(P.pitch, -.4, .4); return; }
+  if (P.hide) { P.v = 0; P.strafe = 0; P.yaw = clamp(wrap(P.yaw - P.hide.yaw), -.5, .5) + P.hide.yaw; P.pitch = clamp(P.pitch, -.4, .4); return; }
   const st = Kendali.arah;
   let f = st ? -st.y : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   let s = st ? st.x : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   const l = Math.hypot(f, s), mag = Math.min(1, l);
+  P.strafe = l > .05 ? clamp(s / Math.max(1, l), -1, 1) * mag : 0;
   P.run = (keys.ShiftLeft || keys.ShiftRight) && l > .2 && P.st > .05;
   P.st = clamp(P.st + (P.run ? -dt / 5.5 : dt / 7), 0, 1);
   if (P.st <= .05) keys.ShiftLeft = keys.ShiftRight = false;
@@ -572,6 +620,8 @@ function updPlayer() {
     P.step = 0;
     const diKayu = (P.x < -1.0 && P.x > -1.2) || (P.x > 1.5 && P.x < 4.0 && P.z < -13.5);
     Snd.fx.step(P.run, diKayu); Hor.step(P.run);
+    if (opt.shake) camFeel.dip.v -= P.run ? .32 : .18;
+    vmPhys.sy.v += P.run ? 2.1 : .95;
   }
 }
 function target() {
@@ -629,10 +679,14 @@ function openDoor(d) {
   if (ev.knock && ev.knock.d === d) { ev.knock = null; return violate('Tidak ada siapa-siapa di luar. Sekarang ada di dalam.'); }
   if (back && !G.far && G.night < 7) return say('Lorongnya belum kuperiksa sampai ujung.');
   G.door = { d, t: 0 }; Snd.fx.door(Snd.once(back ? 0 : W.XE, 1, back ? 0 : -14, { ref: 2 }));
+  addShock(.22, -.007, .008); Kendali.rumble(.2, .32, 75);
   if (tamu.st === 'buru') tamu.t = -5;
 }
 function toggle() {
   G.flash = !G.flash; G.flKick = 1; Snd.fx.click();
+  vmPhys.kick.v += G.flash ? -13 : 10;
+  addShock(.06, G.flash ? -.004 : .003, 0);
+  Kendali.rumble(.15, .05, 35);
   if (G.ob === 0) { G.ob = 1; G.obT = 0; }
 }
 function readPaper() {
@@ -640,7 +694,8 @@ function readPaper() {
   if (G.habit) G.habit.inspected = 1;
   if (G.ob >= 0 && G.ob < 2) { G.ob = 2; G.obT = 0; }
   const c = amanHtml(G.name);
-  $('#paper').innerHTML = '<h3>Pamali di rumah ini</h3><ol>' + RULES.map((r, i) => `<li class="${G.lost.includes(i) ? 'x' : ''}">${G.lost.includes(i) ? 'tulisannya luntur terkena air, tidak terbaca lagi' : G.night > 2 && G.bohong.includes(i) ? BOHONG[i] : r}</li>`).join('') + '</ol>' + (G.night === 7 ? `<div class="odd">6. Kalau yang di luar mengetuk, bukakan, ${c}.</div>` : '') + '<p style="margin-top:14px">Semua wajar: lewat dapur. Ada yang janggal: balik ke pintu depan. Yang muncul lalu hilang jangan dihitung, itu cuma ingin dilihat.</p><small><span class="kb">Tekan E untuk menutup</span><span class="tch">Ketuk untuk menutup</span></small>';
+  const metaLabel = G.jenis === 'cerita' ? `Malam ${G.night} · Ruang Tamu` : `Putaran ${(G.babak || 0) + 1} · Ruang Tamu`;
+  $('#paper').innerHTML = `<div class="pmeta">${metaLabel}</div><h3>Pamali di rumah ini</h3><ol>` + RULES.map((r, i) => `<li class="${G.lost.includes(i) ? 'x' : ''}">${G.lost.includes(i) ? 'tulisannya luntur terkena air, tidak terbaca lagi' : G.night > 2 && G.bohong.includes(i) ? BOHONG[i] : r}</li>`).join('') + '</ol>' + (G.night === 7 ? `<div class="odd">6. Kalau yang di luar mengetuk, bukakan, ${c}.</div>` : '') + '<p style="margin-top:14px">Semua wajar: lewat dapur. Ada yang janggal: balik ke pintu depan. Yang muncul lalu hilang jangan dihitung, itu cuma ingin dilihat.</p><small><span class="kb">Tekan E untuk menutup</span><span class="gp">Tekan A untuk menutup</span><span class="tch">Ketuk untuk menutup</span></small>';
   show('#read', true);
 }
 function lampSet() { G.bulbs = W.lamps.filter(l => !l.lilin).map(l => ({ l, a: 0 })); }
@@ -676,7 +731,9 @@ function menu() {
   document.title = 'Malam Ketujuh';
   show('#menu', true); show('#card', false); show('#pause', false); show('#read', false);
   $('#hud').classList.remove('show', 'on'); $('#air').style.display = 'none';
-  const ob = $('#ob'); if (ob) ob.style.opacity = 0;
+  $('#slat').style.display = 'none'; $('#slat').className = '';
+  const cc = $('#clCue'); if (cc) { cc.textContent = ''; cc.className = ''; }
+  const ob = $('#ob'); if (ob) ob.style.opacity = 0; crossFade(300);
   if (document.exitPointerLock) try { document.exitPointerLock(); } catch (e) { }
   for (const a in amb) amb[a].set(0, .3);
   if (Snd.ready && amb.wind) amb.wind.set(.2);
@@ -691,7 +748,47 @@ function menuScene() {
   W = World.build(null, 1, 0, false);
   G.night = 1; G.rite = 0; G.surat = -1; G.jenis = 'cerita'; G.an = null; G.fl = 1; G.flash = true; G.lampK = 1; G.tear = 0; G.near = 0;
   tamu = { st: 'sepi', vis: 0 }; ev = { rockA: 0 }; P = { x: .35, z: -5.1, yaw: -.16, pitch: -.03, bob: 0, v: 0 };
-  lampSet();
+  lampSet(); resetFeel();
+}
+
+/* ---------- fisika pegas kamera & senter ---------- */
+function springStep(s, target, omega, zeta, d) {
+  const step = Math.min(d, .05), sub = step > .025 ? 2 : 1, h = step / sub;
+  const w2 = omega * omega, c = 2 * zeta * omega;
+  for (let i = 0; i < sub; i++) {
+    const a = w2 * (target - s.p) - c * s.v;
+    s.v += a * h; s.p += s.v * h;
+  }
+  return s.p;
+}
+const vmPhys = {
+  sx: { p: 0, v: 0 }, sy: { p: 0, v: 0 }, sr: { p: 0, v: 0 }, kick: { p: 0, v: 0 },
+  yaw0: 0, pitch0: 0, hasPrev: false, walkBlend: 0, sprintBlend: 0, breathPh: 0,
+  tintR: 88, tintG: 82, tintB: 70
+};
+const camFeel = {
+  roll: 0, turnVel: 0, fov: 72, sentFov: 0,
+  dip: { p: 0, v: 0 }, shock: 0, shockP: 0, shockR: 0, shockPh: 0, prevTear: 0
+};
+function resetFeel() {
+  vmPhys.sx.p = vmPhys.sx.v = vmPhys.sy.p = vmPhys.sy.v = vmPhys.sr.p = vmPhys.sr.v = vmPhys.kick.p = vmPhys.kick.v = 0;
+  vmPhys.hasPrev = false; vmPhys.walkBlend = 0; vmPhys.sprintBlend = 0;
+  camFeel.roll = camFeel.turnVel = camFeel.shock = camFeel.shockP = camFeel.shockR = camFeel.prevTear = 0;
+  camFeel.dip.p = camFeel.dip.v = 0; camFeel.fov = 72; camFeel.sentFov = 0;
+}
+function addShock(mag, pitchKick = 0, rollKick = 0) {
+  if (!opt.shake) return;
+  const k = opt.soft ? .32 : 1;
+  camFeel.shock = Math.min(1, camFeel.shock + mag * k);
+  camFeel.shockP = clamp(camFeel.shockP + pitchKick * k, -.045, .045);
+  camFeel.shockR = clamp(camFeel.shockR + rollKick * k, -.032, .032);
+}
+function setCamFov(tar, instant) {
+  camFeel.fov = instant ? tar : camFeel.fov + (tar - camFeel.fov) * Math.min(1, dt * 6.8);
+  if (instant || Math.abs(camFeel.fov - camFeel.sentFov) > .04) {
+    camFeel.sentFov = camFeel.fov;
+    E.setFov(camFeel.fov);
+  }
 }
 
 /* ---------- gambar ---------- */
@@ -705,12 +802,16 @@ function drawTamu(x, y, z, ry, lamp, o) {
 function render() {
   const D = W.dyn, q = G.mode === 'dead';
   const bob = opt.shake ? 1 : 0;
+  const dipY = opt.shake && !P.hide ? clamp(camFeel.dip.p, -.032, .012) : 0;
+  const shockOsc = opt.shake ? Math.sin(camFeel.shockPh) * camFeel.shock : 0;
   cam.x = P.x; cam.z = P.z;
-  cam.y = 1.6 + (Math.sin(P.bob * 8.6) * .022 + Math.sin(G.t * 1.3) * .006) * bob;
-  cam.yaw = P.yaw + Math.sin(P.bob * 4.3) * .004 * bob;
-  cam.pitch = P.pitch; cam.roll = 0;
-  if (P.hide) { cam.y = 1.52; cam.z += P.hide.ry ? -.37 : .37; }
-  E.setFov(72 + Hor.fov * 34 - (G.near || 0) * 5);
+  cam.y = 1.6 + (Math.sin(P.bob * 8.6) * .018 * vmPhys.walkBlend + Math.sin(vmPhys.breathPh) * .0055 + dipY) * bob;
+  cam.yaw = P.yaw + (Math.sin(P.bob * 4.3) * .0038 * vmPhys.walkBlend + shockOsc * .008) * bob;
+  cam.pitch = P.pitch + (opt.shake ? camFeel.shockP + shockOsc * .005 : 0);
+  cam.roll = opt.shake ? (camFeel.roll + camFeel.shockR + shockOsc * .016) : 0;
+  if (P.hide) { cam.y = 1.52 + Math.sin(vmPhys.breathPh) * .003 * bob; cam.z += P.hide.ry ? -.37 : .37; }
+  const tarFov = 72 + Hor.fov * 34 - (G.near || 0) * 4.5 + (P.run && P.v > 1.8 ? 5.2 : 0) - (P.holding ? 3.8 : 0) - (P.hide ? 4 : 0);
+  setCamFov(tarFov, q || G.mode === 'menu');
   let qf = 1;
   if (q) {
     const h = G.hit === null ? -1 : G.dt - G.hit, k = G.dk === 1 ? Math.min(1, G.dt / .45) : 0;
@@ -844,11 +945,56 @@ function spawnVapor(x, y, vx, vy, r, a, max) {
 }
 function updAtmos() {
   if (!P) return;
-  const dyaw = wrap(P.yaw - lastYaw); lastYaw = P.yaw;
+  const rawDYaw = vmPhys.hasPrev ? wrap(P.yaw - vmPhys.yaw0) : 0;
+  const rawDPitch = vmPhys.hasPrev ? (P.pitch - vmPhys.pitch0) : 0;
+  const jump = !vmPhys.hasPrev || Math.abs(rawDYaw) > 1.2 || Math.abs(rawDPitch) > 1.0;
+  vmPhys.yaw0 = P.yaw; vmPhys.pitch0 = P.pitch; vmPhys.hasPrev = true;
+  const dyaw = jump ? 0 : rawDYaw;
+  const dpitch = jump ? 0 : rawDPitch;
+  const invDt = 1 / Math.max(.008, dt);
+  const yawVel = clamp(dyaw * invDt, -6.5, 6.5);
+  const pitchVel = clamp(dpitch * invDt, -4.5, 4.5);
+  lastYaw = P.yaw;
   for (const m of motes) {
     m.x = (m.x + m.vx * dt - dyaw * .28 + 2) % 1;
     m.y = (m.y + m.vy * dt + Math.sin(G.t * .9 + m.ph) * .003 * dt + 2) % 1;
   }
+  const dread = clamp((G.near || 0) + (Hor.busy ? .35 : 0) + (G.rite ? .22 : 0), 0, 1);
+  const fatigue = clamp(1 - (P.st ?? 1), 0, 1);
+  vmPhys.walkBlend += (clamp((P.v || 0) / 1.75, 0, 1.35) - vmPhys.walkBlend) * Math.min(1, dt * 8.5);
+  vmPhys.sprintBlend += ((P.run && P.v > 1.8 ? 1 : 0) - vmPhys.sprintBlend) * Math.min(1, dt * 7);
+  vmPhys.breathPh += dt * (1.35 + dread * 1.45 + fatigue * 1.1) * (P.holding ? .32 : 1);
+  const str = P.hide ? 0 : (P.strafe || 0);
+  springStep(vmPhys.sx, clamp(-yawVel * .17 - str * .28, -1.1, 1.1), 13.5, .70, dt);
+  springStep(vmPhys.sy, clamp(-pitchVel * .20, -1.0, 1.0), 14.0, .74, dt);
+  springStep(vmPhys.sr, clamp(-yawVel * .14 - str * .34, -1.0, 1.0), 12.5, .68, dt);
+  springStep(vmPhys.kick, 0, 24.0, .56, dt);
+  /* rasa kamera: banking strafe ±1.1° + inersia toleh + bobot langkah + peluruhan guncangan (< 3 Hz) */
+  if (opt.shake && !P.hide) {
+    camFeel.turnVel += (yawVel - camFeel.turnVel) * Math.min(1, dt * 11);
+    const tarRoll = clamp(-str * .0175 - clamp(camFeel.turnVel * .003, -.0085, .0085), -.0192, .0192);
+    camFeel.roll += (tarRoll - camFeel.roll) * Math.min(1, dt * 9.5);
+    springStep(camFeel.dip, 0, 15.0, .82, dt);
+  } else {
+    camFeel.turnVel = 0; camFeel.roll = 0; camFeel.dip.p = camFeel.dip.v = 0;
+    camFeel.shock = camFeel.shockP = camFeel.shockR = 0;
+  }
+  const sDec = Math.exp(-dt * 5.8);
+  camFeel.shock *= sDec; if (camFeel.shock < .002) camFeel.shock = 0;
+  camFeel.shockP *= Math.exp(-dt * 7.5); camFeel.shockR *= Math.exp(-dt * 6.5);
+  camFeel.shockPh += dt * 13.2; // 2.1 Hz (< 3 Hz)
+  /* warna cahaya lingkungan pada badan senter */
+  const pet = Math.sin(clamp(G.petir || 0, 0, 1) * Math.PI) * (opt.soft ? .45 : 1);
+  const flNow = clamp((G.fl || 0) * (G.mut && G.mut.redup ? .68 : 1), 0, 1);
+  const lK = clamp(G.lampK || 0, 0, 1);
+  let trR = 74 + lK * 24 + flNow * 22, trG = 72 + lK * 18 + flNow * 18, trB = 68 + lK * 6 + flNow * 8;
+  if (G.an === 'merah' || dread > .45) { trR = 124 + dread * 24; trG = 48; trB = 44; }
+  else if (G.rite) { trR = 136; trG = 96; trB = 56; }
+  if (pet > .05) { trR = trR + (178 - trR) * pet * .75; trG = trG + (214 - trG) * pet * .75; trB = trB + (255 - trB) * pet * .85; }
+  const ck = Math.min(1, dt * 5.5);
+  vmPhys.tintR += (trR - vmPhys.tintR) * ck;
+  vmPhys.tintG += (trG - vmPhys.tintG) * ck;
+  vmPhys.tintB += (trB - vmPhys.tintB) * ck;
   G.flKick = Math.max(0, (G.flKick || 0) - dt * 5.2);
   const tarPose = G.flash && !(G.fd > 0) ? 1 : 0;
   G.flPose = (G.flPose ?? 1) + (tarPose - (G.flPose ?? 1)) * Math.min(1, dt * 11);
@@ -909,15 +1055,22 @@ function renderVM() {
   if (P.hide || G.door) return;
   const hp = Kendali.hp(), sh = opt.shake ? 1 : 0, pose = G.flPose ?? (G.flash ? 1 : 0);
   const dread = clamp((G.near || 0) + (Hor.busy ? .35 : 0) + (G.rite ? .22 : 0), 0, 1);
+  const fatigue = clamp(1 - (P.st ?? 1), 0, 1);
   const sc = scMin * (hp ? .76 : 1);
-  const walkX = Math.sin(P.bob * 4.3) * 7.5 * sh, walkY = Math.abs(Math.cos(P.bob * 4.3)) * 8.5 * sh;
-  const idleY = Math.sin(G.t * 1.45) * 2.6 * sh;
-  const tremX = dread > .2 ? Math.sin(G.t * 23.7) * dread * 2.4 * sh : 0;
-  const tremY = dread > .2 ? Math.cos(G.t * 31.1) * dread * 2.1 * sh : 0;
-  const swX = -(P.mx || 0) * 145, swY = -(P.my || 0) * 110;
-  const cx = VW * (hp ? .73 : .815) + (walkX + swX + tremX) * sc;
-  const cy = VH * (hp ? .945 : .915) + (walkY + idleY + swY + tremY + (1 - pose) * 32 + (G.flKick || 0) * 7) * sc;
-  const rot = -.56 - (P.mx || 0) * .72 + (1 - pose) * .15 + Math.sin(P.bob * 4.3) * .018 * sh;
+  const swMul = opt.shake ? 1 : .2, brMul = opt.shake ? 1 : .25, kickMul = opt.shake ? 1 : .45;
+  const wb = vmPhys.walkBlend * sh, sp = vmPhys.sprintBlend;
+  const figX = Math.sin(P.bob * 4.3) * (8.5 + sp * 4.5) * wb;
+  const figY = (-Math.cos(P.bob * 8.6 - .35) * .5 + .5) * (8.2 + sp * 5.2) * wb;
+  const idleAmp = (2.4 + dread * 2.2 + fatigue * 2.0) * brMul;
+  const idleX = Math.cos(vmPhys.breathPh * .5) * idleAmp * .42;
+  const idleY = Math.sin(vmPhys.breathPh) * idleAmp;
+  const tremX = dread > .2 ? Math.sin(G.t * 23.7) * dread * 2.2 * sh : 0;
+  const tremY = dread > .2 ? Math.cos(G.t * 31.1) * dread * 1.9 * sh : 0;
+  const swX = vmPhys.sx.p * 34 * swMul, swY = vmPhys.sy.p * 26 * swMul;
+  const kickY = vmPhys.kick.p * 18 * kickMul;
+  const cx = VW * (hp ? .73 : .815) + (figX + idleX + swX + tremX - sp * 10 * sh) * sc;
+  const cy = VH * (hp ? .945 : .915) + (figY + idleY + swY + tremY + (1 - pose) * 32 + kickY + sp * 12 * sh) * sc;
+  const rot = -.56 + vmPhys.sr.p * .16 * swMul + (1 - pose) * .15 + Math.sin(P.bob * 4.3) * (.022 + sp * .02) * wb - sp * .08 * sh + vmPhys.kick.p * .06 * kickMul;
   v2.save();
   v2.translate(cx, cy);
   v2.rotate(rot);
@@ -932,10 +1085,10 @@ function renderVM() {
     v2.fillStyle = beamG;
     v2.beginPath(); v2.moveTo(-22, -96); v2.lineTo(-108, -240); v2.lineTo(108, -240); v2.lineTo(22, -96); v2.closePath(); v2.fill();
   }
-  // warna pantulan lingkungan pada badan logam senter
-  const tintR = G.an === 'merah' || dread > .45 ? 115 : G.rite ? 128 : 88;
-  const tintG = G.an === 'merah' || dread > .45 ? 52 : G.rite ? 98 : 82;
-  const tintB = G.an === 'merah' || dread > .45 ? 46 : G.rite ? 64 : 70;
+  // warna pantulan lingkungan pada badan logam senter (hangat/dingin adaptif)
+  const tintR = clamp(Math.round(vmPhys.tintR), 28, 220);
+  const tintG = clamp(Math.round(vmPhys.tintG), 28, 225);
+  const tintB = clamp(Math.round(vmPhys.tintB), 28, 255);
   // badan tabung senter lawas
   const bodyG = v2.createLinearGradient(-24, 0, 24, 0);
   bodyG.addColorStop(0, '#0c0b09');
@@ -997,7 +1150,17 @@ function frame(d) {
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0;
   if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0;
   if (G.mode === 'card') { G.next.t -= Math.min(.25, d); if (G.next.t <= 0) { const f = G.next.fn; f(); } return; }
-  if (G.mode === 'menu') { P.yaw = -.16 + Math.sin(G.t * .23) * .07; G.lampK = Math.random() < .015 ? .45 : G.lampK + (1 - G.lampK) * .2; render(); return; }
+  if (G.mode === 'menu') {
+    if (opt.shake) {
+      P.yaw = -.16 + Math.sin(G.t * .23) * .07;
+      P.pitch = -.03 + Math.sin(G.t * .17) * .014;
+    } else {
+      P.yaw = -.16; P.pitch = -.03;
+    }
+    const flkTarget = !opt.soft && Math.random() < .009 ? .58 : 1;
+    G.lampK = flkTarget < 1 ? flkTarget : G.lampK + (1 - G.lampK) * .18;
+    render(); return;
+  }
   G.tear = Math.max(0, G.tear - dt * 1.6);
   if (G.mode === 'dead') {
     G.dt += dt; const hitAt = [0, 2.1, 2.3][G.dk];
@@ -1030,6 +1193,11 @@ function frame(d) {
     if (G.mode !== 'play') return;
   }
   syncRoom(); updAtmos(); updOb();
+  if (G.tear > camFeel.prevTear + .28) {
+    addShock(Math.min(.85, G.tear), -.02, (Math.random() < .5 ? -1 : 1) * .016);
+    Kendali.rumble(.6, .78, 150);
+  }
+  camFeel.prevTear = G.tear;
   // senter dan lampu gemetar saat ancaman dekat, tidak pernah lebih dari 3 kedipan per detik
   G.ft = (G.ft || 0) - dt;
   if (G.ft < 0) { G.ft = R(.38, 1.4); const s = G.near > .45 || G.flick > 0; G.ftar = s && Math.random() < .55 ? R(.35, .6) : 1; G.ltar = s && Math.random() < .5 ? R(.4, .7) : 1; }
@@ -1038,10 +1206,11 @@ function frame(d) {
   G.lampK += ((G.ltar ?? 1) - G.lampK) * Math.min(1, dt * 9);
   P.mx = (P.mx || 0) * (1 - Math.min(1, dt * 9)); P.my = (P.my || 0) * (1 - Math.min(1, dt * 9));
   Snd.listen({ x: P.x, y: 1.6, z: P.z, yaw: P.yaw });
-  $('#slat').style.display = P.hide ? 'block' : 'none';
+  updClosetCue();
   const tg = G.door ? null : target(); G.tg = tg;
   const s = tamu.peer > 0 || tamu.cium > 0 ? '~' : tg ? tg.t : '';
-  if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s === '~' ? '<b class="n">Spasi</b>Tahan napas' : s ? '<b class="e">E</b>' + s : ''; }
+  const isPad = document.documentElement.dataset.pad === '1';
+  if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s === '~' ? `<b class="n">${isPad ? 'B' : 'Spasi'}</b>Tahan napas` : s ? `<b class="e">${isPad ? 'A' : 'E'}</b>` + s : ''; }
   render();
 }
 let last = 0;
@@ -1083,17 +1252,25 @@ function resume() {
   document.title = 'Malam Ketujuh';
   Snd.resume(); Kendali.terang(); lock();
 }
-document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (locked && !l && G.mode === 'play') pause(); locked = l; });
+document.addEventListener('pointerlockchange', () => {
+  const l = !!document.pointerLockElement;
+  if (!l) { keys = {}; drag = false; Kendali.lepas(); }
+  if (locked && !l && G.mode === 'play') pause();
+  locked = l;
+});
 document.addEventListener('mousemove', e => {
   if (G.mode !== 'play' || !P || !(locked || drag)) return;
   const k = .0021 * opt.sens, x = clamp(e.movementX, -180, 180), y = clamp(e.movementY, -180, 180);
   P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.25, 1.25);
   P.mx = clamp((P.mx || 0) - x * .0009, -.16, .16); P.my = clamp((P.my || 0) - y * .0009, -.12, .12);
 });
-cv.addEventListener('mousedown', () => { bangunkanAudio(); if (G.mode === 'play') { if (!locked) { drag = true; lock(); } } });
-cv.addEventListener('touchstart', bangunkanAudio, { passive: true });
+cv.addEventListener('mousedown', () => { setPadMode(false); bangunkanAudio(); if (G.mode === 'play') { if (!locked) { drag = true; lock(); } } });
+cv.addEventListener('touchstart', () => { setPadMode(false); bangunkanAudio(); }, { passive: true });
+addEventListener('pointerdown', e => { if (e.isTrusted && (e.pointerType === 'mouse' || e.pointerType === 'touch')) setPadMode(false); }, true);
+addEventListener('gamepaddisconnected', () => setPadMode(false));
 addEventListener('mouseup', () => drag = false);
 addEventListener('keydown', e => {
+  if (e.isTrusted) setPadMode(false);
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
     if (e.target.id === 'nm' && e.code === 'Enter' && G.mode === 'menu') newGame();
     if (e.code === 'Escape' && G.mode === 'pause') { e.target.blur(); resume(); }
@@ -1112,7 +1289,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { keys = {}; drag = false; Kendali.lepas(); pause(); });
-addEventListener('resize', () => { E.fit(); fitVM(); if (G.mode === 'pause' && W && P) render(); });
+addEventListener('resize', () => { E.fit(); camFeel.sentFov = 0; fitVM(); if (G.mode === 'pause' && W && P) render(); });
 addEventListener('pagehide', () => { if (G.mode === 'play' || G.mode === 'pause') Cerita.simpanKeluar(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (G.mode === 'play' || G.mode === 'pause') Cerita.simpanKeluar(); keys = {}; drag = false; Kendali.lepas(); pause(); }
@@ -1122,14 +1299,34 @@ document.addEventListener('visibilitychange', () => {
 /* navigasi menu & jeda dengan gamepad */
 let pm = {};
 function padMenu(g) {
-  if (G.mode !== 'menu' && G.mode !== 'pause') { pm.a = pm.s = 1; return false; }
-  const b = i => !!(g.buttons[i] && g.buttons[i].pressed), y = g.axes[1] || 0, dn = b(13) || y > .6, up = b(12) || y < -.6;
+  const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  const anyAct = g.buttons.some(x => x && x.pressed) || Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > .3 || Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > .3;
+  if (anyAct) setPadMode(true);
+  if (G.mode !== 'menu' && G.mode !== 'pause') { pm.a = pm.s = pm.b = 1; return false; }
+  const y = g.axes[1] || 0, x = g.axes[0] || 0, dn = b(13) || y > .6, up = b(12) || y < -.6, rt = b(15) || x > .6, lt = b(14) || x < -.6;
   const l = [...document.querySelectorAll((G.mode === 'menu' ? '#menu' : '#pause') + ' :is(button,select,input)')].filter(e => e.offsetParent && !e.disabled);
   const i = l.indexOf(document.activeElement);
   if ((dn || up) && !pm.m && l.length) l[(i + (dn ? 1 : -1) + l.length) % l.length].focus();
   pm.m = dn || up;
+  if ((lt || rt) && !pm.h && document.activeElement) {
+    const ae = document.activeElement;
+    if (ae.tagName === 'INPUT' && ae.type === 'range') {
+      const st = +(ae.step || .05);
+      ae.value = clamp(+(ae.value) + (rt ? st : -st), +(ae.min || 0), +(ae.max || 1));
+      ae.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (ae.tagName === 'SELECT' && ae.options.length) {
+      ae.selectedIndex = (ae.selectedIndex + (rt ? 1 : -1) + ae.options.length) % ae.options.length;
+      ae.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+  pm.h = lt || rt;
   if (b(0) && !pm.a && document.activeElement && l.includes(document.activeElement)) document.activeElement.click();
   pm.a = b(0);
+  if (b(1) && !pm.b) {
+    if (G.mode === 'menu') { if ($('#pMain').hidden) tab('pMain'); }
+    else if (G.mode === 'pause') { if (!$('#pSet2').hidden || !$('#pArs').hidden) { $('#pPause').hidden = false; $('#pSet2').hidden = true; $('#pArs').hidden = true; } else resume(); }
+  }
+  pm.b = b(1);
   if (G.mode === 'pause' && b(9) && !pm.s) resume();
   pm.s = b(9);
   return true;
@@ -1139,14 +1336,21 @@ function padMenu(g) {
 function settings(el, back) {
   el.innerHTML = '';
   const row = (t, type, k, a = {}) => {
-    const l = document.createElement('label'); if (a.off) l.className = 'mati'; l.append(t); let i;
+    const l = document.createElement('label'); if (a.off) l.className = 'mati'; l.append(t); let i, valEl = null;
     if (type === 'select') { i = document.createElement('select'); for (const [v, n] of a.o) i.add(new Option(n, v)); i.value = String(opt[k]); }
     else { i = document.createElement('input'); i.type = type; Object.assign(i, a); if (a.off) i.disabled = true; type === 'checkbox' ? i.checked = !!opt[k] && !a.off : i.value = opt[k]; }
+    const fmt = v => Math.round(+v * 100) + '%';
+    if (type === 'range') {
+      const wrapR = document.createElement('span'); wrapR.className = 'rng';
+      valEl = document.createElement('span'); valEl.className = 'sval'; valEl.textContent = fmt(opt[k]);
+      wrapR.append(i, valEl); l.append(wrapR);
+    } else l.append(i);
     i.oninput = () => {
       opt[k] = type === 'checkbox' ? i.checked : type === 'range' || k === 'teks' ? +i.value : i.value;
+      if (valEl) valEl.textContent = fmt(opt[k]);
       store.set('opt', opt); apply(k);
     };
-    l.append(i); el.append(l);
+    el.append(l);
   };
   const gpuAda = typeof Sinar !== 'undefined' && Sinar.bisa;
   row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 });
@@ -1155,7 +1359,7 @@ function settings(el, back) {
   row('Grafis', 'select', 'q', { o: [['auto', 'Otomatis'], ['darurat', 'Paling ringan (selang-seling)'], ['kentang', 'Kentang'], ['ringan', 'Ringan'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']] });
   row(gpuAda ? 'Cahaya GPU (bayangan & debu)' : 'Cahaya GPU (tidak didukung)', 'checkbox', 'gpu', { off: !gpuAda });
   row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf');
-  row('Teks bunyi penting', 'checkbox', 'cap');
+  row('Teks bunyi berarah', 'checkbox', 'cap');
   row('Ukuran teks', 'select', 'teks', { o: [['0.85', 'Kecil'], ['1', 'Biasa'], ['1.25', 'Besar'], ['1.5', 'Sangat besar']] });
   row('Kejutan lebih lembut', 'checkbox', 'soft');
   row('Goyangan kamera', 'checkbox', 'shake');
@@ -1167,8 +1371,9 @@ function apply(k) {
   if (!k || k === 'q') E.setQuality(opt.q);
   if (!k || k === 'gpu') if (typeof Sinar !== 'undefined') Sinar.hidup = !!opt.gpu;
   if (!k || k === 'teks') document.documentElement.style.setProperty('--t', opt.teks || 1);
+  if (!k || k === 'cap') { if (!opt.cap) { sndT = 0; const s = $('#snd'); if (s) s.style.opacity = 0; } }
   if (k === 'hrtf') Snd.hrtf = opt.hrtf;
-  if (G.mode === 'pause' && W && P && (!k || k === 'gpu' || k === 'bright' || k === 'q')) render();
+  if ((G.mode === 'pause' || G.mode === 'menu') && W && P && (!k || k === 'gpu' || k === 'bright' || k === 'q')) render();
 }
 
 $('#dif').value = opt.dif; $('#dif').oninput = () => { opt.dif = +$('#dif').value; store.set('opt', opt); }; $('#bFull').onclick = Kendali.full;

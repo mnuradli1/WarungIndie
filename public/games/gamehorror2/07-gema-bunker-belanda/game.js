@@ -1550,7 +1550,10 @@
     // into a distant gallery. Keep the throw mode at release, not impact.
     var roll=player.sneaking;
     var speed = roll?178:285;
+    var bracelet=window.Malam?.carry==='gelang pasien'&&window.Malam.useCarry();
+    if(bracelet)setWhisper('Gelang pasien melilit batu. Tunggu denting kedua untuk menyeberang.', 'good',2.5);
     pebblesFlying.push({
+      bracelet:bracelet,
       x: player.x + Math.cos(aimAngle) * 14,
       y: player.y + Math.sin(aimAngle) * 14,
       vx: Math.cos(aimAngle) * speed,
@@ -2289,6 +2292,21 @@
     for (var i = pebblesFlying.length - 1; i >= 0; i--) {
       var p = pebblesFlying[i];
       p.life -= dt;
+      // The metal clasp springs open after the stone has settled. Unlike a
+      // rolling stone it rings in place, after the player has time to move.
+      if(p.settled){
+        if(p.life<=0){
+          var pan=getStereoPan(p.x,p.y);
+          window.BunkerAudio?.playPebbleClatter(pan,.74);
+          emitWave(p.x,p.y,156,195,46,'pebble',.89);
+          notifyPredatorNoise(p.x,p.y,p.roll?225:470,3,'','pebble');
+          var heard=Math.hypot(predator.x-p.x,predator.y-p.y)<=(p.roll?225:470)*(hardMode?1.24:1);
+          if(heard)paintPredatorEcho(predator.x,predator.y,predator.angle,.82);
+          setWhisper(heard?'Kaitnya lepas. Langkah itu berbalik ke gelang.':'Kaitnya lepas. Tak ada langkah yang menjawab.', 'good',2.3);
+          pebblesFlying.splice(i,1);
+        }
+        continue;
+      }
       var nx = p.x + p.vx * dt;
       var ny = p.y + p.vy * dt;
 
@@ -2320,6 +2338,7 @@
           window.BunkerAudio.playPebbleClatter(getStereoPan(p.x, p.y), p.roll?.55:Math.min(1, distToPlayer / 380));
         }
         notifyPredatorNoise(p.x,p.y,p.roll?225:470,3,'','pebble');
+        if(p.bracelet){p.settled=true;p.life=1.65;continue;}
         pebblesFlying.splice(i, 1);
       }
     }

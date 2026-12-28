@@ -407,21 +407,14 @@
       syncMuteUI();
     });
     window.WarungIndieSDK.onParentCommand('pause', function (isPaused) {
+      parentPaused = !!isPaused;
       if (isPaused) {
         if (state.phase === 'playing') {
-          parentPaused = true;
           state.phase = 'paused';
-          holdStep = false; holdCrouch = false; holdToken = false;
-          keys = {};
-          btnStep.classList.remove('held');
-          btnCrouch.classList.remove('held');
+          releaseInputs();
           Audio.setPaused(true);
         }
-      } else if (parentPaused && state.phase === 'paused' && elModalNotes.hidden && elModalLore.hidden) {
-        parentPaused = false;
-        state.phase = 'playing';
-        Audio.setPaused(false);
-      }
+      } else resumeCorridor();
     });
   }
 
@@ -798,16 +791,23 @@
     if (state.phase !== 'playing') return;
     state.phase = 'paused';
     Audio.setPaused(true);
-    holdStep = false; holdCrouch = false; holdToken = false;
+    releaseInputs();
     renderLoreArchive();
     elModalNotes.hidden = false;
+  }
+
+  function resumeCorridor() {
+    if (state.phase !== 'paused' || parentPaused || document.hidden ||
+        !elModalNotes.hidden || !elModalLore.hidden) return;
+    lastTs = performance.now();
+    state.phase = 'playing';
+    Audio.setPaused(false);
   }
 
   function closeNotesModal() {
     if (state.phase !== 'paused') return;
     elModalNotes.hidden = true;
-    state.phase = 'playing';
-    Audio.setPaused(false);
+    resumeCorridor();
   }
 
   function openLoreScrap(scrap) {
@@ -823,7 +823,7 @@
 
     state.phase = 'paused';
     Audio.setPaused(true);
-    holdStep = false; holdCrouch = false; holdToken = false;
+    releaseInputs();
 
     elLoreTag.textContent = scrap.tag;
     elLoreTitle.textContent = scrap.title;
@@ -835,8 +835,7 @@
   function closeLoreScrap() {
     if (state.phase !== 'paused') return;
     elModalLore.hidden = true;
-    state.phase = 'playing';
-    Audio.setPaused(false);
+    resumeCorridor();
   }
 
   btnNotes.addEventListener('click', openNotesModal);
@@ -957,36 +956,46 @@
 
   // Context action button
   var activeContext = null;
+  // Replacing a text node even with its current value invalidates layout.
+  // Compare the live value so resets and puzzle overrides still take effect.
+  function readout(el,value){
+    if(el.textContent!==value)el.textContent=value;
+  }
+
+  function setClass(el,value){
+    if(el.className!==value)el.className=value;
+  }
+
   function updateContextAction() {
     if (state.phase !== 'playing' || state.meterOpen || state.crouched) {
       activeContext = null;
-      btnContext.hidden = true;
+      btnContext.toggleAttribute('hidden', true);
       return;
     }
 
     // 1. At PLN Meter Panel (depth >= 4.45 & facing forward)
     if (state.depth >= 4.42 && state.facing === 1) {
       activeContext = { kind: 'meter' };
-      elCtxLabel.textContent = state.tripNeedReturn ? 'CEK PANEL METERAN PLN' : 'BUKA PANEL METERAN PLN';
-      btnContext.className = 'context-bar' + (!state.tripNeedReturn ? ' urgent' : '');
-      btnContext.hidden = false;
+      readout(elCtxLabel, state.tripNeedReturn ? 'CEK PANEL METERAN PLN' : 'BUKA PANEL METERAN PLN');
+      setClass(btnContext, 'context-bar' + (!state.tripNeedReturn ? ' urgent' : ''));
+      btnContext.toggleAttribute('hidden', false);
       return;
     }
 
     // 2. Back at Kamar 04 after repairing panel (depth <= 0.55)
     if (state.depth <= 0.55 && state.tripNeedReturn) {
       activeContext = { kind: 'room04' };
-      elCtxLabel.textContent = state.tripStage >= 3 ? 'MASUK KAMAR 04 — KUNCI PINTU' : 'MASUK KAMAR 04 & ISTIRAHAT';
-      btnContext.className = 'context-bar safe';
-      btnContext.hidden = false;
+      readout(elCtxLabel, state.tripStage >= 3 ? 'MASUK KAMAR 04 — KUNCI PINTU' : 'MASUK KAMAR 04 & ISTIRAHAT');
+      setClass(btnContext, 'context-bar safe');
+      btnContext.toggleAttribute('hidden', false);
       return;
     }
 
     if(!state.pursuit.rack && Math.abs(state.depth-2.85)<.38){
       activeContext={kind:'rack'};
-      elCtxLabel.textContent='GESER JEMURAN • HADANG LORONG';
-      btnContext.className='context-bar';
-      btnContext.hidden=false;
+      readout(elCtxLabel, 'GESER JEMURAN • HADANG LORONG');
+      setClass(btnContext, 'context-bar');
+      btnContext.toggleAttribute('hidden', false);
       return;
     }
     // 3. Nearby unread lore scrap (when torch is ON)
@@ -995,16 +1004,16 @@
         var sc = LORE_SCRAPS[i];
         if (!state.loreFound[sc.id] && Math.abs(state.depth - sc.z) < 0.42) {
           activeContext = { kind: 'lore', scrap: sc };
-          elCtxLabel.textContent = 'AMBIL SOBEKAN CATATAN (' + (loreCount() + 1) + '/3)';
-          btnContext.className = 'context-bar';
-          btnContext.hidden = false;
+          readout(elCtxLabel, 'AMBIL SOBEKAN CATATAN (' + (loreCount() + 1) + '/3)');
+          setClass(btnContext, 'context-bar');
+          btnContext.toggleAttribute('hidden', false);
           return;
         }
       }
     }
 
     activeContext = null;
-    btnContext.hidden = true;
+    btnContext.toggleAttribute('hidden', true);
   }
 
   btnContext.addEventListener('click', function () {
@@ -1057,8 +1066,8 @@
 
   // Desktop keyboard convenience
   window.addEventListener('keydown', function (e) {
-    keys[e.code] = true;
     if (state.phase === 'playing') {
+      keys[e.code] = true;
       if(state.meterOpen&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&/^(Digit|Numpad)[1-4]$/.test(e.code)&&
          !document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]:not([hidden])')){
         e.preventDefault();mcbButtons[Number(e.code.slice(-1))-1].click();return;
@@ -1073,18 +1082,33 @@
       }
     }
     if (e.code === 'Escape') {
-      if (state.meterOpen) closeMeterPanel(false);
-      else if (!elModalNotes.hidden) closeNotesModal();
+      if (!elModalNotes.hidden) closeNotesModal();
       else if (!elModalLore.hidden) closeLoreScrap();
+      else if (state.phase === 'playing' && state.meterOpen) closeMeterPanel(false);
+      else if (!e.repeat) openNotesModal();
     }
   });
   window.addEventListener('keyup', function (e) { keys[e.code] = false; });
 
-  window.addEventListener('blur', function () {
+  function releaseInputs() {
     holdStep = false; holdCrouch = false; holdToken = false;
     keys = {};
+    dragAim.active = false;
+    dragAim.pointerId = null;
     btnStep.classList.remove('held');
     btnCrouch.classList.remove('held');
+  }
+  window.addEventListener('blur', releaseInputs);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      releaseInputs();
+      // Keep the panel and its wiring intact below the notebook. Returning
+      // to a chase always requires a deliberate press of Lanjutkan.
+      if (state.phase === 'playing') openNotesModal();
+    } else {
+      if (!elModalNotes.hidden) btnCloseNotes.focus({preventScroll:true});
+      else resumeCorridor();
+    }
   });
 
   // ==========================================================================
@@ -1504,8 +1528,8 @@
     }
     // Visual weight shift only. Stealth still takes effect on the input frame.
     state.crouchAmt = lerp(state.crouchAmt, state.crouched ? 1 : 0,1-Math.exp(-dt*(state.crouched?11:7.8)));
-    elCrouchCaption.hidden = !state.crouched;
-    elBreathStrip.hidden = !state.crouched && state.breath > 96;
+    elCrouchCaption.toggleAttribute('hidden', !state.crouched);
+    elBreathStrip.toggleAttribute('hidden', !state.crouched && state.breath > 96);
     elBreathFill.style.width = Math.round(state.breath) + '%';
     elBreathFill.classList.toggle('low', state.breath < 32);
 
@@ -1513,7 +1537,7 @@
     var micSpiked = false;
     if (micSensor && micSensor.isEnabled()) {
       var sample = micSensor.sample(dt);
-      elHudMicDot.hidden = false;
+      elHudMicDot.toggleAttribute('hidden', false);
       elHudMicDot.classList.toggle('hot', sample.level > 0.24);
       micSpiked = sample.spiked;
     }
@@ -1658,20 +1682,20 @@
     }
 
     // Top HUD updates
-    elHudClock.textContent = formatClock(state.nightTime);
-    elHudZone.textContent = getZoneLabel();
-    elHudKwhVal.textContent = Math.round(state.kwh) + '%';
+    readout(elHudClock, formatClock(state.nightTime));
+    readout(elHudZone, getZoneLabel());
+    readout(elHudKwhVal, Math.round(state.kwh) + '%');
     window.Malam?.gauge?.(elHudKwhVal, state.kwh/100);
     elHudKwh.classList.toggle('low', state.kwh < 25 || state.powerOut);
-    elHudBpm.textContent = String(state.bpm);
+    readout(elHudBpm, String(state.bpm));
     elHudBpm.classList.toggle('high', state.bpm > 116);
 
-    elStripDir.textContent = state.facing === 1 ? 'ARAH: PANEL PLN' : 'ARAH: KAMAR 04';
+    readout(elStripDir, state.facing === 1 ? 'ARAH: PANEL PLN' : 'ARAH: KAMAR 04');
     elStripDir.classList.toggle('back', state.facing === -1);
     elStripPos.style.left = Math.round((state.depth / 5.0) * 100) + '%';
-    elStripTrip.textContent = state.tripNeedReturn
+    readout(elStripTrip, state.tripNeedReturn
       ? 'KEMBALI KE KM 04'
-      : 'PADAM ' + state.tripStage + '/3';
+      : 'PADAM ' + state.tripStage + '/3');
 
     if (state.captionTimer > 0) {
       state.captionTimer -= dt;
@@ -1688,17 +1712,17 @@
   function syncCoins() {
     var c=state.coins;
     var st=state.stalker;
-    coinPanel.hidden=state.phase!=='playing' || state.meterOpen || !c.left ||
-      c.remaining>0 || st.state!=='stalking';
+    coinPanel.toggleAttribute('hidden', state.phase!=='playing' || state.meterOpen || !c.left ||
+      c.remaining>0 || st.state!=='stalking');
     if(coinPanel.hidden) return;
     var side = st.depth>state.depth ? 'panel' : 'km 04';
     var message = state.pursuit.decoy ? 'diam di gelap • '+Math.floor(100*state.pursuit.decoy.quiet/.7)+'%' :
       'langkah di sisi '+side+' • lempar koin ×'+c.left;
     if(c.mask>0)message='gema '+c.mask.toFixed(1)+' dtk • bebas arah ×'+c.left;
-    else if(c.last&&!state.pursuit.decoy)message+=' • ! ia ingat';
+    else if(c.last&&!state.pursuit.decoy)message+=window.Malam?.carry==='pita patroli'?' • ulangi sisi pakai pita':' • ! ia ingat';
     if(coinSense.textContent!==message) coinSense.textContent=message;
     for(var i=0;i<coinChoices.length;i++){
-      coinChoices[i].toggleAttribute('data-known', !(c.mask>0)&&Number(coinChoices[i].dataset.coin)===c.last);
+      coinChoices[i].toggleAttribute('data-known', window.Malam?.carry!=='pita patroli'&&!(c.mask>0)&&Number(coinChoices[i].dataset.coin)===c.last);
     }
   }
 
@@ -1709,6 +1733,9 @@
        !c.left || c.remaining>0 || st.state!=='stalking') return;
     c.left--;
     c.learned = side===c.last && !(c.mask>0);
+    const wrapped=c.learned && window.Malam?.carry==='pita patroli' && window.Malam.useCarry();
+    c.wrapped=!!wrapped;
+    if(wrapped)c.learned=false;
     c.mask=0;
     c.last=side;
     c.target=side<0 ? .25 : 4.75;
@@ -1719,6 +1746,12 @@
     if(!c.learned && !across) c.saved++;
     Audio.playMcbFlip(false,false);
     coinPanel.hidden=true;
+    if(wrapped){
+      Audio.playPaperRustle();
+      showCaption(across?'Koin berbalut pita. Ia terkecoh, tapi lewat sini! Sembunyi!':
+        'Pita meredam dentingnya. Ia mengejar bunyi seret itu. Pergi!',3.4,across);
+      return;
+    }
     showCaption(c.learned ? 'ia mengenali bunyinya. sembunyi sekarang!' :
       across ? 'jalurnya melewatimu! matikan senter dan sembunyi!' :
       'ia mengejar koin. menjauh sekarang. lain kali ganti arah.',3,across||c.learned);
@@ -2203,6 +2236,13 @@
   }
 
   var calmStride=window.matchMedia('(prefers-reduced-motion: reduce)');
+  // The wet tile pattern is fixed. Flicker and perspective remain live.
+  const reflections=Array.from({length:82},(_,i)=>{
+    const opacity=.06+.28*Math.pow(Math.abs(Math.cos(i*1.76)),6);
+    return {offset:Math.sin(i*625.17)*7,opacity,red:'rgba(219,54,44,'+opacity+')'};
+  });
+  const glassTints=Array.from({length:88},(_,n)=>'rgba(151,205,208,'+(n/255)+')');
+
   function renderCorridorScene(emissiveBoxes) {
     var g = sceneCtx;
     g.fillStyle = '#07080a';
@@ -2329,15 +2369,15 @@
     g.save();
     g.globalCompositeOperation = 'screen';
     var glassPower = Math.min(1, .13+state.fluoPower*state.fluoFlicker);
-    for (var streak=0;streak<82;streak++) {
+    for (var streak=0;streak<reflections.length;streak++) {
       var ry = farR.y2 + streak*1.9;
       if (ry > VH) break;
-      var offset = Math.sin(streak*625.17)*7;
-      var shine = Math.pow(Math.abs(Math.cos(streak*1.76)),6);
-      g.fillStyle = 'rgba(151,205,208,' + glassPower*(.06 + .28*shine) + ')';
+      var offset = reflections[streak].offset;
+      var opacity = reflections[streak].opacity;
+      g.fillStyle = glassTints[Math.round(glassPower*opacity*255)];
       g.fillRect(vpX - 8 + offset - streak*.22,ry,16+streak*.44,1);
       if (streak < 29 && !state.tripNeedReturn) {
-        g.fillStyle = 'rgba(219,54,44,' + (.06 + shine*.28) + ')';
+        g.fillStyle = reflections[streak].red;
         g.fillRect(vpX+offset*.6-6,ry,10,1);
       }
     }
@@ -2679,6 +2719,12 @@
         g.strokeStyle='#fff0b1';g.lineWidth=1.6;g.stroke();
         g.strokeStyle='#593118';g.lineWidth=.85;g.beginPath();g.arc(0,0,6,0,7);g.stroke();
         g.fillStyle='#372216';g.font='bold 7px serif';g.fillText('Rp',-4.8,2);
+        if(coin.wrapped){
+          g.rotate(-.42);
+          g.fillStyle='#301a15';g.fillRect(-12,2,20,5);
+          g.fillStyle='#f4c974';
+          for(let i=-11;i<8;i+=5)g.fillRect(i,2,2,5);
+        }
         g.restore();
       } else if (item.kind === 'stalker') {
         drawStalkerEntity(g, item.z, vpX, vpY);

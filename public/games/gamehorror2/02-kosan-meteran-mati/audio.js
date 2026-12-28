@@ -115,7 +115,7 @@
 
         if (global.HorrorAudioPro && global.HorrorAudioPro.create) {
           pro = global.HorrorAudioPro.create('kosan');
-          pro.ensure(ctx, envBus);
+          pro.ensure(ctx, envBus, closeBus);
           if (pro.setMuted) pro.setMuted(muted || paused);
         }
 
@@ -147,7 +147,7 @@
 
     function haptic(pattern, shakeKind) {
       if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) {
-        try { navigator.vibrate(pattern); } catch (e) {}
+        try { window.NightPulse?.(pattern); } catch (e) {}
       }
       if (shakeKind && typeof shakeCb === 'function') {
         shakeCb(shakeKind);
@@ -837,7 +837,7 @@
       rg.gain.setValueAtTime(0.001, now);
       rg.gain.exponentialRampToValueAtTime(0.28, now + 0.33);
       rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-      rise.connect(rg); rg.connect(closeBus);
+      rise.connect(rg); rg.connect(window.AntologiMix.impactBus(closeBus));
       rise.start(now); rise.stop(now + 0.38);
     }
 
@@ -852,7 +852,7 @@
       sub.frequency.exponentialRampToValueAtTime(24, now + 0.62);
       subG.gain.setValueAtTime(0.76, now);
       subG.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
-      sub.connect(subG); subG.connect(closeBus);
+      sub.connect(subG); subG.connect(window.AntologiMix.impactBus(closeBus));
       sub.start(now); sub.stop(now + 0.72);
 
       var scream = ctx.createBufferSource();
@@ -862,7 +862,7 @@
       var sg = ctx.createGain();
       sg.gain.setValueAtTime(0.62, now);
       sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
-      scream.connect(bp); bp.connect(sg); sg.connect(closeBus);
+      scream.connect(bp); bp.connect(sg); sg.connect(window.AntologiMix.impactBus(closeBus));
       scream.start(now); scream.stop(now + 0.82);
 
       if (pro && pro.playVocalHorror) {

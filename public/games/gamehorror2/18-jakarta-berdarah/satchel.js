@@ -63,6 +63,7 @@ function caseReceipt(med,ammo,scrap){
 }
 
 function aidGain() {
+  if(Math.ceil(g.hp)>=100)return 0;
   return Math.min(Math.max(0,100-g.hp),g.field.quests[1]===2 ? 75 : 52);
 }
 
@@ -84,6 +85,11 @@ function pickupText(a) {
 }
 
 function nearAction() {
+  const a=caseWithin(2.4);
+  if(a && Math.hypot(a.x-g.x,a.z-g.z)<1.15){
+    const label=pickupText(a);
+    if(!label.endsWith("full"))return {label,supply:a,run:()=>takeCase(a)};
+  }
   if(ladderHere())return {label:"Climb to roof",run:()=>jump()};
   const b=wardrobeHere();
   if(b)return {label:"Hide",run:()=>hideInside(b)};
@@ -91,7 +97,6 @@ function nearAction() {
   if(local)return {label:local.item?pickupText(local.item):local.label,supply:local.item,run:()=>interactShop(local)};
   const landmark=districtAction();
   if(landmark)return landmark;
-  const a=caseWithin(2.4);
   if(a)return {label:pickupText(a),supply:a,run:()=>takeCase(a)};
   return meleePrompt();
 }
@@ -187,7 +192,7 @@ function ammoLedger(button,playNow){
   return '<div class="kitGrid cartridges">'+weapons.map((w,i)=>{
     if(isBlade(i)||!available(i))return "";
     const loaded=g.ammo[i], stock=i===2?"∞":g.reserve[i];
-    return button(weaponPrint(i)+w.name+(i===g.slot?" · In hand":""),
+    return button(weaponPrint(i)+w.name+(i===g.slot?' <em class="inHand">In hand</em>':""),
       loaded+" loaded · "+stock+" reserve",
       playNow?.(()=>{if(i!==g.slot)swap(i);else reload()}));
   }).join("")+"</div>";
@@ -297,4 +302,17 @@ function supplySymbol(c,a,big){
   c.fillStyle=a.spentMed?"#e5b06f":"#91ffbd";
   c.fillRect(a.x-2*s,a.z-.7*s,4*s,1.4*s);
   if(!a.spentMed)c.fillRect(a.x-.7*s,a.z-2*s,1.4*s,4*s);
+}
+
+function itemStamp(id){
+  // Small engravings, with transparent gutters for the grid underneath.
+  const shape={
+    cell:"M9 6h14v24H9zM13 3h6v3M9 11h14M9 26h14M16 14v6m-3-3h6M12 23h8",
+    serum:"M10 2h12v4H10zM12 7v3l-4 4v14l2 2h12l2-2V14l-4-4V7M8 16h16M8 26h16M16 18v6m-3-3h6",
+    molotov:"M12 5h8v3h-8zM13 9v5l-4 4v11h14V18l-4-4V9M16 6Q22-1 28 5l-3 4-2-4-6 3M9 24l14-4m-14 8 14-4",
+    lure:"M5 11h22v18H5zM8 11 22 1M8 14h16v4H8zM8 21h8m-8 3h8M24 23a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
+    trip:"M3 17l5-4h16l5 4v8H3zM3 20h26M10 13V9h12v4M6 13 3 6M26 13l3-7M8 21v3m5-3v3m5-3v3m5-3v3",
+    meal:"M6 5q10-4 20 0v22q-10 4-20 0zM6 6q10 4 20 0M6 10q10 4 20 0M6 23q10 4 20 0M16 21l-4-6m4 6 4-6M12 18h8"
+  };
+  return '<svg aria-hidden="true" class="itemStamp '+id+'" viewBox="0 0 32 32"><path d="'+shape[id]+'"/></svg>';
 }

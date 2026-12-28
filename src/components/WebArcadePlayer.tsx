@@ -93,8 +93,8 @@ export const WebArcadePlayer: React.FC = () => {
   const [helpOpen, setHelpOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
-  /** HP default layar penuh dengan Floating Dock Pill; Tablet/PC default bar atas penuh. */
-  const [immersive, setImmersive] = useState(false);
+  /** HP selalu memakai layar penuh dengan Floating Dock Pill; Tablet/PC default bar atas penuh. */
+  const [immersive, setImmersive] = useState(() => isMobileDevice);
   const [isPortrait, setIsPortrait] = useState(() => isPortraitViewport());
   const [orientDismissed, setOrientDismissed] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -495,7 +495,8 @@ export const WebArcadePlayer: React.FC = () => {
   const gameOrient = preferredOrientation(game);
   const orientBadge = orientationLabel(game, deviceClass, lang);
   const controlsHint = quickControlsHint(game, deviceClass, lang);
-  const showFloatingDock = immersive || (isFullscreen && deviceClass !== 'desktop');
+  const hideTopBar = isMobileDevice || immersive;
+  const showFloatingDock = hideTopBar || (isFullscreen && deviceClass !== 'desktop');
   const showPcOnMobileWarn = isMobileDevice && !suitsDevice(game, 'mobile') && !warnClosed;
   const showOrientBanner =
     deviceClass === 'mobile' &&
@@ -578,10 +579,10 @@ export const WebArcadePlayer: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={t(`Main ${game.title}`, `Play ${game.title}`)}
-      className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-kayu overscroll-none touch-none select-none"
+      className="fixed inset-0 z-50 flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-kayu overscroll-none touch-none select-none"
     >
-      {!immersive && (
-        <header className="flex items-center justify-between gap-2 border-b border-garis/40 px-2.5 py-2 sm:px-3">
+      {!hideTopBar && (
+        <header className="tanpa-gulir flex w-full max-w-full min-w-0 items-center justify-between gap-2 overflow-x-auto border-b border-garis/40 px-2.5 py-2 sm:px-3">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
@@ -734,8 +735,8 @@ export const WebArcadePlayer: React.FC = () => {
 
       {showPcOnMobileWarn && (
         <div
-          className={`flex items-center justify-between gap-3 border-b border-garis/40 bg-panel2 px-3 py-2 text-[13px] text-krem ${
-            immersive ? 'pt-[max(0.5rem,env(safe-area-inset-top))]' : ''
+          className={`flex w-full max-w-full min-w-0 items-center justify-between gap-3 border-b border-garis/40 bg-panel2 px-3 py-2 text-[13px] text-krem ${
+            hideTopBar ? 'pt-[max(0.5rem,env(safe-area-inset-top))]' : ''
           }`}
         >
           <span>
@@ -754,7 +755,7 @@ export const WebArcadePlayer: React.FC = () => {
         </div>
       )}
 
-      <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center bg-black">
+      <div ref={stageRef} className="relative flex min-h-0 min-w-0 w-full flex-1 items-center justify-center overflow-hidden bg-black">
         {/* Floating Dock Pill tunggal (kiri atas) untuk HP & mode layar lega Tablet */}
         {showFloatingDock && (
           <button
@@ -854,7 +855,7 @@ export const WebArcadePlayer: React.FC = () => {
               postBridgeSettings();
               iframeRef.current?.focus();
             }}
-            className={`h-full border-0 bg-black ${phoneFrame ? 'w-full max-w-[430px]' : 'w-full'}`}
+            className={`h-full min-w-0 max-w-full border-0 bg-black ${phoneFrame ? 'w-full max-w-[430px]' : 'w-full'}`}
             allow="autoplay; fullscreen; microphone; screen-wake-lock"
           />
         )}
@@ -1082,7 +1083,7 @@ export const WebArcadePlayer: React.FC = () => {
             >
               <div
                 className={`flex items-center justify-between gap-3 border-b border-garis/50 px-5 py-4 ${
-                  immersive ? 'pt-[max(1rem,env(safe-area-inset-top))]' : ''
+                  hideTopBar ? 'pt-[max(1rem,env(safe-area-inset-top))]' : ''
                 }`}
               >
                 <div>
@@ -1184,7 +1185,7 @@ export const WebArcadePlayer: React.FC = () => {
               aria-label={t('Bantuan permainan', 'Game help')}
               onClick={(e) => e.stopPropagation()}
               className={`wi-pop-in h-full w-full max-w-md space-y-7 overflow-y-auto border-l border-garis/60 bg-panel p-5 touch-pan-y overscroll-contain ${
-                immersive ? 'pt-[max(1.25rem,env(safe-area-inset-top))]' : ''
+                hideTopBar ? 'pt-[max(1.25rem,env(safe-area-inset-top))]' : ''
               }`}
             >
               <section>

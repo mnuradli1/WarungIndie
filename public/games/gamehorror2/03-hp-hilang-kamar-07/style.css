@@ -504,6 +504,24 @@ button, a {
   z-index: 20;
 }
 
+#phone-pause{
+  margin:auto; width:min(86vw,320px); max-height:88dvh; overflow:auto;
+  padding:26px 22px 22px; text-align:center; color:#dbe6e3;
+  background:linear-gradient(152deg,#162326,#0b1015 68%);
+  border:1px solid #8ab4a443; border-radius:22px;
+  box-shadow:0 14px 70px #0009; font:14px/1.5 Arial,sans-serif;
+}
+#phone-pause::backdrop{background:rgba(2,5,7,.82)}
+#phone-pause .sleep-time{font:300 44px/1.2 system-ui,sans-serif;letter-spacing:-2px}
+#phone-pause h2{margin:5px 0;font:600 16px/1.4 Arial,sans-serif;letter-spacing:0;text-transform:none}
+#phone-pause p{color:#a9b9b8;margin:4px 0 19px}
+#wake-phone{border:0;padding:10px 16px;min-height:46px;width:100%;border-radius:24px;color:#12211d;background:#b8d4c8;font-size:15px}
+#wake-phone:focus-visible{outline:2px solid #d6eee9;outline-offset:3px}
+@media(max-width:365px){
+  .status-right{gap:4px!important}
+  .status-left{gap:6px!important}
+}
+
 .status-left, .status-right {
   display: flex;
   align-items: center;
@@ -2432,3 +2450,97 @@ button, a {
 
 .battery-icon{box-shadow:inset 0 0 2px #adc5bf}
 .battery-fill{background-image:repeating-linear-gradient(90deg,#06151466 0 1px,transparent 1px 4px)}
+
+/* Landscape handset */
+@media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  #screen-splash{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:10px 26px;padding:12px 24px;align-items:center}
+  #screen-splash:not(.active){display:none}
+  .splash-top{grid-column:1/-1}
+  .splash-center,.splash-bottom{min-width:0}
+  #screen-splash .splash-title{font-size:clamp(32px,6vw,57px)}
+  #screen-splash .splash-sub{font-size:13px}
+  #phone-frame .status-bar{height:29px;padding:1px max(12px,env(safe-area-inset-right)) 1px max(12px,env(safe-area-inset-left))}
+  #phone-frame .nav-bar{height:39px;padding:0}
+  #phone-frame .app-header{height:39px}
+  #phone-frame .hdr-back{height:35px}
+  #haunt-strip{padding:4px 10px}
+  #push-banner{left:8px;right:auto;width:calc(50% - 16px);padding:6px;top:3px}
+  body>aside[aria-hidden="true"]:has(>canvas:first-child + span){left:calc(50vw - var(--land-width)*.25)!important;width:calc(var(--land-width)*.5 - 18px)!important;font-size:11px!important}
+  #view-lock .lock-inner{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:10dvh minmax(0,1fr);gap:5px 12px;align-items:center;padding:7px 14px}
+  html body #view-lock.active .lock-top{height:auto;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:8px;margin:0}
+  #lock-time{font-size:clamp(21px,6dvh,32px)}
+  #lock-date{letter-spacing:.03em}
+  #view-lock .lock-notifs{grid-row:2;align-self:start;margin:0;gap:5px}
+  #view-lock .lock-notif-card{padding:6px 9px}
+  #view-lock .pin-panel{grid-area:1/2/3/3;gap:5px;border-left:1px solid #82a7a629}
+  #pin-pad{grid-template-columns:repeat(3,clamp(60px,10vw,88px));gap:clamp(4px,1.4dvh,10px) 11px}
+  #pin-pad .pin-key{width:100%;height:clamp(39px,13dvh,64px);font-size:clamp(16px,4.7dvh,22px)}
+  #pin-pad .pin-fn{font-size:11px}
+  #view-home .home-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);grid-template-rows:auto auto 1fr auto;gap:6px 12px;align-content:center;padding:6px 12px}
+  .home-widget,.forensic-strip,#home-tip{grid-column:1}
+  #view-home .home-inner>.app-grid{grid-area:1/2/4/3;align-self:stretch;grid-template-rows:repeat(3,minmax(42px,1fr));gap:6px}
+  #view-home .app-tile{min-height:0;min-width:0;padding:4px;flex-direction:row;justify-content:center;gap:6px}
+  #view-home .app-icon{width:32px;height:32px;flex-shrink:0}
+  #view-home .app-label{font-size:10px}
+  #view-home .forensic-strip{padding:5px 7px;gap:4px}
+  #btn-open-door{grid-column:2;min-height:42px;padding:4px 7px}
+  #home-tip{margin:0;font-size:11px;line-height:1.36}
+  [aria-label="Ponsel kedua"]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-rows:auto auto auto 1fr;gap:3px 10px;padding:7px!important}
+  [aria-label="Ponsel kedua"]>.app-grid{grid-area:1/2/5/3;gap:5px}
+  [aria-label="Ponsel kedua"]>h3,[aria-label="Ponsel kedua"]>p{font-size:12px!important;margin:2px!important}
+  #gal-grid{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;gap:5px}
+  #gal-grid .gal-thumb{height:clamp(41px,100dvh - 275px,142px);object-fit:cover}
+  #gal-grid .gal-card-info{padding:3px 6px}
+  #gal-grid .negative-strip:has(button){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px}
+  #gal-grid .negative-strip :is(strong,p){grid-column:1/-1;margin:0;font-size:10px}
+  #gal-grid .negative-strip button{padding:4px;font-size:10px;margin:0}
+  #gal-viewer{display:grid;grid-template-columns:40% 1fr;align-items:center;min-height:0;padding:5px}
+  #photo-stage{width:auto;height:100%;max-height:calc(100dvh - 117px);aspect-ratio:240/272;max-width:100%;justify-self:center}
+  #photo-wipe-hint{font-size:10px}
+  #gal-viewer .photo-meta{gap:6px;padding:8px}
+  #view-voice .voice-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;padding:7px}
+  #voice-list{gap:5px;justify-content:space-evenly}
+  #voice-list .voice-item{padding:6px;gap:5px;min-height:46px}
+  #voice-canvas{height:clamp(44px,15dvh,80px)}
+  #voice-transcript{padding:6px;line-height:1.3}
+  #chat-list:has(.lost-account){display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);grid-auto-rows:minmax(48px,auto);padding:6px}
+  #chat-list .lost-account{grid-row:1/4;align-content:center;gap:4px;padding:6px}
+  #chat-list .lost-account button{padding:3px;font-size:12px}
+  #chat-list .chat-row{padding-block:4px}
+  #notes-list{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  #view-camera.active{display:grid;grid-template-columns:var(--land-scene) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:stretch}
+  #cam-stage{grid-area:1/1/3/2}
+  #cam-canvas{object-fit:contain}
+  .cam-hud-top{grid-column:2;padding:8px}
+  #view-camera .cam-controls{grid-column:2;align-self:end;gap:10px;padding:10px}
+  #cam-threat-hint{white-space:normal;text-align:center;width:95%;font-size:10.5px;padding:4px;top:3px}
+  #cam-status-msg{bottom:3px;font-size:10px;line-height:1.2}
+  #view-door .door-body{padding:5px}
+  #door-padlock-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:max-content auto;gap:5px 10px;align-items:start}
+  .door-story,#door-checklist{grid-column:1;font-size:11px;line-height:1.25}
+  #door-padlock-stage .padlock-box{grid-area:1/2/3/3;padding:4px 7px}
+  #padlock-display{font-size:18px;margin:1px;line-height:1.2}
+  #padlock-grid{max-width:330px;gap:3px}
+  #padlock-grid .pad-key{height:clamp(32px,10.4dvh,51px)}
+  #padlock-feedback{margin-top:2px;min-height:0;line-height:1.2}
+  #call-overlay{padding:9px 16px}
+  #call-overlay .call-avatar{width:48px;height:48px}
+  #call-overlay .call-top{gap:3px}
+  #call-overlay .call-caption{padding:6px}
+  #call-overlay .call-btn{width:52px;height:52px}
+  .ending-inner #ending-stats{grid-template-columns:repeat(3,1fr);padding:6px;gap:4px}
+  .ending-inner #ending-end-pills{grid-template-columns:repeat(4,1fr)}
+  .ending-inner .ending-actions{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px}
+  .ending-inner .ending-actions a{grid-column:1/-1}
+  html body :is(#malam-note,#malam-dialogue){
+   inset:auto auto 43px calc((100vw - var(--land-width))/2 + 8px)!important;transform:none!important;
+   width:calc(var(--land-width)*.47 - 10px)!important;font-size:clamp(11px,3.25dvh,14px)!important;line-height:1.26!important;padding:5px 8px!important
+  }
+  html body:has(#view-camera.active) :is(#malam-note,#malam-dialogue){
+   inset:calc(29px + 14dvh) auto auto calc((100vw - var(--land-width))/2 + var(--land-scene) + 10px)!important;
+   width:calc(var(--land-width) - var(--land-scene) - 20px)!important
+  }
+  html body:has(.app-view.active:not(#view-camera),[aria-label="Ponsel kedua"]:not([hidden])) :is(#malam-note,#malam-dialogue){
+   inset:2px calc((100vw - var(--land-width))/2 + 7px) auto auto!important
+  }
+}

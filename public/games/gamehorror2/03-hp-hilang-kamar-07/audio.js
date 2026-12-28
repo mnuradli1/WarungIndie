@@ -733,7 +733,7 @@
       this.voiceLevel = 0.82;
     }
 
-    playStatic(duration, vol) {
+    playStatic(duration, vol, stinger) {
       if (!this.ctx) return;
       var dur = duration || 0.35;
       var v = vol !== undefined ? vol : 0.16;
@@ -748,7 +748,7 @@
       var g = this.ctx.createGain();
       g.gain.setValueAtTime(v, now);
       g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-      ns.connect(hp); hp.connect(g); g.connect(this.master);
+      ns.connect(hp); hp.connect(g); g.connect(stinger ? window.AntologiMix.impactBus(this.master) : this.master);
       ns.start(now); ns.stop(now + dur + 0.03);
       this.voiceLevel = 0.94;
     }
@@ -808,7 +808,7 @@
       sub.frequency.exponentialRampToValueAtTime(28, now + 0.55);
       subG.gain.setValueAtTime(0.55, now);
       subG.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
-      sub.connect(subG); subG.connect(this.master);
+      sub.connect(subG); subG.connect(window.AntologiMix.impactBus(this.master));
       sub.start(now); sub.stop(now + 0.7);
 
       // Harsh bowed dissonant cluster
@@ -822,10 +822,10 @@
         lp.type = 'lowpass'; lp.frequency.value = 1900;
         g.gain.setValueAtTime(0.11, now);
         g.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
-        osc.connect(lp); lp.connect(g); g.connect(this.master);
+        osc.connect(lp); lp.connect(g); g.connect(window.AntologiMix.impactBus(this.master));
         osc.start(now); osc.stop(now + 0.92);
       });
-      this.playStatic(0.45, 0.26);
+      this.playStatic(0.45, 0.26, true);
       this.vibrate([120, 40, 260], 'hard');
     }
 
@@ -1003,7 +1003,7 @@
     vibrate(pattern, shakeMode) {
       try {
         if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.isActive)) {
-          navigator.vibrate(pattern);
+          window.NightPulse?.(pattern);
         }
       } catch (_) {}
       if (shakeMode) {

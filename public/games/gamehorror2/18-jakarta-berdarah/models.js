@@ -646,13 +646,9 @@ function makeModels() {
   knife = group(weaponScene);
   for (let i = 0; i < 3; i++) makeBlade(i);
   supplyModel = new T.Group();
-  box(supplyModel, 0x385741, 0, 0.33, 0, 1.13, 0.64, 0.77);
-  for (let a of [-1, 1]) box(supplyModel, 0x161f21, a * 0.4, 0.34, 0, 0.082, 0.69, 0.81);
-  for (let i = 0; i < 2; i++)
-    box(supplyModel, "!#86ffd0", 0, 0.35, 0, i ? 0.33 : 0.09, i ? 0.09 : 0.33, 0.795);
-  box(supplyModel, "!#78ffc4", 0, 0.69, 0, 1.12, 0.045, 0.78);
+  fieldCase(supplyModel);
   batch(supplyModel);
-  sprite(supplyModel, glowMap, 0, 0.84, 0, 2, 2, 0x1cd987);
+  sprite(supplyModel, glowMap, 0, 0.73, 0, 1.29, 1.29, 0x1cd987);
   beacon = group(scene);
   cyl(beacon, 0x212e31, 0, 0.69, 0, 0.89, 1.36, 0.89);
   cyl(beacon, "!#ffc331", 0, 1.43, 0, 0.7, 0.27, 0.7);
@@ -953,4 +949,30 @@ function animateMechanism(g, t, load) {
   }
   shellBatch.visible = !!shellBatch.count;
   if (shellBatch.visible) shellBatch.instanceMatrix.needsUpdate = true;
+}
+
+// All cases share a single baked shell. A cross is readable even looking straight down.
+function fieldCase(p){
+  const seal=0x172622, steel=0xb0b2a4, marker="!#86ffd0";
+  box(p,0x36624d,0,.275,0,1.12,.48,.73);
+  box(p,seal,0,.504,0,1.14,.04,.77);
+  box(p,0x547764,0,.589,0,1.14,.14,.775);
+  for(let s of [-1,1]){
+    box(p,seal,s*.548,.31,0,.078,.586,.76);
+    box(p,0x424943,s*.575,.402,0,.088,.134,.34);
+    for(let side of [-1,1]){
+      box(p,steel,s*.5,.119,side*.37,.119,.141,.043);
+      box(p,seal,s*.363,.498,side*.39,.096,.22,.031);
+      box(p,steel,s*.363,.534,side*.411,.073,.132,.018);
+      for(let k=0;k<3;k++)box(p,0x233830,s*(.24+k*.082),.231,side*.369,.033,.206,.024);
+    }
+    box(p,seal,s*.157,.701,-.263,.048,.096,.054);
+    box(p,steel,s*.511,.654,0,.092,.052,.771);
+    box(p,"!#65d3a5",s*.397,.663,0,.036,.012,.683);
+  }
+  box(p,seal,0,.755,-.263,.358,.054,.055);
+  for(let i=0;i<2;i++){
+    box(p,marker,0,.303,0,i?.269:.093,i?.093:.269,.74);
+    box(p,marker,0,.666,.054,i?.394:.128,.012,i?.128:.394);
+  }
 }

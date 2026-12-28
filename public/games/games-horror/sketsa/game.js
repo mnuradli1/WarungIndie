@@ -64,7 +64,7 @@ const goyang = () => opt.shake ? Math.sin(goy * .76) * .022 * Math.min(1, (P.ger
 function pakai(l, minC) { sas = l.length ? aim(l, minC) : null; if (!sas) { prompt(''); return; } prompt(sas.t, sas.bar ? sas.bar() : 0); if (sas.tahan) { if (keys.KeyE) sas.tahan(dt); else if (sas.lepas) sas.lepas(dt); } }
 /* pintu */
 function pintuList(L, malam) { for (const d of W.doors) if (d.leaf && !d.gerbang) L.push({ x: d.x, y: P.cr > .5 ? .95 : 1.2, z: d.z, r: 1.65, c: d.open ? .9 : .78, t: d.open ? 'Tutup pintu' : 'Buka pintu', f: () => buka(d, !d.open, malam) }); }
-function buka(d, on, malam) { if (!on && dist(d.x, d.z, P.x, P.z) < .5) { say('Aku berdiri di jalurnya.', 1.6); return; } d.open = on; const s = Snd.once(d.x, 1.1, d.z, { ref: 1.6 }, 3); if (P.cr > .5) { Snd.noise({ f: 260, d: .12, g: .3, to: s }); Snd.fx.click(); } else { Snd.fx.creak(s); Snd.noise({ f: 200, d: .2, g: .8, t: on ? .1 : .32, to: s }); } if (malam) malam(d.x, d.z, P.cr > .5 ? 2.4 : 9, 'pintu'); }
+function buka(d, on, malam) { if (!on && dist(d.x, d.z, P.x, P.z) < .5) { say('Aku berdiri di jalurnya.', 1.6); return; } d.open = on; Kendali.getar(P.cr > .5 ? 10 : 18, { dur: P.cr > .5 ? 30 : 52, weak: .22, strong: P.cr > .5 ? .1 : .28 }); const s = Snd.once(d.x, 1.1, d.z, { ref: 1.6 }, 3); if (P.cr > .5) { Snd.noise({ f: 260, d: .12, g: .3, to: s }); Snd.fx.click(); } else { Snd.fx.creak(s); Snd.noise({ f: 200, d: .2, g: .8, t: on ? .1 : .32, to: s }); } if (malam) malam(d.x, d.z, P.cr > .5 ? 2.4 : 9, 'pintu'); }
 function ayunPintu() { for (const d of W.doors) { if (!d.leaf || d.gerbang) continue; const t = d.open ? 1 : 0; if (d.sw !== t) { d.sw += Math.sign(t - d.sw) * dt * 3.4; if (Math.abs(d.sw - t) < dt * 3.6) d.sw = t; } if (d.getar) d.getar = Math.max(0, d.getar - dt * 1.4); } }
 const tutupSemua = (v = false) => { for (const d of W.doors) if (d.leaf && !d.gerbang) { d.open = v; d.sw = v ? 1 : 0; d.getar = 0; } };
 const kosongRuang = () => { const r = Geo.inRoom(P.x, P.z); return r ? r.n : ''; };
@@ -103,7 +103,7 @@ function bacaBerkas(i) { const b = Cerita.BERKAS[i - 1]; read(`<canvas id="bkF" 
 
 /* ---------- wajah di layar penuh: hanya untuk saat tertangkap dan beberapa kejutan ---------- */
 let lompat = null;
-function kejut(w, o = {}) { $('#hud').classList.add('sepi'); const mk = m => { const c = Wajah.kanvas(560, 700), g = c.getContext('2d'); g.scale(1.4, 1.4); Wajah.gambar(g, m, { isi: '#dcd3bb', coret: o.coret, hapus: o.hapus, seed: 2 }); Wajah.gambar(g, m, { coret: o.coret, hapus: o.hapus, seed: 3 }); return c; }; const lb = { ...w, mulut: 5, mata: w.mata === 0 ? 3 : 1 }; lompat = { t: 0, d: o.d || (opt.soft ? 1.5 : .95), a: mk(w), b: mk(o.hapus ? w : lb), done: o.done, pelan: opt.soft || o.pelan }; /* jeritan keras hanya di awal, lalu sesekali; yang tidak menjerit terasa lebih dekat */ const nj = G && G.did ? +G.did.jerit || 0 : 0, jerit = o.awal || nj === 0 || nj === 3; if (G && G.did && !o.pelan && !o.awal) G.did.jerit = nj + 1; if (opt.soft || o.pelan || !jerit) { if (!opt.soft && !o.pelan) { Snd.noise({ type: 'lowpass', f: 900, f2: 90, d: .5, g: 1 }); Snd.main('x_kalap', undefined, { g: .8, d: .9 }); } Snd.fx.drop(); Snd.main('x_selip', undefined, { g: .5 }); } else { Snd.main('x_jerit', undefined, { g: .85 }) || Snd.fx.scream(1); Snd.tone({ f: 70, f2: 26, d: 1, g: .9 }); } }
+function kejut(w, o = {}) { $('#hud').classList.add('sepi'); if (!opt.soft && !o.pelan) Kendali.getar([65, 35, 190], { dur: 250, weak: .76, strong: .96 }); const mk = m => { const c = Wajah.kanvas(560, 700), g = c.getContext('2d'); g.scale(1.4, 1.4); Wajah.gambar(g, m, { isi: '#dcd3bb', coret: o.coret, hapus: o.hapus, seed: 2 }); Wajah.gambar(g, m, { coret: o.coret, hapus: o.hapus, seed: 3 }); return c; }; const lb = { ...w, mulut: 5, mata: w.mata === 0 ? 3 : 1 }; lompat = { t: 0, d: o.d || (opt.soft ? 1.5 : .95), a: mk(w), b: mk(o.hapus ? w : lb), done: o.done, pelan: opt.soft || o.pelan }; /* jeritan keras hanya di awal, lalu sesekali; yang tidak menjerit terasa lebih dekat */ const nj = G && G.did ? +G.did.jerit || 0 : 0, jerit = o.awal || nj === 0 || nj === 3; if (G && G.did && !o.pelan && !o.awal) G.did.jerit = nj + 1; if (opt.soft || o.pelan || !jerit) { if (!opt.soft && !o.pelan) { Snd.noise({ type: 'lowpass', f: 900, f2: 90, d: .5, g: 1 }); Snd.main('x_kalap', undefined, { g: .8, d: .9 }); } Snd.fx.drop(); Snd.main('x_selip', undefined, { g: .5 }); } else { Snd.main('x_jerit', undefined, { g: .85 }) || Snd.fx.scream(1); Snd.tone({ f: 70, f2: 26, d: 1, g: .9 }); } }
 function lukisKejut() {
   const l = lompat, g = Tinta.g, W2 = Tinta.W, H2 = Tinta.H; l.t += dt; const u = l.t / l.d; g.save(); g.fillStyle = `rgba(4,4,5,${Math.min(1, u * (l.pelan ? 1.6 : 9))})`; g.fillRect(0, 0, W2, H2); const s = l.pelan ? .95 + u * .25 : u < .16 ? .5 + u * 4.4 : 1.2 + (u - .16) * 1.1, h = H2 * 1.12 * s, w = h * .8, j = l.pelan || !opt.shake ? 0 : 14 * W2 / 1280, im = u < .2 || l.pelan ? l.a : l.b; g.globalAlpha = l.pelan ? Math.min(1, u * 2.4) * (u > .75 ? (1 - u) * 4 : 1) : 1; g.translate(W2 / 2 + (j ? R(-j, j) : 0), H2 * .53 + (j ? R(-j, j) : 0)); g.rotate(l.pelan || !opt.shake ? 0 : R(-.02, .02)); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); if (l.t >= l.d) { lompat = null; $('#hud').classList.remove('sepi'); if (l.done) l.done(); }
 }
@@ -117,8 +117,9 @@ function poster(c, w, o = {}) {
   g.fillStyle = '#8c2318'; g.textAlign = 'center'; g.font = '700 84px Georgia'; g.fillText(o.judul || 'DICARI', 300, 96, 520); g.fillStyle = '#231f1a'; g.fillRect(40, 114, 520, 3); g.save(); g.translate(92, 118); g.scale(1.04, 1.04); if (w) { Wajah.gambar(g, w, { hapus: o.hapus }); Wajah.gambar(g, w, { hapus: o.hapus }); } g.restore(); g.fillRect(40, 650, 520, 2); g.font = '20px "Courier New"'; g.fillText(o.b1 || 'Pos Penyidik Wanakerta, November 1994', 300, 682); g.font = '18px "Courier New"'; g.fillText(o.b2 || '', 300, 712);
   g.save(); g.translate(486, 594); g.rotate(-.16); g.strokeStyle = 'rgba(140,35,24,.45)'; g.lineWidth = 3; g.strokeRect(-72, -24, 144, 48); g.fillStyle = 'rgba(140,35,24,.5)'; g.font = '700 13px "Courier New"'; g.fillText('ARSIP WANAKERTA', 0, -4); g.font = '11px "Courier New"'; g.fillText('NOV 1994', 0, 14); g.restore();
 }
+function bersihMalamHUD() { const v = $('#tegangV'), s = $('#statusMalam'), i = $('#info'); if (v) v.style.opacity = 0; if (s) { s._s = ''; s.textContent = ''; s.classList.remove('gawat'); } if (i) i.classList.remove('gawat'); }
 function akhir(id, o = {}) {
-  const a = Cerita.AKHIR[id], n = o.n || '', isi = t => t.replace(/\{n\}/g, n); mode = 'akhir'; ob(''); Kantor.bersihVM(); E.setAtt(1, 0); Kendali.lepas(); Kendali.gelap(); if (document.pointerLockElement) document.exitPointerLock(); $('#hud').classList.remove('on'); show('#akhir', true); $('#akhir h2').textContent = a.j; $('#akT').innerHTML = a.t.concat(id === 'potret' && G.asli ? ['Wajah di kertas itu pun bukan lagi wajah yang kamu bawa di hari pertama.'] : []).map(t => `<p>${isi(t)}</p>`).join(''); const l = rekor(); if (id !== 'habis' && !l.includes(id)) { l.push(id); store.set('tamat', l); } if (id !== 'habis') store.set('diri', G.diri);
+  const a = Cerita.AKHIR[id], n = o.n || '', isi = t => t.replace(/\{n\}/g, n); mode = 'akhir'; ob(''); bersihMalamHUD(); Kantor.bersihVM(); E.setAtt(1, 0); Kendali.lepas(); Kendali.gelap(); if (document.pointerLockElement) document.exitPointerLock(); $('#hud').classList.remove('on'); show('#akhir', true); $('#akhir h2').textContent = a.j; $('#akT').innerHTML = a.t.concat(id === 'potret' && G.asli ? ['Wajah di kertas itu pun bukan lagi wajah yang kamu bawa di hari pertama.'] : []).map(t => `<p>${isi(t)}</p>`).join(''); const l = rekor(); if (id !== 'habis' && !l.includes(id)) { l.push(id); store.set('tamat', l); } if (id !== 'habis') store.set('diri', G.diri);
   const ml = mutLabel();
   $('#akS').textContent = `${isi(a.k)}${ml ? ' [' + ml + ']' : ''} Tertangkap ${G.mati} kali, ${G.nHapus} bagian dihapus, ${G.berkas.length} dari 4 berkas ditemukan. ` + (id === 'habis' ? 'Belum berakhir: malam ini bisa diulang.' : `Kamu sudah melihat ${l.length} dari 5 akhir.` + (l.length < 5 ? ' Apa yang kamu gambar di kertas kelima menentukan akhirnya.' : '')); { const s = store.get('save', null); if (s) { if (id === 'habis') { for (const k of Object.keys(s.hilang).slice(0, 2)) delete s.hilang[k]; } else { s.hari = 5; s.fase = 'pagi'; s.kasus = s.kasus.slice(0, 4); s.pilih = null; const q = s.kasus[3] && s.kasus[3].hapus; s.hapus = q ? Object.keys(q)[0] : null; } store.set('save', s); } } Satu.tutup(); $('#bUlang').hidden = false; $('#bUlang').textContent = id === 'habis' ? 'Ulangi malam ini' : 'Kembali ke hari Jumat';
   const pw = o.w === undefined ? G.diri : o.w;
@@ -176,7 +177,7 @@ function bukaGaleri() {
 }
 H.onQuit = () => { if (!G) return; store.set('lastQuit', { t: Date.now(), fase: G.fase, hari: G.hari, satu: !!G.satu }); };
 H.menu = () => {
-  mulaiId++; tundaIsi = null; Adegan.batal(); Pensil.bersih(); Kantor.bersihVM(); E.setAtt(1, 0); Snd.setRoom('kantor'); seq = null; lompat = null; $('#hud').classList.remove('sepi'); kabur = kaburKe = 1; Suasana.diam(); info(''); milik(null); Kertas.tutup(); mode = 'menu'; $('#buta').style.opacity = 0; $('#celah').className = ''; $('#nap').style.opacity = 0; Snd.budek(0); Sosok.buang();
+  mulaiId++; tundaIsi = null; Adegan.batal(); Pensil.bersih(); Kantor.bersihVM(); bersihMalamHUD(); E.setAtt(1, 0); Snd.setRoom('kantor'); seq = null; lompat = null; $('#hud').classList.remove('sepi'); kabur = kaburKe = 1; Suasana.diam(); info(''); milik(null); Kertas.tutup(); mode = 'menu'; $('#buta').style.opacity = 0; $('#celah').className = ''; $('#nap').style.opacity = 0; Snd.budek(0); Sosok.buang();
   const r = rekor(), lq = store.get('lastQuit', null), gal = store.get('galeri', []);
   const bg = $('#bGal'); if (bg) bg.textContent = gal.length ? `Galeri sketsa (${gal.length})` : 'Galeri sketsa';
   segarTant();
@@ -221,10 +222,39 @@ H.arsip = () => {
 function latarSiap() { G = null; Kantor.kosongkan(); Kantor.lepas(); World.setSiang(false); tutupSemua(); const dr = rekor().length && store.get('diri', null); LAT = { t: 0, w: dr || { kepala: 4, rambut: 2, mata: 3, hidung: 4, mulut: 3, telinga: 0, tanda: 0 }, a: 0 }; Rupa.atur(LAT.w, { jadi: .6 }); Kantor.buangLembar(); for (let i = 0; i < 4; i++) Kantor.setLembar(i, Cerita.KASUS[i].w); }
 /* latar menu: ruang gambar di malam hari, dan sesuatu duduk di kursi saksi */
 function latar() {
-  LAT.t += dt; const t = LAT.t; Object.assign(P, { x: -6.15 + Math.sin(t * .11) * .25, y: 1.42, z: .1 + Math.sin(t * .07) * .2, yaw: -1.95 + Math.sin(t * .09) * .06, pitch: -.06 }); const l = Math.sin(t * .37) > .93 ? .35 : 1; Kantor.gambar({ senter: 1.05 * l, lampuMeja: .72, fov: 62 }); const k = clamp((t - 3) / 9, 0, 1); Kantor.rusuk([{ x: -10, z: 1.6, r: 3 + k * 3, k: k * .8 }], 1); Rupa.tampil(-10.25, 1.95, 1.75, 'diam', t * 2.4 % 3, .3 * l * k, { al: k });
+  LAT.t += dt; const t = LAT.t, dr = opt.shake ? (opt.soft ? .45 : 1) : 0;
+  Object.assign(P, { x: -6.15 + Math.sin(t * .11) * .24 * dr, y: 1.42 + Math.sin(t * .16) * .018 * dr, z: .1 + Math.sin(t * .07) * .18 * dr, yaw: -1.95 + Math.sin(t * .09) * .055 * dr, pitch: -.06 + Math.sin(t * .08) * .016 * dr });
+  /* redup lembut berirama lambat (<0.2 Hz), tanpa kedipan tajam */
+  const sDip = Math.pow(Math.max(0, Math.sin(t * .37)), 6);
+  const l = 1 - sDip * (opt.soft ? .14 : .36);
+  Kantor.gambar({ senter: 1.05 * l, lampuMeja: .74, fov: 62 });
+  const k = clamp((t - 3) / 9, 0, 1); Kantor.rusuk([{ x: -10, z: 1.6, r: 3 + k * 3, k: k * .8 }], 1); Rupa.tampil(-10.25, 1.95, 1.75, 'diam', t * 2.4 % 3, .3 * l * k, { al: k });
+}
+let skStS = '', skPrS = '', goresAktif = false;
+const LAB_B = { kepala: 'Kepala', rambut: 'Rambut', mata: 'Mata', hidung: 'Hidung', mulut: 'Mulut', telinga: 'Telinga', tanda: 'Tanda' };
+function segarMejaHUD() {
+  const stEl = $('#skStatus'), prEl = $('#skProg'), lbr = $('#lbr');
+  if (!stEl || !prEl) return;
+  if (mode !== 'gambar' || !Kertas.aktif) {
+    if (skStS) { skStS = ''; stEl.innerHTML = ''; }
+    if (skPrS) { skPrS = ''; prEl.textContent = ''; }
+    if (lbr) lbr.classList.remove('menggores');
+    return;
+  }
+  const jd = Wajah.BAGIAN.filter(b => Kertas.jadi[b]).length;
+  const indJd = IND.filter(b => Kertas.jadi[b]).length;
+  const stH = G && G.fase === 'prolog' ? `<span>Potret Pegawai</span><b>${jd}/7</b>` : `<span>Berkas ${jd}/7</span><b>Indra ${indJd}/4</b>`;
+  if (stH !== skStS) { skStS = stH; stEl.innerHTML = stH; }
+  const b = Kertas.sel, nm = LAB_B[b] || '';
+  const batas = Kendali.sentuh ? .62 : .7;
+  const pct = Kertas.jadi[b] ? 100 : Kertas.w[b] != null ? Math.min(99, Math.round(clamp(Kertas.isi / batas, 0, 1) * 100)) : -1;
+  const prT = !nm ? '' : Kertas.jadi[b] ? `${nm} · Selesai` : pct < 0 ? `${nm} · Pilih bentuk` : `${nm} · ${pct}%`;
+  if (prT !== skPrS) { skPrS = prT; prEl.textContent = prT; }
+  const sedangArsir = (goresAktif || !!keys.Space) && Kertas.w[b] != null && !Kertas.jadi[b] && !Kertas.beku;
+  if (lbr) lbr.classList.toggle('menggores', sedangArsir);
 }
 H.start = cont => {
-  const id = ++mulaiId; tundaIsi = null; Adegan.batal();
+  const id = ++mulaiId; tundaIsi = null; Adegan.batal(); bersihMalamHUD();
   const s = cont && store.get('save', null), q = Satu.ambil(); Satu.tutup(); G = Object.assign(baru(), s || {}, q ? Satu.siapG(q) : {}); if (!cont || !G.mut || q) G.mut = { mutSatu: !!opt.mutSatu, mutRedup: !!opt.mutRedup, mutTanpaHapus: !!opt.mutTanpaHapus }; G.kebiasaan = G.kebiasaan || { senter: 0, meja: 0 }; seq = null; lompat = null; sas = null; kabur = 0; kaburKe = 1; G.jongkok = false; P.cr = 0; Kertas.tutup(); document.body.classList.remove('cer'); $('#celah').className = ''; Kantor.kosongkan(); Kantor.lepas(); $('#rec').textContent = '';
   const isi = () => { if (id !== mulaiId || mode === 'menu') return; Suasana.siap(); if (G.satu) return Siang.satu(); if (!s) store.del('save'); if (G.fase === 'malam') Malam.mulai(true); else if (G.fase === 'prolog') s ? Siang.prolog() : Adegan.pembuka(() => Siang.prolog()); else Siang.pagi(true); };
   mode = 'card'; deck = { list: [['', 'Pos Penyidik Wanakerta', 9]], i: 0, t: 1e9, a: 0, kunci: true, done() { } }; $('#card h2').textContent = ''; $('#card p').textContent = 'Meruncingkan pensil...'; show('#card', true); $('#card').classList.remove('gbr');
@@ -244,10 +274,12 @@ H.readClose = () => { if (G && G.fase === 'malam' && Malam.tutupBaca) Malam.tutu
 H.frame = () => {
   if (mode === 'menu') return latar(); if (!G) return; G.lama += dt; $('#klik').style.display = mode === 'play' && !locked && !lompat && !Kendali.sentuh && !seq ? 'block' : 'none';
   if (Kendali.sentuh && mode === 'play') tombolLayar();
-  kabur += clamp(kaburKe - kabur, -dt * gelap.v, dt * gelap.v); if (seq && now >= seq.t) maju(); if (!G || mode === 'akhir' || mode === 'card') return; ayunPintu(); (Adegan.aktif ? Adegan : G.fase === 'malam' ? Malam : Siang).frame(); if (mode === 'akhir' || mode === 'card' || !G) return; if (lompat) lukisKejut(); Kertas.tick(); Snd.listen(cam);
+  kabur += clamp(kaburKe - kabur, -dt * gelap.v, dt * gelap.v); if (seq && now >= seq.t) maju(); if (!G || mode === 'akhir' || mode === 'card') return; ayunPintu(); (Adegan.aktif ? Adegan : G.fase === 'malam' ? Malam : Siang).frame(); if (mode === 'akhir' || mode === 'card' || !G) return; if (lompat) lukisKejut(); Kertas.tick(); segarMejaHUD(); Snd.listen(cam);
 };
 
 Art.make(); World.build(); W = World.S; Tinta.init($('#ov')); Kantor.siap(); Kertas.siap();
+/* umpan balik tekanan arang/pensil halus di atas kertas gambar siang hari */
+{ const kr = $('#kr'), ba = $('#bArsir'); if (kr) { let pgT = 0, pgOn = false, pgX = 0, pgY = 0; kr.addEventListener('pointerdown', e => { pgOn = true; goresAktif = true; pgX = e.clientX; pgY = e.clientY; }, { passive: true }); kr.addEventListener('pointermove', e => { if (!pgOn || mode !== 'gambar') return; const sp = Math.hypot(e.clientX - pgX, e.clientY - pgY); pgX = e.clientX; pgY = e.clientY; const pr = e.pressure && e.pressure > 0 ? clamp(e.pressure, .2, 1) : .55; const tNow = performance.now(); if (sp > 2.5 && tNow - pgT > 135) { pgT = tNow; Kendali.getar(8, { dur: 24, weak: .08 + pr * .12, strong: .02 + pr * .04 }); } }, { passive: true }); const pgOff = () => { pgOn = false; goresAktif = false; }; addEventListener('pointerup', pgOff, { passive: true }); addEventListener('pointercancel', pgOff, { passive: true }); addEventListener('blur', pgOff); if (ba) { ba.addEventListener('pointerdown', () => { goresAktif = true; }, { passive: true }); ba.addEventListener('pointerleave', () => { if (!pgOn) goresAktif = false; }, { passive: true }); } } }
 $('#bPoster').onclick = e => unduhPoster($('#akhir canvas'), 'sketsa-' + (H.akhirId || 'poster') + '.png', e.currentTarget);
 $('#bGal').onclick = bukaGaleri; $('#bGalBalik').onclick = () => tab('pMain');
 $('#bTant').onclick = () => { segarTant(); tab('pTant'); }; $('#bTantBalik').onclick = () => tab('pMain');

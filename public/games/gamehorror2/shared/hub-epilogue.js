@@ -381,7 +381,7 @@
         if (epilogueStep !== 2) epilogueAudio.playVocalHorror(scene.vocal, epilogueStep % 2 === 0 ? -0.6 : 0.6, 0, 0.5, 0.78);
         epilogueAudio.setInfrasound(0.35 + epilogueStep * 0.2);
       }
-      if (navigator.vibrate) try { navigator.vibrate(epilogueStep === 3 ? [60, 40, 110] : 30); } catch (e) {}
+      window.NightPulse?.(epilogueStep === 3 ? [40, 40, 45] : 30);
     }
 
     // The strip of light widens between scenes. The visitor is occluded by

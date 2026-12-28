@@ -103,7 +103,7 @@
 
         if (global.HorrorAudioPro) {
           pro = global.HorrorAudioPro.create('kosan');
-          pro.ensure(ctx, envBus);
+          pro.ensure(ctx, envBus, skullBus);
           pro.setMuted(muted);
         }
 
@@ -593,7 +593,7 @@
       rg.gain.setValueAtTime(0.001, now);
       rg.gain.exponentialRampToValueAtTime(0.32, now + 0.33);
       rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-      rise.connect(rg); rg.connect(skullBus);
+      rise.connect(rg); rg.connect(window.AntologiMix.impactBus(skullBus));
       rise.start(now); rise.stop(now + 0.38);
     }
 
@@ -608,7 +608,7 @@
       sub.frequency.exponentialRampToValueAtTime(24, now + 0.65);
       sg.gain.setValueAtTime(0.75, now);
       sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
-      sub.connect(sg); sg.connect(skullBus);
+      sub.connect(sg); sg.connect(window.AntologiMix.impactBus(skullBus));
       sub.start(now); sub.stop(now + 0.76);
 
       var freqs = [295, 316, 610, 865];
@@ -620,7 +620,7 @@
         bp.type = 'bandpass'; bp.frequency.value = 1480; bp.Q.value = 2.0;
         og.gain.setValueAtTime(0.15, now);
         og.gain.exponentialRampToValueAtTime(0.0001, now + 0.82);
-        o.connect(bp); bp.connect(og); og.connect(skullBus);
+        o.connect(bp); bp.connect(og); og.connect(window.AntologiMix.impactBus(skullBus));
         o.start(now); o.stop(now + 0.86);
       }
 
@@ -629,7 +629,7 @@
       var ng = ctx.createGain();
       ng.gain.setValueAtTime(0.36, now);
       ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-      ns.connect(ng); ng.connect(skullBus);
+      ns.connect(ng); ng.connect(window.AntologiMix.impactBus(skullBus));
       ns.start(now, 0, 0.5);
 
       if (pro && pro.playVocalHorror) {

@@ -29,6 +29,7 @@ const COLLECTION_LABELS_EN: Record<string, string> = {
   'horor-singkat': 'Quick Play (<20m)',
   'horor-pc-dan-hp': 'Mobile & PC',
   'horor-terseram': 'Scariest (5/5)',
+  'balap-dan-strategi-3d': '3D Racing & Strategy',
   'indonesian-browser-horror-games': 'English Catalog',
 };
 
@@ -89,8 +90,8 @@ export const Footer: React.FC = () => {
               </p>
               <p className="mt-1 text-[13px] leading-relaxed text-redup">
                 {t(
-                  `Mainkan ${games.length}+ game horor indie Indonesia gratis langsung di browser.`,
-                  `Play ${games.length}+ Indonesian indie horror games free directly in your browser.`
+                  `Mainkan ${games.length}+ game indie Indonesia gratis langsung di browser.`,
+                  `Play ${games.length}+ Indonesian indie games free directly in your browser.`
                 )}
               </p>
             </div>

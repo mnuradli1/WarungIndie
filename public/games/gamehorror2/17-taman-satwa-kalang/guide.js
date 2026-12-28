@@ -15,7 +15,7 @@ function threshold17(b) {
 function guideAction(goal, label) {
   if (run.pin==="counterfoil" && !bossActive()) return counterfoil17.action();
   const q = run.route,
-    use = mobile ? "USE" : pad17.connected ? "A" : labels17.KeyE;
+    use = control17("KeyE");
   if (run.pin === "silver" && !bossActive()) return "Face the mirror";
   if (run.pin === "trace9" && !bossActive()) return "Take supplies";
   if (run.pin === "signal" && !bossActive()) return signalAction();
@@ -41,9 +41,9 @@ function guideAction(goal, label) {
   if (label.startsWith("Gate to "))
     return "Enter green gate";
   if (label === "Terminal")
-    return enclosure?.freeze > 0 || distance(p, goal) < 3.2
-      ? "Solve puzzle"
-      : "UV then terminal";
+    return rollCall17.calm(enclosure) ? "Secure the name" :
+      rollCall17.tracked(enclosure)?rollCall17.task(enclosure):
+      enclosure?.freeze > 0 || distance(p, goal) < 3.2 ? "Solve puzzle" : "UV or listen";
   if (label.startsWith("Photo")) return "Aim and photograph";
   if (keeperTapes.includes(goal)) return "Take tape" + " · " + goal.title;
   if (label === "Lab key") return "Search the Ranger House";
@@ -228,7 +228,9 @@ function guideWaypoint(goal) {
       }
       trail.next = path[j];
     }
-    if (trail.next && distance(trail.next, goal) < 2.7) trail.next = goal;
+    // A reached route node can still be on the opposite side of a tree,
+    // locker or ticket fitting. Only straighten the last leg if it is clear.
+    if (trail.next && distance(trail.next,goal)<2.7 && straightGuide(p,goal)) trail.next=goal;
     if (!trail.next || distance(p, trail.next) < 0.22) {
       trail.next = p;
       if (time - trail.time > .25) trail.key = "";
@@ -253,7 +255,7 @@ function guideTick() {
   const aim = turn ? next : goal;
   const close = !label.startsWith("Gate to ") && d <
     (keeperTapes.includes(goal) || label==="Lab key" ? 2.55 : 2.85);
-  const key = mobile ? "USE" : pad17.connected ? "A" : labels17.KeyE;
+  const key = control17("KeyE");
   const caption =
     close &&
     !(run.pin === "signal" && run.dispatch?.stage === 1) &&

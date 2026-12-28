@@ -197,6 +197,7 @@ function hub({read,write,chapters,record}){
  <a id="last-run" hidden></a>
  <select id="file-no" aria-label="Pilih penampakan"></select>
  <figure><canvas width="240" height="260" aria-label="Potret penampakan"></canvas><figcaption></figcaption></figure>
+ <button type="button" id="last-print" hidden>Buka kenang-kenangan</button>
  <div id="duel" hidden><p id="law"></p><button data-side="-1">Kiri</button> <button data-side="1">Kanan</button></div>
  <output aria-live="polite"></output><p id="hall"></p>`);
  const $=sel=>box.querySelector(sel),pick=$('select'),g=$('canvas').getContext('2d');
@@ -229,6 +230,12 @@ function hub({read,write,chapters,record}){
      resume.href=route.href;resume.textContent='Buka lagi · '+chapters[last-1][0];
    }
    n=+pick.value;const r=stats(read,n),known=r.seen||r.wins||r.losses;
+   const print=$('#last-print'),run=r.lastVictory;
+   print.hidden=!(run?.won&&run.id===n&&window.HorrorShare?.openPrint);
+   if(!print.hidden){
+     print.textContent='Buka kenang-kenangan · '+fmt(run.time);
+     print.onclick=()=>window.HorrorShare.openPrint(run,print);
+   }
    $('figcaption').textContent=(known?names[n-1]+' · '+signs[n-1]:'Temui penampakan atau selesaikan satu sesi.')+' '+(r.wins||0)+' menang, '+(r.losses||0)+' kalah.'+(r.best?' Tercepat '+fmt(r.best)+'.':'')+(r.rare?' Jejak langka.':'');
    if(r.losses){
      const tip=document.createElement('strong');tip.textContent=retryClues[n-1];
@@ -261,7 +268,7 @@ function hub({read,write,chapters,record}){
    for(const [route,time] of Object.entries(r.records||{})){
      const [tier,...modes]=route.split('.');
      if(!tiers[tier]||!Number.isFinite(time))continue;
-     $('figcaption').append(document.createElement('br'),tiers[tier]+(modes.includes('cut')?' CUT':'')+(modes.includes('plus')?' NG+':'')+' · '+fmt(time));
+     $('figcaption').append(document.createElement('br'),tiers[tier]+(modes.includes('cut')?' CUT':'')+(modes.includes('plus')?' NG+':'')+(modes.includes('titipan')?' · Titipan':'')+' · '+fmt(time));
    }
    $('canvas').hidden=!known;$('#duel').hidden=!known||!!r.seal;
    $('#law').textContent=[
@@ -421,5 +428,5 @@ function opening(id,lost){
  }
  requestAnimationFrame(draw);
 }
-window.Patrol={hub,model,day,chosen,stamp,stats,fmt,names,signs,opening};
+window.Patrol={hub,model,day,chosen,stamp,stats,fmt,names,signs,opening,retryClues};
 })();

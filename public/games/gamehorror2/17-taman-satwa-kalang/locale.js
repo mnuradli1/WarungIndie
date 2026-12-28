@@ -4,7 +4,7 @@ const puzzleText17 = [
   "Memorize the four symbols. Press START and repeat in order.",
   "Choose weights totaling exactly 22 kg.",
   "A holds 5 L, B holds 3 L. Leave exactly 4 L in A.",
-  "Move every ring to C. Pick a source and destination. Move only the top (rightmost) ring onto a larger ring or empty pole.",
+  "Move all three rings to C. Choose a pole, then a destination. Place the top ring on a larger ring or an empty pole.",
   "Mirror the prints. Enter them in reverse order.",
   "Start at ● and visit each tile once, horizontally or vertically. Finish at ◆.",
   "Sort by height from shortest to tallest. Each button swaps adjacent posts.",

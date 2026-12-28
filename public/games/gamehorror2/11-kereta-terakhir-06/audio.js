@@ -879,7 +879,7 @@
         g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
 
         osc.connect(g);
-        g.connect(this.sfxGain);
+        g.connect(window.AntologiMix.impactBus(this.sfxGain));
         osc.start(now);
         osc.stop(now + dur + 0.03);
       }
@@ -891,7 +891,7 @@
         ng.gain.setValueAtTime(heavy ? 0.25 : 0.12, now);
         ng.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.85);
         src.connect(ng);
-        ng.connect(this.sfxGain);
+        ng.connect(window.AntologiMix.impactBus(this.sfxGain));
         src.start(now, Math.random(), dur);
       }
     },
@@ -929,7 +929,7 @@
       try {
         var active = !!(global.navigator && global.navigator.userActivation && global.navigator.userActivation.isActive);
         if (active && typeof global.navigator.vibrate === 'function') {
-          global.navigator.vibrate(pattern);
+          window.NightPulse?.(pattern);
         }
       } catch (e) {}
 

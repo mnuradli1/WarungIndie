@@ -76,10 +76,10 @@ function rules17(name, retry, data) {
 function selectDuty17(kind, back = home) {
   const story = kind === "campaign";
   let chosen = shiftLevel17(kind, config.nextDifficulty);
-  const action = mobile ? "USE" : pad17.connected ? "A" : labels17.KeyE;
+  const action = control17("KeyE");
   const intro = story
     ? "<p>The zoo burned down the night your sister disappeared. Tonight the radio in the empty ticket booth crackles to life. Ratri wants to know why you left her in the queue.</p>" +
-      '<div class="first17"><b>FIRST STOP</b> Walk 4 m to the red dispenser. Press <strong>' +
+      '<div class="first17"><b>FIRST STOP</b> Walk 4 m to the ticket bell. Press <strong>' +
       action +
       "</strong> to take the last ticket.</div>"
     : "<p>" +

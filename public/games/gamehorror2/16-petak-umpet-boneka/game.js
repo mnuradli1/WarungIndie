@@ -664,10 +664,12 @@
       exitBlocked();
     var pills = elRoomNav.querySelectorAll('.door-pill');
     for (var i = 0; i < pills.length; i++) {
-      pills[i].disabled = locked || !!(fleeing && isBraced(room.id,pills[i].dataset.target));
+      var threaded=hasThread(room.id,pills[i].dataset.target);
+      pills[i].disabled = locked || !!(fleeing && !threaded && isBraced(room.id,pills[i].dataset.target));
+      pills[i].classList.toggle('slipknot',threaded);
       var echo = state.stepEcho > 0 && !locked;
       pills[i].classList.toggle('echo', echo);
-      var dir = isBraced(room.id,pills[i].dataset.target) ? 'terganjal' : fleeing ? 'LARI' : state.choosing ? 'ganjal' :
+      var dir = threaded?'selip 1×':isBraced(room.id,pills[i].dataset.target) ? 'terganjal' : fleeing ? 'LARI' : state.choosing ? 'ganjal' :
         state.trip?.from===room.id && state.trip.to===pills[i].dataset.target ? (state.stepEcho>0?'simpul! '+state.stepEcho.toFixed(1):'lepas simpul') :
         state.doll.plan?.to===room.id && pills[i].dataset.target===state.doll.room?'garukan!':
         echo ? 'gema ' + state.stepEcho.toFixed(1) + 's' : pills[i].dataset.direction;
@@ -678,6 +680,11 @@
   // --------------------------------------------------------------------------
   // PLAYER ACTIONS
   // --------------------------------------------------------------------------
+  // A slipknot unlocks one crossing for the player only. AI routing
+  // and collision continue to treat the very same wedge as solid.
+  function hasThread(a,b){
+    return !!(state.brace && state.threadedBrace===state.brace && isBraced(a,b));
+  }
   function isBraced(a,b) {
     return state.brace && state.brace.includes(a) && state.brace.includes(b);
   }
@@ -714,7 +721,7 @@
   function chooseDoor(to){
     if(state.bent)return;
     if(state.phase==='playing' && state.isHiding && state.doll.yankState==='telegraph' &&
-       isAdjacent(state.playerRoom,to) && !isBraced(state.playerRoom,to)){
+       isAdjacent(state.playerRoom,to) && (!isBraced(state.playerRoom,to)||hasThread(state.playerRoom,to))){
       setHiding(false);
     }
     if(state.phase!=='playing'||state.isHiding||state.grabTimer>0)return;
@@ -726,11 +733,15 @@
       }
       state.brace=[state.playerRoom,to];
       state.braces--;state.choosing=false;
-      showWhisper('kayu menyelip di bawah pintu. dia bisa mencari jalan lain.', 'salt', 2);
+      if(global.Malam?.carry==='benang merah' && global.Malam.useCarry()){
+        state.threadedBrace=state.brace;
+        showWhisper('Tarik simpul merah. Kamu bisa lewat sekali. Dia tetap terhalang.', 'salt', 3);
+        global.BonekaAudio?.playHideRustle?.(true);
+      }else showWhisper('kayu menyelip di bawah pintu. dia bisa mencari jalan lain.', 'salt', 2);
       if(global.BonekaAudio)global.BonekaAudio.playMoveRoom();
       updateControlsUI();return;
     }
-    if(isBraced(state.playerRoom,to)){
+    if(isBraced(state.playerRoom,to) && !hasThread(state.playerRoom,to)){
       showWhisper('cabut ganjal dulu.', '', 1.5);return;
     }
     if(exitBlocked())return;
@@ -856,6 +867,11 @@
     }
 
     var origin=state.playerRoom;
+    if(hasThread(origin,targetId)){
+      state.threadedBrace=null;
+      global.BonekaAudio?.playHideRustle?.(false);
+      showWhisper('Simpulnya putus. Ganjalnya jatuh lagi di belakangmu.', 'salt', 2);
+    }
     var path=origin+'>'+targetId;
     state.routes[path]=(state.routes[path]||0)+1;
     if(window.Malam?.habit?.('jalan-'+path)>=4 && !state.tvTrap && !state.snare && state.saltCount && !state.doll.inRoom){
@@ -2949,7 +2965,7 @@
     loom.querySelector('span').textContent=state.plus?'Pola cermin. Hanya gulungan di posisi cermin yang tetap.':'Longgarkan semua. Ketuk satu, tiga lainnya berbalik.';
     state.nightmare=!!window.Malam?.nightmare;
     state.braces=state.hardMode || state.nightmare ? 1 : 2;
-    state.brace=null;state.choosing=false;
+    state.brace=null;state.threadedBrace=null;state.choosing=false;
     state.tvTrap=false;state.reflected=false;
     if (global.BonekaAudio) {
       global.BonekaAudio.unlock();

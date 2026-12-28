@@ -249,15 +249,49 @@ function civilianFringe(loft,id,head,hair) {
   const side=id===2?-1:1;
   for(let j=0;j<14;j++){
     const x=side*(j*.008-.049+.003*Math.sin(j*2.7)), z=.119-x*x*6.5;
-    const end=1.683+.012*Math.sin(j*.39+id)+.01*Math.cos(j*1.31);
-    const sweep = side*(.012+.01*Math.cos(.71*j+id));
+    const kink=Math.sin(2.17*j+id);
+    const end=1.689+.008*Math.sin(j*.39+id)+.007*kink-.027*Math.pow(Math.abs(j-6.5)/6.5,4);
+    const sweep = side*(.009+.007*Math.cos(.71*j+id));
     loft(head,j%4?hair:0x493127,[
-      [end,.001,.002,z-.001,x-sweep],
-      [1.702,.004+.002*Math.sin(j),.005,z+.003,x-sweep*.51],
-      [1.719,.009,.008,z-.004,x+.002*side],
-      [1.737,.012,.01,z-.019,x+sweep*.74],
-      [1.755,.005,.004,z-.052,x+.018*side]
+      [end,.0006,.001,z-.002,x-sweep],
+      [1.706,.003+.0016*kink,.004,z+.001,x-sweep*.51],
+      [1.721,.006+.002*kink,.006,z-.004,x+.002*side],
+      [1.743,.008+.003*kink,.008,z-.028,x*.72+sweep*.74],
+      [1.765,.003,.004,z-.076,x*.49+.023*side]
     ],5,"fringe");
+  }
+}
+function workKit(id,panel,loft,head,spine){
+  if(id===0){
+    for(const s of [-1,1]){
+      panel(head,0xbba369,s*.049,1.739,.14,.014,.035,.016);
+      panel(head,0x3a3228,s*.049,1.741,.149,.006,.007,.005);
+      panel(head,0xf2d8a2,s*.066,1.769,.088,.022,.014,.012,s*.4);
+    }
+    for(let i=-2;i<=2;i++)panel(head,0xb6a876,i*.011,1.744,.168,.0013,.035,.003);
+  }
+  if(id===1){
+    for(const side of [-1,1]){
+      loft(spine,0x253535,[
+        [1.235,.006,.006,.173,.031*side],[1.267,.006,.006,.173,.074*side],
+        [1.388,.007,.007,.163,.096*side],[1.443,.007,.007,.114,.092*side],
+        [1.497,.005,.005,.023,.081*side]],6);
+      panel(spine,0xbbc2b4,.017*side,1.225,.17,.042,.007,.009,side*.63);
+    }
+    for(let i=0;i<2;i++){
+      const r=i?.015:.021;
+      loft(spine,i?0x293636:0xc8c4b0,Array.from({length:7},(_,n)=>{
+        const a=(n-3)*.51;
+        return [1.192+r*Math.sin(a),r*Math.cos(a),.005,.171+.006*i,0];
+      }),8);
+    }
+    panel(spine,0xa4ada2,0,1.214,.173,.007,.019,.008);
+  }
+  if(id===2){
+    for(const s of [-1,1]){
+      panel(head,0x957349,.122*s,1.635,.063,.019,.032,.009);
+      panel(head,0xe4cd9b,.122*s,1.64,.068,.012,.004,.005);
+    }
   }
 }
 function castShape(id, low) {
@@ -286,7 +320,8 @@ function castShape(id, low) {
   const hip = joint(-1, 0, 0.91),
     spine = joint(hip, 0, 1.01),
     head = joint(spine, 0, 1.505, 0.033),
-    lids = joint(head, 0, 1.644, 0.12);
+    lids = joint(head, 0, 1.644, 0.12),
+    mouth = joint(head,0,1.622,.057);
   function vertex(x, y, z, b, col, k, u, v, other = b, mix = 0) {
     pos.push(x, y, z);
     uv.push(u, v);
@@ -345,6 +380,10 @@ function castShape(id, low) {
             if (h > -10 && h < 10 && xx > 13 && xx < 56) {
               joint2 = lids;
               amount = 1;
+            }
+            if(h>39 && xx<57){
+              joint2=mouth;
+              amount=smooth01((h-39)/29)*smooth01((57-xx)/24);
             }
           } else value = 0.58;
           u = (320 * (id % 3) + 160 + clamp(px * 1600, -158, 158)) / 1024;
@@ -892,7 +931,7 @@ function castShape(id, low) {
           [1.715, 0.009, 0.013, z, x],
           [1.751, 0.003, 0.004, z * 0.74, x * 0.62],
         ],
-        5,
+        5,"fringe",
       );
     }
   if (id === 0) {
@@ -998,6 +1037,7 @@ function castShape(id, low) {
     panel(head, 0x243631, 0, 1.691, 0.124, 0.158, 0.012, 0.126, 0, 0.106);
   }
   if(!low){
+    workKit(id,panel,loft,head,spine);
     // Side-swept fringe follows the head instead of the torso.
     if(id===1||id===2||id===5){
       civilianFringe(loft,id,head,hair);
@@ -1065,7 +1105,7 @@ function castShape(id, low) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   geo.boundingSphere = new T.Sphere(new V(0, 1, 0), 1.43);
-  const result = { geo, bones, arms, legs, head, hip, spine, lids };
+  const result = { geo, bones, arms, legs, head, hip, spine, lids, mouth };
   castMeshes.set(key, result);
   return result;
 }
@@ -1105,6 +1145,7 @@ function survivor(look, walker = false) {
     spine: rig[form.spine],
     head: rig[form.head],
     lids: rig[form.lids],
+    mouth: rig[form.mouth],
     arm: arms[0],
     arms,
     legs,
@@ -1147,6 +1188,26 @@ function holdReceiver(r,side,amount) {
   receiverTurn.premultiply(receiverRot.invert()).multiply(receiverGrip);
   c.quaternion.slerp(receiverTurn,amount);
 }
+// Sample a small window of the existing decoded line. No analyser, new
+// voice files or node graph. A borrowed voice never animates a survivor.
+function eyelidOpen(t,id,strain){
+  const phase=(t+id*1.721)%(6.7+id*.34);
+  function close(at){
+    const dt=phase-at;
+    return Math.pow(Math.max(0,1-Math.abs(dt)*(dt<0?12:6.7)),1.38);
+  }
+  return .99-.96*Math.max(close(.16),close(2.93+.11*id),strain*close(.46));
+}
+function speakingLevel(id) {
+  const buf=talking?.source?.buffer;
+  if(!buf || talking.actor || !talking.line)return 0;
+  const who=["BAYU","MIRA","RATIH","DINI","IWAN","YATI"][id];
+  if(!talking.line.slice(0,12).toUpperCase().includes(who))return 0;
+  const data=buf.getChannelData(0), start=Math.floor(voiceCursor()*buf.sampleRate);
+  let total=0;
+  for(let i=start;i<start+360&&i<data.length;i+=12)total+=Math.abs(data[i]);
+  return Math.min(1,total*.26);
+}
 function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
   const { id, spine, arms, lids, hip, head } = r,
     walking = id >= 3;
@@ -1154,8 +1215,12 @@ function actSurvivor(r, t, d, travel = 0, bend = 0, guide = false) {
     breath = Math.sin(phase);
   r.model.geometry = castShape(id, d > (opt.quality === 0 ? 4.8 : 8)).geo;
   r.model.castShadow = opt.quality > 0 && d < 9 && torch.intensity > 0;
-  const blink = (t + id * 1.721) % (3.3 + id * 0.17);
-  lids.scale.y = 0.99 - 0.97 * Math.pow(Math.max(0, 1 - Math.abs(blink - 0.15) * 9), 1.5);
+  const voice=d<9&&!r.replay?speakingLevel(id):0;
+  const change=1-Math.exp(-Math.min(.1,Math.max(0,t-(r.lipTime??t-.02)))*26);
+  r.lipTime=t;
+  r.mouth.rotation.x+=(.165*voice-r.mouth.rotation.x)*change;
+  head.rotation.x+=r.mouth.rotation.x*.2;
+  lids.scale.y=eyelidOpen(t,id,Math.max(bend,r.flare||0));
   spine.rotation.x = 0.033 + 0.021 * breath + 0.31 * bend + 0.09 * Math.abs(travel);
   spine.rotation.y = 0.041 * Math.sin(phase * 0.43) + 0.29 * travel;
   spine.rotation.z = 0.026 * Math.cos(phase * 0.54) - 0.09 * bend;

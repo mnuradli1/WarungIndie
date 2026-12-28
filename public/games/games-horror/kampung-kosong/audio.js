@@ -1,6 +1,20 @@
 'use strict';
 /* Semua bunyi disintesis langsung di browser. Tidak ada berkas audio. */
 const Snd = (() => {
+  /* STUDIO_MASTER_EQ_V1 */
+  let ambDuck = null, duckVoiceEnd = 0;
+  function duckVoice(dur, delay = 0) {
+    if (!c || !ambDuck || !(dur > 0.14)) return;
+    const t0 = now() + Math.max(0, delay), tEnd = t0 + Math.min(dur, 12);
+    duckVoiceEnd = Math.max(duckVoiceEnd, tEnd);
+    const g = ambDuck.gain;
+    try {
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t0);
+      else { g.cancelScheduledValues(t0); g.setValueAtTime(Math.max(0.001, g.value), t0); }
+      g.setTargetAtTime(0.62, t0, 0.055);
+      g.setTargetAtTime(1.0, duckVoiceEnd, 0.24);
+    } catch (e) { }
+  }
   let c, master, gate, comp, rev, wet, revIn, wetIn, dry, amb, far, farOut, extGain, extLp, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, bis = null, telp = null;
   let paused = false, suspTimer = 0, roomKind = 'luar', bajaMode = false;
   const buang = [];
@@ -17,13 +31,13 @@ const Snd = (() => {
     for (let i = 0; i < 1025; i++) { const x = (i - 512) / 512 * 1.6; cv[i] = 0.9 * Math.tanh(x); }
     cap.curve = cv;
     const pre = c.createGain(); pre.gain.value = 0.62;
-    master.connect(gate); gate.connect(comp); comp.connect(pre); pre.connect(cap); cap.connect(c.destination);
+    master.connect(gate); const _eqL = c.createBiquadFilter(); _eqL.type = 'lowshelf'; _eqL.frequency.value = 78; _eqL.gain.value = 1.6; const _eqM = c.createBiquadFilter(); _eqM.type = 'peaking'; _eqM.frequency.value = 2750; _eqM.Q.value = 0.9; _eqM.gain.value = 1.5; const _eqH = c.createBiquadFilter(); _eqH.type = 'lowpass'; _eqH.frequency.value = 15800; _eqH.Q.value = 0.55; gate.connect(_eqL); _eqL.connect(_eqM); _eqM.connect(_eqH); _eqH.connect(comp); comp.connect(pre); pre.connect(cap); cap.connect(c.destination);
 
     dry = c.createGain(); dry.gain.value = 1.7; dry.connect(master);
     /* latar lewat tapis lolos-tinggi 62 Hz supaya tidak membuat speaker HP bergetar keruh dan memberi ruang detak jantung */
     amb = c.createGain(); amb.gain.value = 0.62;
     const ambHp = c.createBiquadFilter(); ambHp.type = 'highpass'; ambHp.frequency.value = 62; ambHp.Q.value = 0.6;
-    amb.connect(ambHp); ambHp.connect(master);
+    ambDuck = c.createGain(); ambDuck.gain.value = 1; amb.connect(ambDuck); ambDuck.connect(ambHp); ambHp.connect(master);
     /* jalur alam luar (jangkrik, katak, angin, daun) teredam halus saat masuk ke dalam rumah kayu */
     extGain = c.createGain(); extGain.gain.value = 1;
     extLp = c.createBiquadFilter(); extLp.type = 'lowpass'; extLp.frequency.value = 16000; extLp.Q.value = 0.7;
@@ -571,10 +585,39 @@ const Snd = (() => {
     let sg = null; if (to) v.connect(to); else sg = out(v, o.send ?? 0.35);
     s.onended = () => { try { s.disconnect(); v.disconnect(); if (sg) sg.disconnect(); } catch (e) { } };
     s.start(t0);
-    return buf[k].duration / rate;
+    const _vd = buf[k].duration / rate; duckVoice(_vd, o.t || 0); return _vd;
   }
 
-  return {
+  function ui(kind = 'click') {
+    if (!c || c.state !== 'running') return;
+    const t = now();
+    const isHov = kind === 'hover', isBack = kind === 'back';
+    const g = isHov ? 0.038 : isBack ? 0.068 : 0.085;
+    const f = isHov ? 2800 : isBack ? 1030 : 1320;
+    try {
+      const s = c.createBufferSource(), fl = c.createBiquadFilter(), gn = c.createGain();
+      s.buffer = nb; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 2.4;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(g, t + 0.002);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+      s.connect(fl); fl.connect(gn); gn.connect(dry);
+      s.onended = () => { try { s.disconnect(); fl.disconnect(); gn.disconnect(); } catch (e) { } };
+      s.start(t, Math.random()); s.stop(t + 0.050);
+      if (!isHov) {
+        const o = c.createOscillator(), og = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(isBack ? 152 : 190, t);
+        o.frequency.exponentialRampToValueAtTime(105, t + 0.038);
+        og.gain.setValueAtTime(0.0001, t);
+        og.gain.linearRampToValueAtTime(g * 0.65, t + 0.002);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+        o.connect(og); og.connect(dry);
+        o.onended = () => { try { o.disconnect(); og.disconnect(); } catch (e) { } };
+        o.start(t); o.stop(t + 0.05);
+      }
+    } catch (e) { }
+  }
+  return { ui, 
     init, now, setVol, setRoom, at, once, listen, loop, serangga, saron, kawat, tajam, PELOG, noise, tone, voice, rekam, duck, fx, R,
     get ready() { return !!c; },
     get room() { return roomKind; },

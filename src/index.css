@@ -18,11 +18,16 @@
 @layer base {
   html {
     overflow-x: clip;
+    max-width: 100%;
     font-family: 'Averia Sans Libre', 'Trebuchet MS', Arial, Helvetica, sans-serif;
     background-color: var(--color-malam);
     color: var(--color-teks);
     color-scheme: dark;
     scroll-behavior: smooth;
+  }
+  body {
+    overflow-x: clip;
+    max-width: 100%;
   }
   button,
   a,
@@ -96,6 +101,7 @@
 
 .tanpa-gulir {
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 .tanpa-gulir::-webkit-scrollbar {
   display: none;

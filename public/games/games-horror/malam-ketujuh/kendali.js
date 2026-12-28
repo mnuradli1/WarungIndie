@@ -5,12 +5,51 @@ const Kendali = (() => {
   const send = (code, down) => document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
   const tap = code => { send(code, true); setTimeout(() => send(code, false), 60); };
   let o, held = {}, pad = {}, kunci = null, jagaAktif = false, arah = null, ulang = 0, lariL = false;
-  let lepasFn = () => { };
+  let lepasFn = () => { }, activePad = null, lastRumble = 0, lastRumblePow = 0, tLookX = 0, tLookY = 0;
   const hold = (code, on) => { if (!!held[code] === on) return; held[code] = on; send(code, on); };
   const hp = () => document.body.classList.contains('hp');
   function mode(on) {
     if (on) touch();
     if (hp() !== on) { document.body.classList.toggle('hp', on); if (!on) lepas(); }
+  }
+  function radialCurve(ax, ay, dz = 0.14) {
+    const x = ax || 0, y = ay || 0, r = Math.hypot(x, y);
+    if (r <= dz) return [0, 0, 0];
+    const mag = Math.min(1, (r - dz) / (1 - dz));
+    const shaped = mag * (0.35 + 0.65 * mag * mag);
+    const k = shaped / r;
+    return [x * k, y * k, shaped];
+  }
+  function rumble(weak = 0.2, strong = 0.2, ms = 60) {
+    if (typeof opt !== 'undefined' && (opt.shake === false || opt.soft)) return;
+    if (document.hidden) return;
+    const w = Math.max(0, Math.min(1, +weak || 0)), s = Math.max(0, Math.min(1, +strong || 0)), pow = Math.max(w, s);
+    if (pow <= 0.01) return;
+    const nowMs = performance.now();
+    if (nowMs - lastRumble < 85 && !(pow > lastRumblePow + 0.25 && nowMs - lastRumble >= 45)) return;
+    lastRumble = nowMs; lastRumblePow = pow;
+    const dur = Math.max(15, Math.min(320, Math.round(+ms || 50)));
+    let usedPad = false;
+    try {
+      let g = activePad && activePad.connected ? activePad : null;
+      if (!g && navigator.getGamepads) {
+        for (const p of navigator.getGamepads()) if (p && p.connected) { g = p; break; }
+      }
+      if (g && g.vibrationActuator && typeof g.vibrationActuator.playEffect === 'function') {
+        const res = g.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: dur, weakMagnitude: w, strongMagnitude: s });
+        if (res && typeof res.catch === 'function') res.catch(() => { });
+        usedPad = true;
+      }
+    } catch (e) { }
+    if (!usedPad && hp() && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(Math.max(10, Math.round(dur * (0.45 + 0.55 * pow)))); } catch (e) { }
+    }
+  }
+  function tapVib(ms = 8) {
+    if (typeof opt !== 'undefined' && (opt.shake === false || opt.soft)) return;
+    if (hp() && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(ms); } catch (e) { }
+    }
   }
 
   /* WakeLock: jaga layar HP tidak mati saat diam bersembunyi di lemari, dan lepas saat jeda/menu/tersembunyi */
@@ -40,6 +79,9 @@ const Kendali = (() => {
       if (document.hidden) { lepas(); if (kunci) { const k = kunci; kunci = null; try { k.release().catch(() => { }); } catch (e) { } } }
       else if (jagaAktif && hp()) kunciLayar();
     });
+    addEventListener('blur', lepas);
+    addEventListener('gamepaddisconnected', () => { activePad = null; lepas(); });
+    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) lepas(); });
     if (!document.documentElement.requestFullscreen) {
       const bf = document.querySelector('#bFull'); if (bf) bf.hidden = true;
     }
@@ -55,8 +97,8 @@ const Kendali = (() => {
     css.textContent =
       '#tc{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);pointer-events:none;display:none;z-index:5}' +
       'body.hp.main #hud.show~#tc{display:block}' +
-      '#tc button{position:absolute;width:64px;height:64px;margin:0;padding:0;border:1px solid #d9cfb877;border-radius:50%;background:#0807059e;color:#efe4c8;font:500 13.5px/1.1 "Palatino Linotype",Georgia,serif;text-align:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .08s,background .12s,border-color .15s}' +
-      '#cv{touch-action:none}#tc button.tekan{background:#d9cfb855;border-color:#efe4c8;transform:scale(.94)}' +
+      '#tc button{position:absolute;width:64px;height:64px;margin:0;padding:0;border:1px solid #d9cfb877;border-radius:50%;background:#0807059e;color:#efe4c8;font:500 13.5px/1.1 "Palatino Linotype",Georgia,serif;text-align:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .07s ease-out,background .1s,border-color .14s,box-shadow .14s}' +
+      '#cv{touch-action:none}#tc button.tekan{background:#d9cfb866;border-color:#efe4c8;transform:scale(.92);box-shadow:0 0 12px #efe4c844}' +
       'body.hp #hud:has(#pr .e)~#tc [aria-label=Aksi],body.hp #hud:has(#pr .n)~#tc [aria-label=Napas]{border:2px solid #f0c070;color:#ffdf9a;box-shadow:0 0 14px #f0c07044}' +
       'body.hp #pr{pointer-events:auto;touch-action:none}' +
       '#stk{position:fixed;left:calc(88px + env(safe-area-inset-left,0px));top:calc(100% - 92px - env(safe-area-inset-bottom,0px));width:120px;height:120px;margin:-60px;border:1.5px solid #d9cfb855;border-radius:50%;background:radial-gradient(#08070555,#08070599);display:none;transition:border-color .15s,opacity .2s;opacity:.82}' +
@@ -80,7 +122,7 @@ const Kendali = (() => {
       let tid = null;
       b.addEventListener('touchstart', e => {
         e.preventDefault(); if (tid !== null) return; tid = e.changedTouches[0].identifier;
-        b.classList.add('tekan'); keep ? hold(code, true) : tap(code);
+        b.classList.add('tekan'); tapVib(8); keep ? hold(code, true) : tap(code);
       }, { passive: false });
       const up = e => {
         for (const q of e.changedTouches) if (q.identifier === tid) {
@@ -116,7 +158,12 @@ const Kendali = (() => {
       for (const t of e.changedTouches) {
         const s = T[t.identifier]; if (!s) continue;
         if (s.mv) geser((t.clientX - s.x) / 48, (t.clientY - s.y) / 48);
-        else o.look((t.clientX - s.a) * sensK, (t.clientY - s.b) * sensK);
+        else {
+          const dx = Math.max(-90, Math.min(90, t.clientX - s.a)) * sensK;
+          const dy = Math.max(-90, Math.min(90, t.clientY - s.b)) * sensK;
+          o.look(dx * .68, dy * .68);
+          tLookX += dx * .32; tLookY += dy * .32;
+        }
         s.a = t.clientX; s.b = t.clientY;
       }
     }, { passive: false });
@@ -129,11 +176,11 @@ const Kendali = (() => {
     cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
     function geser(x, y) {
       const d = Math.hypot(x, y), k = d > 1 ? 1 / d : 1;
-      arah = d > 0.14 ? { x: x * k, y: y * k } : null;
+      const [sx, sy] = radialCurve(x * k, y * k, 0.14);
       knob.style.transform = d ? `translate(${x * k * 46}px,${y * k * 46}px)` : '';
       const lr = d > (lariL ? 1.18 : 1.35);
-      if (lr !== lariL) { lariL = lr; stk.classList.toggle('lari', lr); if (lr && navigator.vibrate) try { navigator.vibrate(10); } catch (e) { } }
-      stick(x, y, lr);
+      if (lr !== lariL) { lariL = lr; stk.classList.toggle('lari', lr); if (lr) tapVib(10); }
+      stick(sx, sy, lr);
     }
     lepasFn = () => {
       for (const k in T) delete T[k];
@@ -148,39 +195,51 @@ const Kendali = (() => {
   }
   function lepas() {
     lepasFn();
-    arah = null; lariL = false;
+    arah = null; lariL = false; tLookX = 0; tLookY = 0;
     for (const k in held) hold(k, false);
+    for (const i in pad) {
+      if (i !== 'mv' && pad[i] && o && o.pad && o.pad[i]) send(o.pad[i], false);
+      pad[i] = false;
+    }
+    try { if (activePad && activePad.vibrationActuator && typeof activePad.vibrationActuator.reset === 'function') activePad.vibrationActuator.reset().catch(() => { }); } catch (e) { }
   }
   function stick(x, y, lari = null) {
     const l = Math.hypot(x, y);
-    arah = l > 0.16 ? { x: x / Math.max(1, l), y: y / Math.max(1, l) } : null;
-    hold('KeyW', y < -.35); hold('KeyS', y > .35); hold('KeyA', x < -.35); hold('KeyD', x > .35);
+    arah = l > 0.01 ? { x: x / Math.max(1, l), y: y / Math.max(1, l) } : null;
+    hold('KeyW', y < -.18); hold('KeyS', y > .18); hold('KeyA', x < -.18); hold('KeyD', x > .18);
     hold('ShiftLeft', lari !== null ? lari : l > 1.35);
   }
   function poll(dt) {
     const aktif = o.main();
     document.body.classList.toggle('stik', !!o.stick);
     document.body.classList.toggle('main', aktif);
-    if (!aktif && (arah || held.KeyW || held.KeyA || held.KeyS || held.KeyD || held.KeyE || held.Space)) lepas();
+    if (!aktif && (arah || held.KeyW || held.KeyA || held.KeyS || held.KeyD || held.KeyE || held.Space || held.ShiftLeft)) lepas();
+    if (aktif && (tLookX || tLookY)) {
+      const k = 1 - Math.exp(-Math.min(.05, dt) * 28);
+      const mx = Math.abs(tLookX) < 0.04 ? tLookX : tLookX * k;
+      const my = Math.abs(tLookY) < 0.04 ? tLookY : tLookY * k;
+      tLookX -= mx; tLookY -= my;
+      if (mx || my) o.look(mx, my);
+    } else if (!aktif) { tLookX = 0; tLookY = 0; }
     if (arah && aktif) {
-      if (!o.stick) stick(0, 0);
+      if (!o.stick) stick(0, 0, false);
       else if ((ulang -= dt) < 0) { ulang = .2; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft']) if (held[k]) send(k, true); }
     }
     if (!navigator.getGamepads) return;
     let g = null;
     try { for (const p of navigator.getGamepads()) if (p && p.connected && p.axes.length > 3) { g = p; break; } } catch (e) { return; }
-    if (!g) return;
+    activePad = g;
+    if (!g) { if (pad.mv) { stick(0, 0, false); pad.mv = false; } return; }
     if (o.menu && o.menu(g, pad)) return;
-    const z = v => Math.abs(v) < .16 ? 0 : v;
     if (o.stick) {
-      const x = z(g.axes[0]), y = z(g.axes[1]);
-      if (x || y || pad.mv) {
-        const lari = !!(g.buttons[10] && g.buttons[10].pressed || g.buttons[6] && g.buttons[6].pressed);
-        stick(x, y, lari); pad.mv = x || y;
+      const [x, y, m] = radialCurve(g.axes[0], g.axes[1], 0.14);
+      if (m > 0 || pad.mv) {
+        const lari = m > 0 && !!(g.buttons[10] && g.buttons[10].pressed || g.buttons[6] && g.buttons[6].pressed);
+        stick(x, y, lari); pad.mv = m > 0;
       }
     }
-    const lx = z(g.axes[2]), ly = z(g.axes[3]);
-    if (lx || ly) o.look(lx * Math.abs(lx) * 1100 * dt, ly * Math.abs(ly) * 700 * dt);
+    const [lx, ly] = radialCurve(g.axes[2], g.axes[3], 0.14);
+    if (lx || ly) o.look(lx * 1150 * dt, ly * 740 * dt);
     for (const i in o.pad) {
       const d = !!(g.buttons[i] && g.buttons[i].pressed);
       if (d !== !!pad[i]) { pad[i] = d; send(o.pad[i], d); }
@@ -195,5 +254,5 @@ const Kendali = (() => {
       }).catch(() => { });
     }
   }
-  return { init, poll, full, hp, lepas, terang, gelap, get arah() { return arah; } };
+  return { init, poll, full, hp, lepas, terang, gelap, rumble, get arah() { return arah; } };
 })();

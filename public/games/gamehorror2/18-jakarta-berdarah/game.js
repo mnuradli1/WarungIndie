@@ -386,6 +386,8 @@ function resetWorld() {
 async function startGame(cp = null, intro = false, runMode = "story", route = null) {
   await artReady;
   initAudio();
+  // Warm the first line while the city loads. Playback never waits for it.
+  if (!cp && intro && runMode === "story" && opt.sound && opt.speech) clipFor("film-01");
   stopDialogue();
   hushThreats();
   fadePlace();

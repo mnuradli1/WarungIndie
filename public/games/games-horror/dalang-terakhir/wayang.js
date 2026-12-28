@@ -16,11 +16,11 @@ const Way = (() => {
     const w = m.width, h = m.height, t = cvs(w, h), tg = t.getContext('2d');
     tg.drawImage(m, 0, 0);
     tg.globalCompositeOperation = 'source-in';
-    tg.fillStyle = '#7e2f0a';
+    tg.fillStyle = '#993e10';
     tg.fillRect(0, 0, w, h);
     const out = cvs(w, h), og = out.getContext('2d');
-    og.globalAlpha = .2;
-    for (const [dx, dy] of [[-1.1, 0], [1.1, 0], [0, -1.1], [0, 1.1]]) og.drawImage(t, dx, dy);
+    og.globalAlpha = .24;
+    for (const [dx, dy] of [[-1.2, 0], [1.2, 0], [0, -1.2], [0, 1.2], [0, -1.9]]) og.drawImage(t, dx, dy);
     og.globalAlpha = 1;
     og.drawImage(m, 0, 0);
     return out;
@@ -110,24 +110,25 @@ const Way = (() => {
     t ? menatap(g, id) : KEP[id](g, L);
     return S[k] = { c: lapisKulit(m), a: lengan(d.len[0], d.teb, 1), b: lengan(d.len[1], d.teb, 0), d };
   }
-  /* p: {x, y, s, hadap 1/-1, miring, a1, b1, a2, b2, gapit, tatap, alfa, jauh, getar} */
+  /* p: {x, y, s, hadap 1/-1, miring, a1, b1, a2, b2, gapit, tatap, alfa, jauh, getar, lentur, hentak} */
   function gambar(g, id, p) {
     const w = buat(id, p.tatap), d = w.d, h = p.hadap || 1, gt = p.getar || 0;
+    const fl = p.lentur || 0, hk = p.hentak || 0;
     const drawBody = (sx, sy, ox, oy, alfa, gap) => {
-      g.save(); g.globalAlpha = alfa; g.translate(p.x + ox, p.y + oy); g.scale(h * sx, sy);
+      g.save(); g.globalAlpha = alfa; g.translate(p.x + ox, p.y + oy + hk); g.scale(h * sx, sy);
       if (gap) {
         g.strokeStyle = '#1b0d06'; g.lineCap = 'round'; g.lineWidth = 3.8;
-        g.beginPath(); g.moveTo(-2, -112); g.quadraticCurveTo(-7, -10, -1, 76); g.stroke();
-        g.lineWidth = 1.6; g.beginPath(); g.moveTo(-2, -112); g.quadraticCurveTo(-3, -180, 6, -220); g.stroke();
+        g.beginPath(); g.moveTo(-2, -112); g.quadraticCurveTo(-7 + fl * 13, -10, -1 + fl * 4, 76); g.stroke();
+        g.lineWidth = 1.6; g.beginPath(); g.moveTo(-2, -112); g.quadraticCurveTo(-3 - fl * 5, -180, 6 - fl * 7, -220); g.stroke();
       }
-      g.rotate((p.miring || 0) + gt * .035);
+      g.rotate((p.miring || 0) + gt * .035 + fl * .028);
       const lg = (i, a, b) => {
-        const [bx, by] = d.bahu[i]; g.save(); g.translate(bx, by); g.rotate(a + gt * (i ? -.06 : .08));
+        const [bx, by] = d.bahu[i]; g.save(); g.translate(bx, by); g.rotate(a + gt * (i ? -.06 : .08) + fl * (i ? -.045 : .06));
         g.drawImage(w.a, -20, -32); g.translate(d.len[0], 0); g.rotate(b - a); g.drawImage(w.b, -20, -32);
         if (gap) {
-          const hx = d.len[1] * .95; g.translate(hx, 0); g.rotate(-b - (p.miring || 0));
+          const hx = d.len[1] * .95, af = fl * (i ? .7 : 1.15); g.translate(hx, 0); g.rotate(-b - (p.miring || 0));
           g.strokeStyle = 'rgba(26,13,6,.62)'; g.lineWidth = 1.7;
-          g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-6, 95, -22, 232); g.stroke();
+          g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-6 + af * 14, 95, -22 + af * 22, 232); g.stroke();
         }
         g.restore();
       };

@@ -1192,8 +1192,16 @@
 
     if (owner === 'player') {
       if (state.playerSkipped) {
+        if(state.playerItems.length){
+          state.phase='salt_choice';
+          state.saltFx=1.25;
+          AUDIO.playSalt();
+          setSpeech('“Tinggalkan satu barang di lingkaran garam. Baru kulepas tanganmu.”');
+          updateUI();
+          return;
+        }
         state.playerSkipped = false;
-        showToast('garam dari seberang menahan giliranmu.', 1.9);
+        showToast('Barangmu habis. Garam menahan giliranmu.', 1.9);
         AUDIO.playSalt();
         setSpeech('garamnya menahan tanganmu. giliranku lagi.');
         updateUI();
@@ -1228,7 +1236,36 @@
   }
 
   /* ---------------- ITEM USAGE ---------------- */
+  var saltPrice=document.getElementById('salt-price');
+  var saltYield=document.getElementById('salt-yield');
+  var drawRow=dom.btnDrawSelf.closest('.action-row');
+  // A binding reaches the hand only when the opponent would pass control.
+  // No countdown: choose which resource to lose, or keep it and lose the turn.
+  function answerSalt(slot){
+    if(state.phase!=='salt_choice'||state.paused)return;
+    if(slot!==null&&!state.playerItems[slot])return;
+    state.playerSkipped=false;
+    state.saltFx=0;
+    state.phase='animating';
+    if(slot===null){
+      setSpeech('“Simpan saja. Aku ambil giliranmu.”');
+      showToast('Barangmu tetap utuh. Lawan menarik lagi.',1.6);
+      scheduleTask(1.05,function(){beginTurn('entity');});
+    }else{
+      var item=state.playerItems.splice(slot,1)[0];
+      state.itemsUsedTotal++;
+      AUDIO.playWoodTap(0,true);
+      showToast(ITEMS[item].name+' larut dalam garam. Tanganmu bebas.',2.2);
+      setSpeech('“Kok bisa lepas? Siapa yang mengajarimu?”');
+      // Resume this turn exactly once, including any outstanding doll event.
+      state.turnsSinceDraft--;
+      scheduleTask(.48,function(){beginTurn('player');});
+    }
+    updateUI();
+  }
+  saltYield.addEventListener('click',function(){answerSalt(null);});
   function usePlayerItem(slotIndex) {
+    if(state.phase==='salt_choice'){answerSalt(slotIndex);return;}
     if (state.phase !== 'player_turn' || state.paused) return;
     var itemId = state.playerItems[slotIndex];
     if (!itemId || state.deck.length === 0) return;
@@ -1298,7 +1335,7 @@
       var wasKnown = state.playerPeek !== null || (!state.topInvertedUnknown && isDeckCertain());
       topSlip.type = topSlip.type === 'suci' ? 'kutukan' : 'suci';
       topSlip.inverted = !topSlip.inverted;
-      if (state.playerPeek !== null) state.playerPeek = topSlip.type;
+      if (wasKnown) state.playerPeek = topSlip.type;
       if (state.entityPeek !== null) state.entityPeek = topSlip.type;
       state.topInvertedUnknown = !wasKnown && topSlip.inverted;
 
@@ -1398,6 +1435,18 @@
       showToast('tepat. satu giliran sosok terikat.',2.1);
     } else {
       state.wagersLost++;
+      // Only the wager's knot burns through the spare wick. Damage from
+      // the slip itself has already landed and is never reversed.
+      if(window.Malam?.carry==='sumbu'&&window.Malam.useCarry()){
+        bet.result='meleset • sumbu habis';
+        var flame=getCandlePos('player',state.playerCandles-1,state.playerMaxCandles);
+        if(!window.NightOptions?.still&&!window.NightOptions?.gentle)
+          spawnParticles(flame.x,flame.y-5,'#f6bf67',9,22,-12,.65);
+        AUDIO.playIncense();
+        setSpeech('“Bau minyak dari mana? Itu bukan sumbu yang kuikat.”');
+        showToast('Tebakanmu meleset. Sumbu titipan terbakar menggantikan lilin taruhan.',3.2);
+        return;
+      }
       bet.result='meleset • −1 lilin';
       resolveCandleDamage('entity','player',1);
       setSpeech('ada satu sumbu lagi yang harus kubawa pulang.');
@@ -1874,10 +1923,14 @@
     dom.hudKutukanLeft.textContent = uncertain ? (origKutukan + '~') : String(origKutukan);
 
     var isPlayer = state.phase === 'player_turn';
+    var bound=state.phase==='salt_choice';
+    saltPrice.hidden=saltYield.hidden=!bound;
+    drawRow.hidden=document.getElementById('wager').hidden=bound;
     dom.turnIndicator.textContent = isPlayer
       ? 'giliranmu'
       : (state.phase === 'entity_turn' ? 'giliran seberang'
         : (state.holdEvent ? (state.holdEvent.kind === 'dismiss' ? 'pamit pulang' : 'waspada') : 'ritual'));
+    if(bound)dom.turnIndicator.textContent='terikat';
     if (state.playerMaxCandles) dom.turnIndicator.textContent += ' • ' + state.playerCandles + ' vs ' + state.entityCandles;
     dom.turnIndicator.className = 'turn-tag ' + (isPlayer ? 'player' : 'entity');
 
@@ -1913,8 +1966,10 @@
     if (state.mantraActive) chips.push('<span class="effect-chip chip-mantra">mantra 2x</span>');
     if (state.entitySkipped) chips.push('<span class="effect-chip chip-salt">seberang terikat</span>');
     if (state.playerSkipped) chips.push('<span class="effect-chip chip-salt">kamu terikat</span>');
-    if (state.playerPeek === 'suci') chips.push('<span class="effect-chip chip-peek-suci">asap: suci</span>');
-    else if (state.playerPeek === 'kutukan') chips.push('<span class="effect-chip chip-peek-kutukan">asap: kutukan</span>');
+    if (state.playerPeek === 'suci') chips.push('<span class="effect-chip chip-peek-suci">atas: suci</span>');
+    else if (state.playerPeek === 'kutukan') chips.push('<span class="effect-chip chip-peek-kutukan">atas: kutukan</span>');
+    if(isPlayer&&state.playerItems.length===1&&state.entityItems.includes('salt'))
+      chips.push('<span class="effect-chip chip-salt">sisakan 1 untuk lepas</span>');
     if (chips.length === 0) chips.push('<span class="chip-idle">meja tenang</span>');
     dom.activeEffects.innerHTML = chips.join('');
 
@@ -1937,6 +1992,7 @@
       var names = state.entityItems.map(function (id) { return ITEMS[id].name.toLowerCase(); });
       dom.entityInvSummary.textContent = 'seberang: ' + names.join(', ');
     }
+    if(state.chairs?.owed)dom.entityInvSummary.textContent+=' • hak intip';
 
     // 4 Player Item Slots
     var canAct = state.phase === 'player_turn' && !state.paused && state.deck.length > 0;
@@ -1949,10 +2005,10 @@
         var it = ITEMS[itemId];
         slotsHtml +=
           '<button class="item-slot type-' + it.id + '" type="button" data-slot="' + slot + '"' +
-          (canAct ? '' : ' disabled') + ' title="' + it.desc + '">' +
+          (canAct||bound&&!state.paused ? '' : ' disabled') + ' title="' + (bound?'Korbankan '+it.name+' tanpa memakai efeknya':it.desc) + '">' +
           '<span class="item-icon">' + it.svg + '</span>' +
           '<span class="item-name">' + it.name + '</span>' +
-          '<span class="item-hint">' + it.short + '</span>' +
+          '<span class="item-hint">' + (bound?'korbankan':it.short) + '</span>' +
           '</button>';
       }
     }
@@ -1970,6 +2026,10 @@
     wagerLabel.textContent = retie?bet.first+' • ganti −1 garam':bet ? bet.result || (bet.first ? (bet.skip?'lewati • ':'awal • ')+bet.first : state.plus?'bilah 1 & 3':'menunggu 2 bilah') :
       state.plus ? (state.deck.length<3?'perlu 3 bilah':'tebak 1 & 3 • risiko 1 lilin') :
       state.deck.length<2 ? 'perlu 2 bilah' : 'tebak 2 bilah • risiko 1 lilin';
+    if(window.Malam?.carry==='sumbu'&&(!bet||!bet.result)){
+      if(!bet&&wagerAllowed())wagerLabel.textContent=state.plus?'bilah 1 & 3 • sumbu cadangan':'tebak 2 bilah • sumbu cadangan';
+      else if(bet&&!bet.first)wagerLabel.textContent='sumbu terikat • '+(state.plus?'bilah 1 & 3':'dua bilah');
+    }
     dom.btnDrawSelf.disabled = !canAct;
     dom.btnDrawEntity.disabled = !canAct;
     var challenge=state.testimony;
@@ -2248,12 +2308,12 @@
     if (state.slipAnim) drawSlipAnimation(swayX);
 
     // 11. SALT RING / MIRROR SHIMMER / MANTRA GLOW EFFECTS
-    if (state.entitySkipped || state.saltFx > 0) {
+    if (state.entitySkipped || state.playerSkipped || state.saltFx > 0) {
       srcCtx.save();
       srcCtx.strokeStyle = 'rgba(214, 226, 234, ' + (state.saltFx > 0 ? 0.72 : 0.42) + ')';
       srcCtx.setLineDash([2, 3]);
       srcCtx.beginPath();
-      srcCtx.ellipse(W * 0.5 + swayX * 0.55, 166, 74, 10, 0, 0, Math.PI * 2);
+      srcCtx.ellipse(W * 0.5 + swayX * 0.55, state.playerSkipped?270:166, 74, 10, 0, 0, Math.PI * 2);
       srcCtx.stroke();
       srcCtx.restore();
     }
@@ -3482,6 +3542,14 @@
       return;
     }
 
+    // A digit held through the half-second handover cannot use a second item.
+    if(e.repeat&&/^Digit[1-4]$/.test(code)){e.preventDefault();return;}
+    if(state.phase==='salt_choice'){
+      if(e.repeat)return;
+      if(code==='KeyR'){e.preventDefault();answerSalt(null);}
+      else if(/^Digit[1-4]$/.test(code)){e.preventDefault();answerSalt(Number(code.slice(-1))-1);}
+      return;
+    }
     if (state.phase !== 'player_turn' || state.deck.length === 0) return;
 
     if(code==='KeyX'&&!e.repeat){callWitness();return;}

@@ -1061,6 +1061,7 @@
         go:i?9:1.7,locked:false,hit:false,turn:0,repath:0,path:[],warning:false};
     });
     player.wardVoiced=false;
+    player.whistle=null;
     player.braked=0;player.collisions=0;player.drag=0;
   }
   function updateWard(dt){
@@ -1666,6 +1667,20 @@
       currentPrompt.target.locked=true;
       player.braked++;player.reverseCharge=true;
       window.HospitalAudio.playHideToggle(true);
+      var other=player.wardBeds.find(function(bed){return bed!==currentPrompt.target;});
+      if(other&&window.Malam?.carry==='peluit'&&window.Malam.useCarry()){
+        // A second call comes from the other stretcher. If both have rolled
+        // into the same aisle, use its original empty bay instead.
+        var near=dist(other.x,other.y,player.x,player.y)<110;
+        var call=player.whistle={
+          x:near?(other.number===1?4.5:10.5)*TILE:other.x,
+          y:near?(other.number===1?10.5:5.5)*TILE:other.y,
+          time:2.3,heard:false
+        };
+        window.HospitalAudio.playWardWhistle();
+        showToast('Rem terkunci. Peluitmu dijawab dari '+getRoomName(call.x,call.y)+'. Menjauh sebelum dia menoleh lagi.',false,3.8);
+        return;
+      }
       showToast('Roda terkunci. Di bawah kasurnya ada gelang namamu. Tautan terisi.',false,3);
       return;
     }
@@ -2136,6 +2151,20 @@
       }
     }
 
+    var call=player.whistle;
+    if(call){
+      if(!call.heard){
+        call.heard=true;
+        if(monster.feint)stopFeign();
+        monster.state='INVESTIGATE';
+        monster.sawPlayerHide=false;
+        alertMonsterAt(call.x,call.y,false);
+      }
+      call.time-=dt;
+      // Close encounters still trigger a chase and the ordinary catch test.
+      if(call.time<=0||dPlayer<46)player.whistle=null;
+      else canSeePlayer=false;
+    }
     if(tryFeign(dt,canSeePlayer,dPlayer,angToPlayer))return;
     if (canSeePlayer && graceTimer <= 0) {
       alertMonsterAt(player.x, player.y, true);

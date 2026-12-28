@@ -151,7 +151,7 @@ const memory17 = (window.memory17 = (() => {
     const near =
       dist < 13 ||
       scare > 0 ||
-      (enclosure && !enclosure.done && distance(p, enclosure.mob) < 9);
+      (rollCall17.threat(enclosure) && distance(p, enclosure.mob) < 9);
     if (!lastHidden && hidden) m.locks++;
     lastHidden = hidden;
     absence = hidden ? absence + dt : 0;

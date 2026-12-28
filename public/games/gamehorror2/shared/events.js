@@ -4,7 +4,7 @@
 const id=Number(document.currentScript.dataset.title);
 // Keep the mobile path free of the side scenery, including its download.
 if(id>=1&&id<=16&&document.currentScript.src){
- const wide=matchMedia('(min-width: 680px) and (min-height: 440px)');
+ const wide=matchMedia('(min-width: 680px) and (min-height: 541px)');
  const src=new URL('room-sides.js',document.currentScript.src);
  function loadSides(){
    if(!wide.matches)return;
@@ -232,6 +232,31 @@ const links=[
   [14,15,'Nomor mobil di rekaman jalan ditulis di balik bon kopi.']
 ];
 const relics=['kunci kuningan','sekering','kartu SIM','pita patroli','koin gang','benang merah','peluit','gelang pasien','label jenazah','potongan kapur','karcis','kaset siaran','sumbu','karcis tol','bon pertama','kancing baju'];
+// Indexed by the receiving game. Only the assisted route uses these actions.
+const useClues=[
+ 'Flash meleset? Kaset memutar balik langkah di kamar.',
+ 'Lempar koin ke sisi yang sama. Pita menyamarkan bunyinya.',
+ 'Ketuk salinan 8 November di DCIM untuk menyegelnya.',
+ 'Nyalakan lagi CRT untuk membersihkan gangguan RF.',
+ 'Salah belok sekali? Sobekan karcis mengantarmu ke simpang.',
+ 'Tarik tepat sekali. Cengkeraman berikutnya tertahan lebih lama.',
+ 'Lempar batu. Gelang memancing pemburu dua kali.',
+ 'Rem roda. Peluit memanggil suster ke ranjang lain.',
+ 'Buka berkas usai laci bertukar. Lacak gelang lewat dering.',
+ 'Pasang taruhan. Salah tebak pertama tak memadamkan lilinmu.',
+ 'Intip kaca saat ada penyusup. Koin menandai kursinya.',
+ 'Padamkan lampu saat diketuk untuk mengunci jendela.',
+ 'Tahan api. Garis kapur menjaganya saat jarimu lepas.',
+ 'Intip spion. Bon menahan penumpang di satu jok.',
+ 'Cek uang palsu. Tinta karcis membongkar penyamaran.',
+ 'Ganjal pintu. Benang memberi jalan hanya kepadamu.'
+];
+window.NightPassage=function(source){
+ const route=links.find(([a,b])=>a===source||b===source);
+ if(!route)return null;
+ const to=source===route[0]?route[1]:route[0];
+ return {to,place:chapters[to-1][0],item:relics[source-1],tip:useClues[to-1],link:route[2]};
+};
 const pair=links.find(([a,b])=>a===id||b===id);
 // The last choice changes the other game. Earlier consequences stay in the book.
 const people=['Rina','Dimas','Sari, teman Raka','Pak Agus','Laras','Nisa','Pak Idris','Bayu','Bu Ratih','Damar','Pak Yus','Bu Retno','Sari, adik pemilik rumah','Mas Aji','Pak Slamet','Ningsih'];
@@ -318,11 +343,13 @@ if(!id){
      if(quality.value==='auto')link.searchParams.delete('fps');else link.searchParams.set('fps',quality.value);
      if(mode.value==='normal')link.searchParams.delete('level');else link.searchParams.set('level',mode.value);
      if($('silent-notes').checked)link.searchParams.set('journal','silent');else link.searchParams.delete('journal');
+     if(window.NightOptions?.gentle)link.searchParams.set('gentle','1');else link.searchParams.delete('gentle');
      a.href=link.href;
    }
    window.dispatchEvent(new Event('malam:routes'));
  }
  const lastLevel=read('malam.level');
+ window.addEventListener('malam:comfort',route);
  if([...mode.options].some(o=>o.value===lastLevel))mode.value=lastLevel;
  mode.onchange=()=>{write('malam.level',mode.value);route()};
  $('silent-notes').checked=read('malam.silent')==='1';
@@ -374,6 +401,26 @@ const tapeEnding=read('asal.akhir');
 const partner=pair.find(n=>typeof n==='number'&&n!==id);
 const haunted=record(partner)?.safe===false;
 const relic=read('malam.relic.'+partner)==='1'?relics[partner-1]:null;
+// A voluntary handoff from the paired chapter. A link also works on file:
+// browsers that isolate each page's local storage. Never assist a daily run.
+const invitation=query.get('titipan')===String(partner);
+function canBring(){
+ if(query.has('ronda'))return false;
+ if(relic||window.Patrol?.stats(read,partner)?.lastVictory?.won)return true;
+ if(!invitation)return false;
+ try{
+   return location.protocol==='file:'||localStorage.getItem('malam.relic.'+partner)==='1';
+ }catch{return true}
+}
+const eligible=canBring();
+const parcelURL=eligible&&document.currentScript.src?new URL('titipan.js',document.currentScript.src):null;
+let handoff=eligible&&invitation?relics[partner-1]:null;
+let spent=false;
+function useCarry(){
+ if(!running||!handoff||spent)return false;
+ spent=true;
+ return true;
+}
 const returns=[
  'Rina sudah pulang. Kenapa ada dua gelas hangat di sini?',
  'Kabelnya sudah dicabut. Tapi dari balik tembok ada yang minta dibukakan pintu.',
@@ -438,11 +485,13 @@ const memoryKey='malam.afterimage.'+id;
 const patrol=window.Patrol,prefs=window.NightOptions||{};
 let pendingCall=null,callTries=0,actions=0,turns=0,direction=0,rest=0,gaze=0,history=[],startTime=0,unsettled=false,ranked=false;
 const watch=document.createElement('time');
+watch.id='malam-watch';
 watch.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);z-index:20;background:#080807bc;color:#e1cb9c;font:11px monospace;padding:2px 6px;pointer-events:none';
 watch.hidden=true;document.body.append(watch);
 const stats=()=>patrol.stats(read,id);
 if(patrol)window.addEventListener('load',()=>patrol.opening(id,stats().lastLost),{once:true});
 function remember(fields){write('ronda.'+id,JSON.stringify({...stats(),...fields}))}
+let lastRun=null;
 function result(){
  if(!unsettled||!patrol)return;
  const screen=Array.from(document.querySelectorAll('#screen-victory,#screen-gameover,#screen-ending,#end-screen')).find(el=>!el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length);
@@ -450,12 +499,25 @@ function result(){
  unsettled=false;
  const win=screen.matches('#screen-victory,#screen-ending.good,#end-screen.victory');
  const t=Math.max(1,Math.round(playTime()/1000)),s=stats();
- const route=(nightmare?'nightmare':hard?'hard':easy?'easy':'normal')+(cut?'.cut':'')+(plus?'.plus':'');
+ const route=(nightmare?'nightmare':hard?'hard':easy?'easy':'normal')+(cut?'.cut':'')+(plus?'.plus':'')+(handoff?'.titipan':'');
  const streak=win?(s.streak||0)+1:0,records={...s.records};
+ // Capture the route here. A later visit to the gallery may have an entirely
+ // different difficulty, and the people playing at the table are private.
+ const best=records[route];
  if(win)records[route]=Math.min(t,records[route]||Infinity);
- remember(win?{wins:(s.wins||0)+1,best:Math.min(t,s.best||Infinity),clean:s.clean||!hitOnce,lastLost:false,
-   records,streak,longest:Math.max(s.longest||0,streak)}:{losses:(s.losses||0)+1,streak:0,lastLost:true});
+ lastRun=Object.freeze({
+   id,won:win,route,time:t,best:records[route]||0,improved:!!(win&&best&&t<best),
+   title:chapter[0],ending:(screen.querySelector('h2')?.textContent||'').trim().slice(0,94)
+ });
+ const print=screen.querySelector('.btn-share-nyali');
+ if(print){
+   print.querySelector('span').textContent=(win?'Buka kenang-kenangan':'Kartu akhir')+' · '+patrol.fmt(t);
+   print.title=lastRun.improved?'Waktu terbaik baru untuk rute ini':'Lihat kartu dan simpan sebagai PNG';
+ }
+ remember(win?{wins:(s.wins||0)+1,best:handoff?s.best:Math.min(t,s.best||Infinity),clean:s.clean||!hitOnce,lastLost:false,
+   records,streak,lastVictory:lastRun,longest:Math.max(s.longest||0,streak)}:{losses:(s.losses||0)+1,streak:0,lastLost:true});
  if(ranked)write(patrol.stamp,win?'Selamat · '+patrol.fmt(t):'Gugur');
+ if(win)write('malam.relic.'+id,'1');
  write('ronda.resume','');
  watch.hidden=true;
 }
@@ -542,7 +604,7 @@ function voice(relay=false){
  captionTimer=setTimeout(()=>caption.hidden=true,ms);
 }
 function blocked(){
- if(document.hidden)return true;
+ if(document.hidden||suspendedAt!==null)return true;
  const layers=document.querySelectorAll('dialog[open],#modal-help,#modal-pause,#overlay-meta,#screen-start,#start-screen,#screen-gameover,#screen-victory,#end-screen,#screen-ending,[role="dialog"][aria-modal="true"],#cashbook,#stove,#loom,#view-pass');
  return Array.from(layers).some(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
 }
@@ -576,14 +638,22 @@ function discover(){
  }
 }
 let suspendedAt=null;
+// Each game uses its own diegetic pause control. Only stop the record clock
+// for real pauses. Calls, live puzzles, votes and private passes still count.
+const pauseLayers=Array.from(document.querySelectorAll(
+ '#modal-pause,#modal-help,#modal-note,#modal-notes,#modal-lore,#guide-modal,#modal-codex,#overlay-meta,#phone-pause[role=dialog]'));
+let parentSuspended=false;
 function syncClock(){
- const paused=document.hidden||!!$('modal-pause')?.getClientRects().length;
+ const paused=document.hidden||parentSuspended||pauseLayers.some(el=>
+   !el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
  if(paused&&suspendedAt===null)suspendedAt=performance.now();
  if(!paused&&suspendedAt!==null){startTime+=performance.now()-suspendedAt;suspendedAt=null}
 }
 function playTime(){return (suspendedAt??performance.now())-startTime}
 document.addEventListener('visibilitychange',syncClock);
-if($('modal-pause'))new MutationObserver(syncClock).observe($('modal-pause'),{attributes:true,attributeFilter:['class','hidden','style','open']});
+const pauseObserver=new MutationObserver(syncClock);
+for(const layer of pauseLayers)pauseObserver.observe(layer,{attributes:true,attributeFilter:['class','hidden','style','open']});
+window.WarungIndieSDK?.onParentCommand?.('pause',value=>{parentSuspended=!!value;syncClock()});
 function tick(){
  if(!running)return;
  if(!watch.hidden)watch.textContent=(ranked?'RONDA · ':'')+patrol.fmt(Math.floor(playTime()/1000));
@@ -612,6 +682,8 @@ function end(){
 }
 function begin(){
  spoken=false;rescued=false;
+ spent=false;
+ lastRun=null;
  hitOnce=false;
  afterimage=Math.min(3,Math.max(0,Number(read(memoryKey))||0));
  end();running=true;remaining=15+Math.floor(Math.random()*9);pending=-1;seen.clear();
@@ -642,6 +714,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)note.hidden
 const listeners=new Set(), reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let lastFrame=-100,deadline=0,fps=quality==='eco'?30:60,slow=0,fast=0,stress=0,lowResolution=false;
 function frame(now){
+ if(running&&document.hidden)return false;
  if(!Number.isFinite(now))return true;
  const gap=now-lastFrame;
  if(gap<0 || gap>200)deadline=now;
@@ -675,12 +748,12 @@ function conduct(){
  rest=actions?0:rest+1;actions=0;
  const stalk=turns>=4&&rest>=1||rest>=11||rush;
  if(!stalk&&rest>4)turns=0;
- if(transmission[id] && !relayed && elapsed>=(relic?12:8))voice(true);
- if(elapsed===7 && relic){
+ if(transmission[id] && !relayed && elapsed>=(handoff?12:8))voice(true);
+ if(elapsed===7 && handoff){
    // A keepsake buys a short reprieve from ambient incidents, never a free win.
    cooldown=12;
    if(!silent){
-     note.dataset.source='Titipan dari '+chapters[partner-1][0]+' · '+relic;
+     note.dataset.source='Titipan dari '+chapters[partner-1][0]+' · '+handoff;
      note.textContent=pair[2]+' Seketika, gangguan mereda.';
      note.hidden=false;
      clearTimeout(hideTimer);hideTimer=setTimeout(()=>note.hidden=true,4400);
@@ -781,10 +854,12 @@ window.Malam={get hard(){return hard},get nightmare(){return nightmare},get easy
    el.style.setProperty('--reading',pct+'%');
  },
  axisX,axisY,adaptive:quality==='auto',
+ get carry(){return spent?null:handoff},useCarry,
+ get lastRun(){return lastRun},
  get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},get lowResolution(){return lowResolution},
  get scareTake(){return (afterimage+Number(haunted))%3},
  hit(){
-   if(!hitOnce&&prefs.haptics&&!prefs.gentle&&navigator.userActivation?.hasBeenActive)navigator.vibrate?.([32,65,25]);
+   if(!hitOnce)window.NightPulse?.([32,65,25]);
    if(!hitOnce){window.AntologiMix?.cut();caption.hidden=true}
    if(!hitOnce){hitOnce=true;write(memoryKey,String(Math.min(3,afterimage+1)))}
    cooldown=18;apparition=null;pressure=.08;
@@ -822,7 +897,7 @@ window.addEventListener('load',()=>{
    'Cocokkan gelang','Kalahkan arwah','Tandai kejanggalan','Saring penelepon',
    'Jaga api lilin','Lewati Alas Roban','Layani pesanan','Hindari boneka'
  ][id-1];
- const strip=document.createElement('label'), choice=document.createElement('select'),hint=document.createElement('span');
+ const strip=document.createElement(eligible?'div':'label'), choice=document.createElement('select'),hint=document.createElement('span');
  hint.id='night-rule';hint.setAttribute('aria-live','polite');
  choice.setAttribute('aria-describedby',hint.id);
  strip.className='night-dial';
@@ -831,6 +906,54 @@ window.addEventListener('load',()=>{
  choice.value=nightmare?'nightmare':hard?'hard':easy?'easy':'normal';
  choice.disabled=query.has('ronda');
  strip.append(choice,hint);
+ function updateLink(){
+   const url=new URL(location.href);url.search=query;
+   try{window.history.replaceState(window.history.state,'',url)}catch{}
+ }
+ if(eligible){
+   const item=relics[partner-1],door=document.createElement('button'),detail=document.createElement('small');
+   door.type='button';door.id='titipan-open';door.setAttribute('aria-haspopup','dialog');
+   strip.append(door);door.append(hint,detail);
+   const dialog=document.createElement('dialog');
+   dialog.id='titipan';dialog.setAttribute('aria-labelledby','titipan-name');
+   dialog.innerHTML='<figure><canvas width="520" height="264" aria-hidden="true"></canvas><figcaption></figcaption></figure>'+
+     '<section><h2 id="titipan-name"></h2><p></p><strong></strong>'+
+     '<small>Sekali pakai tiap permainan. Waktu terbaik dicatat terpisah.</small>'+
+     '<form method="dialog"><button value="off">Tinggalkan</button><button value="on">Bawa</button></form></section>';
+   dialog.querySelector('figcaption').textContent='Dari '+chapters[partner-1][0];
+   dialog.querySelector('h2').textContent=item.charAt(0).toUpperCase()+item.slice(1);
+   dialog.querySelector('p').textContent=pair[2];
+   dialog.querySelector('strong').textContent=useClues[id-1];
+   document.body.append(dialog);
+   let loaded=false;
+   function stamp(){
+     detail.textContent=handoff?'Dibawa · '+item+' ›':'Titipan · '+item+' ›';
+     door.setAttribute('aria-pressed',String(!!handoff));
+     door.title=useClues[id-1];
+   }
+   stamp();
+   door.onclick=()=>{
+     if(running)return;
+     if(!loaded&&parcelURL){
+       loaded=true;
+       const script=document.createElement('script');
+       script.src=parcelURL;
+       script.onload=()=>{window.NightParcel?.(dialog.querySelector('canvas'),partner);script.remove()};
+       script.onerror=()=>{dialog.querySelector('canvas').hidden=true;loaded=false;script.remove()};
+       document.head.append(script);
+     }
+     dialog.returnValue='';
+     dialog.showModal();
+     dialog.querySelector(handoff?'[value=on]':'[value=off]').focus({preventScroll:true});
+   };
+   dialog.addEventListener('keydown',e=>e.stopPropagation());
+   dialog.addEventListener('close',()=>{
+     if(!dialog.returnValue||running)return;
+     handoff=dialog.returnValue==='on'?item:null;
+     if(handoff)query.set('titipan',String(partner));else query.delete('titipan');
+     updateLink();stamp();
+   });
+ }
  const advice=startButton.parentNode.querySelector('.start-earphone');
  advice?.remove();startButton.before(strip);
  const css=document.createElement('style');
@@ -842,6 +965,30 @@ window.addEventListener('load',()=>{
  @media(max-width:350px){.hud-left,.hud-right{gap:4px}.night-dial{gap:6px;font-size:12px}}
  
  .night-dial select:focus-visible{outline:2px solid white;outline-offset:2px}
+ #titipan-open{margin:0;padding:1px 0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;min-height:42px;cursor:pointer;font:12px/1.15 system-ui;color:inherit;text-transform:none;text-align:left;letter-spacing:0;border:none;background:none}
+ #titipan-open span{max-width:21ch}
+ #titipan-open small{font:600 11px/1.25 system-ui;color:#e8bd8d}
+ #titipan-open[aria-pressed=true] small{color:#94d5c6}
+ #titipan{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(94vw,375px);max-height:94dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;padding:16px;border:1px solid #685948;color:#e2d7c9;background:#101211;box-shadow:0 20px 60px #000c;text-align:left;text-transform:none;letter-spacing:0}
+ #titipan:not([open]){display:none}
+ #titipan::backdrop{background:#010204ed}
+ #titipan figure,#titipan section{position:relative;inset:auto;padding:0;margin:0;display:block}
+ #titipan figure{background:#090a0a}
+ #titipan canvas{position:static;display:block;width:100%;height:auto;max-height:35dvh;object-fit:contain}
+ #titipan figcaption{padding:7px 10px;color:#ceac83;font:12px monospace}
+ #titipan h2{font:27px/1.1 Georgia,serif;color:#f3dfc1;margin:14px 0 9px}
+ #titipan p{font:italic 16px/1.42 Georgia,serif;color:#c5b9a6;margin:0 0 12px}
+ #titipan strong,#titipan small{display:block;font:500 14px/1.4 system-ui;color:#ece3d7}
+ #titipan small{font-size:12px;font-weight:400;color:#c1b5a7;margin:5px 0 14px}
+ #titipan form{display:flex;gap:8px;margin:0}
+ #titipan button{cursor:pointer;border:1px solid #685948;border-radius:0;min-height:44px;flex:1;background:#0b0c0b;color:#e4d3ba;font:600 14px system-ui;padding:6px;touch-action:manipulation}
+ #titipan [value=on]{color:#1e1710;background:#dfc499}
+ @media(min-aspect-ratio:4/3) and (max-height:560px){
+   #titipan[open]{display:grid;grid-template-columns:39% 1fr;align-items:center;gap:17px;width:min(95vw,720px);padding:12px}
+   #titipan h2{font-size:22px;margin-top:0}
+   #titipan p{font-size:15px;margin-bottom:8px}
+   #titipan small{margin-bottom:7px}
+ }
  `;
  document.head.append(css);
  function sync(){
@@ -857,8 +1004,7 @@ window.addEventListener('load',()=>{
  choice.onchange=()=>{
    sync();
    query.set('level',choice.value);
-   const url=new URL(location.href);url.search=query;
-   try{window.history.replaceState(window.history.state,'',url)}catch{}
+   updateLink();
  };
  sync();
 });

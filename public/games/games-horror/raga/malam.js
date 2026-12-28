@@ -140,6 +140,12 @@ F.n5 = {
 
 /* ================= kaset ================= */
 const KS = { t: 0, v: 1, jeda: false, scrub: false, siapScrub: false, cepat0: false, bic0: false, angkat0: false };
+function vhsBump(dek) {
+  for (const id of dek ? ['#pt1', '#garis'] : ['#pt1']) {
+    const e = $(id); if (!e) continue;
+    e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
+  }
+}
 function pasangScrub() {
   if (KS.siapScrub) return; KS.siapScrub = true;
   const g = $('#garis'); if (!g) return;
@@ -149,10 +155,10 @@ function pasangScrub() {
     KS.t = clamp((cx - r.left) / r.width, 0, .998) * 360;
     KS.jeda = false;
   };
-  g.addEventListener('mousedown', e => { if (fase !== 'kaset') return; e.stopPropagation(); KS.scrub = true; Snd.fx.vhsTrack(); lompat(e.clientX); });
+  g.addEventListener('mousedown', e => { if (fase !== 'kaset') return; e.stopPropagation(); KS.scrub = true; Snd.fx.vhsTrack(); vhsBump(true); lompat(e.clientX); });
   addEventListener('mousemove', e => { if (KS.scrub && fase === 'kaset') lompat(e.clientX); });
   addEventListener('mouseup', () => { KS.scrub = false; });
-  g.addEventListener('touchstart', e => { if (fase !== 'kaset') return; e.preventDefault(); e.stopPropagation(); KS.scrub = true; Snd.fx.vhsTrack(); lompat(e.changedTouches[0].clientX); }, { passive: false });
+  g.addEventListener('touchstart', e => { if (fase !== 'kaset') return; e.preventDefault(); e.stopPropagation(); KS.scrub = true; Snd.fx.vhsTrack(); vhsBump(true); lompat(e.changedTouches[0].clientX); }, { passive: false });
   g.addEventListener('touchmove', e => { if (KS.scrub && fase === 'kaset') { e.preventDefault(); e.stopPropagation(); lompat(e.changedTouches[0].clientX); } }, { passive: false });
   g.addEventListener('touchend', () => { KS.scrub = false; });
   g.addEventListener('touchcancel', () => { KS.scrub = false; });
@@ -162,8 +168,8 @@ F.kaset = {
     const X = S.sim; if (!lanjut && adaKasetSore()) return F.ksore.mulai(); if (!X.awal.kamera) return this.selesai();
     pasangScrub(); fase = 'kaset'; KS.yakin = 0; KS.scrub = false; KS.cepat0 = false; KS.bic0 = false; KS.angkat0 = false;
     suaraRumah(null); lid.t = 0; KS.t = 0; KS.cari = 0; KS.jeda = false; KS.pos = [P.x, P.z, P.yaw]; hentiBicara();
-    $('#pita').style.display = 'block'; $('#dot').style.display = 'none'; $('#info').innerHTML = $('#tugas').innerHTML = ''; tampilOB('');
-    bunyi('kaset', null, null, { g: 1 }); Snd.fx.vhsBtn('play');
+    $('#pita').style.display = 'block'; $('#pita').dataset.vhs = 'play'; $('#hud').dataset.fase = 'kaset'; $('#dot').style.display = 'none'; $('#info').innerHTML = $('#tugas').innerHTML = ''; tampilOB('');
+    bunyi('kaset', null, null, { g: 1 }); Snd.fx.vhsBtn('play'); vhsBump(true);
     if (Snd.ready) { M.lp.desis = Snd.loop('hiss'); M.lp.desis.set(mutAktif('mutKaset') ? .74 : .62); M.lp.desis.laju(1); }
     Dunia.siapkan('malam', false, false, true); E.setMask('ir'); E.setFov(66); KS.G = this.gerak(X); KS.muka = 0;
     const jg = X.seg.find(g => g.j === 'jaga'); KS.X = X.h === 3 && jg ? jg.a + 17 : 999;
@@ -183,7 +189,7 @@ F.kaset = {
   tanda() { return [...KS.G, ...(KS.X < 400 ? [[KS.X, KS.X + 2]] : []), ...(KS.P ? [KS.P] : [])].sort((q, w) => q[0] - w[0]); },
   frame() {
     const X = S.sim, maju = keys.KeyD || keys.ArrowRight, mundur = keys.KeyA || keys.ArrowLeft; let v = KS.jeda ? 0 : .5; if (maju) v = 9; if (mundur) v = -9; KS.v = v; KS.t = clamp(KS.t + v * dt, 0, 359.6); if (KS.P && KS.t > KS.P[1]) KS.lihatP = true; const t = KS.t, c = this.kam(X, t), cepat = Math.abs(v) > 1;
-    if (cepat !== KS.cepat0) { KS.cepat0 = cepat; if (cepat) { Snd.fx.vhsBtn('ff'); Snd.fx.vhsTrack(); } else Snd.fx.vhsBtn('play'); }
+    if (cepat !== KS.cepat0) { KS.cepat0 = cepat; if (cepat) { Snd.fx.vhsBtn('ff'); Snd.fx.vhsTrack(); } else Snd.fx.vhsBtn('play'); vhsBump(true); }
     const rusak = mutAktif('mutKaset'), hissK = rusak ? .12 : 0;
     if (M.lp.desis) { M.lp.desis.laju(cepat ? 1.85 : KS.jeda ? .55 : 1); M.lp.desis.set((cepat ? .92 : KS.jeda ? .34 : .62) + hissK, .12); }
     const s = Raga.keadaan(X, t), p = Raga.pada(X, t), pd = Raga.pendamping(X, t), org = []; s.pintu = { kamar: 1, mandi: 1, gudang: 1, ...s.pintu };
@@ -201,24 +207,28 @@ F.kaset = {
     const pk = p.z < -4.2 && t > Raga.JAM, akhir = X.h === 2 && t > 346, bl = akhir ? clamp((t - 346) / 9, 0, 1) * .12 : X.h === 4 && t > 229 && t < 244 ? Math.max(0, Math.sin((t - 229) * .209)) * (.1 + Math.abs(Math.sin(t * 1.7)) * .1) : 0, a = adegan(s, { hari: X.h, surat: false, tanpaKamera: true, orang: org, rembes: 0, jam: t >= Raga.JAM ? 0 : 1, pintu: { kamar: 1, mandi: 1, gudang: 1, depan: s.pintu.depan || 0, belakang: bl }, goyang: pk && opt.shake && now % 3 < 1.4 ? Math.sin(now * 38) * .012 : 0 }); if (s.kamera && c) a.benda = a.benda.filter(b => b[0] !== 'kamera'); if (!akhir && bl > .05) a.benda.push(['gelapQ', 1, 0, -5.95], ['jari', 1.5 - bl * .4, 1.3, -5.52, 0, 1]); if (akhir && bl > .03) { a.benda.push(['gelapQ', 1, 0, -5.95], ['mataT', 1.42, 1.5, -5.7, 0, .8]); if (!KS.mata && t > 351) { KS.mata = 1; Snd.duck(1.1); bunyi('kejut', null, null, { g: opt.soft ? .2 : .55 }); cue('sepasang mata mengintip dari celah pintu belakang', null, null, 3.2); tr = .95; } }
     E.setMask('ir'); lukis(a, 'malam', { flash: 1.25, ambK: .9, lampK: .5, gray: 1, vig: rusak ? .58 : .5, grain: (cepat ? 32 : 18) + (rusak ? 9 : 0), tear: tr, vhs: (cepat ? 1.15 : .85) + (rusak ? .3 : 0), ao: .44, vol: .22, shade: .88 }); cam.roll = 0;
     const sec = String(Math.floor((t % 1) * 60)).padStart(2, '0'), rk = c ? (Geo.inRoom(c.x, c.z) || { n: '' }).n.toUpperCase() : 'BERGERAK';
-    $('#pt1').textContent = (KS.jeda ? 'II JEDA [STILL]' : maju ? '\u25B6\u25B6 FF' : mundur ? '\u25C0\u25C0 REW' : '\u25B6 PLAY') + (rusak ? '  LP  ' : '  SP  ') + rk;
-    $('#pt2').textContent = 'MLM ' + X.h + '  ' + Raga.jamT(t) + ':' + sec;
-    const tx = Kendali.cara === 'tc' ? 'Ketuk garis pita di atas untuk melompat' : (Kendali.cara === 'pad' ? 'Stik kiri: mundur, maju' : 'A/D gulung \u00a0 E/S lompat gerak \u00a0 Spasi jeda \u00a0 Klik garis pita') + Kendali.ramah(' \u00a0 Q selesai');
+    const spd = rusak ? 'LP' : 'SP', modeVhs = KS.jeda ? 'pause' : cepat ? 'seek' : 'play';
+    if ($('#pita').dataset.vhs !== modeVhs) $('#pita').dataset.vhs = modeVhs;
+    const osd1 = (KS.jeda ? 'PAUSE \u275A\u275A  STILL' : maju ? 'FF \u25B6\u25B6  ' + spd : mundur ? 'REW \u25C0\u25C0  ' + spd : 'PLAY \u25B6  ' + spd) + (rk ? '  \u00B7  ' + rk : '');
+    if ($('#pt1').textContent !== osd1) $('#pt1').textContent = osd1;
+    const osd2 = 'CH-03  MLM ' + X.h + '  ' + Raga.jamT(t) + ':' + sec;
+    if ($('#pt2').textContent !== osd2) $('#pt2').textContent = osd2;
+    const tx = Kendali.cara === 'tc' ? 'Ketuk garis pita di atas untuk melompat' : (Kendali.cara === 'pad' ? 'Stik kiri: gulung pita' : 'A/D gulung  \u00B7  E/S lompat gerak  \u00B7  Spasi jeda  \u00B7  Klik pita') + Kendali.ramah('  \u00B7  Q keluar');
     if (this.teks !== tx) { this.teks = tx; $('#pt3').textContent = tx; } $('#garis b').style.left = t / 3.6 + '%';
     if (t >= 359.5 && !this.habis) { this.habis = 1; say('Kasetnya habis.', 2); } if (bic && !this.bib) { this.bib = 1; say('Bibirnya bergerak. Pelan, berulang-ulang, kalimat yang sama.', 5); } if (p.j === 'jalan' && X.h >= 3 && pd && !this.dua && this.tampak(X, t)) { this.dua = 1; say('Ada yang berjalan di sebelahnya.', 3); } if (p.j === 'tidur' && X.h >= 3 && pd && !this.ranjang && this.tampak(X, t)) { this.ranjang = 1; say('Ada yang membungkuk di sisi ranjangmu.', 3.6); }
   },
   key(k) {
-    if (k === 'KeyQ') { if (!KS.yakin && (!KS.lihatP || KS.X < 400 && !KS.muka)) { KS.yakin = 1; Snd.fx.vhsBtn('pause'); return say('Kasetnya belum habis. Tekan Q lagi untuk berhenti.', 3.4); } return this.selesai(); }
-    if (k === 'Space') { KS.jeda = !KS.jeda; Snd.fx.vhsBtn(KS.jeda ? 'pause' : 'play'); }
+    if (k === 'KeyQ') { if (!KS.yakin && (!KS.lihatP || KS.X < 400 && !KS.muka)) { KS.yakin = 1; Snd.fx.vhsBtn('pause'); vhsBump(false); return say('Kasetnya belum habis. Tekan Q lagi untuk berhenti.', 3.4); } return this.selesai(); }
+    if (k === 'Space') { KS.jeda = !KS.jeda; Snd.fx.vhsBtn(KS.jeda ? 'pause' : 'play'); vhsBump(false); }
     if (k === 'KeyE' || k === 'Mouse0') {
-      const n = this.tanda().find(q => q[0] > KS.t + 1.2); Snd.fx.vhsBtn('jump'); Snd.fx.vhsTrack();
+      const n = this.tanda().find(q => q[0] > KS.t + 1.2); Snd.fx.vhsBtn('jump'); Snd.fx.vhsTrack(); vhsBump(true);
       if (n) { KS.t = Math.max(0, n[0] - .6); KS.jeda = false; } else { say(KS.G.length ? 'Tidak ada gerakan lagi. Q untuk selesai.' : 'Tidak ada yang lewat di depan kamera semalaman. Q untuk selesai.', 3); }
     }
     if (k === 'KeyS' || k === 'ArrowDown') {
-      const p = this.tanda().filter(q => q[0] < KS.t - 1.5).pop(); Snd.fx.vhsBtn('jump'); Snd.fx.vhsTrack();
+      const p = this.tanda().filter(q => q[0] < KS.t - 1.5).pop(); Snd.fx.vhsBtn('jump'); Snd.fx.vhsTrack(); vhsBump(true);
       if (p) { KS.t = Math.max(0, p[0] - .6); KS.jeda = false; } else { KS.t = 0; }
     }
-    if ((k === 'KeyW' || k === 'ArrowUp') && KS.jeda) { KS.t = clamp(KS.t + .4, 0, 359.6); Snd.fx.vhsBtn('play'); }
+    if ((k === 'KeyW' || k === 'ArrowUp') && KS.jeda) { KS.t = clamp(KS.t + .4, 0, 359.6); Snd.fx.vhsBtn('play'); vhsBump(false); }
   },
   selesai() { hentiMalam(); KS.scrub = false; this.habis = this.bib = this.dua = this.ranjang = 0; KS.mata = 0; if (LOOP.l_pagi) LOOP.l_pagi.set(.4, .8); $('#pita').style.display = 'none'; fase = 'pagi'; S.lihat['kaset' + S.hari] = 1; Dunia.siapkan('pagi'); suaraRumah({ tetes: .8, kulkas: .7, radio: S.hari < 4 ? .7 : 0 }); [P.x, P.z, P.yaw] = KS.pos; P.pitch = 0; bunyi('kaset', null, null, { g: .8, rate: 1.3 }); Snd.fx.vhsBtn('eject'); info(); if (S.hari === 2) after(.8, () => say('Yang terakhir direkam kamera itu bukan kamu.', 4)); }
 };
@@ -226,7 +236,7 @@ F.kaset = {
 /* ================= kaset sore: yang direkam kemarin, sebelum tidur ================= */
 F.ksore = {
   mulai() {
-    const s = this; fase = 'ksore'; hentiBicara(); suaraRumah(null); KS.pos = [P.x, P.z, P.yaw]; s.t = 0; s.i = -1; s.sudah = {}; prompt(''); tampilOB(''); lid.t = 0; $('#info').innerHTML = $('#tugas').innerHTML = ''; $('#dot').style.display = 'none'; $('#pita').style.display = 'block'; $('#garis').innerHTML = '<b></b>'; $('#pt3').textContent = ''; bunyi('kaset', null, null, { g: 1 }); Snd.fx.vhsBtn('play'); if (Snd.ready) { M.lp.desis = Snd.loop('hiss'); M.lp.desis.set(mutAktif('mutKaset') ? .72 : .6); M.lp.desis.laju(1); } if (LOOP.l_pagi) LOOP.l_pagi.set(.12, .6); Dunia.siapkan('malam', false, false, true); E.setMask('ir'); E.setFov(66); Snd.siap('kejut', 'bisik');
+    const s = this; fase = 'ksore'; hentiBicara(); suaraRumah(null); KS.pos = [P.x, P.z, P.yaw]; s.t = 0; s.i = -1; s.sudah = {}; prompt(''); tampilOB(''); lid.t = 0; $('#info').innerHTML = $('#tugas').innerHTML = ''; $('#dot').style.display = 'none'; $('#hud').dataset.fase = 'kaset'; $('#pita').style.display = 'block'; $('#pita').dataset.vhs = 'play'; $('#garis').innerHTML = '<b></b>'; $('#pt3').textContent = ''; bunyi('kaset', null, null, { g: 1 }); Snd.fx.vhsBtn('play'); vhsBump(true); if (Snd.ready) { M.lp.desis = Snd.loop('hiss'); M.lp.desis.set(mutAktif('mutKaset') ? .72 : .6); M.lp.desis.laju(1); } if (LOOP.l_pagi) LOOP.l_pagi.set(.12, .6); Dunia.siapkan('malam', false, false, true); E.setMask('ir'); E.setFov(66); Snd.siap('kejut', 'bisik');
     /* potongan perjalanan sore yang benar-benar terlihat dari meja tamu */
     const C = s.C = { x: -1.75, z: 4.5, y: .86, a: .8 }, R = []; let r = []; const tutup = () => { if (r.length > 3) R.push(r); r = []; }; for (const q of S.jejakS) { if (!q) { tutup(); continue; } const d = dist(C.x, C.z, q[0], q[1]), a = Math.abs(wrap(Math.atan2(q[0] - C.x, -(q[1] - C.z)) - C.a)); if (d > .8 && a < .62 && !Geo.wallBlocked(C.x, C.z, q[0], q[1])) r.push(q); else tutup(); } tutup();
     R.sort((a, b) => b.length - a.length); s.L = R.slice(0, 3).map(q => q.slice(0, 26)).sort((a, b) => S.jejakS.indexOf(a[0]) - S.jejakS.indexOf(b[0])); if (!s.L.length) s.L = [[...Array(20)].map((_, i) => [lerp(-.2, .02, i / 19), lerp(4.4, 3.3, i / 19), .2])]; let t = 0; s.J = s.L.map(q => { const o = [t, t + q.length * .2]; t = o[1] + .12; return o; }); s.T = Math.max(5.2, t); s.gerak = 0;
@@ -236,7 +246,7 @@ F.ksore = {
     if (t < T) { let i = s.J.findIndex(q => t < q[1] + .12); if (i < 0) i = s.J.length - 1; const q = s.L[i], u = clamp((t - s.J[i][0]) / .2, 0, q.length - 1.01), a = q[u | 0], b = q[(u | 0) + 1], f = u % 1, x = lerp(a[0], b[0], f), z = lerp(a[1], b[1], f), v = dist(a[0], a[1], b[0], b[1]); if (i !== s.i) { s.i = i; tr = .9; Snd.fx.vhsTrack(); } s.gerak += v * f * 0 + dt * v * 27; org.push(['raga', { x, z, yaw: a[2] + wrap(b[2] - a[2]) * f, sikap: v > .03 ? 'jalan' : 'diam', ph: s.gerak, muka: 0, t: now, kepala: [-.22, 0, 0], lamp: 74 }]); s.akhir = [x, z]; }
     else { /* ia berhenti, lalu mendatangi kamera dengan mata terpejam */ const w = t - T, a = C.a - .1, d = w < 2.6 ? 2.1 : w < 4.6 ? 1.2 : .6; cy = a; cp = w < 2.6 ? .22 : w < 4.6 ? .4 : .6 + Math.min(.07, (w - 4.6) * .03); y = w < 4.6 ? C.y : 1.12; const x = C.x + Math.sin(a) * d, z = C.z - Math.cos(a) * d; org.push(['raga', { x, z, yaw: a + PI, sikap: w < 4.6 ? 'diam' : 'geledah', muka: w > 7.1 ? 3 : 0, t: now, kepala: w < 4.6 ? [-.12, 0, 0] : [.1, 0, .1], lamp: w < 4.6 ? 84 : 116 }]); for (const m of [0, 2.6, 4.6]) if (w > m && w < m + .14) tr = .9; if (w > 7.1) tr = Math.max(tr, .35); sekali('a', T + .02, () => { M.lp.desis && M.lp.desis.set(.25); Snd.fx.vhsTrack(); }); sekali('b', T + 4.62, () => { M.lp.desis && M.lp.desis.set(.05); Snd.duck(1.6); bunyi('bisik', null, null, { g: .5 }); cue('napas sangat dekat di depan lensa', null, null, 2.4); }); sekali('c', T + 7.1, () => { kejut(.85); cue('matanya terbuka — menatap lurus ke lensa', null, null, 2.2); }); if (w > 8) return s.selesai(); }
     sekali('1', .9, () => say('Ini bukan semalam. Ini kemarin sore.', 3)); sekali('2', 4.1, () => say('Kameranya tidak kamu nyalakan. Yang berjalan itu kamu. Matamu terpejam.', 4)); sekali('3', T + 1, () => say(s.t > 8 ? 'Kamu merasa bangun waktu itu.' : '', 3));
-    cam.x = C.x; cam.y = y; cam.z = C.z; cam.yaw = cy; cam.pitch = cp; cam.roll = 0; const a = adegan({ ...Raga.rumahBaru(), pintu: { kamar: 1, mandi: 1, gudang: 0 } }, { hari: 4, surat: false, tanpaKamera: true, orang: org, rembes: 0, jam: 1, pintu: { kamar: 1, mandi: 1, gudang: 0, depan: 0, belakang: 0 } }); const rusak = mutAktif('mutKaset'); if (rusak) tr = Math.max(tr, Math.sin(now * 8.4) > .78 ? .32 : .06); E.setMask('ir'); lukis(a, 'malam', { flash: 1.25, ambK: .9, lampK: .5, gray: 1, vig: rusak ? .58 : .5, grain: rusak ? 27 : 18, tear: tr, vhs: rusak ? 1.18 : .9, ao: .44, vol: .2 }); $('#pt1').textContent = '\u25B6 PLAY  ' + (rusak ? 'LP' : 'SP') + '  RUANG DEPAN'; $('#pt2').textContent = t < T * .5 ? '17.26:12' : t < T ? '17.27:04' : '17.28:19'; $('#garis b').style.left = clamp(t / (T + 8), 0, 1) * 100 + '%';
+    cam.x = C.x; cam.y = y; cam.z = C.z; cam.yaw = cy; cam.pitch = cp; cam.roll = 0; const a = adegan({ ...Raga.rumahBaru(), pintu: { kamar: 1, mandi: 1, gudang: 0 } }, { hari: 4, surat: false, tanpaKamera: true, orang: org, rembes: 0, jam: 1, pintu: { kamar: 1, mandi: 1, gudang: 0, depan: 0, belakang: 0 } }); const rusak = mutAktif('mutKaset'); if (rusak) tr = Math.max(tr, Math.sin(now * 8.4) > .78 ? .32 : .06); E.setMask('ir'); lukis(a, 'malam', { flash: 1.25, ambK: .9, lampK: .5, gray: 1, vig: rusak ? .58 : .5, grain: rusak ? 27 : 18, tear: tr, vhs: rusak ? 1.18 : .9, ao: .44, vol: .2 }); $('#pt1').textContent = 'PLAY \u25B6  ' + (rusak ? 'LP' : 'SP') + '  \u00B7  RUANG DEPAN'; $('#pt2').textContent = 'CH-03  SORE  ' + (t < T * .5 ? '17.26:12' : t < T ? '17.27:04' : '17.28:19'); $('#garis b').style.left = clamp(t / (T + 8), 0, 1) * 100 + '%';
   },
   key(k) { if (k === 'KeyQ' && this.t > 3) this.selesai(); },
   selesai() { if (fase !== 'ksore') return; S.lihat.ksore = 1; if (S.sim.awal.kamera) { hentiMalam(); if (LOOP.l_pagi) LOOP.l_pagi.set(.4, 1); const p = KS.pos; F.kaset.mulai(true); KS.pos = p; return; } F.kaset.selesai(); }

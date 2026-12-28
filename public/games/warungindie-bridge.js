@@ -48,7 +48,9 @@
     { match: 'gameshorror3/jangan-padam', id: 'jangan-padam' },
     { match: 'gameshorror3/hitung', id: 'hitung', storage: 'hitung.v1' },
     { match: 'gameshorror3/genggam', id: 'genggam' },
-    { match: 'gameshorror3/8-detik', id: '8-detik', storage: '8detik.v1' }
+    { match: 'gameshorror3/8-detik', id: '8-detik', storage: '8detik.v1' },
+    { match: 'senjustudio/archipelago-wild-gp', id: 'archipelago-wild-gp', storage: 'archipelago_wild_gp_save_v1' },
+    { match: 'senjustudio/age-of-war-chronicles', id: 'age-of-war-chronicles', storage: 'aow_chronicles_record_v1' }
   ];
 
   var gameMeta = GAME_MAP.find(function (g) {

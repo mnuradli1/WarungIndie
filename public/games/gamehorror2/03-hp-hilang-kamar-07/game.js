@@ -40,38 +40,51 @@
   var runIntervals = new Set();
   var voiceCueTimers = [];
 
-  function addRunTimeout(fn, ms) {
-    var expectedRun = runId;
-    var id = setTimeout(function () {
-      runTimeouts.delete(id);
-      if (expectedRun !== runId) return;
-      fn();
-    }, ms);
-    runTimeouts.add(id);
-    return id;
-  }
-
-  function addRunInterval(fn, ms) {
-    var expectedRun = runId;
-    var id = setInterval(function () {
-      if (expectedRun !== runId) {
-        clearInterval(id);
-        runIntervals.delete(id);
-        return;
+  // Keep the remaining time of each notification and each syllable when
+  // the player locks the handset. Nothing should arrive in a burst on wake.
+  function armTimer(task){
+    if(state.paused)return;
+    task.due=performance.now()+task.left;
+    task.handle=setTimeout(function(){
+      if(task.run!==runId||!task.group.has(task))return;
+      if(!task.period)task.group.delete(task);
+      task.fn();
+      if(task.period&&task.group.has(task)){
+        task.left=task.period;
+        armTimer(task);
       }
-      fn();
-    }, ms);
-    runIntervals.add(id);
-    return id;
+    },task.left);
+  }
+  function addTimer(fn,ms,period){
+    var group=period?runIntervals:runTimeouts;
+    var task={fn:fn,group:group,run:runId,left:ms,period:period||0,handle:null};
+    group.add(task);armTimer(task);
+    return task;
+  }
+  function addRunTimeout(fn,ms){return addTimer(fn,ms,0)}
+  function addRunInterval(fn,ms){return addTimer(fn,ms,ms)}
+  function cancelTimer(task){
+    if(!task)return;
+    clearTimeout(task.handle);task.group.delete(task);
+  }
+  function suspendTimers(freeze){
+    var now=performance.now();
+    for(var group of [runTimeouts,runIntervals])for(var task of group){
+      if(!freeze)armTimer(task);
+      else{
+        clearTimeout(task.handle);
+        if(task.due!=null)task.left=Math.max(0,task.due-now);
+      }
+    }
   }
 
   function clearVoiceCueTimers() {
-    while (voiceCueTimers.length) clearTimeout(voiceCueTimers.pop());
+    while (voiceCueTimers.length) cancelTimer(voiceCueTimers.pop());
   }
 
   function addVoiceCueTimeout(fn, ms) {
     var expectedRun = runId;
-    var id = setTimeout(function () {
+    var id = addRunTimeout(function () {
       var idx = voiceCueTimers.indexOf(id);
       if (idx !== -1) voiceCueTimers.splice(idx, 1);
       if (expectedRun !== runId || !state.voice.playingId || state.ended) return;
@@ -82,17 +95,13 @@
   }
 
   function clearAllRunTimers() {
-    runTimeouts.forEach(function (id) { clearTimeout(id); });
-    runTimeouts.clear();
-    runIntervals.forEach(function (id) { clearInterval(id); });
-    runIntervals.clear();
+    runTimeouts.forEach(cancelTimer);
+    runIntervals.forEach(cancelTimer);
     clearVoiceCueTimers();
-    clearTimeout(pushTimer);
     pushTimer = null;
-    clearTimeout(callScheduleTimer);
     callScheduleTimer = null;
-    clearTimeout(call2ScheduleTimer);
     call2ScheduleTimer = null;
+    callScriptTimers = [];
   }
 
   var state = {
@@ -680,13 +689,54 @@
     dom.icoSndOff.classList.toggle('hidden', !m);
   }
 
-  // ==================== VISIBILITY META-HORROR ====================
+  // The status-bar lock also freezes calls and recorded messages in progress.
+  const pauseCard=document.getElementById('phone-pause');
+  let embeddedPause=false,missedMessage=false;
+  function syncPhonePause(){
+    const freeze=embeddedPause||pauseCard.open||document.hidden;
+    if(state.paused!==freeze){
+      state.paused=freeze;
+      if(freeze){cancelCamSwipe();endWipe()}
+      suspendTimers(freeze);
+      AUDIO.setPaused(freeze);
+      lastFrame=performance.now();
+    }
+    if(!freeze && missedMessage){
+      missedMessage=false;
+      if(state.unlocked&&!state.ended)receiveMissedMessage();
+    }
+  }
+  function lockPhone(){
+    if(!state.started||state.ended||state.scareActive||window.Saksi?.active)return;
+    document.getElementById('sleep-time').textContent=localHHMM();
+    document.getElementById('sleep-message').textContent=state.callActive
+      ? 'Panggilan ditahan. Lanjutkan saat kamu siap.'
+      : state.battery+'% baterai tersisa. Waktu berhenti di sini.';
+    if(!pauseCard.open)pauseCard.showModal();
+    syncPhonePause();
+  }
+  function unlockPhone(){
+    if(pauseCard.open)pauseCard.close();
+    syncPhonePause();
+  }
+  document.getElementById('sleep-phone').addEventListener('click',lockPhone);
+  document.getElementById('wake-phone').addEventListener('click',unlockPhone);
+  pauseCard.addEventListener('close',syncPhonePause);
+  window.addEventListener('keydown',function(e){
+    if(e.code!=='KeyP'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||
+       e.target.closest?.('input,textarea,[contenteditable=true]'))return;
+    if(pauseCard.open)unlockPhone();else lockPhone();
+  });
   document.addEventListener('visibilitychange', function () {
-    if (!state.unlocked || state.ended) return;
+    if (!state.started || state.ended) return;
     if (document.hidden) {
+      missedMessage=state.unlocked;
       document.title = 'jangan tinggalkan kamar 07...';
-    } else {
-      document.title = 'HP HILANG: KAMAR NO. 7';
+      lockPhone();
+    } else document.title = 'HP HILANG: KAMAR NO. 7';
+    syncPhonePause();
+  });
+  function receiveMissedMessage(){
       AUDIO.playNotif(true);
       AUDIO.vibrate([80, 60, 120], 'light');
       showPush({
@@ -711,8 +761,7 @@
           renderChatThread('unknown');
         }
       }
-    }
-  });
+  }
 
   // ==================== PUSH BANNER & SCREEN FX ====================
   var pushTimer = null;
@@ -725,8 +774,8 @@
     dom.pushText.textContent = opts.text || '';
     dom.pushBanner.classList.toggle('urgent', !!opts.urgent);
     dom.pushBanner.classList.add('show');
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(function () {
+    cancelTimer(pushTimer);
+    pushTimer = addRunTimeout(function () {
       dom.pushBanner.classList.remove('show');
     }, opts.urgent ? 5200 : 3800);
   }
@@ -762,7 +811,7 @@
     state.scareCallback = onDone || null;
 
     // Hide all HUD / modals / call overlays immediately during dread-beat & jumpscare
-    clearTimeout(pushTimer);
+    cancelTimer(pushTimer);
     dom.pushBanner.classList.remove('show');
     dom.hauntStrip.classList.add('hidden');
     if (state.callActive) closeCallOverlay();
@@ -1167,8 +1216,7 @@
     var i = 0;
     var typeTimer = addRunInterval(function () {
       if (state.activeView !== 'chat' || state.ended) {
-        clearInterval(typeTimer);
-        runIntervals.delete(typeTimer);
+        cancelTimer(typeTimer);
         dom.chatComposer.classList.add('hidden');
         state.autoTypeBusy = false;
         return;
@@ -1178,16 +1226,14 @@
         AUDIO.playClick(620 + (i % 4) * 40);
         i++;
       } else {
-        clearInterval(typeTimer);
-        runIntervals.delete(typeTimer);
+        cancelTimer(typeTimer);
         addRunTimeout(function () {
           var delTimer = addRunInterval(function () {
             var cur = dom.chatComposerText.textContent;
             if (cur.length > 0 && state.activeView === 'chat') {
               dom.chatComposerText.textContent = cur.slice(0, -1);
             } else {
-              clearInterval(delTimer);
-              runIntervals.delete(delTimer);
+              cancelTimer(delTimer);
               dom.chatComposer.classList.add('hidden');
               state.autoTypeBusy = false;
             }
@@ -1903,16 +1949,32 @@
     var status=document.createElement('p');
     status.setAttribute('aria-live','polite');
     status.textContent=state.plus?'Mode pemulihan • pilih empat foto 7 November dari terbaru ke terlama. Baca kode sesuai urutan itu.':'Ketuk empat foto 7 November dari paling awal. Ada satu salinan dari hari lain.';
+    if(window.Malam?.carry==='label jenazah'){
+      status.textContent='Segel salinan 8 November dulu. Urutkan 7 November dari '+(state.plus?'terbaru.':'terlama.');
+    }
     board.append(heading,status);
     tape.order.forEach(function(id){
       var photo=PHOTOS[id===4?2:id];
       var date=id===4?'08/11 02:13':photo.stamp.slice(0,5)+' '+photo.stamp.slice(-5);
       var btn=document.createElement('button');
       btn.type='button';btn.dataset.negative=id;
-      btn.disabled=id!==4 && (state.plus?3-id:id)<tape.next;
-      btn.textContent=(btn.disabled?'✓ ':'')+date+'  ·  '+photo.title;
+      btn.disabled=id===4 ? !!tape.sealed : (state.plus?3-id:id)<tape.next;
+      btn.textContent=id===4&&tape.sealed?'08/11 · DISEGEL':(btn.disabled?'✓ ':'')+date+'  ·  '+photo.title;
+      if(id===4&&tape.sealed)btn.style.cssText='border:1px dashed #bda786;background:#251f19;color:#dbc6a6';
       btn.addEventListener('click',function(){
         if(state.ended||state.callActive||state.activeView!=='gallery'||btn.disabled||state.clues.gallery)return;
+        if(id===4 && window.Malam?.carry==='label jenazah' && window.Malam.useCarry()){
+          tape.sealed=true;
+          AUDIO.playClick(270);
+          renderGalleryGrid();
+          const board=dom.galGrid.querySelector('.negative-strip');
+          board.querySelector('p').textContent='Label Raka, 08/11. Foto besok disegel. Lanjut dari jam yang ditandai.';
+          const next=board.querySelector('[data-negative="'+photoSequence()[tape.next].id+'"]');
+          next.style.borderColor='#deb778';
+          next.textContent='▷ '+next.textContent;
+          next.focus({preventScroll:true});
+          return;
+        }
         if(id!==photoSequence()[tape.next].id){
           tape.errors++;
           status.textContent=id===4?'Tanggal 8 November. Foto ini baru akan diambil besok.':state.plus?'Pilih jam terbaru yang belum dicentang.':'Jamnya melompat. Pilih waktu paling awal yang belum dicentang.';
@@ -2939,6 +3001,8 @@
     var ctx = camOffCtx;
     var dstCtx = dom.camCanvas.getContext('2d');
     var flashLit = state.flashRevealTimer > 0;
+    var softFlash = window.NightOptions?.dim || steadyLens.matches;
+    var adapted = darkAdapt ? darkAdapt.getBlind() * (softFlash ? .22 : 1) : 0;
     var haunt = state.haunt;
     var camTension = haunt.phase === 'active'
       ? Math.min(1, 0.45 + haunt.approach * 0.55)
@@ -3089,10 +3153,10 @@
           beamCx: 102,
           beamCy: 176,
           beamRadius: 155,
-          beamPower: flashLit ? 1.85 : 0.95,
+          beamPower: flashLit ? (softFlash ? 1.08 : 1.85) : 0.95,
           ambient: 0.2,
           flash: flashLit ? 0.85 : 0,
-          darkBlind: darkAdapt ? (darkAdapt.level || 0) * 0.45 : 0,
+          darkBlind: adapted * .45,
           panic: state.frontGhostVisible ? 0.72 : camTension,
           time: t
         });
@@ -3189,14 +3253,14 @@
       if (ART) {
         ART.updateAndDrawDust(ctx, dustCam, dt, t, W, H, 'rgba(186, 208, 196, 0.34)');
         ART.renderNightPass(camOffCtx, dstCtx, camOutImg, {
-          mode: flashLit ? 'flashlight' : 'nvg',
+          mode: flashLit && !softFlash ? 'flashlight' : 'nvg',
           beamCx: W * 0.5 + Math.sin(t * 0.9) * 6,
           beamCy: H * 0.48 + Math.cos(t * 0.7) * 4,
-          beamRadius: flashLit ? 220 : 155,
-          beamPower: flashLit ? 1.8 : 1.12,
-          ambient: flashLit ? 0.36 : 0.14,
+          beamRadius: flashLit && !softFlash ? 220 : 155,
+          beamPower: flashLit ? (softFlash ? 1.22 : 1.8) : 1.12,
+          ambient: flashLit && !softFlash ? 0.36 : 0.14,
           flash: flashLit ? 0.9 : 0,
-          darkBlind: darkAdapt ? (darkAdapt.level || 0) * 0.5 : 0,
+          darkBlind: adapted * .5,
           panic: camTension,
           time: t
         });
@@ -3209,7 +3273,7 @@
     if (!flashLit && state.flashBurnTimer > 0 && state.flashBurnHit && state.flashBurnDir === state.camDir && state.camMode === 'rear') {
       dstCtx.save();
       dstCtx.globalCompositeOperation = 'difference';
-      dstCtx.globalAlpha = Math.min(0.58, state.flashBurnTimer);
+      dstCtx.globalAlpha = Math.min(softFlash ? .08 : .58, state.flashBurnTimer);
       drawArtisanalCamGhost(dstCtx, W, H, state.flashBurnGhostType, state.flashBurnApproach, true, false, t);
       dstCtx.restore();
     }
@@ -3409,8 +3473,8 @@
 
   function scheduleIncomingCallSoon(delayMs) {
     if (state.callTriggered || state.ended) return;
-    clearTimeout(callScheduleTimer);
-    callScheduleTimer = setTimeout(function () {
+    cancelTimer(callScheduleTimer);
+    callScheduleTimer = addRunTimeout(function () {
       if (state.callTriggered || state.ended || state.padlockUnlocked) return;
       if (state.haunt.phase !== 'idle') { scheduleIncomingCallSoon(5000); return; }
       triggerIncomingCall('raka');
@@ -3419,8 +3483,8 @@
 
   function scheduleSecondCallSoon(delayMs) {
     if (state.call2Triggered || state.ended) return;
-    clearTimeout(call2ScheduleTimer);
-    call2ScheduleTimer = setTimeout(function () {
+    cancelTimer(call2ScheduleTimer);
+    call2ScheduleTimer = addRunTimeout(function () {
       if (state.call2Triggered || state.ended || state.padlockUnlocked || state.callActive) return;
       if (state.haunt.phase !== 'idle') { scheduleSecondCallSoon(5500); return; }
       triggerIncomingCall('ratna');
@@ -3449,7 +3513,7 @@
 
   function closeCallOverlay() {
     AUDIO.stopRingtone();
-    callScriptTimers.forEach(clearTimeout);
+    callScriptTimers.forEach(cancelTimer);
     callScriptTimers = [];
     state.callActive = false;
     state.callConnected = false;
@@ -3482,7 +3546,7 @@
         ];
 
     lines.forEach(function (l) {
-      var id = setTimeout(function () {
+      var id = addRunTimeout(function () {
         if (!state.callActive) return;
         dom.callStatus.textContent = 'terhubung • ' + l.sec;
         dom.callCaption.textContent = l.txt;
@@ -3754,7 +3818,7 @@
     window.Malam?.end();
     closeCallOverlay();
     stopVoiceNote(false);
-    clearTimeout(pushTimer);
+    cancelTimer(pushTimer);
     dom.pushBanner.classList.remove('show');
     AUDIO.setTension(type === 'escape' ? 0 : 0.35);
     AUDIO.setCrickets(false);
@@ -4192,8 +4256,8 @@
       syncMuteIcon();
     });
     global.WarungIndieSDK.onParentCommand('pause', function (paused) {
-      state.paused = !!paused;
-      AUDIO.setPaused(state.paused);
+      embeddedPause = !!paused;
+      syncPhonePause();
     });
   }
 
@@ -4217,7 +4281,7 @@
         foundDigits: state.foundDigits.slice(),
         ended: state.ended,
         paused: state.paused,
-        pendingTimers: runTimeouts.size + runIntervals.size + voiceCueTimers.length
+        pendingTimers: runTimeouts.size + runIntervals.size
       };
     },
     triggerHauntNow: function () {

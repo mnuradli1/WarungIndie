@@ -9,12 +9,32 @@ try{
  for(const k in options)if(typeof saved?.[k]===typeof options[k])
    options[k]=typeof options[k]==='number'?Math.max(0,Math.min(100,saved[k])):saved[k];
 }catch{}
+if(!hub&&new URLSearchParams(location.search).get('gentle')==='1')options.gentle=true;
+// The one-touch comfort preset includes both switches in the game only.
+// Do not overwrite a player's independent preferences on the home screen.
+if(!hub&&options.gentle){options.still=true;options.dim=true}
 window.NightOptions=options;
+// Keep opt-in tactile feedback short, including older game-specific patterns.
+// Returning a boolean preserves each game's visual fallback on unsupported devices.
+let nextPulse=0;
+window.NightPulse=function(pattern){
+ const now=performance.now();
+ if(!options.haptics||options.gentle||document.hidden||now<nextPulse||
+    !navigator.vibrate||navigator.userActivation&&!navigator.userActivation.hasBeenActive)return false;
+ const short=(Array.isArray(pattern)?pattern:[pattern]).slice(0,5)
+   .map((ms,i)=>Math.max(0,Math.min(i%2?80:45,Math.round(Number(ms)||0))));
+ try{
+  const ok=navigator.vibrate(short);
+  if(ok)nextPulse=now+Math.max(120,short.reduce((a,b)=>a+b,0));
+  return !!ok;
+ }catch{return false}
+};
 function apply(){
  html.classList.toggle('quiet-night',options.gentle);
  html.classList.toggle('steady',options.still);html.classList.toggle('dimmed',options.dim);
  html.classList.toggle('southpaw',options.left);
  if(hub){
+   document.getElementById('quiet-toggle')?.setAttribute('aria-pressed',String(options.gentle));
    document.getElementById('ambience').volume=.72*options.ambience/100;
    document.getElementById('music').volume=.42*options.music/100;
  }
@@ -34,12 +54,25 @@ css.textContent=`
  #voice-check select{background:#141414;border:1px solid #625039;color:#ecd9b6;min-height:44px;padding:0 10px;flex:1}
  #voice-check select{min-width:0;max-width:100%;flex-basis:160px}
  #voice-check #voice-example{flex-basis:100%}
- :is(.quiet-night,.dimmed) :is(#fx-flash,#flash-overlay,#damage-flash,.fx-flash){opacity:.06!important;animation:none!important}
- :is(.quiet-night,.steady) :is(.shake-light,.shake-heavy,.shake,.shaking){animation:none!important}
+ :is(.quiet-night,.dimmed) :is(#fx-flash,#flash-overlay,#damage-flash,.fx-flash,#glitch-overlay,.damage-flash,.flash-overlay){opacity:.06!important;animation:none!important}
+ :is(.quiet-night,.steady) :is(.shake-light,.shake-heavy,.shake-hard,.shake-mild,.shake-soft,.shake-sm,.shake-md,.shake-lg,.shake,.shaking,.ghost-glitch){animation:none!important}
+ @media(prefers-reduced-motion:reduce){
+   :is(.shake-light,.shake-heavy,.shake-hard,.shake-mild,.shake-soft,.shake-sm,.shake-md,.shake-lg,.shake,.shaking,.ghost-glitch){animation:none!important}
+ }
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row){direction:rtl}
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row)>*{direction:ltr}
  .pad-choice{outline:2px solid #ffd89c!important;outline-offset:-3px!important}
  #fill-screen{font:18px system-ui;min-height:38px;min-width:38px;border:1px solid #89735a66;background:#1119;color:#dac5aa;border-radius:5px;cursor:pointer}
+ /* The game styles place their own instruments next to the stage. Use the
+    same bounds for touch hit testing and the visible playable surface. */
+ @media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3){
+   html{--land-width:min(100vw,1050px);--land-scene:clamp(235px,40vw,82dvh)}
+   .viewport-wrap{padding:0}
+   .phone-shell,.phone-frame,.app-shell{
+     width:var(--land-width);max-width:none;height:100dvh;margin-inline:auto;
+     border:0;border-radius:0
+   }
+ }
 `;
 document.head.append(css);
 async function fullscreen(){
@@ -138,10 +171,17 @@ if(hub){
      if(k==='voice')previewVolume();
      if(k==='subtitles'&&!preview.paused)caption.hidden=!options.subtitles;
      apply();
+     if(k==='gentle')window.dispatchEvent(new Event('malam:comfort'));
      try{localStorage.setItem(key,JSON.stringify(options))}
      catch{status.textContent='Penyimpanan tidak tersedia. Perubahan berlaku di halaman ini saja.'}
    };
  }
+ const quiet=document.getElementById('quiet-toggle');
+ if(quiet)quiet.onclick=()=>{
+   const box=hub.querySelector('[name="gentle"]');
+   box.checked=!options.gentle;
+   box.dispatchEvent(new Event('input',{bubbles:true}));
+ };
  const full=hub.querySelector('#fullscreen'),offline=hub.querySelector('#offline'),status=hub.querySelector('#diagnosis');
  full.hidden=!document.fullscreenEnabled;full.onclick=fullscreen;
  const local=location.protocol==='file:';

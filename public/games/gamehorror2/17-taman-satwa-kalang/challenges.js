@@ -18,8 +18,20 @@ function penMove(initial, moves, done) {
   }
   return -1;
 }
-function challenge(id) {
-  const restart = () => "No path left. Press RESET.";
+function challenge(id,seed=17) {
+  // Each cabinet has its own shuffle. The same daily shift always has the
+  // same terminals, independent of the order in which people reach them.
+  let state=(seed ^ Math.imul(id+1,2654435761))>>>0;
+  const shuffled=values=>{
+    for(let i=values.length-1;i>0;i--){
+      state=(Math.imul(1664525,state)+1013904223)>>>0;
+      const j=Math.floor((i+1)*state/4294967296);
+      [values[i],values[j]]=[values[j],values[i]];
+    }
+    return values;
+  };
+  const restart = () => "Dead end. Try UNDO.";
+  let gauge=null;
   let tip = "",
     won = false,
     selected = -1;
@@ -41,6 +53,7 @@ function challenge(id) {
       info,
       lit,
       suggest,
+      get gauge(){return gauge?.()},
       get tip() {
         return tip;
       },
@@ -121,6 +134,7 @@ function challenge(id) {
     case 3: {
       let a = 0,
         b = 0;
+      gauge=()=>[a,b];
       const pour = ([x, y]) => {
         const ab = Math.min(x, 3 - y),
           ba = Math.min(y, 5 - x);
@@ -157,6 +171,7 @@ function challenge(id) {
     }
     case 5: {
       let stacks = [[3, 2, 1], [], []];
+      gauge=()=>stacks;
       return make(
         "Primate Towers",
         puzzleText17[4],
@@ -268,7 +283,9 @@ function challenge(id) {
       );
     }
     case 8: {
-      let a = [5, 2, 4, 1, 3];
+      let a = shuffled([5, 2, 4, 1, 3]);
+      if(a.every((v,k)=>v===k+1))a.reverse();
+      gauge=()=>a;
       return make(
         "Long Necks",
         puzzleText17[7],
@@ -285,6 +302,7 @@ function challenge(id) {
     }
     case 10: {
       let n = 13;
+      gauge=()=>n;
       return make(
         "The Last Bamboo Grove",
         puzzleText17[8],
@@ -344,7 +362,8 @@ function challenge(id) {
     }
     case 13: {
       let a = [0, 1, 2, 3],
-        target = [2, 3, 1, 0];
+        target = shuffled([2, 3, 1, 0]);
+      if(target.every((x,i)=>x===i))target.reverse();
       return make(
         "Wing Spectrum",
         puzzleText17[10],
@@ -354,7 +373,7 @@ function challenge(id) {
           a[i] = (a[i] + 1) % 4;
           won = a.every((v, k) => v === target[k]);
         },
-        () => "C   D   B   A",
+        () => target.map(x=>"ABCD"[x]).join("   "),
         (i) => a[i] === target[i],
         () => a.findIndex((x, i) => x !== target[i]),
       );
@@ -386,7 +405,13 @@ function challenge(id) {
       );
     }
     case 15: {
-      let a = [1, 5, 2, 4, 0, 3];
+      // Shuffle via legal slides from a solved frame. Five non-reversing
+      // steps avoid both an unsolvable permutation and a trivial opening.
+      let a = [1,2,3,4,5,0],hole=5,previous=-1;
+      for(let i=0;i<5;i++){
+        const next=shuffled([0,1,2,3,4,5].filter(k=>k!==previous&&adjacent(k,hole,3)))[0];
+        swap(a,hole,next);previous=hole;hole=next;
+      }
       return make(
         "Pond Current",
         puzzleText17[12],
@@ -421,7 +446,7 @@ function challenge(id) {
       const toggle = (s, i) =>
         s.map((v, k) => (i === k || adjacent(i, k, 3) ? !v : v));
       const flip = (i) => (board = toggle(board, i));
-      [0, 4, 7].forEach(flip);
+      shuffled([0,1,2,3,4,5,6,7,8]).slice(0,3).forEach(flip);
       return make(
         "Web Knots",
         puzzleText17[13],
@@ -488,23 +513,75 @@ function adjacent(i, j, w) {
     1
   );
 }
+// Readings sit on the physical terminal. Color is always paired with a
+// letter, a shape, or a number. Generate only the current board's readout.
+function stationMeter17(id,data){
+  if(id===3)return data.map((amount,i)=>{
+    const cap=i?3:5;
+    return '<span>'+"AB"[i]+'</span><div class="tube17">'+
+      Array.from({length:cap},(_,j)=>'<i class="'+(j<amount?"full":"")+'"></i>').join("")+"</div>";
+  }).join("");
+  if(id===8)return data.map(v=>'<i class="post17" style="height:'+(v*17+12)+'%"></i>').join("");
+  if(id===10)return Array.from({length:13},(_,j)=>'<i class="shoot17 '+(j>=data?"bare":"")+'"></i>').join("");
+  return "";
+}
+function stationKey17(button,id,label,i,data){
+  button.dataset.number=i+1;
+  if(id===5){
+    button.innerHTML='<span class="peg17" aria-hidden="true">'+
+      data[i].map(size=>'<i data-size="'+size+'"></i>').join("")+
+      '</span><strong>'+"ABC"[i]+'</strong>';
+  }else{
+    button.textContent=label;
+    if(id===13)button.dataset.lens=label;
+  }
+}
 function consolePen(b) {
-  const game = (b.puzzle ??= challenge(b.id));
-  const step =
+  // One digit per press. The cabinet is reconstructed only on entry or
+  // undo, never in the frame loop. Completed boards leave no saved trail.
+  const route=run.route,seed=(route.seed||17)+997*(route.wave||0);
+  const rolls=(run.boardMoves17??={});
+  let trail=typeof rolls[b.id]==="string" && /^[0-8]{1,8192}$/.test(rolls[b.id])?rolls[b.id]:"";
+  let game;
+  function replay(){
+    game=b.puzzle=challenge(b.id,seed);
+    for(const key of trail){
+      if(+key>=game.labels().length || game.press(+key)){
+        trail="";
+        game=b.puzzle=challenge(b.id,seed);
+        break;
+      }
+    }
+  }
+  replay();
+  function remember(){
+    if(trail)rolls[b.id]=trail;
+    else delete rolls[b.id];
+    signature="";
+    undo.disabled=!trail;
+  }
+  function rewind(reset){
+    if(!trail)return;
+    trail=reset?"":trail.slice(0,-1);
+    replay();remember();draw();
+    ambience.paper(reset?"deny":"select");
+    if(!trail)grid.firstChild.focus({preventScroll:true});
+  }
+  const step = rollCall17.calm(b)?"NAME READY":rollCall17.tracked(b)?"NO NAME":
     expedition && count() < 6 ? "RELAY " + (count() + 1) + "/6" : "CONTAINMENT";
   function hint() {
     const next = game.suggest();
     draw(next);
     if (next >= 0) {
       const button = grid.children[next];
-      button.style.outline = "3px solid #ffc285";
-      button.style.outlineOffset = "-4px";
+      button.classList.add("suggest17");
+      ambience.paper("select");
       button.focus({ preventScroll: true });
     }
   }
   page(
     "panel",
-    '<section id="board"><small>' +
+    '<section id="board" data-station="'+b.id+'"><small>DIV. 17 &nbsp; / &nbsp; ' +
       names[b.id] +
       " / " +
       step +
@@ -512,48 +589,43 @@ function consolePen(b) {
       game.title +
       "</h2><p>" +
       game.description +
-      '</p><div id="switches"></div><output id="readout" aria-live="polite" aria-atomic="true"></output></section>',
+      '</p><div id="switches"></div><div id="meterFace17"><div id="mechanism17" aria-hidden="true"></div><output id="readout" aria-live="polite" aria-atomic="true"></output></div></section>',
     [
       ["BACK", resume],
-      [
-        "RESET",
-        () => {
-          b.puzzle = null;
-          consolePen(b);
-        },
-      ],
+      ["UNDO", () => rewind(false)],
+      ["RESET", () => rewind(true)],
       ["HINT", hint],
     ],
   );
   $("screen").className = "panel";
-  // Keep all three actions visible on narrow screens.
-  for (const btn of $("card").querySelectorAll(":scope > button")) {
-    btn.style.minWidth = "0";
-    btn.style.paddingInline = "clamp(6px,2vw,16px)";
-    btn.style.letterSpacing = "1px";
-  }
-  $("board").style.maxWidth = "100%";
-  $("readout").style.fontSize = "clamp(12px,3.5vw,15px)";
+  const undo=$("card").querySelectorAll(":scope > button")[1];
+  undo.id="undo17";undo.disabled=!trail;
+  $("card").classList.add("terminal17");
   const grid = $("switches");
   grid.style.display = "grid";
   function draw(suggested) {
     const list = game.labels();
+    const data=game.gauge;
+    $("mechanism17").innerHTML=stationMeter17(b.id,data);
     grid.style.gridTemplateColumns =
       "repeat(" + Math.min(game.cols, list.length) + ",1fr)";
     grid.replaceChildren();
     list.forEach((label, i) => {
       const btn = document.createElement("button");
-      btn.textContent = label;
+      stationKey17(btn,b.id,label,i,data);
       btn.setAttribute("aria-label", "Key " + (i + 1) + ", " + label);
       btn.style.minWidth = "0";
       btn.setAttribute("aria-pressed", String(game.lit(i)));
       btn.onclick = () => {
         if (mode !== "panel") return;
         if (game.press(i)) {
-          resume();
+          trail="";remember();resume();
           secure(b);
         } else {
+          trail+=i;
+          remember();
           const focused = document.activeElement === btn;
+          ambience.paper(game.tip && !game.tip.startsWith("Panda took")?"deny":"contact");
           draw();
           if (focused) grid.children[i]?.focus({ preventScroll: true });
         }
@@ -564,14 +636,16 @@ function consolePen(b) {
       suggested === undefined
         ? game.tip
         : suggested === -1
-          ? "No solution. Press RESET."
+          ? "Dead end. Try UNDO."
           : "Press key " + (suggested + 1) + " · " + list[suggested];
-    $("readout").textContent =
-      game.info() + (feedback ? "  /  " + feedback : "");
+    $("readout").textContent = game.info();
+    if(feedback){const tip=document.createElement("em");tip.textContent=feedback;$("readout").append(tip)}
   }
   draw();
 }
 function secure(b) {
+  if(b.done)return;
+  const named=rollCall17.collect(b);
   b.rest = { ...b.mob };
   b.done = true;
   completed++;
@@ -583,14 +657,19 @@ function secure(b) {
   )
     doorway = { seen: false, age: 0 };
   b.beacon.material.color.setHex(0x39ff94);
-  b.bulb.material = materials["#ffcf90"];
+  b.bulb.material = sealedLens17;
   warning.visible = false;
   cool = 0;
   stamina = 100;
-  if (expedition && count() < 6) powerOn(relays.find((r) => !r.done));
+  if (expedition && count() < 6) powerOn(relays.find((r) => !r.done),named);
   else ambience.sound("saklar", 0.6, b);
+  if(named){
+    memory17.afterScare(6);
+    ambience.strike("knock",.48,.16,.84,b);
+    ambience.strike("knock",.58,.61,1.07,b);
+  }
   notify(
-    completed === 15
+    named ? rollCall17.record(b) : completed === 15
       ? "All mutants contained."
       : expedition && count() === 6
         ? "Enter Quarantine and take the access card."

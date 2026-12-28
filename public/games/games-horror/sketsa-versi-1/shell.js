@@ -80,10 +80,12 @@ function say(t, d) {
 }
 /* teks bunyi, dengan arah bila sumbernya diketahui */
 function cue(t, x, z, d) {
-  if (!opt.cap) return; let a = '';
+  let a = '';
   if (x !== undefined && x !== null) { const r = wrap(Math.atan2(x - P.x, -(z - P.z)) - P.yaw), q = Math.abs(r); a = q < .6 ? ' ▲ depan' : q > 2.5 ? ' ▼ belakang' : r > 0 ? ' ► kanan' : ' ◄ kiri'; }
-  const c = $('#snd'); c.textContent = '[' + t + ']' + a; c.style.opacity = 1; sndT = d || 2.4;
-  ingat('[' + t + ']' + a);
+  const teksBunyi = '[' + t + ']' + a;
+  ingat(teksBunyi);
+  if (!opt.cap) return;
+  const c = $('#snd'); c.textContent = teksBunyi; c.style.opacity = 1; sndT = d || 2.4;
 }
 function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0; }
 let pr = '', br = -1;
@@ -162,14 +164,24 @@ function apply(k) {
   if (!k || k === 'tombol' || k === 'kidal') Kendali.segar();
   if (mode === 'pause' && (k === 'bright' || k === 'q') && H.redraw) H.redraw();
 }
+const fmtOpt = (k, v) => Math.round(+v * 100) + '%';
 function settings(el, back) {
   el.innerHTML = '';
   const row = (t, type, k, a = {}) => {
-    const l = document.createElement('label'); l.append(t); let i;
+    const l = document.createElement('label');
+    let valEl = null;
+    if (type === 'range') {
+      const sp = document.createElement('span'); sp.className = 'setLbl';
+      const nm = document.createElement('span'); nm.textContent = t;
+      valEl = document.createElement('em'); valEl.className = 'setVal'; valEl.textContent = fmtOpt(k, opt[k]);
+      sp.append(nm, valEl); l.append(sp);
+    } else l.append(t);
+    let i;
     if (type === 'select') { i = document.createElement('select'); for (const [v, n] of a.o) i.add(new Option(n, v)); i.value = String(opt[k]); }
     else { i = document.createElement('input'); i.type = type; Object.assign(i, a); type === 'checkbox' ? i.checked = !!opt[k] : i.value = opt[k]; }
     i.oninput = () => {
       opt[k] = type === 'checkbox' ? i.checked : (type === 'range' || k === 'teks') ? +i.value : i.value;
+      if (valEl) valEl.textContent = fmtOpt(k, opt[k]);
       store.set('opt', opt); apply(k);
     };
     l.append(i); el.append(l);
@@ -194,7 +206,7 @@ function settings(el, back) {
 }
 
 /* ---------- masukan ---------- */
-document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (locked && !l && mode !== 'gambar') pause(); locked = l; });
+document.addEventListener('pointerlockchange', () => { const l = !!document.pointerLockElement; if (locked && !l) { keys = {}; drag = false; P.strafe = 0; P.lari = false; Kendali.lepas(); if (H.blur) H.blur(); if (mode !== 'gambar') pause(); } locked = l; });
 document.addEventListener('mousemove', e => {
   if (mode !== 'play' || !(locked || drag)) return; const k = .0021 * opt.sens, x = clamp(e.movementX, -180, 180), y = clamp(e.movementY, -180, 180);
   P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); P.mx = clamp(P.mx - x * .0009, -.16, .16); P.my = clamp(P.my - y * .0009, -.12, .12);
@@ -212,17 +224,25 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (/^(Arrow|Space|Tab)/.test(e.code) && mode !== 'menu' && mode !== 'pause') e.preventDefault(); if (e.repeat) return;
   if (mode === 'read') { if (/^(KeyE|KeyJ|Escape|Enter|Space)$/.test(e.code)) unread(); else if (/^Arrow(Up|Down)$/.test(e.code)) $('#paper').scrollTop += e.code === 'ArrowDown' ? 90 : -90; return; }
-  if (mode === 'pause') { if (e.code === 'Escape') resume(); return; }
+  if (mode === 'menu') { if (e.code === 'Escape') tab('pMain'); return; }
+  if (mode === 'pause') {
+    if (e.code === 'Escape') {
+      if (!$('#pSet2').hidden || ($('#pArsip') && !$('#pArsip').hidden)) {
+        $('#pSet2').hidden = true; if ($('#pArsip')) $('#pArsip').hidden = true; $('#pPause').hidden = false;
+      } else resume();
+    }
+    return;
+  }
   if (mode === 'card') { if (e.code === 'Escape' && deck && !deck.kunci) pause(); else if (/^(KeyE|Enter|Space)$/.test(e.code) && deck && !deck.kunci && deck.a > .7) nextCard(); return; }
   if (mode !== 'play' && mode !== 'gambar') return;
   keys[e.code] = true; if (e.code === 'Escape' || e.code === 'KeyP') pause(); else H.key(e.code);
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (H.up && (mode === 'play' || mode === 'gambar')) H.up(e.code); });
-addEventListener('blur', () => { keys = {}; drag = false; Kendali.lepas(); if (H.blur) H.blur(); pause(); });
+addEventListener('blur', () => { keys = {}; drag = false; pm = {}; P.strafe = 0; P.lari = false; Kendali.lepas(); if (H.blur) H.blur(); pause(); });
 addEventListener('resize', () => { E.fit(); if (mode === 'pause' && H.redraw) H.redraw(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    keys = {}; drag = false; Kendali.lepas(); if (H.blur) H.blur(); Layar.gelap(); pause();
+    keys = {}; drag = false; pm = {}; P.strafe = 0; P.lari = false; Kendali.lepas(); if (H.blur) H.blur(); Layar.gelap(); pause();
   } else if (mode !== 'menu' && mode !== 'pause' && mode !== 'akhir') {
     Layar.terang();
   }
@@ -230,14 +250,31 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* gamepad: gerak pandang, dan memilih tombol menu dengan arah + A */
-function look(x, y) { if (mode !== 'play') return; const k = .0021 * opt.sens; P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); }
+function look(x, y) { if (mode !== 'play') return; const k = .0021 * opt.sens; P.yaw += x * k; P.pitch = clamp(P.pitch - y * k, -1.3, 1.3); P.mx = clamp(P.mx - x * .0009, -.16, .16); P.my = clamp(P.my - y * .0009, -.12, .12); }
 let pm = {};
 function padMenu(g) {
-  if (mode !== 'menu' && mode !== 'pause') { pm.a = pm.s = 1; return false; }
-  const b = i => !!(g.buttons[i] && g.buttons[i].pressed), y = g.axes[1] || 0, dn = b(13) || y > .6, up = b(12) || y < -.6;
-  const l = [...document.querySelectorAll((mode === 'menu' ? '#menu' : '#pause') + ' :is(button,select,input)')].filter(e => e.offsetParent), i = l.indexOf(document.activeElement);
+  if (mode !== 'menu' && mode !== 'pause') { pm.a = pm.b = pm.s = 1; return false; }
+  const b = i => !!(g.buttons[i] && g.buttons[i].pressed), x = g.axes[0] || 0, y = g.axes[1] || 0;
+  const dn = b(13) || y > .6, up = b(12) || y < -.6, lt = b(14) || x < -.6, rt = b(15) || x > .6;
+  const l = [...document.querySelectorAll((mode === 'menu' ? '#menu' : '#pause') + ' :is(button,select,input)')].filter(e => e.offsetParent && !e.disabled), i = l.indexOf(document.activeElement);
   if ((dn || up) && !pm.m && l.length) l[(i + (dn ? 1 : -1) + l.length) % l.length].focus(); pm.m = dn || up;
-  if (b(0) && !pm.a && document.activeElement) document.activeElement.click(); pm.a = b(0);
+  const a = document.activeElement;
+  if ((lt || rt) && !pm.h && a && a.type === 'range') {
+    const st = +a.step || .05;
+    a.value = clamp(+a.value + (rt ? st : -st), +a.min, +a.max);
+    if (a.oninput) a.oninput();
+  }
+  pm.h = lt || rt;
+  if (b(0) && !pm.a && a) a.click(); pm.a = b(0);
+  if (b(1) && !pm.b) {
+    if (mode === 'menu') tab('pMain');
+    else if (mode === 'pause') {
+      if (!$('#pSet2').hidden || ($('#pArsip') && !$('#pArsip').hidden)) {
+        $('#pSet2').hidden = true; if ($('#pArsip')) $('#pArsip').hidden = true; $('#pPause').hidden = false;
+      } else resume();
+    }
+  }
+  pm.b = b(1);
   if (mode === 'pause' && b(9) && !pm.s) resume(); pm.s = b(9); return true;
 }
 
@@ -288,6 +325,8 @@ function walkInput(sp, run) {
   if ((f || s) && A && (A.x || A.y)) { pl = clamp((Math.hypot(A.x, A.y) - .1) / .5, .35, 1); f = -A.y; s = A.x; }
   const l = Math.hypot(f, s), v = l ? (run ? run : sp * pl) * (f < -.3 ? .8 : 1) : 0;
   P.sp = (P.sp || 0) + (v - (P.sp || 0)) * Math.min(1, dt * 10);
+  P.strafe = (P.strafe || 0) + ((l ? s / Math.max(1, l) : 0) - (P.strafe || 0)) * Math.min(1, dt * 9);
+  P.lari = !!(run && l > .2 && f >= -.2);
   if (l) { P.dx = (Math.sin(P.yaw) * f + Math.cos(P.yaw) * s) / l; P.dz = (-Math.cos(P.yaw) * f + Math.sin(P.yaw) * s) / l; }
   P.x += (P.dx || 0) * P.sp * dt; P.z += (P.dz || 0) * P.sp * dt; return l;
 }

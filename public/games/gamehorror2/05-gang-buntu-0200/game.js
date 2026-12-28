@@ -789,12 +789,25 @@
       forkLeft.removeAttribute('aria-label');
       forkRight.removeAttribute('aria-label');
     }
-    document.getElementById('route-hint').textContent=visible?'Pilih arah. Salah belok mengorbankan satu nyali.':
+    const hint=document.getElementById('route-hint'),stub=route.stub===route.index;
+    hint.classList.toggle('ticket-stub',stub&&visible);
+    hint.textContent=visible&&stub?'KARCIS PULANG • Turun di simpang tadi. Coba sisi lain.':
+      visible&&window.Malam?.carry==='karcis'?'Karcis masih utuh. Bisa kembali sekali kalau salah arah.':
+      visible?'Pilih arah. Salah belok mengorbankan satu nyali.':
       sign.lit?'Nyalakan senter untuk membaca plang.':'Matikan senter agar kapur terlihat.';
   }
   function chooseTurn(left){
     var r=state.route;
     if(state.mode!=='playing'||state.paused||!r.open||state.torchOn!==crossings[r.index].lit)return;
+    if(left!==r.left[r.index] && window.Malam?.carry==='karcis' && window.Malam.useCarry()){
+      releaseAllInputs();
+      r.stub=r.index;
+      window.GangAudio.playTurnRustle();
+      window.GangAudio.playReverseSwell(left?-.75:.75);
+      readSigns();
+      return;
+    }
+    if(r.stub===r.index)delete r.stub;
     r.open=false;
     fork.hidden=true;
     releaseAllInputs();
@@ -1891,6 +1904,15 @@
 
   // ==================== FIRST-PERSON ALLEYWAY RENDERER (240x380) ====================
   var steadyAlley=window.matchMedia('(prefers-reduced-motion: reduce)');
+  var streetFrame={key:null,time:-1};
+  var sodiumRuts=['#64696655','#090d12aa','#ddb15e0a','#ddb15e17','#ddb15e24'];
+  var mossRuts=['#64696655','#090d12aa','#71c08918','#71c08924','#71c08933'];
+  var asphalt=new Float32Array(148*3);
+  for(var stripeIdx=0;stripeIdx<148;stripeIdx++){
+    asphalt[stripeIdx*3]=Math.sin(stripeIdx*77.462);
+    asphalt[stripeIdx*3+1]=stripeIdx*5.15;
+    asphalt[stripeIdx*3+2]=Math.sin(stripeIdx*4);
+  }
   function drawAlleyScene() {
     var t = state.elapsed;
     var lookingBack = state.lookBackBlend > 0.5;
@@ -1916,29 +1938,6 @@
     var isRedSky = state.activeBlockAnom === 'redsky';
     var isGreenLamp = state.activeBlockAnom === 'greenlamp';
     var isBlood = state.activeBlockAnom === 'blood';
-
-    // 1. NARROW RAIN-DARK SKY STRIP ABOVE ALLEYWAY
-    var skyGrad = sctx.createLinearGradient(0, 0, 0, vpY + 8);
-    if (isRedSky) {
-      skyGrad.addColorStop(0, '#1e0608');
-      skyGrad.addColorStop(1, '#4c1414');
-    } else if (dawnAmt > 0.05) {
-      skyGrad.addColorStop(0, 'rgb(' + Math.round(14 + dawnAmt * 38) + ',' + Math.round(18 + dawnAmt * 46) + ',' + Math.round(28 + dawnAmt * 56) + ')');
-      skyGrad.addColorStop(1, 'rgb(' + Math.round(24 + dawnAmt * 110) + ',' + Math.round(26 + dawnAmt * 84) + ',' + Math.round(34 + dawnAmt * 54) + ')');
-    } else {
-      skyGrad.addColorStop(0, '#070a10');
-      skyGrad.addColorStop(1, '#141922');
-    }
-    sctx.fillStyle = skyGrad;
-    sctx.fillRect(0, 0, W, vpY + 12);
-
-    // 2. WET RAIN-SLICKED ASPHALT ROAD FLOOR
-    var floorGrad = sctx.createLinearGradient(0, vpY, 0, H);
-    floorGrad.addColorStop(0, isRedSky ? '#1a0a0c' : '#101318');
-    floorGrad.addColorStop(0.45, '#191d22');
-    floorGrad.addColorStop(1, '#262b30');
-    sctx.fillStyle = floorGrad;
-    sctx.fillRect(0, vpY, W, H - vpY);
 
     // Collect emissive streetlight/gate boxes for HorrorArtisanal.renderNightPass
     var emissiveBoxes = [];
@@ -1966,465 +1965,515 @@
       };
     }
 
-    // Draw distant vanishing alley fog glow or main road exit archway
-    if (!lookingBack && TOTAL_DIST - state.dist < 34) {
-      var gateZ = Math.max(2.2, TOTAL_DIST - state.dist);
-      var gTL = proj(-0.95, -0.82, gateZ);
-      var gBR = proj(0.95, 0.85, gateZ);
-      var gw = gBR.x - gTL.x;
-      var gh = gBR.y - gTL.y;
-      var gGrad = sctx.createRadialGradient(vpX, vpY, 2, vpX, vpY, Math.max(22, gw * 0.85));
-      gGrad.addColorStop(0, 'rgba(255, 226, 162, 0.95)');
-      gGrad.addColorStop(0.55, 'rgba(205, 152, 86, 0.42)');
-      gGrad.addColorStop(1, 'rgba(30, 26, 22, 0)');
-      sctx.fillStyle = gGrad;
-      sctx.fillRect(gTL.x - 16, gTL.y - 16, gw + 32, gh + 32);
-      // Green Indonesian gang portal arch header
-      sctx.fillStyle = '#245238';
-      sctx.fillRect(gTL.x, gTL.y, gw, Math.max(4, gh * 0.14));
+    // Only the distant storefronts can be reused. Keep pursuers, cues,
+    // the flashlight, rain and every input-dependent object at full rate.
+    var stay=!state.walking&&!state.passage?.active&&!state.neighbors?.visit&&
+      (state.lookBackBlend===0||state.lookBackBlend===1)&&gaitWeight<.05;
+    var key=stay?[state.mode,state.dist,state.gang,lookingBack,state.activeBlockAnom,
+      state.stalkerPhase,state.chapter?.saved,state.torchOn].join('/'):null;
+    var age=t-streetFrame.time;
+    if(stay&&key===streetFrame.key&&age>=0&&age<.082&&Math.abs(vpX-streetFrame.x)<.16&&Math.abs(vpY-streetFrame.y)<.18){
+      sctx.drawImage(streetFrame.canvas,0,0);
+      emissiveBoxes=streetFrame.boxes.slice();
+    }else{
+      paintStreet();
+      if(stay){
+        if(!streetFrame.canvas){
+          var copy=document.createElement('canvas');copy.width=W;copy.height=H;
+          streetFrame.canvas=copy;
+          streetFrame.paint=copy.getContext('2d',{alpha:false,willReadFrequently:true});
+        }
+        streetFrame.paint.drawImage(sceneCanvas,0,0);
+        streetFrame.time=t;streetFrame.key=key;streetFrame.x=vpX;streetFrame.y=vpY;
+        streetFrame.boxes=emissiveBoxes.slice();
+      }else streetFrame.key=null;
     }
+    function paintStreet(){
+      // 1. NARROW RAIN-DARK SKY STRIP ABOVE ALLEYWAY
+      var skyGrad = sctx.createLinearGradient(0, 0, 0, vpY + 8);
+      if (isRedSky) {
+        skyGrad.addColorStop(0, '#1e0608');
+        skyGrad.addColorStop(1, '#4c1414');
+      } else if (dawnAmt > 0.05) {
+        skyGrad.addColorStop(0, 'rgb(' + Math.round(14 + dawnAmt * 38) + ',' + Math.round(18 + dawnAmt * 46) + ',' + Math.round(28 + dawnAmt * 56) + ')');
+        skyGrad.addColorStop(1, 'rgb(' + Math.round(24 + dawnAmt * 110) + ',' + Math.round(26 + dawnAmt * 84) + ',' + Math.round(34 + dawnAmt * 54) + ')');
+      } else {
+        skyGrad.addColorStop(0, '#070a10');
+        skyGrad.addColorStop(1, '#141922');
+      }
+      sctx.fillStyle = skyGrad;
+      sctx.fillRect(0, 0, W, vpY + 12);
 
-    // Wet asphalt catches the sodium lamps in strips broken by chipped paving and shallow ruts.
-    sctx.save();
-    sctx.beginPath();sctx.moveTo(vpX,vpY);sctx.lineTo(vpX-195,H+12);sctx.lineTo(vpX+195,H+12);sctx.clip();
-    for(var road=0;road<148;road++) {
-      var depth=1+road*.008;
-      var stripe=vpY+((road*1.89 + (scrollDist%1)*49)%223);
-      var noise=Math.sin(road*77.462);
-      var reach=Math.max(0,stripe-vpY);
-      var x=vpX+noise*reach*.54;
-      sctx.fillStyle=road%2?'#090d12aa':'#64696655';
-      sctx.fillRect(x,stripe,2+road%9,depth*.6);
-      var reflection=(Math.sin(t*.81+road*5.15)+Math.sin(road*4))*6;
-      sctx.fillStyle=isGreenLamp?'rgba(113,192,137,.19)':'rgba(221,177,94,'+(.09+noise*.07)+')';
-      sctx.fillRect(vpX-reach*.18+reflection,stripe,4+road%15,.8);
-    }
-    sctx.restore();
+      // 2. WET RAIN-SLICKED ASPHALT ROAD FLOOR
+      var floorGrad = sctx.createLinearGradient(0, vpY, 0, H);
+      floorGrad.addColorStop(0, isRedSky ? '#1a0a0c' : '#101318');
+      floorGrad.addColorStop(0.45, '#191d22');
+      floorGrad.addColorStop(1, '#262b30');
+      sctx.fillStyle = floorGrad;
+      sctx.fillRect(0, vpY, W, H - vpY);
 
-    // Draw alley bays far -> near
-    for (var b = 5; b >= 0; b--) {
-      var zFar = (b + 1) * bayLen - frac + 0.5;
-      var zNear = b * bayLen - frac + 0.5;
-      if (zFar <= 0.6) continue;
-      if (zNear < 0.52) zNear = 0.52;
-
-      var worldIdx = baseBay + b;
-      var fog = HA.clamp(1.0 - (zNear / 22), 0.14, 1.0);
-
-      // Wall corners (left & right)
-      var lFarT = proj(-1, -1.05, zFar), lFarB = proj(-1, 0.92, zFar);
-      var lNearT = proj(-1, -1.05, zNear), lNearB = proj(-1, 0.92, zNear);
-      var rFarT = proj(1, -1.05, zFar), rFarB = proj(1, 0.92, zFar);
-      var rNearT = proj(1, -1.05, zNear), rNearB = proj(1, 0.92, zNear);
-
-      // Left concrete wall quad clipped + textured
-      sctx.save();
-      sctx.beginPath();
-      sctx.moveTo(lNearT.x, lNearT.y);
-      sctx.lineTo(lFarT.x, lFarT.y);
-      sctx.lineTo(lFarB.x, lFarB.y);
-      sctx.lineTo(lNearB.x, lNearB.y);
-      sctx.closePath();
-      sctx.clip();
-      var lMinX = Math.min(lNearT.x, lFarT.x);
-      var lMaxX = Math.max(lNearT.x, lFarT.x);
-      var lMinY = Math.min(lNearT.y, lFarT.y);
-      var lMaxY = Math.max(lNearB.y, lFarB.y);
-      sctx.drawImage(assets.wallLeft, lMinX, lMinY, Math.max(1, lMaxX - lMinX), Math.max(1, lMaxY - lMinY));
-
-      // Warung closed wooden shutter on alternating left bays
-      if ((Math.abs(worldIdx) % 2) === 0) {
-        var sw = (lMaxX - lMinX) * 0.58;
-        var sh = (lMaxY - lMinY) * 0.64;
-        var sx = lMinX + (lMaxX - lMinX) * 0.22;
-        var sy = lMaxY - sh;
-        sctx.drawImage(assets.shutter, sx, sy, Math.max(1, sw), Math.max(1, sh));
-
-        // Anomaly #4: Eyes peering from cracked shutter!
-        if (!lookingBack && state.activeBlockAnom === 'eyes' && b === 2) {
-          sctx.fillStyle = '#030304';
-          sctx.fillRect(sx + sw * 0.72, sy + sh * 0.14, Math.max(2, sw * 0.16), sh * 0.72);
-          sctx.fillStyle = '#f2f0d4';
-          sctx.fillRect(sx + sw * 0.76, sy + sh * 0.34, 2, 1);
-          sctx.fillRect(sx + sw * 0.82, sy + sh * 0.34, 2, 1);
-        }
-        // Anomaly #9: Warm eerie pelog glow leaking under shutter
-        if (!lookingBack && state.activeBlockAnom === 'gamelan' && b === 2) {
-          sctx.fillStyle = 'rgba(218, 178, 72, 0.85)';
-          sctx.fillRect(sx + 1, lMaxY - 3, Math.max(4, sw - 2), 3);
-        }
+      // Draw distant vanishing alley fog glow or main road exit archway
+      if (!lookingBack && TOTAL_DIST - state.dist < 34) {
+        var gateZ = Math.max(2.2, TOTAL_DIST - state.dist);
+        var gTL = proj(-0.95, -0.82, gateZ);
+        var gBR = proj(0.95, 0.85, gateZ);
+        var gw = gBR.x - gTL.x;
+        var gh = gBR.y - gTL.y;
+        var gGrad = sctx.createRadialGradient(vpX, vpY, 2, vpX, vpY, Math.max(22, gw * 0.85));
+        gGrad.addColorStop(0, 'rgba(255, 226, 162, 0.95)');
+        gGrad.addColorStop(0.55, 'rgba(205, 152, 86, 0.42)');
+        gGrad.addColorStop(1, 'rgba(30, 26, 22, 0)');
+        sctx.fillStyle = gGrad;
+        sctx.fillRect(gTL.x - 16, gTL.y - 16, gw + 32, gh + 32);
+        // Green Indonesian gang portal arch header
+        sctx.fillStyle = '#245238';
+        sctx.fillRect(gTL.x, gTL.y, gw, Math.max(4, gh * 0.14));
       }
 
-      // Anomaly #12: White chalk "pulang" scrawl on left wall
-      if (!lookingBack && state.activeBlockAnom === 'chalk' && b === 1) {
-        sctx.fillStyle = 'rgba(232, 234, 228, 0.75)';
-        sctx.font = 'bold 9px monospace';
-        sctx.fillText('pulang', lMinX + (lMaxX - lMinX) * 0.25, (lMinY + lMaxY) * 0.52);
+      // Fixed world spacing keeps the surface sliding smoothly underfoot.
+      // The old metre modulo made every chip jump backward together.
+      var tracks=[new Path2D(),new Path2D(),new Path2D(),new Path2D(),new Path2D()];
+      var scroll=((scrollDist%5.92)+5.92)%5.92;
+      for(var road=0;road<148;road++){
+        var reach=176.64/(.79+(road*.04-scroll+5.92)%5.92);
+        var stripe=vpY+reach;
+        if(stripe>=H)continue;
+        var noise=asphalt[road*3],sz=Math.min(1.8,reach*.012);
+        var x=vpX+noise*reach*.54;
+        var reflection=(Math.sin(t*.81+asphalt[road*3+1])+asphalt[road*3+2])*6;
+        tracks[road%2].rect(x,stripe,1+sz*(2+road%9),.45+sz*.59);
+        tracks[noise<-.5?2:noise>.5?4:3].rect(vpX-reach*.18+reflection,stripe,2+sz*(4+road%13),.53+sz*.43);
+      }
+      var palette=isGreenLamp?mossRuts:sodiumRuts;
+      for(var pass=0;pass<tracks.length;pass++){
+        sctx.fillStyle=palette[pass];sctx.fill(tracks[pass]);
       }
 
-      // Anomaly #7: Dark crimson drips down wall under zinc roof
-      if (isBlood) {
-        sctx.fillStyle = 'rgba(135, 14, 18, 0.62)';
-        for (var dx = 0; dx < 5; dx++) {
-          var rx = lMinX + ((dx + 0.3) / 5) * (lMaxX - lMinX);
-          sctx.fillRect(rx, lMinY, 2, (lMaxY - lMinY) * (0.35 + (dx % 3) * 0.18));
-        }
-      }
+      // Draw alley bays far -> near
+      for (var b = 5; b >= 0; b--) {
+        var zFar = (b + 1) * bayLen - frac + 0.5;
+        var zNear = b * bayLen - frac + 0.5;
+        if (zFar <= 0.6) continue;
+        if (zNear < 0.52) zNear = 0.52;
 
-      // Depth fog darkening on left wall
-      sctx.fillStyle = 'rgba(4, 6, 8, ' + (1 - fog) * 0.82 + ')';
-      sctx.fillRect(lMinX, lMinY, lMaxX - lMinX + 1, lMaxY - lMinY + 1);
-      sctx.restore();
+        var worldIdx = baseBay + b;
+        var fog = HA.clamp(1.0 - (zNear / 22), 0.14, 1.0);
 
-      // Right concrete wall quad clipped + textured
-      sctx.save();
-      sctx.beginPath();
-      sctx.moveTo(rNearT.x, rNearT.y);
-      sctx.lineTo(rFarT.x, rFarT.y);
-      sctx.lineTo(rFarB.x, rFarB.y);
-      sctx.lineTo(rNearB.x, rNearB.y);
-      sctx.closePath();
-      sctx.clip();
-      var rMinX = Math.min(rNearT.x, rFarT.x);
-      var rMaxX = Math.max(rNearT.x, rFarT.x);
-      var rMinY = Math.min(rNearT.y, rFarT.y);
-      var rMaxY = Math.max(rNearB.y, rFarB.y);
-      sctx.drawImage(assets.wallRight, rMinX, rMinY, Math.max(1, rMaxX - rMinX), Math.max(1, rMaxY - rMinY));
+        // Wall corners (left & right)
+        var lFarT = proj(-1, -1.05, zFar), lFarB = proj(-1, 0.92, zFar);
+        var lNearT = proj(-1, -1.05, zNear), lNearB = proj(-1, 0.92, zNear);
+        var rFarT = proj(1, -1.05, zFar), rFarB = proj(1, 0.92, zFar);
+        var rNearT = proj(1, -1.05, zNear), rNearB = proj(1, 0.92, zNear);
 
-      // Blue-white RT/RW enamel Gang plaque on right wall every 3 bays (weathered damp albedo)
-      if ((Math.abs(worldIdx) % 3) === 1 && b <= 2) {
-        var pw = Math.max(4, (rMaxX - rMinX) * 0.28);
-        var ph = Math.max(4, (rMaxY - rMinY) * 0.11);
-        var px = rMinX + (rMaxX - rMinX) * 0.34;
-        var py = rMinY + (rMaxY - rMinY) * 0.30;
-        sctx.fillStyle = '#6c7370';
-        sctx.fillRect(px, py, pw, ph);
-        sctx.fillStyle = '#1b3a5e';
-        sctx.fillRect(px + 1, py + 1, Math.max(1, pw - 2), Math.max(2, ph * 0.44));
-      }
+        // Left concrete wall quad clipped + textured
+        sctx.save();
+        sctx.beginPath();
+        sctx.moveTo(lNearT.x, lNearT.y);
+        sctx.lineTo(lFarT.x, lFarT.y);
+        sctx.lineTo(lFarB.x, lFarB.y);
+        sctx.lineTo(lNearB.x, lNearB.y);
+        sctx.closePath();
+        sctx.clip();
+        var lMinX = Math.min(lNearT.x, lFarT.x);
+        var lMaxX = Math.max(lNearT.x, lFarT.x);
+        var lMinY = Math.min(lNearT.y, lFarT.y);
+        var lMaxY = Math.max(lNearB.y, lFarB.y);
+        sctx.drawImage(assets.wallLeft, lMinX, lMinY, Math.max(1, lMaxX - lMinX), Math.max(1, lMaxY - lMinY));
 
-      // Paper flyer ("DIKONTRAKKAN" or crimson smeared during 'poster' anomaly)
-      if ((Math.abs(worldIdx) % 3) === 2 && b <= 2) {
-        var fw = Math.max(4, (rMaxX - rMinX) * 0.22);
-        var fh = Math.max(5, (rMaxY - rMinY) * 0.16);
-        var fx = rMinX + (rMaxX - rMinX) * 0.38;
-        var fy = rMinY + (rMaxY - rMinY) * 0.37;
-        sctx.fillStyle = (state.activeBlockAnom === 'poster') ? '#8c1e1c' : '#857d6e';
-        sctx.fillRect(fx, fy, fw, fh);
-        sctx.fillStyle='#3c3029';
-        for(var print=0;print<6;print++){
-          sctx.fillRect(fx+fw*.15,fy+fh*(.19+print*.1),fw*(print%2 ? .59:.7),Math.max(.6,fh*.03));
-        }
-        if (state.activeBlockAnom === 'poster') {
-          sctx.fillStyle = '#4a080a';
-          sctx.fillRect(fx + 1, fy + fh, 2, fh * 0.4);
-        }
-      }
+        // Warung closed wooden shutter on alternating left bays
+        if ((Math.abs(worldIdx) % 2) === 0) {
+          var sw = (lMaxX - lMinX) * 0.58;
+          var sh = (lMaxY - lMinY) * 0.64;
+          var sx = lMinX + (lMaxX - lMinX) * 0.22;
+          var sy = lMaxY - sh;
+          sctx.drawImage(assets.shutter, sx, sy, Math.max(1, sw), Math.max(1, sh));
 
-      if (isBlood) {
-        sctx.fillStyle = 'rgba(88, 23, 20, 0.68)';
-        for (var dx2 = 0; dx2 < 4; dx2++) {
-          var rx2 = rMinX + ((dx2 + 0.4) / 4) * (rMaxX - rMinX);
-          sctx.fillRect(rx2, rMinY, 2, (rMaxY - rMinY) * (0.3 + (dx2 % 2) * 0.25));
-        }
-      }
-
-      sctx.fillStyle = 'rgba(4, 6, 8, ' + (1 - fog) * 0.82 + ')';
-      sctx.fillRect(rMinX, rMinY, rMaxX - rMinX + 1, rMaxY - rMinY + 1);
-      sctx.restore();
-
-      if(!lookingBack && b<3){
-        var block=proj(.985,-.18,Math.max(.6,zFar-1.45));
-        var number=(Math.abs(worldIdx)*2+2)%100;
-        var echo=state.neighbors;
-        if(echo?.last&&echo.ripple>state.elapsed && (worldIdx+echo.phase)%2===0){
-          number=echo.last.no;
-          sctx.save();
-          sctx.translate(block.x,block.y);
-          sctx.strokeStyle='#362920';sctx.lineWidth=1.5;
-          for(var stain=0;stain<5;stain++){
-            var l=block.s*.004;
-            sctx.beginPath();sctx.moveTo((stain-2)*4*l,0);
-            sctx.lineTo((stain-2)*5*l,(15+Math.sin(echo.phase+stain)*8)*l);sctx.stroke();
+          // Anomaly #4: Eyes peering from cracked shutter!
+          if (!lookingBack && state.activeBlockAnom === 'eyes' && b === 2) {
+            sctx.fillStyle = '#030304';
+            sctx.fillRect(sx + sw * 0.72, sy + sh * 0.14, Math.max(2, sw * 0.16), sh * 0.72);
+            sctx.fillStyle = '#f2f0d4';
+            sctx.fillRect(sx + sw * 0.76, sy + sh * 0.34, 2, 1);
+            sctx.fillRect(sx + sw * 0.82, sy + sh * 0.34, 2, 1);
           }
+          // Anomaly #9: Warm eerie pelog glow leaking under shutter
+          if (!lookingBack && state.activeBlockAnom === 'gamelan' && b === 2) {
+            sctx.fillStyle = 'rgba(218, 178, 72, 0.85)';
+            sctx.fillRect(sx + 1, lMaxY - 3, Math.max(4, sw - 2), 3);
+          }
+        }
+
+        // Anomaly #12: White chalk "pulang" scrawl on left wall
+        if (!lookingBack && state.activeBlockAnom === 'chalk' && b === 1) {
+          sctx.fillStyle = 'rgba(232, 234, 228, 0.75)';
+          sctx.font = 'bold 9px monospace';
+          sctx.fillText('pulang', lMinX + (lMaxX - lMinX) * 0.25, (lMinY + lMaxY) * 0.52);
+        }
+
+        // Anomaly #7: Dark crimson drips down wall under zinc roof
+        if (isBlood) {
+          sctx.fillStyle = 'rgba(135, 14, 18, 0.62)';
+          for (var dx = 0; dx < 5; dx++) {
+            var rx = lMinX + ((dx + 0.3) / 5) * (lMaxX - lMinX);
+            sctx.fillRect(rx, lMinY, 2, (lMaxY - lMinY) * (0.35 + (dx % 3) * 0.18));
+          }
+        }
+
+        // Depth fog darkening on left wall
+        sctx.fillStyle = 'rgba(4, 6, 8, ' + (1 - fog) * 0.82 + ')';
+        sctx.fillRect(lMinX, lMinY, lMaxX - lMinX + 1, lMaxY - lMinY + 1);
+        sctx.restore();
+
+        // Right concrete wall quad clipped + textured
+        sctx.save();
+        sctx.beginPath();
+        sctx.moveTo(rNearT.x, rNearT.y);
+        sctx.lineTo(rFarT.x, rFarT.y);
+        sctx.lineTo(rFarB.x, rFarB.y);
+        sctx.lineTo(rNearB.x, rNearB.y);
+        sctx.closePath();
+        sctx.clip();
+        var rMinX = Math.min(rNearT.x, rFarT.x);
+        var rMaxX = Math.max(rNearT.x, rFarT.x);
+        var rMinY = Math.min(rNearT.y, rFarT.y);
+        var rMaxY = Math.max(rNearB.y, rFarB.y);
+        sctx.drawImage(assets.wallRight, rMinX, rMinY, Math.max(1, rMaxX - rMinX), Math.max(1, rMaxY - rMinY));
+
+        // Blue-white RT/RW enamel Gang plaque on right wall every 3 bays (weathered damp albedo)
+        if ((Math.abs(worldIdx) % 3) === 1 && b <= 2) {
+          var pw = Math.max(4, (rMaxX - rMinX) * 0.28);
+          var ph = Math.max(4, (rMaxY - rMinY) * 0.11);
+          var px = rMinX + (rMaxX - rMinX) * 0.34;
+          var py = rMinY + (rMaxY - rMinY) * 0.30;
+          sctx.fillStyle = '#6c7370';
+          sctx.fillRect(px, py, pw, ph);
+          sctx.fillStyle = '#1b3a5e';
+          sctx.fillRect(px + 1, py + 1, Math.max(1, pw - 2), Math.max(2, ph * 0.44));
+        }
+
+        // Paper flyer ("DIKONTRAKKAN" or crimson smeared during 'poster' anomaly)
+        if ((Math.abs(worldIdx) % 3) === 2 && b <= 2) {
+          var fw = Math.max(4, (rMaxX - rMinX) * 0.22);
+          var fh = Math.max(5, (rMaxY - rMinY) * 0.16);
+          var fx = rMinX + (rMaxX - rMinX) * 0.38;
+          var fy = rMinY + (rMaxY - rMinY) * 0.37;
+          sctx.fillStyle = (state.activeBlockAnom === 'poster') ? '#8c1e1c' : '#857d6e';
+          sctx.fillRect(fx, fy, fw, fh);
+          sctx.fillStyle='#3c3029';
+          for(var print=0;print<6;print++){
+            sctx.fillRect(fx+fw*.15,fy+fh*(.19+print*.1),fw*(print%2 ? .59:.7),Math.max(.6,fh*.03));
+          }
+          if (state.activeBlockAnom === 'poster') {
+            sctx.fillStyle = '#4a080a';
+            sctx.fillRect(fx + 1, fy + fh, 2, fh * 0.4);
+          }
+        }
+
+        if (isBlood) {
+          sctx.fillStyle = 'rgba(88, 23, 20, 0.68)';
+          for (var dx2 = 0; dx2 < 4; dx2++) {
+            var rx2 = rMinX + ((dx2 + 0.4) / 4) * (rMaxX - rMinX);
+            sctx.fillRect(rx2, rMinY, 2, (rMaxY - rMinY) * (0.3 + (dx2 % 2) * 0.25));
+          }
+        }
+
+        sctx.fillStyle = 'rgba(4, 6, 8, ' + (1 - fog) * 0.82 + ')';
+        sctx.fillRect(rMinX, rMinY, rMaxX - rMinX + 1, rMaxY - rMinY + 1);
+        sctx.restore();
+
+        if(!lookingBack && b<3){
+          var block=proj(.985,-.18,Math.max(.6,zFar-1.45));
+          var number=(Math.abs(worldIdx)*2+2)%100;
+          var echo=state.neighbors;
+          if(echo?.last&&echo.ripple>state.elapsed && (worldIdx+echo.phase)%2===0){
+            number=echo.last.no;
+            sctx.save();
+            sctx.translate(block.x,block.y);
+            sctx.strokeStyle='#362920';sctx.lineWidth=1.5;
+            for(var stain=0;stain<5;stain++){
+              var l=block.s*.004;
+              sctx.beginPath();sctx.moveTo((stain-2)*4*l,0);
+              sctx.lineTo((stain-2)*5*l,(15+Math.sin(echo.phase+stain)*8)*l);sctx.stroke();
+            }
+            sctx.restore();
+          }
+          var entrance=state.neighbors?.visit;
+          if(entrance&&!state.torchOn&&entrance.number%2)number=entrance.number;
+          sctx.save();sctx.translate(block.x,block.y);
+          sctx.transform(block.s*.005,-block.s*.0008,0,block.s*.006,0,0);
+          sctx.fillStyle='#161712';sctx.fillRect(-22,-13,44,25);
+          sctx.fillStyle='#9e9880';sctx.fillRect(-21,-12,42,22);
+          sctx.fillStyle='#212729';sctx.font='bold 20px monospace';
+          sctx.fillText(String(number).padStart(2,'0'),-13,6);
           sctx.restore();
         }
-        var entrance=state.neighbors?.visit;
-        if(entrance&&!state.torchOn&&entrance.number%2)number=entrance.number;
-        sctx.save();sctx.translate(block.x,block.y);
-        sctx.transform(block.s*.005,-block.s*.0008,0,block.s*.006,0,0);
-        sctx.fillStyle='#161712';sctx.fillRect(-22,-13,44,25);
-        sctx.fillStyle='#9e9880';sctx.fillRect(-21,-12,42,22);
-        sctx.fillStyle='#212729';sctx.font='bold 20px monospace';
-        sctx.fillText(String(number).padStart(2,'0'),-13,6);
-        sctx.restore();
-      }
 
-      // Missing-person flyer curls at the foot of the drainpipe.
-      if(Math.abs(worldIdx)%4===0 && b<2) {
-        var notice=proj(.986,-.22,Math.max(.52,zFar-2.1));
-        sctx.save();sctx.translate(notice.x,notice.y);
-        sctx.transform(notice.s*.0028,notice.s*-.00058,0,notice.s*.005,0,0);
-        sctx.rotate(-.08);sctx.fillStyle='#181511';sctx.fillRect(-19,-27,44,65);
-        sctx.fillStyle='#a4987a';sctx.fillRect(-21,-29,44,64);
-        sctx.fillStyle='#5a190f';sctx.font='bold 10px serif';sctx.fillText('HILANG',-20,-18);
-        sctx.fillStyle='#3b352b';sctx.fillRect(-14,-15,30,34);
-        sctx.drawImage(assets.portraits.old_woman[0],-14,-15,30,34);
-        for(var row=0;row<3;row++)sctx.fillRect(-15,22+row*3,27+row*3,1.5);
-        sctx.restore();
-      }
+        // Missing-person flyer curls at the foot of the drainpipe.
+        if(Math.abs(worldIdx)%4===0 && b<2) {
+          var notice=proj(.986,-.22,Math.max(.52,zFar-2.1));
+          sctx.save();sctx.translate(notice.x,notice.y);
+          sctx.transform(notice.s*.0028,notice.s*-.00058,0,notice.s*.005,0,0);
+          sctx.rotate(-.08);sctx.fillStyle='#181511';sctx.fillRect(-19,-27,44,65);
+          sctx.fillStyle='#a4987a';sctx.fillRect(-21,-29,44,64);
+          sctx.fillStyle='#5a190f';sctx.font='bold 10px serif';sctx.fillText('HILANG',-20,-18);
+          sctx.fillStyle='#3b352b';sctx.fillRect(-14,-15,30,34);
+          sctx.drawImage(assets.portraits.old_woman[0],-14,-15,30,34);
+          for(var row=0;row<3;row++)sctx.fillRect(-15,22+row*3,27+row*3,1.5);
+          sctx.restore();
+        }
 
-      // Wall base curbside gutter line (got beton)
-      sctx.strokeStyle = 'rgba(10, 12, 14, 0.85)';
-      sctx.lineWidth = 2;
-      sctx.beginPath();
-      sctx.moveTo(lNearB.x, lNearB.y); sctx.lineTo(lFarB.x, lFarB.y);
-      sctx.moveTo(rNearB.x, rNearB.y); sctx.lineTo(rFarB.x, rFarB.y);
-      sctx.stroke();
+        // Wall base curbside gutter line (got beton)
+        sctx.strokeStyle = 'rgba(10, 12, 14, 0.85)';
+        sctx.lineWidth = 2;
+        sctx.beginPath();
+        sctx.moveTo(lNearB.x, lNearB.y); sctx.lineTo(lFarB.x, lFarB.y);
+        sctx.moveTo(rNearB.x, rNearB.y); sctx.lineTo(rFarB.x, rFarB.y);
+        sctx.stroke();
 
-      // Corrugated rusted tin roof eaves (kanopi seng) jutting slightly over alley
-      var lRoofIn = proj(-0.68, -1.02, zNear), lRoofInF = proj(-0.68, -1.02, zFar);
-      var rRoofIn = proj(0.68, -1.02, zNear), rRoofInF = proj(0.68, -1.02, zFar);
-      sctx.fillStyle = '#1f2328';
-      sctx.beginPath();
-      sctx.moveTo(lNearT.x, lNearT.y); sctx.lineTo(lRoofIn.x, lRoofIn.y);
-      sctx.lineTo(lRoofInF.x, lRoofInF.y); sctx.lineTo(lFarT.x, lFarT.y);
-      sctx.closePath(); sctx.fill();
+        // Corrugated rusted tin roof eaves (kanopi seng) jutting slightly over alley
+        var lRoofIn = proj(-0.68, -1.02, zNear), lRoofInF = proj(-0.68, -1.02, zFar);
+        var rRoofIn = proj(0.68, -1.02, zNear), rRoofInF = proj(0.68, -1.02, zFar);
+        sctx.fillStyle = '#1f2328';
+        sctx.beginPath();
+        sctx.moveTo(lNearT.x, lNearT.y); sctx.lineTo(lRoofIn.x, lRoofIn.y);
+        sctx.lineTo(lRoofInF.x, lRoofInF.y); sctx.lineTo(lFarT.x, lFarT.y);
+        sctx.closePath(); sctx.fill();
 
-      sctx.beginPath();
-      sctx.moveTo(rNearT.x, rNearT.y); sctx.lineTo(rRoofIn.x, rRoofIn.y);
-      sctx.lineTo(rRoofInF.x, rRoofInF.y); sctx.lineTo(rFarT.x, rFarT.y);
-      sctx.closePath(); sctx.fill();
+        sctx.beginPath();
+        sctx.moveTo(rNearT.x, rNearT.y); sctx.lineTo(rRoofIn.x, rRoofIn.y);
+        sctx.lineTo(rRoofInF.x, rRoofInF.y); sctx.lineTo(rFarT.x, rFarT.y);
+        sctx.closePath(); sctx.fill();
 
-      // Timber shutters recessed into the walls. A long, nearly closed slit of tungsten light.
-      var edge = worldIdx%2 ? 1 : -1;
-      if (b < 4) {
-        var entry=(worldIdx+1)*bayLen-scrollDist+.5;
-        if(entry>1.1) {
-          var startZ=Math.max(.6,entry-2.45),endZ=Math.max(.88,entry-.18);
-          function facade(u,v) { return proj(edge*.985,v,startZ+(endZ-startZ)*u); }
-          function panel(u1,y1,u2,y2,col){
-            var a=facade(u1,y1),c=facade(u2,y1),d=facade(u2,y2),e=facade(u1,y2);
-            sctx.fillStyle=col;sctx.beginPath();sctx.moveTo(a.x,a.y);sctx.lineTo(c.x,c.y);
-            sctx.lineTo(d.x,d.y);sctx.lineTo(e.x,e.y);sctx.closePath();sctx.fill();
-          }
-          var windowLit=Math.abs(worldIdx)%3!==2;
-          panel(0,-.64,1,.48,'#0b0d0e');
-          panel(.04,-.59,.96,.42,windowLit?'#81553a':'#243034');
-          for(var slat=0;slat<8;slat++){
-            var sy=-.57+slat*.117;
-            if(slat===4&&windowLit)continue;
-            panel(.04,sy,.96,sy+.105,slat%2?'#292624':'#1e1d1c');
-            panel(.04,sy+.08,.96,sy+.104,'#141617');
-          }
-          panel(.48,-.59,.54,.45,'#0f1214');
-          panel(.0,.46,1,.52,'#544e46');
-          if(windowLit) {
-            panel(.04,-.1,.96,-.055,'#d79551');
-            if(state.dist>20&&Math.sin(t*.9+worldIdx)>.28) {
-              var shift=.23+.16*Math.sin(t*.28);
-              panel(shift,-.11,shift+.23,-.02,'#070607');
-              panel(shift+.07,-.085,shift+.09,-.07,'#d8cfb0');
+        // Timber shutters recessed into the walls. A long, nearly closed slit of tungsten light.
+        var edge = worldIdx%2 ? 1 : -1;
+        if (b < 4) {
+          var entry=(worldIdx+1)*bayLen-scrollDist+.5;
+          if(entry>1.1) {
+            var startZ=Math.max(.6,entry-2.45),endZ=Math.max(.88,entry-.18);
+            function facade(u,v) { return proj(edge*.985,v,startZ+(endZ-startZ)*u); }
+            function panel(u1,y1,u2,y2,col){
+              var a=facade(u1,y1),c=facade(u2,y1),d=facade(u2,y2),e=facade(u1,y2);
+              sctx.fillStyle=col;sctx.beginPath();sctx.moveTo(a.x,a.y);sctx.lineTo(c.x,c.y);
+              sctx.lineTo(d.x,d.y);sctx.lineTo(e.x,e.y);sctx.closePath();sctx.fill();
+            }
+            var windowLit=Math.abs(worldIdx)%3!==2;
+            panel(0,-.64,1,.48,'#0b0d0e');
+            panel(.04,-.59,.96,.42,windowLit?'#81553a':'#243034');
+            for(var slat=0;slat<8;slat++){
+              var sy=-.57+slat*.117;
+              if(slat===4&&windowLit)continue;
+              panel(.04,sy,.96,sy+.105,slat%2?'#292624':'#1e1d1c');
+              panel(.04,sy+.08,.96,sy+.104,'#141617');
+            }
+            panel(.48,-.59,.54,.45,'#0f1214');
+            panel(.0,.46,1,.52,'#544e46');
+            if(windowLit) {
+              panel(.04,-.1,.96,-.055,'#d79551');
+              if(state.dist>20&&Math.sin(t*.9+worldIdx)>.28) {
+                var shift=.23+.16*Math.sin(t*.28);
+                panel(shift,-.11,shift+.23,-.02,'#070607');
+                panel(shift+.07,-.085,shift+.09,-.07,'#d8cfb0');
+              }
             }
           }
-        }
-        // Downpipe, retaining rings and seams on the metal canopy.
-        var top=proj(-edge*.965,-1,zFar),bottom=proj(-edge*.965,.92,zFar);
-        sctx.fillStyle='#111417';sctx.fillRect(top.x-6/zFar,top.y,12/zFar,bottom.y-top.y);
-        sctx.fillStyle='#6c6a5c';sctx.fillRect(top.x-4/zFar,top.y,2/zFar,bottom.y-top.y);
-        for(var ring=0;ring<3;ring++) {
-          sctx.fillStyle='#3d3e3b';sctx.fillRect(top.x-8/zFar,top.y+(bottom.y-top.y)*(.14+ring*.33),16/zFar,3/zFar);
-        }
-        for(var seam=0;seam<13;seam++){
-          var sz=zFar-seam*(zFar-zNear)/13;
-          var sn=proj(-edge,-1.05,sz),sf=proj(-edge*.68,-1.02,sz);
-          sctx.strokeStyle=seam%2?'#3a4145':'#0d1014';sctx.lineWidth=.84;
-          sctx.beginPath();sctx.moveTo(sn.x,sn.y);sctx.lineTo(sf.x,sf.y);sctx.stroke();
-        }
-        for(var cable=0;cable<4;cable++){
-          var near=proj(edge*(.60+cable*.045),-.84+cable*.06,zNear);
-          var far=proj(edge*(.60+cable*.045),-.84+cable*.06,zFar);
-          sctx.strokeStyle='#07080b';sctx.lineWidth=Math.max(.5,1.35/zNear);
-          sctx.beginPath();sctx.moveTo(near.x,near.y);
-          sctx.quadraticCurveTo((near.x+far.x)/2,(near.y+far.y)/2+(25+cable*4)/zNear,far.x,far.y);sctx.stroke();
-        }
-      }
-
-      // Sagging black PLN electric cables overhead every bay
-      var cableSway = Math.sin(t * 1.8 + worldIdx) * 2.2;
-      sctx.strokeStyle = 'rgba(8, 9, 12, 0.92)';
-      sctx.lineWidth = Math.max(1, 2.2 / Math.max(1, zNear * 0.45));
-      sctx.beginPath();
-      sctx.moveTo(lFarT.x, lFarT.y + 3);
-      sctx.quadraticCurveTo(vpX, (lFarT.y + rFarT.y) * 0.5 + 10 + cableSway, rFarT.x, rFarT.y + 3);
-      sctx.stroke();
-
-      // A fleet folded from the missing photograph. After the ferry there is only wet paper.
-      var boatZ=zFar-1.9+.13*Math.sin(t*.7+worldIdx);
-      if(Math.abs(worldIdx)%3===1&&boatZ>.76&&boatZ<8){
-        var boat=proj((worldIdx%2?.46:-.46)+Math.sin(t*.8)*.04,.89,boatZ);
-        sctx.save();sctx.translate(boat.x,boat.y);
-        sctx.scale(boat.s*.009,boat.s*.009);
-        sctx.rotate(.09*Math.sin(t*1.8+worldIdx));
-        sctx.fillStyle='#0b1116';sctx.beginPath();sctx.ellipse(0,2,16,3,0,0,6.29);sctx.fill();
-        sctx.strokeStyle='#6f777266';sctx.lineWidth=.9;
-        sctx.beginPath();sctx.ellipse(0,2,18+Math.sin(t*2)*3,4,0,0,6.29);sctx.stroke();
-        if(state.chapter?.saved)sctx.scale(1,.18);
-        sctx.fillStyle='#afa48a';sctx.beginPath();sctx.moveTo(-8,-3);sctx.lineTo(1,-15);sctx.lineTo(7,-3);sctx.fill();
-        sctx.fillStyle=isBlood?'#712e29':'#605e56';sctx.beginPath();sctx.moveTo(1,-15);sctx.lineTo(1,-4);sctx.lineTo(9,-3);sctx.fill();
-        sctx.fillStyle='#c3bb9f';sctx.beginPath();sctx.moveTo(-16,-8);sctx.lineTo(-9,1);sctx.lineTo(9,1);sctx.lineTo(16,-7);sctx.lineTo(0,-4);sctx.fill();
-        sctx.fillStyle='#302421';sctx.fillRect(-7,-3,5,1);sctx.fillRect(-7,-1,9,.6);
-        sctx.restore();
-      }
-
-      // SODIUM STREETLAMPS + SPECULAR WET PUDDLE REFLECTIONS (every 3rd bay)
-      var isLampBay = ((Math.abs(worldIdx) % 3) === 0);
-      if (isLampBay) {
-        var zLamp = (zNear + zFar) * 0.5;
-        var lampSide = (Math.abs(worldIdx) % 6 === 0) ? -1 : 1;
-        var lp = proj(lampSide * 0.62, -0.82, zLamp);
-        var wallMount = proj(lampSide * 0.98, -0.78, zLamp);
-
-        var lampFlicker = 0.88 + Math.sin(t * 21 + worldIdx) * 0.08;
-        if (state.stalkerPhase === 'hunt_warn' && b <= 2) {
-          lampFlicker = Math.sin(t * 42) > 0.2 ? 0.82 : 0.14;
+          // Downpipe, retaining rings and seams on the metal canopy.
+          var top=proj(-edge*.965,-1,zFar),bottom=proj(-edge*.965,.92,zFar);
+          sctx.fillStyle='#111417';sctx.fillRect(top.x-6/zFar,top.y,12/zFar,bottom.y-top.y);
+          sctx.fillStyle='#6c6a5c';sctx.fillRect(top.x-4/zFar,top.y,2/zFar,bottom.y-top.y);
+          for(var ring=0;ring<3;ring++) {
+            sctx.fillStyle='#3d3e3b';sctx.fillRect(top.x-8/zFar,top.y+(bottom.y-top.y)*(.14+ring*.33),16/zFar,3/zFar);
+          }
+          for(var seam=0;seam<13;seam++){
+            var sz=zFar-seam*(zFar-zNear)/13;
+            var sn=proj(-edge,-1.05,sz),sf=proj(-edge*.68,-1.02,sz);
+            sctx.strokeStyle=seam%2?'#3a4145':'#0d1014';sctx.lineWidth=.84;
+            sctx.beginPath();sctx.moveTo(sn.x,sn.y);sctx.lineTo(sf.x,sf.y);sctx.stroke();
+          }
+          for(var cable=0;cable<4;cable++){
+            var near=proj(edge*(.60+cable*.045),-.84+cable*.06,zNear);
+            var far=proj(edge*(.60+cable*.045),-.84+cable*.06,zFar);
+            sctx.strokeStyle='#07080b';sctx.lineWidth=Math.max(.5,1.35/zNear);
+            sctx.beginPath();sctx.moveTo(near.x,near.y);
+            sctx.quadraticCurveTo((near.x+far.x)/2,(near.y+far.y)/2+(25+cable*4)/zNear,far.x,far.y);sctx.stroke();
+          }
         }
 
-        // Lamp bracket pole
-        sctx.strokeStyle = '#2a2d32';
-        sctx.lineWidth = Math.max(1, 2.5 / Math.max(1, zLamp * 0.35));
+        // Sagging black PLN electric cables overhead every bay
+        var cableSway = Math.sin(t * 1.8 + worldIdx) * 2.2;
+        sctx.strokeStyle = 'rgba(8, 9, 12, 0.92)';
+        sctx.lineWidth = Math.max(1, 2.2 / Math.max(1, zNear * 0.45));
         sctx.beginPath();
-        sctx.moveTo(wallMount.x, wallMount.y);
-        sctx.lineTo(lp.x, lp.y);
+        sctx.moveTo(lFarT.x, lFarT.y + 3);
+        sctx.quadraticCurveTo(vpX, (lFarT.y + rFarT.y) * 0.5 + 10 + cableSway, rFarT.x, rFarT.y + 3);
         sctx.stroke();
 
-        // Conical volumetric sodium (or keramat green) light halo — smooth radial falloff, ZERO square boxes!
-        var haloR = HA.clamp(190 / zLamp, 16, 86);
-        sctx.save();
-        sctx.globalCompositeOperation = 'lighter';
-        var hGrad = sctx.createRadialGradient(lp.x, lp.y, 1, lp.x, lp.y, haloR);
-        if (isGreenLamp) {
-          hGrad.addColorStop(0, 'rgba(220, 255, 228, ' + (0.95 * lampFlicker) + ')');
-          hGrad.addColorStop(0.22, 'rgba(84, 224, 132, ' + (0.52 * lampFlicker) + ')');
-          hGrad.addColorStop(0.58, 'rgba(26, 96, 52, ' + (0.18 * lampFlicker) + ')');
-          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        } else {
-          hGrad.addColorStop(0, 'rgba(255, 244, 200, ' + (0.96 * lampFlicker) + ')');
-          hGrad.addColorStop(0.22, 'rgba(242, 178, 76, ' + (0.54 * lampFlicker) + ')');
-          hGrad.addColorStop(0.58, 'rgba(116, 68, 22, ' + (0.18 * lampFlicker) + ')');
-          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        }
-        sctx.fillStyle = hGrad;
-        sctx.beginPath();
-        sctx.arc(lp.x, lp.y, haloR, 0, Math.PI * 2);
-        sctx.fill();
-
-        // Long reflection follows each moving lamp. Irregular ripples fragment its lower edge.
-        for(var glint=0;glint<52;glint++) {
-          var shimmer=Math.sin(glint*22.38+t*.66);
-          var litPoint=proj(lampSide*(.46+.13*shimmer),.90,Math.max(.55,zLamp-glint*.046));
-          sctx.fillStyle=isGreenLamp?'rgba(118,207,135,.2)':'rgba(225,179,115,'+((.13+.12*shimmer)*Math.min(1,4/zLamp))+')';
-          sctx.fillRect(litPoint.x,litPoint.y,Math.max(1,litPoint.s*(.06+.08*Math.abs(shimmer))),.7);
+        // A fleet folded from the missing photograph. After the ferry there is only wet paper.
+        var boatZ=zFar-1.9+.13*Math.sin(t*.7+worldIdx);
+        if(Math.abs(worldIdx)%3===1&&boatZ>.76&&boatZ<8){
+          var boat=proj((worldIdx%2?.46:-.46)+Math.sin(t*.8)*.04,.89,boatZ);
+          sctx.save();sctx.translate(boat.x,boat.y);
+          sctx.scale(boat.s*.009,boat.s*.009);
+          sctx.rotate(.09*Math.sin(t*1.8+worldIdx));
+          sctx.fillStyle='#0b1116';sctx.beginPath();sctx.ellipse(0,2,16,3,0,0,6.29);sctx.fill();
+          sctx.strokeStyle='#6f777266';sctx.lineWidth=.9;
+          sctx.beginPath();sctx.ellipse(0,2,18+Math.sin(t*2)*3,4,0,0,6.29);sctx.stroke();
+          if(state.chapter?.saved)sctx.scale(1,.18);
+          sctx.fillStyle='#afa48a';sctx.beginPath();sctx.moveTo(-8,-3);sctx.lineTo(1,-15);sctx.lineTo(7,-3);sctx.fill();
+          sctx.fillStyle=isBlood?'#712e29':'#605e56';sctx.beginPath();sctx.moveTo(1,-15);sctx.lineTo(1,-4);sctx.lineTo(9,-3);sctx.fill();
+          sctx.fillStyle='#c3bb9f';sctx.beginPath();sctx.moveTo(-16,-8);sctx.lineTo(-9,1);sctx.lineTo(9,1);sctx.lineTo(16,-7);sctx.lineTo(0,-4);sctx.fill();
+          sctx.fillStyle='#302421';sctx.fillRect(-7,-3,5,1);sctx.fillRect(-7,-1,9,.6);
+          sctx.restore();
         }
 
-        // Wet Asphalt Specular Puddle Reflection directly underneath the streetlamp!
-        var pud = proj(lampSide * 0.16, 0.90, zLamp);
-        var pudW = HA.clamp(98 / zLamp, 12, 66);
-        var pudH = HA.clamp(34 / zLamp, 5, 24);
-        var pGrad = sctx.createRadialGradient(0, 0, 1, 0, 0, pudW);
-        if (isGreenLamp) {
-          pGrad.addColorStop(0, 'rgba(130, 248, 162, ' + (0.48 * lampFlicker) + ')');
-          pGrad.addColorStop(0.48, 'rgba(42, 134, 72, ' + (0.20 * lampFlicker) + ')');
-          pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        } else {
-          pGrad.addColorStop(0, 'rgba(252, 204, 114, ' + (0.46 * lampFlicker) + ')');
-          pGrad.addColorStop(0.48, 'rgba(148, 96, 36, ' + (0.18 * lampFlicker) + ')');
-          pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        }
-        sctx.save();
-        sctx.translate(pud.x, pud.y);
-        sctx.scale(1, pudH / Math.max(1, pudW));
-        sctx.fillStyle = pGrad;
-        sctx.beginPath();
-        sctx.arc(0, 0, pudW, 0, Math.PI * 2);
-        sctx.fill();
-        // Soft elongated wet-asphalt specular shimmer (feathered ellipse, zero hard rect!)
-        var shGrad = sctx.createRadialGradient(0, 0, 1, 0, 0, pudW * 0.42);
-        shGrad.addColorStop(0, isGreenLamp
-          ? ('rgba(155, 250, 185, ' + (0.34 * lampFlicker) + ')')
-          : ('rgba(255, 224, 148, ' + (0.32 * lampFlicker) + ')'));
-        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        sctx.fillStyle = shGrad;
-        sctx.beginPath();
-        sctx.ellipse(0, pudW * 0.08, pudW * 0.22, pudW * 0.45, 0, 0, Math.PI * 2);
-        sctx.fill();
-        // Raindrop ripple ring inside puddle
-        var ripplePhase = t * 1.8 + worldIdx * 0.7;
-        var rip = ripplePhase - Math.floor(ripplePhase);
-        sctx.strokeStyle = 'rgba(255, 232, 180, ' + ((1 - rip) * 0.32) + ')';
-        sctx.lineWidth = 1;
-        sctx.beginPath();
-        sctx.arc(Math.sin(worldIdx) * 8, 0, rip * pudW * 0.45, 0, Math.PI * 2);
-        sctx.stroke();
-        sctx.restore();
-        sctx.restore();
-      }
+        // SODIUM STREETLAMPS + SPECULAR WET PUDDLE REFLECTIONS (every 3rd bay)
+        var isLampBay = ((Math.abs(worldIdx) % 3) === 0);
+        if (isLampBay) {
+          var zLamp = (zNear + zFar) * 0.5;
+          var lampSide = (Math.abs(worldIdx) % 6 === 0) ? -1 : 1;
+          var lp = proj(lampSide * 0.62, -0.82, zLamp);
+          var wallMount = proj(lampSide * 0.98, -0.78, zLamp);
 
-      // Hanging Jemuran Laundry Line (every 4th bay, violent sway + palm print during 'laundry' anomaly)
-      if ((Math.abs(worldIdx) % 4) === 2 && b >= 1 && b <= 3) {
-        var zLaun = (zNear + zFar) * 0.5;
-        var lcL = proj(-0.92, -0.58, zLaun);
-        var lcR = proj(0.92, -0.58, zLaun);
-        var isAnomLaun = (state.activeBlockAnom === 'laundry' && !lookingBack);
-        var sway = Math.sin(t * (isAnomLaun ? 8.5 : 1.9) + worldIdx) * (isAnomLaun ? 8 : 2);
-        sctx.strokeStyle = '#20242a';
-        sctx.lineWidth = 1;
-        sctx.beginPath();
-        sctx.moveTo(lcL.x, lcL.y);
-        sctx.lineTo(lcR.x, lcR.y);
-        sctx.stroke();
+          var lampFlicker = 0.88 + Math.sin(t * 21 + worldIdx) * 0.08;
+          if (state.stalkerPhase === 'hunt_warn' && b <= 2) {
+            lampFlicker = Math.sin(t * 42) > 0.2 ? 0.82 : 0.14;
+          }
 
-        var clothW = (lcR.x - lcL.x) * 0.30;
-        var clothH = clothW * 1.25;
-        var clothX = (lcL.x + lcR.x) * 0.5 - clothW * 0.5;
-        sctx.save();
-        sctx.transform(1,0,sway/clothH,1,clothX,lcL.y);
-        for(var pleat=0;pleat<22;pleat++) {
-          var tone=Math.round((41+fog*26)*(1+.27*Math.sin(pleat*1.41)));
-          sctx.fillStyle='rgb('+tone+','+(tone+2)+','+(tone+4)+')';
-          sctx.fillRect(pleat*clothW/22,0,clothW/22+.35,clothH*(.97+.025*Math.sin(pleat*.51)));
-        }
-        sctx.fillStyle='#27231f';sctx.fillRect(1,-1,2,4);sctx.fillRect(clothW-3,-1,2,4);
-        sctx.restore();
-        if (isAnomLaun) {
-          sctx.fillStyle = 'rgba(138, 18, 22, ' + (0.45 + fog * 0.4) + ')';
-          sctx.fillRect(clothX + clothW * 0.35 + sway * 0.4, lcL.y + clothH * 0.38, Math.max(3, clothW * 0.28), Math.max(4, clothH * 0.25));
-        }
-      }
+          // Lamp bracket pole
+          sctx.strokeStyle = '#2a2d32';
+          sctx.lineWidth = Math.max(1, 2.5 / Math.max(1, zLamp * 0.35));
+          sctx.beginPath();
+          sctx.moveTo(wallMount.x, wallMount.y);
+          sctx.lineTo(lp.x, lp.y);
+          sctx.stroke();
 
-      // The same bowl stays hot after each turn. Anchor the cart to a fixed shopfront.
-      var zBak = state.gang * BLOCK_LEN + 12 - state.dist;
-      if (!lookingBack && state.activeBlockAnom === 'bakso' && zBak>=zNear && zBak<zFar) {
-        var bp = proj(.63,.9,zBak);
-        sctx.save();sctx.translate(bp.x,bp.y);sctx.scale(bp.s*.011,bp.s*.011);
-        sctx.fillStyle='#08090b';sctx.beginPath();sctx.ellipse(0,0,51,6,0,0,Math.PI*2);sctx.fill();
-        sctx.fillStyle='#5f301f';sctx.fillRect(-31,-86,62,70);
-        var glass=sctx.createLinearGradient(-24,-76,25,-38);
-        glass.addColorStop(0,'#19252d');glass.addColorStop(.6,'#62726d');glass.addColorStop(1,'#202625');
-        sctx.fillStyle=glass;sctx.fillRect(-26,-80,52,37);
-        sctx.fillStyle='#261812';sctx.fillRect(-37,-88,74,7);sctx.fillRect(-32,-46,81,5);sctx.fillRect(-2,-81,4,40);
-        sctx.fillStyle='#c6bd96';sctx.font='bold 11px serif';sctx.fillText('BAKSO',-21,-61);
-        sctx.beginPath();sctx.ellipse(13,-48,10,6,0,0,Math.PI);sctx.fill();
-        for(var plume=0;plume<8;plume++){
-          sctx.strokeStyle='#e8dfc533';sctx.beginPath();sctx.moveTo(11+plume,-50);
-          sctx.quadraticCurveTo(4+plume,-62,16+Math.sin(t*2+plume)*6,-74);sctx.stroke();
+          // Conical volumetric sodium (or keramat green) light halo — smooth radial falloff, ZERO square boxes!
+          var haloR = HA.clamp(190 / zLamp, 16, 86);
+          sctx.save();
+          sctx.globalCompositeOperation = 'lighter';
+          var hGrad = sctx.createRadialGradient(lp.x, lp.y, 1, lp.x, lp.y, haloR);
+          if (isGreenLamp) {
+            hGrad.addColorStop(0, 'rgba(220, 255, 228, ' + (0.95 * lampFlicker) + ')');
+            hGrad.addColorStop(0.22, 'rgba(84, 224, 132, ' + (0.52 * lampFlicker) + ')');
+            hGrad.addColorStop(0.58, 'rgba(26, 96, 52, ' + (0.18 * lampFlicker) + ')');
+            hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          } else {
+            hGrad.addColorStop(0, 'rgba(255, 244, 200, ' + (0.96 * lampFlicker) + ')');
+            hGrad.addColorStop(0.22, 'rgba(242, 178, 76, ' + (0.54 * lampFlicker) + ')');
+            hGrad.addColorStop(0.58, 'rgba(116, 68, 22, ' + (0.18 * lampFlicker) + ')');
+            hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+          sctx.fillStyle = hGrad;
+          sctx.beginPath();
+          sctx.arc(lp.x, lp.y, haloR, 0, Math.PI * 2);
+          sctx.fill();
+
+          // Long reflection follows each moving lamp. Irregular ripples fragment its lower edge.
+          for(var glint=0;glint<52;glint++) {
+            var shimmer=Math.sin(glint*22.38+t*.66);
+            var litPoint=proj(lampSide*(.46+.13*shimmer),.90,Math.max(.55,zLamp-glint*.046));
+            sctx.fillStyle=isGreenLamp?'rgba(118,207,135,.2)':'rgba(225,179,115,'+((.13+.12*shimmer)*Math.min(1,4/zLamp))+')';
+            sctx.fillRect(litPoint.x,litPoint.y,Math.max(1,litPoint.s*(.06+.08*Math.abs(shimmer))),.7);
+          }
+
+          // Wet Asphalt Specular Puddle Reflection directly underneath the streetlamp!
+          var pud = proj(lampSide * 0.16, 0.90, zLamp);
+          var pudW = HA.clamp(98 / zLamp, 12, 66);
+          var pudH = HA.clamp(34 / zLamp, 5, 24);
+          var pGrad = sctx.createRadialGradient(0, 0, 1, 0, 0, pudW);
+          if (isGreenLamp) {
+            pGrad.addColorStop(0, 'rgba(130, 248, 162, ' + (0.48 * lampFlicker) + ')');
+            pGrad.addColorStop(0.48, 'rgba(42, 134, 72, ' + (0.20 * lampFlicker) + ')');
+            pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          } else {
+            pGrad.addColorStop(0, 'rgba(252, 204, 114, ' + (0.46 * lampFlicker) + ')');
+            pGrad.addColorStop(0.48, 'rgba(148, 96, 36, ' + (0.18 * lampFlicker) + ')');
+            pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          }
+          sctx.save();
+          sctx.translate(pud.x, pud.y);
+          sctx.scale(1, pudH / Math.max(1, pudW));
+          sctx.fillStyle = pGrad;
+          sctx.beginPath();
+          sctx.arc(0, 0, pudW, 0, Math.PI * 2);
+          sctx.fill();
+          // Soft elongated wet-asphalt specular shimmer (feathered ellipse, zero hard rect!)
+          var shGrad = sctx.createRadialGradient(0, 0, 1, 0, 0, pudW * 0.42);
+          shGrad.addColorStop(0, isGreenLamp
+            ? ('rgba(155, 250, 185, ' + (0.34 * lampFlicker) + ')')
+            : ('rgba(255, 224, 148, ' + (0.32 * lampFlicker) + ')'));
+          shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          sctx.fillStyle = shGrad;
+          sctx.beginPath();
+          sctx.ellipse(0, pudW * 0.08, pudW * 0.22, pudW * 0.45, 0, 0, Math.PI * 2);
+          sctx.fill();
+          // Raindrop ripple ring inside puddle
+          var ripplePhase = t * 1.8 + worldIdx * 0.7;
+          var rip = ripplePhase - Math.floor(ripplePhase);
+          sctx.strokeStyle = 'rgba(255, 232, 180, ' + ((1 - rip) * 0.32) + ')';
+          sctx.lineWidth = 1;
+          sctx.beginPath();
+          sctx.arc(Math.sin(worldIdx) * 8, 0, rip * pudW * 0.45, 0, Math.PI * 2);
+          sctx.stroke();
+          sctx.restore();
+          sctx.restore();
         }
-        sctx.strokeStyle='#121416';sctx.lineWidth=4;sctx.beginPath();sctx.arc(-13,-16,16,0,Math.PI*2);sctx.stroke();
-        sctx.lineWidth=1;sctx.strokeStyle='#918575';
-        for(var spoke=0;spoke<14;spoke++){
-          sctx.beginPath();sctx.moveTo(-13,-16);sctx.lineTo(-13+15*Math.cos(spoke*.45),-16+15*Math.sin(spoke*.45));sctx.stroke();
+
+        // Hanging Jemuran Laundry Line (every 4th bay, violent sway + palm print during 'laundry' anomaly)
+        if ((Math.abs(worldIdx) % 4) === 2 && b >= 1 && b <= 3) {
+          var zLaun = (zNear + zFar) * 0.5;
+          var lcL = proj(-0.92, -0.58, zLaun);
+          var lcR = proj(0.92, -0.58, zLaun);
+          var isAnomLaun = (state.activeBlockAnom === 'laundry' && !lookingBack);
+          var sway = Math.sin(t * (isAnomLaun ? 8.5 : 1.9) + worldIdx) * (isAnomLaun ? 8 : 2);
+          sctx.strokeStyle = '#20242a';
+          sctx.lineWidth = 1;
+          sctx.beginPath();
+          sctx.moveTo(lcL.x, lcL.y);
+          sctx.lineTo(lcR.x, lcR.y);
+          sctx.stroke();
+
+          var clothW = (lcR.x - lcL.x) * 0.30;
+          var clothH = clothW * 1.25;
+          var clothX = (lcL.x + lcR.x) * 0.5 - clothW * 0.5;
+          sctx.save();
+          sctx.transform(1,0,sway/clothH,1,clothX,lcL.y);
+          for(var pleat=0;pleat<22;pleat++) {
+            var tone=Math.round((41+fog*26)*(1+.27*Math.sin(pleat*1.41)));
+            sctx.fillStyle='rgb('+tone+','+(tone+2)+','+(tone+4)+')';
+            sctx.fillRect(pleat*clothW/22,0,clothW/22+.35,clothH*(.97+.025*Math.sin(pleat*.51)));
+          }
+          sctx.fillStyle='#27231f';sctx.fillRect(1,-1,2,4);sctx.fillRect(clothW-3,-1,2,4);
+          sctx.restore();
+          if (isAnomLaun) {
+            sctx.fillStyle = 'rgba(138, 18, 22, ' + (0.45 + fog * 0.4) + ')';
+            sctx.fillRect(clothX + clothW * 0.35 + sway * 0.4, lcL.y + clothH * 0.38, Math.max(3, clothW * 0.28), Math.max(4, clothH * 0.25));
+          }
         }
-        sctx.fillStyle='#2d211a';sctx.fillRect(22,-16,5,17);sctx.restore();
+
+        // The same bowl stays hot after each turn. Anchor the cart to a fixed shopfront.
+        var zBak = state.gang * BLOCK_LEN + 12 - state.dist;
+        if (!lookingBack && state.activeBlockAnom === 'bakso' && zBak>=zNear && zBak<zFar) {
+          var bp = proj(.63,.9,zBak);
+          sctx.save();sctx.translate(bp.x,bp.y);sctx.scale(bp.s*.011,bp.s*.011);
+          sctx.fillStyle='#08090b';sctx.beginPath();sctx.ellipse(0,0,51,6,0,0,Math.PI*2);sctx.fill();
+          sctx.fillStyle='#5f301f';sctx.fillRect(-31,-86,62,70);
+          var glass=sctx.createLinearGradient(-24,-76,25,-38);
+          glass.addColorStop(0,'#19252d');glass.addColorStop(.6,'#62726d');glass.addColorStop(1,'#202625');
+          sctx.fillStyle=glass;sctx.fillRect(-26,-80,52,37);
+          sctx.fillStyle='#261812';sctx.fillRect(-37,-88,74,7);sctx.fillRect(-32,-46,81,5);sctx.fillRect(-2,-81,4,40);
+          sctx.fillStyle='#c6bd96';sctx.font='bold 11px serif';sctx.fillText('BAKSO',-21,-61);
+          sctx.beginPath();sctx.ellipse(13,-48,10,6,0,0,Math.PI);sctx.fill();
+          for(var plume=0;plume<8;plume++){
+            sctx.strokeStyle='#e8dfc533';sctx.beginPath();sctx.moveTo(11+plume,-50);
+            sctx.quadraticCurveTo(4+plume,-62,16+Math.sin(t*2+plume)*6,-74);sctx.stroke();
+          }
+          sctx.strokeStyle='#121416';sctx.lineWidth=4;sctx.beginPath();sctx.arc(-13,-16,16,0,Math.PI*2);sctx.stroke();
+          sctx.lineWidth=1;sctx.strokeStyle='#918575';
+          for(var spoke=0;spoke<14;spoke++){
+            sctx.beginPath();sctx.moveTo(-13,-16);sctx.lineTo(-13+15*Math.cos(spoke*.45),-16+15*Math.sin(spoke*.45));sctx.stroke();
+          }
+          sctx.fillStyle='#2d211a';sctx.fillRect(22,-16,5,17);sctx.restore();
+        }
       }
     }
 

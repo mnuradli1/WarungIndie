@@ -1,6 +1,13 @@
 "use strict";
-const pad17 = { x: 0, y: 0, run: false, old: [], connected: false };
+const pad17 = { x: 0, y: 0, run: false, old: [], connected: false, using:false };
+function padPrompts17(value) {
+  if(pad17.using===value)return;
+  pad17.using=value;
+  refreshKeys17();
+}
 window.addEventListener("gamepadconnected", () => (pad17.connected = true));
+window.addEventListener("pointerdown",()=>padPrompts17(false),true);
+window.addEventListener("keydown",()=>padPrompts17(false),true);
 function rumble17(ms, heavy, light) {
   if (!pad17.connected || reduce || !config.rumble || mode !== "play") return;
   try {
@@ -55,8 +62,12 @@ function gamepad17(dt) {
   k.x = k.y = 0;
   k.run = k.listen = false;
   if (!g) {
+    const driving=k.using;
     k.connected = false;
     k.old = [];
+    padPrompts17(false);
+    if(driving && mode==="play" && !death)pause();
+    if(driving && mode==="book")handbook17.cancel();
     return;
   }
   const btn = g.buttons.map((b) => b.pressed),
@@ -67,7 +78,13 @@ function gamepad17(dt) {
         ? 0
         : (Math.sign(v) * (Math.abs(v) - 0.16)) / 0.84;
     };
+  if(!k.using && (btn.some((_,i)=>pressed(i)) || Math.abs(axis(0))>.16 || Math.abs(axis(1))>.16 ||
+      Math.abs(axis(2))>.16 || Math.abs(axis(3))>.16))padPrompts17(true);
   if (mode === "play" && !death) {
+    if(field17.cam>=0) {
+      if(pressed(0)||pressed(1)||pressed(9))endMonitor();
+      k.old=btn;return;
+    }
     k.x = axis(0);
     k.y = -axis(1);
     k.listen = !!btn[6];
@@ -109,6 +126,15 @@ function gamepad17(dt) {
       if (index>=0) $("previewButtons")?.children[index]?.click();
       k.old=btn;
       return;
+    }
+    if(handbook17.active()){
+      if(pressed(6))handbook17.start("pad");
+      if(!btn[6]&&k.old[6])handbook17.finish("pad");
+      if(document.activeElement===$("drill17")){
+        if(pressed(0))handbook17.start("action");
+        if(!btn[0]&&k.old[0])handbook17.finish("action");
+        if(btn[0]){k.old=btn;return}
+      }
     }
     const key=pressed(12)?"ArrowUp":pressed(13)?"ArrowDown":pressed(14)?"ArrowLeft":
       pressed(15)?"ArrowRight":pressed(0)?"Enter":"";

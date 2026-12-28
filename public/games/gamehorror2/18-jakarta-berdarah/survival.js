@@ -454,7 +454,7 @@ function openBag(msg = "", page = 0) {
   h='<div class="kitGrid workshop">';
   for (const [id, [title, cost]] of Object.entries(kitRecipes)) {
     h += button(
-      title + " ×" + s[id],
+      itemStamp(id)+title + " ×" + s[id],
       {
         serum: "Cure infection",
         cell: "Fully recharge",
@@ -469,11 +469,11 @@ function openBag(msg = "", page = 0) {
     h+=button("Craft +1",reason||cost+" scrap",()=>build(id,cost),!!reason);
   }
   const recipes=h+'</div>';
-  h=fieldActions+'<h4>Melee · slot 7</h4><div class="kitGrid">';
+  h=fieldActions+'<h4>Melee · slot 7</h4><div class="kitGrid bladesTray">';
   handTools.forEach(
     (w, i) =>
       (h += button(
-        (k.tool === i ? "✓ " : "") + w.name,
+        weaponPrint(6,i)+(k.tool === i ? "✓ " : "") + w.name,
         w.damage + " dmg · " + w.range + " m",
         playNow(() => {
           changeTool(i);
@@ -511,8 +511,8 @@ function openBag(msg = "", page = 0) {
   const found=nearbyAid();
   const care='<div class="packAid">'+medicalPouch()+'<div><small>Trauma pouch</small><strong>Medkits &nbsp; '+g.med+' / 5</strong>'+
       kitAction(button,playNow,found)+'</div></div><div class="kitGrid remedy">'+
-      button("Antiviral ×"+s.serum,k.infection ? "Cure infection" : "No infection",()=>useKit("serum"),!s.serum||!k.infection)+
-      button("Rations ×"+g.field.meals,"Auto-eat at 15 stamina",null,true)+
+      button(itemStamp("serum")+"Antiviral ×"+s.serum,k.infection ? "Cure infection" : "No infection",()=>useKit("serum"),!s.serum||!k.infection)+
+      button(itemStamp("meal")+"Rations ×"+g.field.meals,"Auto-eat at 15 stamina",null,true)+
       '</div>'+aidRouteButton(button,playNow,found)+'<p class="careInfo">Medkits restore health. Antivirals clear infection.</p>';
   const pages=[care,ammoLedger(button,playNow)+'<p>Select a weapon to equip it. Select the one in hand to reload.</p>',recipes,h];
   dialog("bag","Field Bag","Emergency service &nbsp; / &nbsp; Jakarta",

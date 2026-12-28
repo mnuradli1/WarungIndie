@@ -38,6 +38,37 @@ const WHY = { mati: 'Namanya sudah dicoret di buku.', jawab: 'Jawabannya tidak c
 const NOTES = [['Nama yang dicoret sudah dikubur. Jangan dibukakan, siapa pun wajahnya.', 'Cocokkan nomor rumah dan pekerjaannya.', 'Lihat kakinya menapak tanah atau tidak.', 'Anak kecil tidak dicatat. Cocokkan nomor rumah orang tuanya.'], ['Yang hidup punya bayangan di tanah.'], ['Cocokkan wajah dengan foto: kacamata, kumis, rambut, kerudung.', 'Suruh tatap senter. Yang hidup pasti berkedip.'], ['Tidak ada orang yang masuk dua kali.', 'Sekarang ia juga datang dari arah kuburan. Tengok belakang.'], ['Tumit di depan berarti bukan warga kita.']];
 let G = { mode: 'menu', t: 0, catatan: [] }, W, V = null, M, L, keys = {}, look = { yaw: 0, pitch: -.05, mx: 0, my: 0 }, amb = {}, hissSrc = null, locked = false, drag = false, dt = 0, capT = 0, sndT = 0, zoom = 0, zoomOn = false, inBookUnlock = false;
 const vm = $('#vm'), vmg = vm && vm.getContext ? vm.getContext('2d') : null, vmLag = { x: 0, y: 0 };
+function springStep(s, target, omega, zeta, d) {
+  const step = Math.min(d, .05), sub = step > .025 ? 2 : 1, h = step / sub;
+  const w2 = omega * omega, c = 2 * zeta * omega;
+  for (let i = 0; i < sub; i++) {
+    const a = w2 * (target - s.p) - c * s.v;
+    s.v += a * h; s.p += s.v * h;
+  }
+  return s.p;
+}
+const vmPhys = {
+  sx: { p: 0, v: 0 }, sy: { p: 0, v: 0 }, sr: { p: 0, v: 0 }, kick: { p: 0, v: 0 }, kickL: { p: 0, v: 0 },
+  yaw0: 0, pitch0: 0, hasPrev: false, walkBlend: 0, sprintBlend: 0, breathPh: 0, prevStep: 0,
+  tintR: 72, tintG: 72, tintB: 66
+};
+const camFeel = {
+  roll: 0, turnVel: 0, fov: 72, dip: { p: 0, v: 0 },
+  shock: 0, shockP: 0, shockR: 0, shockPh: 0, prevBolt: 0, prevTear: 0
+};
+function resetFeel() {
+  vmPhys.sx.p = vmPhys.sx.v = vmPhys.sy.p = vmPhys.sy.v = vmPhys.sr.p = vmPhys.sr.v = vmPhys.kick.p = vmPhys.kick.v = vmPhys.kickL.p = vmPhys.kickL.v = 0;
+  vmPhys.hasPrev = false; vmPhys.walkBlend = 0; vmPhys.sprintBlend = 0; vmPhys.prevStep = 0;
+  camFeel.roll = camFeel.turnVel = camFeel.shock = camFeel.shockP = camFeel.shockR = camFeel.prevBolt = camFeel.prevTear = 0;
+  camFeel.dip.p = camFeel.dip.v = 0; camFeel.fov = 72;
+}
+function addShock(mag, pitchKick = 0, rollKick = 0) {
+  if (opt.shake === false) return;
+  const k = opt.soft ? .32 : 1;
+  camFeel.shock = Math.min(1, camFeel.shock + mag * k);
+  camFeel.shockP = clamp(camFeel.shockP + pitchKick * k, -.045, .045);
+  camFeel.shockR = clamp(camFeel.shockR + rollKick * k, -.032, .032);
+}
 function hideViewmodel() { if (vm && vm.style.display !== 'none') vm.style.display = 'none'; }
 function setObText(txt) {
   const el = $('#ob'); if (!el) return;
@@ -103,11 +134,54 @@ function cue(t, x, y, z, d) {
   sndT = d || Math.max(2.5, t.length * .065);
 }
 const show = (id, on) => $(id).classList.toggle('on', on);
+let fadeTimer = 0;
+function crossFade(ms = 360) {
+  const f = $('#fade'); if (!f) return;
+  clearTimeout(fadeTimer);
+  f.style.transition = 'none';
+  f.style.opacity = 1;
+  void f.offsetWidth;
+  f.style.transition = `opacity ${ms}ms ease-out`;
+  fadeTimer = setTimeout(() => { f.style.opacity = 0; }, 32);
+}
+function setPadMode(on) {
+  const r = document.documentElement;
+  if (on) { if (r.dataset.pad !== '1') { r.dataset.pad = '1'; G.ps = null; } }
+  else if (r.dataset.pad) { delete r.dataset.pad; G.ps = null; }
+}
+let lastFuelPct = -1;
+function updPetroHUD() {
+  const pEl = $('#petro'), tEl = $('#tense');
+  if (pEl) {
+    const showP = G.mode === 'play' && !G.jalan;
+    pEl.classList.toggle('show', showP);
+    if (showP) {
+      const pct = clamp(Math.round((G.fuel ?? 1) * 100), 0, 100);
+      if (pct !== lastFuelPct) {
+        lastFuelPct = pct;
+        const bar = pEl.querySelector('.pbar i'), val = pEl.querySelector('.pval');
+        if (bar) bar.style.width = pct + '%';
+        if (val) val.textContent = pct + '%';
+      }
+      const low = (G.fuel ?? 1) < .3;
+      pEl.classList.toggle('low', low);
+      pEl.classList.toggle('pulse', low && !opt.soft);
+    }
+  }
+  if (tEl) {
+    const play = G.mode === 'play' || G.mode === 'book';
+    const warn = play && ((M && M.st >= 3) || (G.near || 0) > .32);
+    const rain = play && !warn && !!G.rain;
+    tEl.className = warn ? (opt.soft ? 'warn' : 'warn pulse') : rain ? 'rain' : '';
+  }
+}
 function card(h, p, fn, ms = 3400) {
   G.mode = 'card'; keys = {}; zoomOn = false; drag = false; Kendali.lepas(); hideViewmodel(); setObText('');
   $('#card h2').textContent = h; $('#card p').textContent = p;
   show('#card', true); show('#book', false); $('#dlg').classList.remove('v');
   $('#pr').textContent = ''; $('#bar').style.display = 'none'; $('#cap').style.opacity = 0; $('#snd').style.opacity = 0;
+  const pEl = $('#petro'); if (pEl) pEl.classList.remove('show', 'low', 'pulse');
+  const tEl = $('#tense'); if (tEl) tEl.className = '';
   G.next = { t: ms / 1000, fn };
   for (const k in amb) amb[k].set && amb[k].set(0, .3);
 }
@@ -137,7 +211,7 @@ function newGame(sv, jenis = 'cerita') {
   if (cont) Object.assign(G, sv, { catatan: Array.isArray(sv.catatan) ? [...sv.catatan] : [], mut: sv.mut ? { ...sv.mut } : activeMut(jenis), q1Only: sv.q1Only || 0, prevSalah, prevQuit, mothK: 1 });
   if (jenis !== 'cerita') Cerita.mulaiMode();
   show('#menu', false); show('#pause', false); $('#hud').classList.add('show', 'on');
-  terang(); lock(); startHour(!cont);
+  crossFade(380); terang(); lock(); startHour(!cont);
 }
 function startHour(first) {
   G.snap = { dark: G.dark, log: [...G.log], used: [...G.used], lost: [...G.lost], catatan: [...(G.catatan || [])], right: G.right, wrong: G.wrong, q1Only: G.q1Only || 0 };
@@ -146,8 +220,8 @@ function startHour(first) {
   card('Jam 0' + G.hour + '.00', first ? 'Tugasmu: cocokkan setiap orang dengan buku warga (B).\nPompa petromaks bila redup. Bila bambu berderak, sorot dengan senter (F).' : ['', 'Embun turun. Tanah mulai terlihat jelas.', 'Radio di pos mati sendiri. Hujan turun.', 'Dari arah kuburan, pagar terbuka.', 'Satu jam lagi langit putih.'][G.hour], beginHour, first ? 6500 : 3600);
 }
 function beginHour() {
-  show('#card', false); W = World.build(G.dark, 0, '', G.hour >= 3); G.mode = 'play'; V = null; look.yaw = 0; look.pitch = -.06; keys = {}; zoomOn = false; drag = false;
-  G.count = 0; G.queue = Cerita.antre(); Cerita.jamBaru(); G.jalan = 0; G.kt5 = 0; G.gap = 4; G.min = 0; G.flash = false; G.tear = 0; G.lampK = 1; G.fuel = Math.max(.75, G.fuel ?? 1); G.pole = 0; G.poleT = 0; G.late = []; G.breather = 0; G.bookFlip = 0; G.sputT = 3; G.mothK = 1; Hor.reset();
+  show('#card', false); W = World.build(G.dark, 0, '', G.hour >= 3); G.mode = 'play'; V = null; look.yaw = 0; look.pitch = -.06; keys = {}; zoomOn = false; drag = false; lastFuelPct = -1; crossFade(340);
+  G.count = 0; G.queue = Cerita.antre(); Cerita.jamBaru(); G.jalan = 0; G.kt5 = 0; G.gap = 4; G.min = 0; G.flash = false; G.tear = 0; G.lampK = 1; G.fuel = Math.max(.75, G.fuel ?? 1); G.pole = 0; G.poleT = 0; G.late = []; G.breather = 0; G.bookFlip = 0; G.sputT = 3; G.mothK = 1; Hor.reset(); resetFeel();
   Snd.setRoom('pos');
   M = { lane: G.hour ? Cerita.lajur(G.hour >= 3 ? [0, 1, 2] : [0, 0, 2]) : 0, st: 0, t: R(15, 22), look: 0, vis: 1, cd: 0 }; L = { hold: 0 }; G.kent = G.hour ? { need: G.hour, n: 0, t: 17, idle: 0 } : null;
   if (G.hour === 0 && G.jenis === 'cerita' && !store.get('ob', false)) G.ob = { book: false, ask: false, pump: false, pumpHold: 0, t: 32, started: false, done: false };
@@ -233,7 +307,7 @@ function judge(open) {
   else if (V.q2 || V.q3) G.q1Only = Math.max(0, (G.q1Only || 0) - .5);
   V.st = open ? 'masuk' : 'pergi'; V.t = 0; V.smile = 0; if (open) V.act = null; V.ok = ok;
   catatMalam(`${p.name}: ${open ? 'dibukakan portal' : 'disuruh pergi'}.`);
-  if (open) { G.pole = 1; Snd.fx.creak(Snd.once(-1.75, 1, -2.9, { ref: 2 })); if (!G.log.includes(p.name)) G.log.push(p.name); }
+  if (open) { G.pole = 1; Snd.fx.creak(Snd.once(-1.75, 1, -2.9, { ref: 2 })); Kendali.rumble(.18, .28, 70); if (!G.log.includes(p.name)) G.log.push(p.name); }
   talk(open ? pick(['Terima kasih.', 'Permisi, ya.', M.st > 1 ? 'Yang di belakangmu itu siapa?' : 'Kok jaganya berdua?', 'Hati-hati jaganya.']) : bad ? pick(['Besok saya ke sini lagi.', 'Kamu sendirian, ya?', 'Baik. Lewat belakang saja.']) : pick(['Tega kamu. Di jalan itu ada yang ikut saya.', 'Tolong. Saya benar warga sini.', 'Kalau saya kenapa-kenapa, itu salahmu.']));
   ok ? G.right++ : G.wrong++; if (!ok) G.late.push({ t: open ? 13 : 22, open, p, sign: V.sign, v: V });
   if (!open && bad) Hor.refuse(V);
@@ -246,6 +320,8 @@ function consequence(c) {
   const s = c.open ? Snd.once(13, 1.5, 1, { ref: 5 }) : Snd.once(0, 1.5, -20, { ref: 5 });
   Snd.voice('aaaaaaaa', c.p.sex === 'P' ? 430 : 300, s, { step: .22, g: opt.soft ? .52 : 1, breath: .6, fall: .7 });
   Snd.fx.sting(opt.soft ? .2 : .4);
+  addShock(.65, -.02, (Math.random() < .5 ? -1 : 1) * .018);
+  Kendali.rumble(.55, .7, 150);
   cue(c.open ? 'jeritan dari kampung' : 'jeritan dari jalan', c.open ? 13 : 0, 1.5, c.open ? 1 : -20, 3);
   say(c.open ? `Satu rumah di kampung padam. ${WHY[c.sign]}` : `Jeritan dari jalan. Tadi itu benar-benar ${c.p.name}.`, false, 6.5);
   if (G.dark >= tk().padam) G.endT = 5.2;
@@ -263,13 +339,14 @@ function updMonster() {
   const [x, z] = lanePos(), a = M.st ? aim(x, laneY(), z) : 0, seen = M.st > 0 && a > .8 && !(M.lane === 2 && M.st < 3 && a < .95), lit = seen && G.flash && a > .952 && G.mode === 'play';
   if (M.st >= 3) { M.br = (M.br || 0) - dt; if (M.br < 0) { M.br = 2.7; Snd.voice('aau', 60, Snd.once(x, 1.6, z, { ref: 1.6 }), { whisper: true, breath: 1.6, step: .45, g: .9 }); } }
   amb.fear.set(M.st >= 3 ? .35 + (M.st - 3) * .4 : seen ? .25 : 0, .5); G.near = M.st >= 3 ? .4 + (M.st - 3) * .35 : 0;
-  if (M.st >= 3) { G.hb = (G.hb || 0) - dt; if (G.hb < 0) { G.hb = M.st > 3 ? .62 : .95; Snd.fx.heart(M.st > 3 ? .6 : .35); } }
+  if (M.st >= 3) { G.hb = (G.hb || 0) - dt; if (G.hb < 0) { G.hb = M.st > 3 ? .62 : .95; Snd.fx.heart(M.st > 3 ? .6 : .35); Kendali.rumble(M.st > 3 ? .3 : .18, M.st > 3 ? .56 : .34, 95); } }
   if (lit) {
     M.look += dt; G.tear = Math.max(G.tear, M.look / tk().tahan * (opt.soft ? .22 : .4));
     if (M.look > tk().tahan) {
       const close = M.st >= 3;
       Snd.fx.drag(Snd.once(x, .5, z, { ref: 2.4 }), .9);
       Snd.voice('iii', 240, Snd.once(x, 1.6, z, { ref: 2.2 }), { breath: .9, g: .5, step: .3, fall: .6 });
+      addShock(.45, -.016, .014); Kendali.rumble(.45, .55, 110);
       cue('sesuatu mundur', x, laneY(), z, 2.2);
       M.st = 0; M.look = 0; M.t = R(17, 27) / (1 + G.hour * .13);
       if (close) { G.breather = 3.5; if (!V && G.gap < 3.4) G.gap = 3.4; }
@@ -290,16 +367,18 @@ function updMonster() {
     else if (M.lane) { Snd.fx.drag(s, .88); Snd.fx.foot(s, 'kubur', .85); }
     else { Snd.fx.creak(s); Snd.fx.bamboo(s, .85); Snd.fx.foot(s, 'bam', .8); }
     cue(M.lane === 2 ? (M.st >= 3 ? 'sesuatu menggantung di tepi atap' : 'atap berderak') : M.lane ? (M.st >= 3 ? 'langkah tepat di belakangmu' : 'tanah kuburan bergeser') : (M.st >= 3 ? 'bambu berderak dekat sekali' : 'bambu berderak'), nx, ny, nz, 2.8);
-    if (M.st >= 3) amb.crickets.set(.1, .5);
+    if (M.st >= 3) { amb.crickets.set(.1, .5); addShock(.32, -.01, M.lane === 0 ? -.012 : .012); Kendali.rumble(.25, .55, 110); }
   } else if (M.st < 3) amb.crickets.set(1, 3);
 }
 function die() {
   G.died++; Cerita.matiDi(M.lane); G.mode = 'dead'; G.dt = 0; G.dk = M.lane; G.y0 = look.yaw; keys = {}; zoomOn = false; drag = false; Kendali.lepas(); Hor.clear(); hideViewmodel(); setObText('');
+  const pEl = $('#petro'); if (pEl) pEl.classList.remove('show', 'low', 'pulse');
+  const tEl = $('#tense'); if (tEl) tEl.className = '';
   if (G.dk === 1) G.y1 = wrap(Math.PI - look.yaw); show('#book', false); $('#dlg').classList.remove('v');
-  if (G.dk === 1) { G.hit = null; for (const k in amb) amb[k].set && amb[k].set(0, .05); Snd.voice('haaa', 60, Snd.once(0, 1.8, .5, { ref: 1 }), { whisper: true, breath: 1.7, step: .6, g: 1 }); }
+  if (G.dk === 1) { G.hit = null; for (const k in amb) amb[k].set && amb[k].set(0, .05); Snd.voice('haaa', 60, Snd.once(0, 1.8, .5, { ref: 1 }), { whisper: true, breath: 1.7, step: .6, g: 1 }); Kendali.rumble(.35, .55, 110); }
   else shriek();
 }
-function shriek() { G.hit = G.dt; Snd.fx.scream(opt.soft ? .35 : 1); G.tear = opt.soft ? .2 : 1; }
+function shriek() { G.hit = G.dt; Snd.fx.scream(opt.soft ? .35 : 1); G.tear = opt.soft ? .2 : 1; addShock(1, -.04, .028); Kendali.rumble(.7, .9, 180); }
 
 /* ---------- petromaks, kentongan, tamu ---------- */
 function target() {
@@ -311,6 +390,7 @@ function target() {
 }
 function hitKent() {
   Snd.fx.kentongan(Snd.once(-.95, 2.06, -.85, { ref: 2.5 })); G.kSwing = 1;
+  vmPhys.kickL.v += 11; addShock(.26, -.012, -.01); Kendali.rumble(.32, .48, 85);
   if (V && V.self && G.tahu) { G.kt5 = (G.kt5 || 0) + 1; if (G.kt5 >= 5) return ending('tahu'); return; }
   if (!G.kent) { M.t -= 4; G.kFree = (G.kFree || 0) + 1; if (G.kFree === 3) say('Bukan waktunya. Bunyi itu mengundang.'); return; }
   G.kent.n++; G.kent.idle = 0;
@@ -333,7 +413,7 @@ function updLamp() {
   if (h) {
     G.fuel = Math.min(1, G.fuel + dt * .4); L.p = (L.p || 0) - dt;
     if (G.ob && !G.ob.pump) { G.ob.pumpHold = (G.ob.pumpHold || 0) + dt; if (G.ob.pumpHold > .25) G.ob.pump = true; }
-    if (L.p < 0) { L.p = .34; Snd.noise({ f: 900, f2: 2400, a: .06, d: .2, g: .28 }); }
+    if (L.p < 0) { L.p = .34; Snd.noise({ f: 900, f2: 2400, a: .06, d: .2, g: .28 }); vmPhys.kickL.v += 6; addShock(.08, .005, 0); Kendali.rumble(.16, .12, 40); }
   }
   $('#bar').style.display = t && t.k === 'pompa' ? 'block' : 'none'; $('#bar i').style.width = G.fuel * 100 + '%';
   amb.hiss.set(G.fuel > .02 ? .35 + G.fuel * .85 : 0, .3);
@@ -438,17 +518,17 @@ function book(on, diam) {
     const kkE = readExt('kk_ends'), m7E = readExt('m7_ends');
     if (Array.isArray(kkE) && kkE.length) arsip.push('Warta kampung utara: warga melintas masih mendengar suara anak-anak bermain petak umpet di kebun pisang.');
     if (Array.isArray(m7E) && m7E.length) arsip.push('Warta jalan lama: tamu yang pulang dari tahlilan malam ketujuh kadang lupa membawa bayangannya.');
-    $('#pg').innerHTML = `<div class="pgHead"><h3>Buku warga</h3><button id="bTutupBuku" type="button">Tutup <span class="kb">[B]</span></button></div><div id="ppl"></div><div id="nt"><div><b>Tanda-tanda, ditulis penjaga sebelum kamu</b><ul>${NOTES.map((n, h) => h <= G.hour + (G.dif === 2 ? 1 : 0) ? n.map(x => `<li class="${h === G.hour + (G.dif === 2 ? 1 : 0) ? 'new' : ''}">${x}</li>`).join('') + (h === G.bohong ? `<li>${Cerita.BOHONG[h]} <i>(tulisan ini mirip tulisanmu sendiri)</i></li>` : '') : '').join('')}</ul>${memoLines.length ? `<div class="memoNote">${memoLines.join('<br>')}</div>` : ''}</div><div><b>Sudah masuk malam ini</b><br>${G.log.map(aman).join(', ') || 'Belum ada.'}<div class="miniLog"><b>Catatan terakhir</b><br>${recent.length ? recent.map(x => aman(x.t)).join('<br>') : 'Belum ada catatan.'}</div>${arsip.length ? `<div class="arsip"><b>Arsip pos sebelah</b><br>${arsip.join('<br>')}</div>` : ''}</div></div>`;
+    $('#pg').innerHTML = `<div class="pgHead"><div class="pgTitle"><h3>Buku warga</h3><span class="pgStamp">Arsip RT 04 · Pos Ronda</span></div><button id="bTutupBuku" type="button">Tutup <span class="kb">[B]</span><span class="gp">[Y]</span></button></div><div id="ppl"></div><div id="nt"><div><b>Tanda-tanda, ditulis penjaga sebelum kamu</b><ul>${NOTES.map((n, h) => h <= G.hour + (G.dif === 2 ? 1 : 0) ? n.map(x => `<li class="${h === G.hour + (G.dif === 2 ? 1 : 0) ? 'new' : ''}">${x}</li>`).join('') + (h === G.bohong ? `<li>${Cerita.BOHONG[h]} <i>(tulisan ini mirip tulisanmu sendiri)</i></li>` : '') : '').join('')}</ul>${memoLines.length ? `<div class="memoNote">${memoLines.join('<br>')}</div>` : ''}</div><div><b>Sudah masuk malam ini</b><br>${G.log.map(aman).join(', ') || 'Belum ada.'}<div class="miniLog"><b>Catatan terakhir</b><br>${recent.length ? recent.map(x => aman(x.t)).join('<br>') : 'Belum ada catatan.'}</div>${arsip.length ? `<div class="arsip"><b>Arsip pos sebelah</b><br>${arsip.join('<br>')}</div>` : ''}</div></div>`;
     $('#bTutupBuku').onclick = () => book(false);
     const el = $('#ppl'); const add = (c, h, d) => { const q = document.createElement('div'); q.className = 'pp' + (d ? ' d' : ''); if (c) q.append(c); const t = document.createElement('div'); t.innerHTML = h; q.append(t); el.append(q); };
     if (self) add(null, `<b>${esc}</b>Penjaga pos<br><b>Ditemukan di pos ini, Jumat lalu.</b><br>Belum ada yang memberi tahu dia.`, 1);
     [...People.list].sort((a, b) => a.no - b.no).forEach(p => {
       const mem = G.prevSalah && G.prevSalah === p.name ? '<i class="memo">Malam lalu kamu membukakan untuknya.</i>' : '';
-      add(evil ? portE[p.id] : port[p.id], `<b>${p.name}</b>Rumah ${p.no}<br>${p.job}${p.dead ? '<br>Meninggal' : ''}${mem}`, p.dead);
+      add(evil ? portE[p.id] : port[p.id], `<b>${p.name}</b><span class="hno">No. ${String(p.no).padStart(2, '0')}</span> ${p.job}${p.dead ? '<br><span class="dstamp">Meninggal</span>' : ''}${mem}`, p.dead);
     });
     $('#pg').scrollTop = 0; show('#book', true);
   } else {
-    G.bookFlip = 0; show('#book', false); G.mode = 'play';
+    G.bookFlip = 0; show('#book', false); G.mode = 'play'; vmPhys.kickL.v += 8;
     if (!diam) { Snd.fx.paper(); lock(); }
     if (V && V.st === 'tunggu') $('#dlg').classList.add('v');
   }
@@ -484,6 +564,9 @@ function menu() {
   show('#card', false); show('#pause', false); show('#book', false); show('#menu', true);
   $('#hud').classList.remove('show', 'on'); $('#dlg').classList.remove('v');
   $('#cap').style.opacity = 0; $('#snd').style.opacity = 0;
+  const pEl = $('#petro'); if (pEl) pEl.classList.remove('show', 'low', 'pulse');
+  const tEl = $('#tense'); if (tEl) tEl.className = '';
+  crossFade(300);
   for (const a in amb) amb[a].set && amb[a].set(0, .3);
   if (amb.wind) { amb.wind.set(.3); amb.crickets.set(.6); }
   if (V) V.snd && V.snd.kill();
@@ -491,9 +574,66 @@ function menu() {
   document.title = 'Pos Ronda';
   record(); scene();
 }
-function scene() { G = { ...G, mode: 'menu', t: 0, hour: 0, dark: 0, fuel: 1, flash: true, fl: .75, lampK: 1, tear: 0, pole: 0, poleT: 0, near: 0, late: [], mothK: 1 }; W = World.build(0, 0, '', false); M = { lane: 0, st: 0 }; V = null; look.yaw = -.52; look.pitch = -.03; }
+function scene() { G = { ...G, mode: 'menu', t: 0, hour: 0, dark: 0, fuel: 1, flash: true, fl: .75, lampK: 1, tear: 0, pole: 0, poleT: 0, near: 0, late: [], mothK: 1 }; W = World.build(0, 0, '', false); M = { lane: 0, st: 0 }; V = null; look.yaw = -.52; look.pitch = -.03; resetFeel(); }
 
-/* ---------- tampilan senter di tangan ---------- */
+/* ---------- fisika pegas & tampilan senter + buku warga di tangan ---------- */
+function updFeel(JP) {
+  const rawDYaw = vmPhys.hasPrev ? wrap(look.yaw - vmPhys.yaw0) : 0;
+  const rawDPitch = vmPhys.hasPrev ? (look.pitch - vmPhys.pitch0) : 0;
+  const jump = !vmPhys.hasPrev || Math.abs(rawDYaw) > 1.2 || Math.abs(rawDPitch) > 1.0;
+  vmPhys.yaw0 = look.yaw; vmPhys.pitch0 = look.pitch; vmPhys.hasPrev = true;
+  const dyaw = jump ? 0 : rawDYaw, dpitch = jump ? 0 : rawDPitch;
+  const invDt = 1 / Math.max(.008, dt);
+  const yawVel = clamp(dyaw * invDt, -6.5, 6.5), pitchVel = clamp(dpitch * invDt, -4.5, 4.5);
+  const shk = opt.shake !== false, near = G.near || 0;
+  const spd = JP ? (JP.v || 0) : 0;
+  const run = !!(JP && spd > 2.15);
+  const fatigue = JP ? clamp(1 - (JP.st ?? 1), 0, 1) : clamp((.35 - (G.fuel ?? 1)) * 1.4, 0, .6);
+  const dread = clamp(near + (M && M.st >= 3 ? .35 : 0), 0, 1);
+  if (JP) {
+    if (JP.step < vmPhys.prevStep - .3) {
+      if (shk) camFeel.dip.v -= run ? .32 : .18;
+      vmPhys.sy.v += run ? 2.1 : .95;
+      vmPhys.kickL.v += run ? 3.2 : 1.5;
+    }
+    vmPhys.prevStep = JP.step;
+  } else vmPhys.prevStep = 0;
+  const stA = Kendali.arah;
+  const str = JP ? clamp(stA ? stA[0] : (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), -1, 1) : 0;
+  vmPhys.walkBlend += (clamp(spd / 1.75, 0, 1.35) - vmPhys.walkBlend) * Math.min(1, dt * 8.5);
+  vmPhys.sprintBlend += ((run ? 1 : 0) - vmPhys.sprintBlend) * Math.min(1, dt * 7);
+  vmPhys.breathPh += dt * (1.28 + dread * 1.4 + fatigue * 1.1) * (zoom > .4 ? .55 : 1);
+  springStep(vmPhys.sx, clamp(-yawVel * .17 - str * .28, -1.1, 1.1), 13.5, .70, dt);
+  springStep(vmPhys.sy, clamp(-pitchVel * .20, -1.0, 1.0), 14.0, .74, dt);
+  springStep(vmPhys.sr, clamp(-yawVel * .14 - str * .34, -1.0, 1.0), 12.5, .68, dt);
+  springStep(vmPhys.kick, 0, 24.0, .56, dt);
+  springStep(vmPhys.kickL, 0, 17.5, .64, dt);
+  if (shk) {
+    camFeel.turnVel += (yawVel - camFeel.turnVel) * Math.min(1, dt * 11);
+    const maxBank = JP ? .0192 : .012;
+    const tarRoll = clamp(-str * .0175 - clamp(camFeel.turnVel * .003, -.0085, .0085), -maxBank, maxBank);
+    camFeel.roll += (tarRoll - camFeel.roll) * Math.min(1, dt * 9.5);
+    springStep(camFeel.dip, 0, 15.0, .82, dt);
+  } else {
+    camFeel.turnVel = 0; camFeel.roll = 0; camFeel.dip.p = camFeel.dip.v = 0;
+    camFeel.shock = camFeel.shockP = camFeel.shockR = 0;
+  }
+  camFeel.shock *= Math.exp(-dt * 5.8); if (camFeel.shock < .002) camFeel.shock = 0;
+  camFeel.shockP *= Math.exp(-dt * 7.5); camFeel.shockR *= Math.exp(-dt * 6.5);
+  camFeel.shockPh += dt * 13.2; // 2.1 Hz (< 3 Hz)
+  /* deteksi kilat/guntur dan kejutan dari Hor */
+  const bk = Hor.bolt ? Hor.bolt.k : 0;
+  if (bk > .3 && camFeel.prevBolt <= .2) {
+    addShock(.26, -.008, (Math.random() < .5 ? -1 : 1) * .01);
+    Kendali.rumble(.25, .55, 110);
+  }
+  camFeel.prevBolt = bk;
+  if (G.tear > camFeel.prevTear + .28) {
+    addShock(Math.min(.8, G.tear), -.018, (Math.random() < .5 ? -1 : 1) * .015);
+    Kendali.rumble(.55, .75, 145);
+  }
+  camFeel.prevTear = G.tear;
+}
 function drawViewmodel(JP, bolt, lPow) {
   if (!vm || !vmg) return;
   if (G.mode !== 'play') { hideViewmodel(); return; }
@@ -502,18 +642,91 @@ function drawViewmodel(JP, bolt, lPow) {
   const vw = asp < 1 ? 200 : 320, vh = asp < 1 ? Math.round(200 / asp) : Math.max(140, Math.round(320 / asp));
   if (vm.width !== vw || vm.height !== vh) { vm.width = vw; vm.height = vh; }
   vmg.clearRect(0, 0, vw, vh);
-  const shk = opt.shake !== false, near = G.near || 0;
-  vmLag.x += (look.mx - vmLag.x) * Math.min(1, dt * 10);
-  vmLag.y += (look.my - vmLag.y) * Math.min(1, dt * 10);
-  const bobX = shk ? (JP ? Math.cos(JP.bob * 4.2) * 3.4 : Math.sin(G.t * .9) * .9) : 0;
-  const bobY = shk ? (JP ? Math.abs(Math.sin(JP.bob * 4.2)) * 3.8 : Math.sin(G.t * 1.45) * 1.2) : 0;
-  const trAmp = shk ? (near * 2.2 + (M && M.st >= 3 ? .9 : 0)) * (opt.soft ? .35 : 1) : 0;
+  /* butir rintik hujan tipis di tepi pandangan saat hujan turun */
+  if (G.rain && !opt.soft) {
+    vmg.strokeStyle = 'rgba(176,204,218,.15)';
+    vmg.lineWidth = 1;
+    vmg.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const rx = ((i * 73.1 + G.t * (18 + (i % 4) * 5) - look.yaw * 46) % vw + vw) % vw;
+      const ry = ((i * 41.7 + G.t * (145 + (i % 3) * 28)) % vh + vh) % vh;
+      vmg.moveTo(rx, ry); vmg.lineTo(rx - 2.2, ry + 11);
+    }
+    vmg.stroke();
+  }
+  const shk = opt.shake !== false, sh = shk ? 1 : 0, near = G.near || 0;
+  const dread = clamp(near + (M && M.st >= 3 ? .35 : 0), 0, 1);
+  const fatigue = JP ? clamp(1 - (JP.st ?? 1), 0, 1) : 0;
+  const swMul = shk ? 1 : .2, brMul = shk ? 1 : .25, kickMul = shk ? 1 : .45;
+  const wb = vmPhys.walkBlend * sh, sp = vmPhys.sprintBlend;
+  const bobX = JP ? Math.sin(JP.bob * 4.2) * (3.6 + sp * 2.1) * wb : 0;
+  const bobY = JP ? (-Math.cos(JP.bob * 8.4 - .35) * .5 + .5) * (3.8 + sp * 2.4) * wb : 0;
+  const brAmp = (1.1 + dread * 1.1 + fatigue * 1.0) * brMul;
+  const brX = Math.cos(vmPhys.breathPh * .5) * brAmp * .45;
+  const brY = Math.sin(vmPhys.breathPh) * brAmp;
+  const trAmp = shk ? (near * 2.0 + (M && M.st >= 3 ? .85 : 0)) * (opt.soft ? .35 : 1) : 0;
   const trX = trAmp ? Math.sin(G.t * 31.7) * trAmp : 0, trY = trAmp ? Math.cos(G.t * 27.3) * trAmp : 0;
-  const lagX = shk ? vmLag.x * vw * .18 : 0, lagY = shk ? vmLag.y * vh * .18 : 0;
   const sc = (asp < 1 ? .82 : 1) * (vh / 180);
-  const bx = vw * (asp < 1 ? .85 : .83) - zoom * 16 * sc + lagX + bobX + trX;
-  const by = vh * (asp < 1 ? .87 : .92) - zoom * 12 * sc + lagY + bobY + trY;
-  const ang = -.62 - zoom * .12 + (shk ? vmLag.x * .35 : 0);
+  const lagX = vmPhys.sx.p * 14 * swMul * sc, lagY = vmPhys.sy.p * 11 * swMul * sc;
+  const kickY = vmPhys.kick.p * 8 * kickMul * sc;
+  /* suhu warna ambient untuk senter & buku (hangat petromaks vs dingin hujan/kilat) */
+  const warm = clamp(lPow, 0, 1), flNow = clamp(G.fl || 0, 0, 1);
+  let trR = 54 + warm * 46 + flNow * 16, trG = 58 + warm * 24 + flNow * 15, trB = 56 + (G.rain ? 14 : 4) - warm * 6 + flNow * 6;
+  if (bolt > .05) { trR += (165 - trR) * bolt * .75; trG += (205 - trG) * bolt * .75; trB += (252 - trB) * bolt * .85; }
+  const ck = Math.min(1, dt * 6);
+  vmPhys.tintR += (trR - vmPhys.tintR) * ck;
+  vmPhys.tintG += (trG - vmPhys.tintG) * ck;
+  vmPhys.tintB += (trB - vmPhys.tintB) * ck;
+  const cR = clamp(Math.round(vmPhys.tintR), 28, 220), cG = clamp(Math.round(vmPhys.tintG), 28, 225), cB = clamp(Math.round(vmPhys.tintB), 28, 255);
+  /* --- sisi kiri: buku warga ronda di pos (atau jeriken minyak saat pulang dari kuburan) --- */
+  const hilangBuku = G.mut && G.mut.ketat && G.hour >= 2 && G.jenis !== 'harian';
+  if (!JP && !hilangBuku) {
+    const hpMode = Kendali.hp();
+    const lx = vw * (asp < 1 ? .13 : .15) + lagX * .72 - bobX * .6 + brX * .6 - zoom * 18 * sc;
+    const ly = vh * (asp < 1 ? 1.03 : .99) + lagY * .78 + brY * .7 + zoom * 24 * sc + vmPhys.kickL.p * 9 * kickMul * sc;
+    const lang = .24 + vmPhys.sr.p * .10 * swMul - zoom * .12;
+    vmg.save();
+    vmg.translate(lx, ly);
+    vmg.rotate(lang);
+    vmg.scale(sc, sc);
+    if (hpMode) vmg.globalAlpha = .68;
+    /* sampul & punggung buku warga berlapis warna cahaya sekitar */
+    vmg.fillStyle = `rgb(${(cR * .58) | 0},${(cG * .34) | 0},${(cB * .28) | 0})`;
+    vmg.fillRect(-24, -22, 46, 38);
+    /* pinggiran lembar kertas tua */
+    vmg.fillStyle = `rgb(${Math.min(238, (cR * 1.65 + 48) | 0)},${Math.min(228, (cG * 1.55 + 42) | 0)},${Math.min(205, (cB * 1.32 + 24) | 0)})`;
+    vmg.fillRect(-19, -20, 39, 7);
+    vmg.fillStyle = 'rgba(42,28,16,.28)';
+    vmg.fillRect(-18, -17.5, 37, 1.1); vmg.fillRect(-18, -15, 37, 1.1);
+    /* punggung kulit merah tua + pita pembatas */
+    vmg.fillStyle = `rgb(${(cR * .82) | 0},${(cG * .32) | 0},${(cB * .24) | 0})`;
+    vmg.fillRect(-24, -22, 7, 38);
+    vmg.fillStyle = '#9b241a';
+    vmg.fillRect(6, -18, 3.2, 16);
+    if (bolt > .05) {
+      vmg.fillStyle = `rgba(175,212,255,${(.26 * bolt).toFixed(2)})`;
+      vmg.fillRect(-24, -22, 46, 4);
+    }
+    vmg.restore();
+  } else if (JP && G.jalan === 2) {
+    const lx = vw * .15 + lagX * .75 - bobX * .8 + brX * .6;
+    const ly = vh * 1.01 + lagY * .75 + bobY * .9 + brY * .7 + vmPhys.kickL.p * 7 * kickMul * sc;
+    vmg.save();
+    vmg.translate(lx, ly);
+    vmg.rotate(.18 + vmPhys.sr.p * .12 * swMul - Math.sin(JP.bob * 4.2) * .04 * wb);
+    vmg.scale(sc, sc);
+    vmg.fillStyle = `rgb(${(cR * .72) | 0},${(cG * .76) | 0},${(cB * .74) | 0})`;
+    vmg.fillRect(-16, -24, 34, 42);
+    vmg.fillStyle = `rgb(${(cR * .42) | 0},${(cG * .46) | 0},${(cB * .44) | 0})`;
+    vmg.fillRect(-8, -32, 16, 8);
+    vmg.fillStyle = '#8b2b1e';
+    vmg.fillRect(4, -30, 8, 6);
+    vmg.restore();
+  }
+  /* --- sisi kanan: senter logam ronda --- */
+  const bx = vw * (asp < 1 ? .85 : .83) - zoom * 16 * sc + lagX + (bobX + brX + trX) * sc;
+  const by = vh * (asp < 1 ? .87 : .92) - zoom * 12 * sc + lagY + (bobY + brY + trY) * sc + kickY;
+  const ang = -.62 - zoom * .12 + vmPhys.sr.p * .18 * swMul + (JP ? Math.sin(JP.bob * 4.2) * .025 * wb : 0) + vmPhys.kick.p * .06 * kickMul;
   vmg.save();
   vmg.translate(bx, by);
   vmg.rotate(ang);
@@ -530,12 +743,11 @@ function drawViewmodel(JP, bolt, lPow) {
   /* lengan jaket gelap dan ibu jari yang menggenggam gagang */
   vmg.fillStyle = '#0c1012';
   vmg.beginPath(); if (vmg.roundRect) vmg.roundRect(-13, 12, 26, 42, 6); else vmg.rect(-13, 12, 26, 42); vmg.fill();
-  /* badan tabung senter logam ronda */
-  const warm = clamp(lPow, 0, 1);
+  /* badan tabung senter logam ronda dengan pantulan cahaya petromaks / hujan / kilat */
   const bG = vmg.createLinearGradient(-11, 0, 12, 0);
   bG.addColorStop(0, '#101414');
   bG.addColorStop(.45, '#272f2c');
-  bG.addColorStop(.78, warm > .1 ? `rgb(${56 + (warm * 34) | 0},${56 + (warm * 18) | 0},${50 + (bolt * 44) | 0})` : '#383f3d');
+  bG.addColorStop(.78, `rgb(${cR},${cG},${cB})`);
   bG.addColorStop(1, '#121616');
   vmg.fillStyle = bG;
   vmg.fillRect(-9.5, -20, 19, 44);
@@ -549,7 +761,8 @@ function drawViewmodel(JP, bolt, lPow) {
   /* kepala reflektor melebar */
   vmg.fillStyle = '#1b2220';
   vmg.beginPath(); vmg.moveTo(-10, -20); vmg.lineTo(10, -20); vmg.lineTo(14.5, -34); vmg.lineTo(-14.5, -34); vmg.closePath(); vmg.fill();
-  vmg.fillStyle = '#4c544e'; vmg.fillRect(-14.5, -36, 29, 3);
+  vmg.fillStyle = `rgb(${Math.min(220, (cR * .9 + 18) | 0)},${Math.min(220, (cG * .9 + 18) | 0)},${Math.min(230, (cB * .9 + 14) | 0)})`;
+  vmg.fillRect(-14.5, -36, 29, 3);
   /* tepi kaca reflektor */
   vmg.fillStyle = G.fl > .04 ? `rgba(255,246,214,${(.42 + .5 * G.fl).toFixed(2)})` : '#1a2022';
   vmg.beginPath(); vmg.ellipse(0, -35.8, 12.2, 2.8, 0, 0, Math.PI * 2); vmg.fill();
@@ -568,16 +781,24 @@ function drawViewmodel(JP, bolt, lPow) {
 function render() {
   const D = W.dyn, dead = G.mode === 'dead', shk = opt.shake !== false;
   const JP = G.jalan && Cerita.P;
+  const dipY = shk && JP ? clamp(camFeel.dip.p, -.032, .012) : 0;
+  const shockOsc = shk ? Math.sin(camFeel.shockPh) * camFeel.shock : 0;
   cam.x = JP ? JP.x : 0; cam.z = JP ? JP.z : 0;
-  cam.y = JP ? 1.6 + (shk ? Math.sin(JP.bob * 8.4) * .02 : 0) : EYE + (shk ? Math.sin(G.t * 1.2) * .006 : 0);
-  cam.yaw = look.yaw; cam.pitch = look.pitch; cam.roll = 0;
-  const f = 72 - zoom * 46; E.setFov(f);
+  cam.y = JP
+    ? 1.6 + (shk ? Math.sin(JP.bob * 8.4) * .017 * vmPhys.walkBlend + Math.sin(vmPhys.breathPh) * .005 + dipY : 0)
+    : EYE + (shk ? Math.sin(vmPhys.breathPh) * .006 : 0);
+  cam.yaw = look.yaw + (shk ? shockOsc * .008 : 0);
+  cam.pitch = look.pitch + (shk ? camFeel.shockP + shockOsc * .005 : 0);
+  cam.roll = shk ? (camFeel.roll + camFeel.shockR + shockOsc * .016) : 0;
+  const tarFov = 72 - zoom * 44 + (JP && JP.v > 2.15 ? 4.8 : 0) - (G.near || 0) * 3.2;
+  camFeel.fov = (dead || G.mode === 'menu') ? tarFov : camFeel.fov + (tarFov - camFeel.fov) * Math.min(1, dt * 8.5);
+  E.setFov(camFeel.fov);
   const h = dead ? G.hit === null ? -1 : G.dt - G.hit : 0;
   if (dead && h >= 0) {
     cam.pitch = .02;
     if (shk) { cam.roll = Math.sin(h * 31) * (opt.soft ? .01 : .05); cam.yaw += Math.sin(h * 43) * (opt.soft ? .004 : .02); }
   } else if (shk && !opt.soft && G.tear > .22 && G.mode === 'play') {
-    cam.roll = Math.sin(G.t * 37) * G.tear * .008;
+    cam.roll += Math.sin(G.t * 14.5) * G.tear * .008;
   }
   E.begin(); for (const m of W.meshes) E.draw(m);
   const la = (x, y, z) => E.lampAt(x, y, z, W.lamps, null), LP = World.LAMP;
@@ -691,7 +912,16 @@ function frame(d) {
   if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0;
   if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0;
   if (G.mode === 'card') { G.next.t -= Math.min(.25, d); if (G.next.t <= 0) G.next.fn(); return; }
-  if (G.mode === 'menu') { look.yaw = -.52 + Math.sin(G.t * .19) * .1; if (!M.st && G.t > 9) { M.st = 1; } if (G.t > 14) { M.st = 0; G.t = 0; } render(); return; }
+  if (G.mode === 'menu') {
+    if (opt.shake !== false) {
+      look.yaw = -.52 + Math.sin(G.t * .19) * .1;
+      look.pitch = -.03 + Math.sin(G.t * .13) * .012;
+    } else {
+      look.yaw = -.52; look.pitch = -.03;
+    }
+    if (!M.st && G.t > 9) { M.st = 1; } if (G.t > 14) { M.st = 0; G.t = 0; }
+    render(); return;
+  }
   G.tear = Math.max(0, G.tear - dt * 1.5);
   if (G.mode === 'book' && G.bookFlip > 0) { G.bookFlip -= dt; if (G.bookFlip <= 0) swapBookPortraits(); }
   if (G.mode === 'dead') {
@@ -737,9 +967,12 @@ function frame(d) {
   G.fl += ((G.flash ? G.ftar ?? 1 : 0) - G.fl) * Math.min(1, dt * 15);
   G.lampK += ((G.ltar ?? 1) - G.lampK) * Math.min(1, dt * 7);
   look.mx *= 1 - Math.min(1, dt * 9); look.my *= 1 - Math.min(1, dt * 9);
+  updFeel(G.jalan && Cerita.P);
   Snd.listen({ x: cam.x, y: cam.y, z: cam.z, yaw: look.yaw });
+  updPetroHUD();
   const s = G.mode === 'play' && G.tg ? G.tg.t : '';
-  if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s ? '<b class="e">E</b>' + s : ''; }
+  const isPad = document.documentElement.dataset.pad === '1';
+  if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s ? `<b class="e">${isPad ? 'A' : 'E'}</b>` + s : ''; }
   render();
 }
 let last = 0; function loop(t) { requestAnimationFrame(loop); const d = (t - last) / 1000; if (d < .0145) return; last = t; const a = performance.now(); try { Kendali.poll(Math.min(.05, d)); frame(Math.max(.001, d)); } catch (e) { console.error(e); } if (G.mode === 'play' || G.mode === 'menu') E.tune(d, performance.now() - a); }
@@ -760,6 +993,7 @@ function resume() {
 }
 document.addEventListener('pointerlockchange', () => {
   const l = !!document.pointerLockElement;
+  if (!l) { keys = {}; zoomOn = false; drag = false; Kendali.lepas(); }
   if (locked && !l) { if (inBookUnlock) inBookUnlock = false; else pause(); }
   locked = l;
 });
@@ -769,7 +1003,9 @@ document.addEventListener('mousemove', e => {
   look.yaw += x * k; look.pitch = clamp(look.pitch - y * k, -1.1, .9);
   look.mx = clamp(look.mx - x * .0008, -.16, .16); look.my = clamp(look.my - y * .0008, -.12, .12);
 });
-cv.addEventListener('mousedown', e => { if (G.mode !== 'play') return; if (e.button === 2) zoomOn = true; else if (!locked) { drag = true; lock(); } });
+cv.addEventListener('mousedown', e => { setPadMode(false); if (G.mode !== 'play') return; if (e.button === 2) zoomOn = true; else if (!locked) { drag = true; lock(); } });
+addEventListener('pointerdown', e => { if (e.isTrusted && (e.pointerType === 'mouse' || e.pointerType === 'touch')) setPadMode(false); }, true);
+addEventListener('gamepaddisconnected', () => setPadMode(false));
 addEventListener('mouseup', e => { if (e.button === 2) zoomOn = false; else drag = false; });
 addEventListener('contextmenu', e => { if (G.mode !== 'menu') e.preventDefault(); });
 addEventListener('wheel', e => { if (G.mode === 'book') $('#pg').scrollTop += e.deltaY; }, { passive: true });
@@ -777,13 +1013,14 @@ addEventListener('wheel', e => { if (G.mode === 'book') $('#pg').scrollTop += e.
 document.querySelectorAll('#dlg span').forEach((s, i) => s.addEventListener('click', () => { if (!Kendali.hp() && G.mode === 'play') ask(i + 1); }));
 $('#book').addEventListener('click', e => { if (e.target === $('#book') && G.mode === 'book') book(false); });
 addEventListener('keydown', e => {
+  if (e.isTrusted) setPadMode(false);
   if (e.target.tagName === 'INPUT') { if (e.code === 'Enter' && G.mode === 'menu') newGame(); return; }
   if (/^(Arrow|Space|Tab)/.test(e.code) && G.mode !== 'menu' && G.mode !== 'pause') e.preventDefault();
   if (e.repeat) return; keys[e.code] = true;
   if (G.mode === 'book') { if (e.code === 'KeyB' || e.code === 'Escape') book(false); return; }
   if (G.mode === 'pause' && e.code === 'Escape') return resume();
   if (G.mode !== 'play') return;
-  if (e.code === 'KeyF') { G.flash = !G.flash; Snd.fx.click(); }
+  if (e.code === 'KeyF') { G.flash = !G.flash; Snd.fx.click(); vmPhys.kick.v += G.flash ? -13 : 10; addShock(.05, G.flash ? -.003 : .002, 0); Kendali.rumble(.15, .05, 35); }
   else if (e.code === 'KeyB') { if (!G.jalan) book(true); }
   else if (e.code === 'KeyE') { const t = target(); if (t && t.k === 'kent') hitKent(); else if (t && t.k === 'jalan') t.f(); }
   else if (/^(Digit|Numpad)[1-5]$/.test(e.code)) ask(+e.code.slice(-1));
@@ -797,6 +1034,50 @@ document.addEventListener('visibilitychange', () => {
   document.title = document.hidden && G.mode === 'pause' ? 'Ada yang mengetuk portal.' : 'Pos Ronda';
 });
 
+/* navigasi menu, buku, & jeda dengan gamepad */
+let pm = {};
+function padMenu(g) {
+  const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  const anyAct = g.buttons.some(x => x && x.pressed) || Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > .3 || Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > .3;
+  if (anyAct) setPadMode(true);
+  if (G.mode === 'book') {
+    const y = g.axes[1] || 0, dn = b(13) || y > .5, up = b(12) || y < -.5;
+    if (dn) $('#pg').scrollTop += 14;
+    if (up) $('#pg').scrollTop -= 14;
+    if ((b(1) || b(3)) && !pm.b) book(false);
+    pm.b = b(1) || b(3); pm.a = pm.s = 1;
+    return true;
+  }
+  if (G.mode !== 'menu' && G.mode !== 'pause') { pm.a = pm.s = pm.b = 1; return false; }
+  const y = g.axes[1] || 0, x = g.axes[0] || 0, dn = b(13) || y > .6, up = b(12) || y < -.6, rt = b(15) || x > .6, lt = b(14) || x < -.6;
+  const l = [...document.querySelectorAll((G.mode === 'menu' ? '#menu' : '#pause') + ' :is(button,select,input)')].filter(e => e.offsetParent && !e.disabled);
+  const i = l.indexOf(document.activeElement);
+  if ((dn || up) && !pm.m && l.length) l[(i + (dn ? 1 : -1) + l.length) % l.length].focus();
+  pm.m = dn || up;
+  if ((lt || rt) && !pm.h && document.activeElement) {
+    const ae = document.activeElement;
+    if (ae.tagName === 'INPUT' && ae.type === 'range') {
+      const st = +(ae.step || .05);
+      ae.value = clamp(+(ae.value) + (rt ? st : -st), +(ae.min || 0), +(ae.max || 1));
+      ae.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (ae.tagName === 'SELECT' && ae.options.length) {
+      ae.selectedIndex = (ae.selectedIndex + (rt ? 1 : -1) + ae.options.length) % ae.options.length;
+      ae.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+  pm.h = lt || rt;
+  if (b(0) && !pm.a && document.activeElement && l.includes(document.activeElement)) document.activeElement.click();
+  pm.a = b(0);
+  if (b(1) && !pm.b) {
+    if (G.mode === 'menu') { if ($('#pMain').hidden) tab('pMain'); }
+    else if (G.mode === 'pause') { if (!$('#pSet2').hidden || !$('#pLog').hidden) { $('#pPause').hidden = false; $('#pSet2').hidden = true; $('#pLog').hidden = true; } else resume(); }
+  }
+  pm.b = b(1);
+  if (G.mode === 'pause' && b(9) && !pm.s) resume();
+  pm.s = b(9);
+  return true;
+}
+
 /* ---------- pengaturan & catatan malam ---------- */
 function renderLog() {
   const list = G.catatan || [];
@@ -806,11 +1087,21 @@ function renderLog() {
 function settings(el, back) {
   el.innerHTML = '';
   const row = (t, type, k, a = {}) => {
-    const l = document.createElement('label'); l.append(t); let i;
+    const l = document.createElement('label'); l.append(t); let i, valEl = null;
     if (type === 'select') { i = document.createElement('select'); for (const [v, n] of a.o) i.add(new Option(n, v)); i.value = String(opt[k]); }
     else { i = document.createElement('input'); i.type = type; Object.assign(i, a); type === 'checkbox' ? i.checked = !!opt[k] : i.value = opt[k]; }
-    i.oninput = () => { opt[k] = type === 'checkbox' ? i.checked : type === 'range' ? +i.value : i.value; store.set('opt', opt); apply(k); };
-    l.append(i); el.append(l);
+    const fmt = v => Math.round(+v * 100) + '%';
+    if (type === 'range') {
+      const wrapR = document.createElement('span'); wrapR.className = 'rng';
+      valEl = document.createElement('span'); valEl.className = 'sval'; valEl.textContent = fmt(opt[k]);
+      wrapR.append(i, valEl); l.append(wrapR);
+    } else l.append(i);
+    i.oninput = () => {
+      opt[k] = type === 'checkbox' ? i.checked : type === 'range' ? +i.value : i.value;
+      if (valEl) valEl.textContent = fmt(opt[k]);
+      store.set('opt', opt); apply(k);
+    };
+    el.append(l);
   };
   row('Volume', 'range', 'vol', { min: 0, max: 1, step: .05 });
   row(Kendali.hp() ? 'Kepekaan geser' : 'Kepekaan mouse', 'range', 'sens', { min: .2, max: 3, step: .1 });
@@ -818,7 +1109,7 @@ function settings(el, back) {
   row('Grafis', 'select', 'q', { o: [['auto', 'Otomatis'], ['darurat', 'Paling ringan (selang-seling)'], ['kentang', 'Kentang'], ['ringan', 'Ringan'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']] });
   row('Cahaya GPU (bayangan & debu)', 'checkbox', 'gpu', typeof Sinar !== 'undefined' && !Sinar.tersedia ? { disabled: true } : {});
   row('Suara 3D (matikan jika tersendat)', 'checkbox', 'hrtf');
-  row('Teks bunyi & arah', 'checkbox', 'cap');
+  row('Teks bunyi berarah', 'checkbox', 'cap');
   row('Ukuran teks', 'select', 'teks', { o: [['0.85', 'Kecil'], ['1', 'Biasa'], ['1.2', 'Besar'], ['1.4', 'Sangat besar']] });
   row('Kejutan lebih lembut', 'checkbox', 'soft');
   row('Goyangan kamera', 'checkbox', 'shake');
@@ -830,8 +1121,9 @@ function apply(k) {
   if (!k || k === 'q') E.setQuality(opt.q);
   if (!k || k === 'gpu') if (typeof Sinar !== 'undefined') Sinar.hidup = opt.gpu;
   if (!k || k === 'teks') document.documentElement.style.setProperty('--t', opt.teks || '1');
+  if (!k || k === 'cap') { if (!opt.cap) { sndT = 0; const s = $('#snd'); if (s) s.style.opacity = 0; } }
   if (k === 'hrtf') Snd.hrtf = opt.hrtf;
-  if (G.mode === 'pause' && W && (k === 'bright' || k === 'q' || k === 'gpu')) render();
+  if ((G.mode === 'pause' || G.mode === 'menu') && W && (!k || k === 'bright' || k === 'q' || k === 'gpu')) render();
 }
 addEventListener('pagehide', () => {
   if (G.jenis === 'cerita' && (G.mode === 'play' || G.mode === 'book' || G.mode === 'pause')) {
@@ -857,7 +1149,7 @@ $('#bMod').onclick = () => { syncMutUI(); $('#mrec').textContent = Cerita.catata
 $('#bMutPlay').onclick = () => { tab('pMain'); newGame(null, 'cerita'); };
 $('#bTanpa').onclick = () => { tab('pMain'); newGame(null, 'tanpa'); }; $('#bHari').onclick = () => { tab('pMain'); newGame(null, 'harian'); };
 $('#bPlay').onclick = () => newGame(); $('#bCont').onclick = () => newGame(store.get('save', null));
-Kendali.init({ main: () => G.mode === 'play', get stick() { return !!G.jalan; }, look(x, y) { if (G.mode !== 'play') return; const k = .0021 * opt.sens * (1 - zoom * .6); look.yaw += x * k; look.pitch = clamp(look.pitch - y * k, -1.1, .9); look.mx = clamp(look.mx - x * .0006, -.16, .16); look.my = clamp(look.my - y * .0006, -.12, .12); }, buttons: [['Aksi', 'KeyE', 'right:20px;bottom:100px', 1], ['Senter', 'KeyF', 'right:20px;bottom:24px'], ['Dekat', 'Space', 'left:20px;bottom:100px', 1], ['Buku', 'KeyB', 'left:20px;bottom:24px'], ['Jeda', 'Escape', 'right:20px;top:16px']], pad: { 0: 'KeyE', 2: 'KeyF', 7: 'Space', 3: 'KeyB', 9: 'Escape', 12: 'Digit1', 15: 'Digit2', 13: 'Digit3', 4: 'Digit4', 5: 'Digit5' }, close: [], mulai: ['#bPlay', '#bCont', '#bMutPlay', '#bTanpa', '#bHari', '#bRes'] });
+Kendali.init({ main: () => G.mode === 'play', menu: padMenu, get stick() { return !!G.jalan; }, look(x, y) { if (G.mode !== 'play') return; const k = .0021 * opt.sens * (1 - zoom * .6); look.yaw += x * k; look.pitch = clamp(look.pitch - y * k, -1.1, .9); look.mx = clamp(look.mx - x * .0006, -.16, .16); look.my = clamp(look.my - y * .0006, -.12, .12); }, buttons: [['Aksi', 'KeyE', 'right:20px;bottom:100px', 1], ['Senter', 'KeyF', 'right:20px;bottom:24px'], ['Dekat', 'Space', 'left:20px;bottom:100px', 1], ['Buku', 'KeyB', 'left:20px;bottom:24px'], ['Jeda', 'Escape', 'right:20px;top:16px']], pad: { 0: 'KeyE', 2: 'KeyF', 7: 'Space', 3: 'KeyB', 9: 'Escape', 12: 'Digit1', 15: 'Digit2', 13: 'Digit3', 4: 'Digit4', 5: 'Digit5' }, close: [], mulai: ['#bPlay', '#bCont', '#bMutPlay', '#bTanpa', '#bHari', '#bRes'] });
 $('#bHow').onclick = () => tab('pHow'); $('#bSet').onclick = () => { settings($('#pSet'), () => tab('pMain')); tab('pSet'); }; $('[data-back]').onclick = () => tab('pMain');
 $('#bRes').onclick = resume; $('#bQuit').onclick = () => { if (G.jenis === 'cerita') store.set('lastQuit', { hour: G.hour || 0, min: G.min || 0, at: Date.now() }); Snd.resume(); menu(); };
 $('#bLog').onclick = () => { renderLog(); $('#pPause').hidden = true; $('#pLog').hidden = false; };

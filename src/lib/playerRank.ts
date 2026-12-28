@@ -64,6 +64,7 @@ export interface SeriesProgress {
 }
 
 export function getSeriesId(g: Pick<Game, 'status' | 'anthology' | 'playUrl'>): string {
+  if (g.playUrl?.includes('/senjustudio/') || g.status.includes('Senju Studio 3D')) return 'senju';
   if (g.playUrl?.includes('/gamehorror2/')) return 'gh2';
   if (g.playUrl?.includes('/gameshorror3/') || g.status.includes('GamesHorror3')) return 'gh3';
   if (g.playUrl?.includes('/games-horror/') || g.status.includes('Games Horror')) return 'gh1';
@@ -71,13 +72,14 @@ export function getSeriesId(g: Pick<Game, 'status' | 'anthology' | 'playUrl'>): 
 }
 
 export function getSeriesLabel(seriesId: string): string {
+  if (seriesId === 'senju') return 'Seri Senju Studio 3D';
   if (seriesId === 'gh2') return 'Seri @GameHorror2';
   if (seriesId === 'gh1') return 'Seri Games Horror 3D';
   return 'Seri GamesHorror3';
 }
 
 export function computeSeriesProgress(games: Game[], playedIds: Set<string>): SeriesProgress[] {
-  const order = ['gh2', 'gh1', 'gh3'];
+  const order = ['senju', 'gh2', 'gh1', 'gh3'];
   return order
     .map((id) => {
       const list = games.filter((g) => getSeriesId(g) === id);

@@ -13,6 +13,8 @@ function effect(a) {
   play(a);
 }
 const badges = {
+  firstKnock:["Two Knocks", "Secure a habitat before the animal wakes"],
+  rollCall:["Roll Call", "Return three keeper IDs in one shift"],
   retrace17:["A Second Pair", "Lead a hunter away with eight borrowed footsteps"],
   counterfoil: ["Off the Clock", "Settle the keeper's fare in Story mode"],
   vanish: ["Cold Trail", "Break sight and stay quiet until the hunter loses you"],
@@ -65,7 +67,8 @@ let saved = new Set(),
   persist = true,
   run,
   bookBack,
-  awardTimer;
+  awardUntil=0;
+const awards17=[];
 try {
   saved = new Set(JSON.parse(localStorage.getItem("kalang.017") || "[]"));
 } catch {
@@ -80,13 +83,23 @@ function earn(id) {
     persist = false;
   }
   if (badges[id]) {
-    $("award").textContent = "✦  " + badges[id][0];
-    clearTimeout(awardTimer);
-    awardTimer = setTimeout(() => ($("award").textContent = ""), 3400);
+    awards17.push(badges[id][0]);
+    advanceAwards17();
+  }
+}
+function advanceAwards17(){
+  if(mode!=="play" || death || time<awardUntil)return;
+  if(awards17.length){
+    $("award").textContent="✦  "+awards17.shift();
+    awardUntil=time+3.1;
+  }else if(awardUntil){
+    $("award").textContent="";
+    awardUntil=0;
   }
 }
 function resetStory(retry) {
   $("award").textContent = "";
+  awardUntil=awards17.length=0;
   if (retry) {
     run.deaths++;
     return;
@@ -111,6 +124,11 @@ function closest(list) {
 }
 function objective() {
   if (!bossActive()) {
+    if(run.pin==="roster"){
+      const target=rollCall17.goal();
+      if(target)return target;
+      run.pin="main";
+    }
     if(run.pin==="counterfoil" && counterfoil17.goal()) return counterfoil17.goal();
     if(run.pin==="scan17" && !run.imprint?.verdict)return [surgery,evidence?"Examine plates":"Clinic archive"];
     if(run.pin==="trials" && trialGoal())return trialGoal();
@@ -246,6 +264,7 @@ const relayVoice17=(()=>{
   return {tick,interrupt(){if(active)clear(time>=active.end-.5)},reset(){clear();after=time+2}};
 })();
 function storyTick(dt, dist) {
+  advanceAwards17();
   if (completed) earn("first");
   if (completed === 15) earn("full");
   if (p.z < -108) readout17.zone = "NORTH SECTOR";
@@ -256,9 +275,7 @@ function storyTick(dt, dist) {
   let danger =
     !hidden &&
     ((dist < 15 && stun <= 0) ||
-      (enclosure &&
-        !enclosure.done &&
-        enclosure.freeze <= 0 &&
+      (rollCall17.threat(enclosure) &&
         distance(p, enclosure.mob) < 10));
   relayVoice17.tick(danger);
   const soundBed=1-.76*senses17.focus;
@@ -398,7 +415,7 @@ function missionReadout() {
 function missionMap(c, floor) {
   const current = missionReadout();
   const { goal, sector, action, title, pinned } = current;
-  const legend = $("map").nextElementSibling;
+  const legend = $("keyPlan17");
   const transform = c.getTransform();
   const screen = transform.transformPoint({ x: goal.x, y: goal.z });
   const outside =
@@ -424,6 +441,7 @@ function missionMap(c, floor) {
     reset.textContent = "MAIN";
     reset.onclick = () => {
       run.pin = "main";
+      saveShift(true);
       atlas(missionFloor(objective()[0]));
     };
     $("card").append(reset);
@@ -528,6 +546,8 @@ function journal(tab = 0, homeOnly = false) {
         steps.length +
         " ›</button>";
     }
+    if(![-2,0].includes(campaignNight())||rollCall17.kept().length)
+      html+='<button id="focusRoll17" class="cassette" style="display:inline-block">NIGHT ROSTER  ·  '+rollCall17.kept().length+'/15</button>';
     if (story)
       html += '<button id="focusCounterfoil" class="cassette" style="display:inline-block">TORN TICKETS</button>';
     if (bossActive())
@@ -579,7 +599,7 @@ function journal(tab = 0, homeOnly = false) {
           : run.photos.size >= 3
             ? "Take the three collar digits to the Radio in the northwest."
             : run.photos.size +
-              "/3 · Use PHOTO (F) inside enclosures to capture different mutants within 16 m. UV can help. Take the code to the Radio.",
+              "/3 · Photograph different mutants with "+control17("KeyF")+" within 16 m. UV can help. Take the code to the Radio.",
         run.rescue,
       );
       html += item(
@@ -738,6 +758,7 @@ function journal(tab = 0, homeOnly = false) {
   if (focus) focus.onclick = () => atlas(missionFloor(objective()[0]));
   const chapter = $("focusChapter");
   if (chapter) chapter.onclick = campaignJournal;
+  if($("focusRoll17"))$("focusRoll17").onclick=()=>rollCall17.book();
   const tickets = $("focusCounterfoil");
   if (tickets) tickets.onclick = () => counterfoil17.journal(() => journal());
   document.querySelectorAll("button.line").forEach(
@@ -845,6 +866,7 @@ function chooseExit() {
     heal: completed === 15,
     dawn: run.rescue && run.pump && completed === 15,
     true: chronicleExit(),
+    roll17: rollCall17.kept().length>=3,
   };
   saveShift(true);
   let actions = Object.keys(open)
@@ -1051,7 +1073,7 @@ const platform17 = (() => {
           " " +
           (mobile
             ? "Tap a person to step closer."
-            : pad17.connected
+            : pad17.using
               ? "Use the D-pad."
               : "Click a person or use the arrow keys.")
         : "Watch closely before you take her hand.";
@@ -1209,10 +1231,12 @@ function beginFilm(id) {
   clearWeathering();
   chronicleRender(clock, true);
   page("film", "", []);
-  if (!muted && (config.voice || id==="chapter1" || id==="return17")) ambience.begin();
+  if (!muted && (config.voice || id==="deerWatch" || id==="chapter1" || id==="return17" || id==="roll17")) ambience.begin();
   $("screen").hidden = $("sound").hidden = true;
   $("film").hidden = false;
   film = { id, t: 0, last: -1 };
+  $("film").classList.toggle("fieldGlass17",id==="deerWatch");
+  if(id==="roll17")rollCall17.prepare();
   if (id === "depot" && !doubles.length) doubles = makeDoubles();
   $("decide").innerHTML = "";
   function option(text, fn) {
@@ -1240,10 +1264,11 @@ function beginFilm(id) {
 }
 function skipFilm() {
   if (mode !== "film") return;
-  $("film").classList.remove("depot17");
+  $("film").classList.remove("depot17","fieldGlass17");
   fieldHands.left.visible=false;
   torch.angle=.55;
   ambience.halt();
+  rollCall17.off();
   if (skipCampaignFilm()) return;
   chronicleFilm("", 0);
   gateScene(0, 0);
@@ -1291,6 +1316,7 @@ function filmTick(dt) {
   torch.decay=1.4;
   film.t += dt;
   const lengthOf = (name) =>
+    name==="punch17"?film.registerSeconds:
     config.voice && !muted && ratriClips[name]
       ? Math.max(3.6, ratriClips[name].length + 0.45)
       : 3.6;
@@ -1387,6 +1413,7 @@ function filmTick(dt) {
   predatorsRender(clock);
   trialRender(clock);
   openingFrame(clock);
+  rollCall17.filmFrame();
   imprintFilm(name);
   verge17();
   propFinish17.frame();

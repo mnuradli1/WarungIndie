@@ -72,9 +72,29 @@ const Kantor = (() => {
   }
 
   /* ---------- satu bingkai ---------- */
+  let camRoll = 0, camFov = 74;
   function gambar(o) {
     const beku = !!o.pratinjau; if (!beku) terakhir = o;
-    cam.x = P.x; cam.y = P.y + (o.goyang || 0); cam.z = P.z; cam.yaw = P.yaw + (o.yaw || 0); cam.pitch = P.pitch + (o.pitch || 0); cam.roll = o.roll || 0; const fov = o.fov || 74; if (fov !== gambar.f) { gambar.f = fov; E.setFov(fov); }
+    const sk = opt.shake ? (opt.soft ? .5 : 1) : 0;
+    const bebas = !beku && mode === 'play' && !o.fov;
+    if (bebas) {
+      const targetRoll = (opt.shake ? -(P.strafe || 0) * .0192 * (opt.soft ? .5 : 1) : 0) + (o.roll || 0);
+      camRoll += (targetRoll - camRoll) * Math.min(1, dt * 8.5);
+      const dk = o.bahaya ?? o.dekat ?? 0;
+      const lariF = P.lari && (P.gerak || 0) > 2.2 ? (opt.soft ? 1.5 : 3.1) : 0;
+      const jongF = -(P.cr || 0) * (opt.soft ? 1.0 : 2.0);
+      const takutF = -dk * (opt.soft ? .9 : 1.9);
+      const napF = sk ? Math.sin(now * (1.35 + dk * 1.05)) * (.32 + dk * .34) * sk : 0;
+      const tgtFov = clamp(74 + lariF + jongF + takutF + napF, 68.5, 77.6);
+      camFov += (tgtFov - camFov) * Math.min(1, dt * 5.2);
+    } else if (!beku) {
+      camRoll += ((o.roll || 0) - camRoll) * Math.min(1, dt * 10);
+      const deskBreath = mode === 'gambar' && sk ? Math.sin(now * 1.25) * .22 * sk : 0;
+      camFov = (o.fov || 74) + deskBreath;
+    }
+    cam.x = P.x; cam.y = P.y + (o.goyang || 0); cam.z = P.z; cam.yaw = P.yaw + (o.yaw || 0); cam.pitch = P.pitch + (o.pitch || 0); cam.roll = Math.abs(camRoll) < .0002 ? 0 : camRoll;
+    const fov = beku ? (o.fov || camFov || 74) : camFov;
+    if (gambar.f === undefined || Math.abs(fov - gambar.f) > (bebas ? .09 : .02)) { gambar.f = fov; E.setFov(fov); }
     E.begin(); const half = Math.atan((E.W / 2) / Math.max(1, E.foc)) + Math.abs(cam.pitch) * .7 + .06; tampak = Geo.visible(cam.x, cam.z, cam.yaw, half); inV = (x, z) => tampak.some(r => x > r.x0 - .2 && x < r.x1 + .2 && z > r.z0 - .2 && z < r.z1 + .2); for (const r of tampak) E.draw(r.m);
     for (const d of W.doors) { if (!inV(d.x, d.z)) continue; const L = d.ax === 'x'; if (d.gerbang) { const l = o.siang ? 70 : 20; E.draw(D.depan, { x: d.x, z: d.z - .05, lamp: l }); continue; } if (!d.leaf) continue; const lx = d.x + (L ? 0 : P.x > d.x ? .3 : -.3), lz = d.z + (L ? (P.z > d.z ? .3 : -.3) : 0), k = d.w / 1.1; E.draw(d.jeruji ? D.jer : D.daun, { x: L ? d.x - d.w / 2 : d.x, z: L ? d.z : d.z - d.w / 2, ry: (L ? 0 : -PI / 2) - d.sw * (d.balik ? -1.7 : 1.7) + (d.getar || 0) * Math.sin(now * 60) * .012, lamp: Math.max(7, lampu(lx, lz)), warp: (a, b, c) => [a * k, b, c] }); }
     for (const l of W.lamps) if (l.k === 'n' && inV(l.x, l.z)) E.draw(o.neon ? D.neon : D.neonM, { x: l.x, y: l.y + .16, z: l.z, lamp: o.neon ? undefined : 24, ry: 0 });
@@ -100,11 +120,12 @@ const Kantor = (() => {
     }
   }
 
-  /* ---------- senter genggam (#vm): kuningan & baja tua tahun 1994 ---------- */
-  let vm = null, vg = null, vmOn = 1, vmPrev = true, vmKick = 0, vmVis = false;
+  /* ---------- senter genggam (#vm): kuningan & baja tua tahun 1994 (pegas inersia 2-orde) ---------- */
+  let vm = null, vg = null, vmOn = 1, vmPrev = true, vmVis = false;
+  const vmS = { x: 0, vx: 0, y: 0, vy: 0, r: 0, vr: 0, kick: 0, vkick: 0, y0: 0, p0: 0, siap: false };
   const rr = (g, x, y, w, h, r) => { if (g.roundRect) { g.beginPath(); g.roundRect(x, y, w, h, r); } else { g.beginPath(); g.rect(x, y, w, h); } };
   function siapVM() { if (!vm) { vm = document.getElementById('vm'); if (vm) vg = vm.getContext('2d'); } return !!vg; }
-  function bersihVM() { if (!vmVis || !vg || !vm) return; vg.clearRect(0, 0, vm.width, vm.height); vmVis = false; }
+  function bersihVM() { vmS.siap = false; vmS.x = vmS.vx = vmS.y = vmS.vy = vmS.r = vmS.vr = vmS.kick = vmS.vkick = 0; if (!vmVis || !vg || !vm) return; vg.clearRect(0, 0, vm.width, vm.height); vmVis = false; }
   function senterVM(o) {
     if (!siapVM()) return;
     if (!o || !o.tampil) { bersihVM(); return; }
@@ -114,19 +135,41 @@ const Kantor = (() => {
     if (vm.width !== w || vm.height !== h) { vm.width = w; vm.height = h; }
     vg.clearRect(0, 0, w, h); vmVis = true;
     const nyala = !!o.nyala;
-    if (nyala !== vmPrev) { vmPrev = nyala; vmKick = 1; }
-    vmOn += ((nyala ? 1 : 0) - vmOn) * Math.min(1, dt * 13);
-    vmKick = Math.max(0, vmKick - dt * 6.5);
+    if (nyala !== vmPrev) {
+      vmPrev = nyala;
+      vmS.vkick += nyala ? 14 : 10.5;
+      if (typeof Kendali !== 'undefined' && Kendali.getar) Kendali.getar(14, { dur: 38, weak: .3, strong: .12 });
+    }
+    const hDt = Math.min(.04, dt || .016), sk = opt.shake ? (opt.soft ? .52 : 1) : 0;
+    if (!vmS.siap) { vmS.y0 = P.yaw; vmS.p0 = P.pitch; vmS.siap = true; }
+    const dYaw = wrap(P.yaw - vmS.y0), dPitch = P.pitch - vmS.p0;
+    vmS.y0 = P.yaw; vmS.p0 = P.pitch;
+    /* pegas redaman orde-2: turn-lag belokan + miring strafe + tendangan sakelar */
+    vmS.vx += clamp(-dYaw * 640, -180, 180) * sk;
+    vmS.vy += clamp(dPitch * 480, -140, 140) * sk;
+    vmS.vr += clamp(-dYaw * 4.2 - (P.strafe || 0) * .16, -2.5, 2.5) * sk;
+    const kSp = 135, cSp = 18.5;
+    vmS.vx += (-kSp * vmS.x - cSp * vmS.vx) * hDt; vmS.x = clamp(vmS.x + vmS.vx * hDt, -34, 34);
+    vmS.vy += (-kSp * vmS.y - cSp * vmS.vy) * hDt; vmS.y = clamp(vmS.y + vmS.vy * hDt, -26, 26);
+    vmS.vr += (-120 * vmS.r - 17 * vmS.vr) * hDt; vmS.r = clamp(vmS.r + vmS.vr * hDt, -.14, .14);
+    vmS.vkick += (-210 * vmS.kick - 21 * vmS.vkick) * hDt; vmS.kick = clamp(vmS.kick + vmS.vkick * hDt, -.35, 1.35);
+    vmOn += ((nyala ? 1 : 0) - vmOn) * Math.min(1, hDt * 14);
     const sc = Math.min(w, h) / 640, gerak = Math.min(1, (o.gerak || 0) / 2.2), dekat = o.dekat || 0;
-    const bobX = opt.shake ? Math.cos((o.goy || 0) * .76) * 7 * gerak : 0;
-    const bobY = opt.shake ? Math.abs(Math.sin((o.goy || 0) * .76)) * 10 * gerak : 0;
-    const tr = opt.shake && dekat > .12 ? Math.pow(dekat, 1.3) * 3.8 : 0;
+    /* ayunan langkah angka-8 (Lissajous) + ayunan napas yang mengikuti ketegangan */
+    const ph = (o.goy || 0) * .76;
+    const bobX = sk ? Math.sin(ph) * 8.5 * gerak * sk : 0;
+    const bobY = sk ? (Math.sin(ph * 2) * 5.2 - Math.abs(Math.sin(ph)) * 3.8) * gerak * sk : 0;
+    const napF = lerp(1.55, 2.85, dekat);
+    const napX = sk ? Math.sin(now * napF * .5) * (1.8 + dekat * 2.2) * sk : 0;
+    const napY = sk ? Math.sin(now * napF) * (2.6 + dekat * 3.4) * sk : 0;
+    const tr = opt.shake && !opt.soft && dekat > .12 ? Math.pow(dekat, 1.3) * 3.8 : 0;
     const jx = tr ? Math.sin(now * 41) * tr + Math.cos(now * 29) * tr * .5 : 0;
     const jy = tr ? Math.cos(now * 37) * tr : 0;
-    const swayX = -(P.mx || 0) * 110 * sc, swayY = -(P.my || 0) * 85 * sc + (P.cr || 0) * 26 * sc;
-    const bx = w * (w < h ? .86 : .825) + (bobX + jx) * sc + swayX;
-    const by = h * (w < h ? .95 : .935) + (bobY + jy + vmKick * 8) * sc + swayY;
-    const ang = -.62 + (opt.shake ? Math.sin((o.goy || 0) * .76) * .025 * gerak : 0) + (P.mx || 0) * .35 - vmKick * .045;
+    const swayX = (vmS.x - (P.strafe || 0) * 6 * sk) * sc, swayY = (vmS.y + (P.cr || 0) * 24) * sc;
+    const kickOff = vmS.kick * (opt.soft ? 4.5 : 8.5);
+    const bx = w * (w < h ? .86 : .825) + (bobX + napX + jx + kickOff * .45) * sc + swayX;
+    const by = h * (w < h ? .95 : .935) + (bobY + napY + jy + kickOff) * sc + swayY;
+    const ang = -.62 + (sk ? Math.sin(ph) * .026 * gerak * sk : 0) + vmS.r - vmS.kick * .055;
     const fl = (o.fl ?? 1) * (o.redup ? .62 : 1), glow = vmOn * fl;
     vg.save(); vg.globalAlpha = clamp(o.fade ?? 1, 0, 1); vg.translate(bx, by); vg.rotate(ang); vg.scale(sc, sc);
     /* sorot redup keluar dari ujung lensa saat menyala */
@@ -198,5 +241,5 @@ const Kantor = (() => {
     g.restore();
   }
 
-  return { siap, akustik, tambah, kosongkan, orang, setLembar, buangLembar, tempat, pasang, lepas, gambar, pratinjau, terang, rusuk, lampu, senterVM, bersihVM, debuMalam, hujanSiang, petir(k = 1) { kilat = Math.max(kilat, Math.min(1, k)); }, get tampak() { return tampak; }, inV: (x, z) => inV(x, z) };
+  return { siap, akustik, tambah, kosongkan, orang, setLembar, buangLembar, tempat, pasang, lepas, gambar, pratinjau, terang, rusuk, lampu, senterVM, bersihVM, debuMalam, hujanSiang, petir(k = 1) { kilat = Math.max(kilat, Math.min(1, k)); if (typeof Kendali !== 'undefined' && Kendali.getar) Kendali.getar(Math.round(32 * k), { dur: 145, weak: .2 * k, strong: .46 * k }); }, get tampak() { return tampak; }, inV: (x, z) => inV(x, z) };
 })();

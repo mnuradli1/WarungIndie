@@ -272,14 +272,32 @@ const Gbr = (() => {
     }
     return b;
   }
-  function gelombang(c, bars, prog = 0, col = '#2c2f55', dim = '#9ca2bc') {
+  function gelombang(c, bars, prog = 0, col = '#2c2f55', dim = '#9ca2bc', phase = 0, aktif = 0) {
     const g = c.getContext('2d'), W = c.width, h = c.height;
     g.clearRect(0, 0, W, h);
-    const n = bars.length, cut = prog * n;
+    const n = bars.length, cut = prog * n, step = W / n, kAkt = typeof aktif === 'number' ? aktif : (aktif ? 1 : 0);
+    g.lineCap = 'round'; g.lineWidth = 2.5;
     for (let i = 0; i < n; i++) {
-      const bh = bars[i], x = i * (W / n) + 1, y = (h - bh) / 2;
-      g.fillStyle = i < cut ? col : dim;
-      g.fillRect(x, y, 2.4, bh);
+      let bh = bars[i];
+      if (kAkt > 0) {
+        const distHead = Math.abs(i - cut);
+        const prox = Math.max(0, 1 - distHead / 5.5);
+        const wave = .5 + .5 * Math.sin(phase * 8.2 - i * .85);
+        const ripple = Math.sin(phase * 4.6 + i * 1.45) * .16;
+        const mul = 1 + kAkt * (prox * (.34 + wave * .38) + (i < cut ? .08 : -.04) + ripple * (.35 + prox * .65));
+        bh = clamp(bh * mul, 3, h - 4);
+      }
+      const x = i * step + step * .5, y0 = (h - bh) * .5, y1 = y0 + bh;
+      const dekat = kAkt > 0 && Math.abs(i - cut) < 1.3;
+      g.strokeStyle = dekat ? '#f5b840' : (i < cut ? col : dim);
+      g.beginPath(); g.moveTo(x, y0 + 1.2); g.lineTo(x, y1 - 1.2); g.stroke();
+    }
+    if (kAkt > 0 && prog > 0 && prog < 1) {
+      const px = clamp(prog * W, 2, W - 2);
+      g.fillStyle = 'rgba(245,184,64,.28)';
+      g.beginPath(); g.arc(px, h * .5, 5.2, 0, 7); g.fill();
+      g.fillStyle = '#e07a1a';
+      g.beginPath(); g.arc(px, h * .5, 2.3, 0, 7); g.fill();
     }
   }
   /* peta: jalan dari jembatan ke rumah */
@@ -292,17 +310,48 @@ const Gbr = (() => {
     g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#4a544c'; g.fillText('Jembatan Kali Ireng', 150, 350); g.fillText('Makam', 52, 52); g.fillStyle = '#6d7a6f'; for (const [x, y] of [[40, 62], [52, 60], [64, 63]]) { g.fillRect(x - 2, y, 5, 9); } g.fillStyle = '#2c2f55'; g.beginPath(); g.moveTo(204, 72); g.lineTo(218, 58); g.lineTo(232, 72); g.lineTo(232, 86); g.lineTo(204, 86); g.fill(); g.fillText('Rumah', 256, 66);
     for (const t of T) { const [x, y] = t.p; if (t.pudar) g.globalAlpha = .5 + .4 * Math.sin(w * 2); g.fillStyle = '#0004'; el(g, x, y + 3, 14, 13); g.fillStyle = '#fff'; el(g, x, y, 14, 14); g.fillStyle = t.w; el(g, x, y, 11.5, 11.5); g.fillStyle = '#fff'; g.font = 'bold 13px sans-serif'; g.fillText(t.h, x, y + 4.5); g.globalAlpha = 1; }
   }
-  /* kamar di sekeliling ponsel: pintu di kiri, jendela di kanan */
+  /* kamar di sekeliling ponsel: pintu di kiri, jendela di kanan, pendar badai jauh (< 1 Hz aman) */
   function kamar(g, W, h, s) {
-    g.fillStyle = '#04060b'; g.fillRect(0, 0, W, h); g.fillStyle = lin(g, 0, 0, 0, h, '#070a12', '#0b0f19', '#05070c'); g.fillRect(0, 0, W, h);
+    const st = clamp(s.storm || 0, 0, 1), dr = clamp(s.dread || 0, 0, 1);
+    g.fillStyle = '#04060b'; g.fillRect(0, 0, W, h);
+    g.fillStyle = lin(g, 0, 0, 0, h, '#070a12', '#0b0f19', '#05070c'); g.fillRect(0, 0, W, h);
+    /* pendar badai lembut di langit belakang jendela kanan yang memantul halus ke dinding kamar */
+    if (st > .02) {
+      const jcx = W * .865, jcy = h * .37;
+      g.fillStyle = rad(g, jcx, jcy, W * .04, W * .52,
+        `rgba(98,136,192,${(.22 * st).toFixed(3)})`,
+        `rgba(56,82,126,${(.095 * st).toFixed(3)})`,
+        'rgba(0,0,0,0)');
+      g.fillRect(0, 0, W, h);
+    }
     const px = W * .055, py = h * .16, pw = W * .17, ph = h * .7; g.fillStyle = '#030407'; g.fillRect(px - 5, py - 5, pw + 10, ph + 5); g.fillStyle = '#000'; g.fillRect(px, py, pw, ph); const b = s.buka;
     if (s.sosok > 0) { const a = s.sosok, x = px + pw * lerp(.95, .55, a), q = ph * .066; g.save(); g.beginPath(); g.rect(px, py, pw + (s.masuk || 0) * W * .3, ph); g.clip(); const X = x + (s.masuk || 0) * W * .1, k = 1 + (s.masuk || 0) * .5; g.fillStyle = '#0a0b0e'; g.beginPath(); g.moveTo(X - q * 1.7 * k, h); g.quadraticCurveTo(X - q * 1.6 * k, py + ph * .28, X, py + ph * .2); g.quadraticCurveTo(X + q * 1.6 * k, py + ph * .28, X + q * 1.7 * k, h); g.fill(); g.globalAlpha = .9; hantu(g, X, py + ph * .16, q * k * 1.05, s.masuk ? .8 : 0); g.fillStyle = lin(g, 0, py + ph * .2, 0, py + ph * .6, 'rgba(4,5,9,0)', 'rgba(4,5,9,.9)'); g.fillRect(X - q * 3, py + ph * .2, q * 6, ph); g.restore(); }
     const dw = pw * (1 - b * .82); g.fillStyle = lin(g, px, 0, px + dw, 0, '#141620', '#1a1c26'); g.fillRect(px, py, dw, ph); g.fillStyle = '#0d0f17'; g.fillRect(px + dw * .16, py + ph * .08, dw * .68, ph * .36); g.fillRect(px + dw * .16, py + ph * .52, dw * .68, ph * .4); g.fillStyle = '#5c5138'; el(g, px + dw * .9, py + ph * .5, 2.2, 2.6);
-    const jx = W * .79, jy = h * .14, jw = W * .15, jh = h * .46; g.fillStyle = '#1c2a3b'; g.fillRect(jx, jy, jw, jh); g.fillStyle = lin(g, 0, jy, 0, jy + jh, '#24344a', '#131c29'); g.fillRect(jx + 2, jy + 2, jw - 4, jh - 4); g.strokeStyle = '#8fb0d022'; g.lineWidth = 1; for (let i = 0; i < 24; i++) { const X = jx + (i * 37 % jw), Y = jy + ((i * 53 + s.waktu * 190) % jh); g.beginPath(); g.moveTo(X, Y); g.lineTo(X - 1, Math.min(jy + jh, Y + 9)); g.stroke(); }
+    const jx = W * .79, jy = h * .14, jw = W * .15, jh = h * .46;
+    const skyTop = `rgb(${Math.round(lerp(36, 98, st))},${Math.round(lerp(52, 128, st))},${Math.round(lerp(74, 174, st))})`;
+    const skyBot = `rgb(${Math.round(lerp(19, 54, st))},${Math.round(lerp(28, 76, st))},${Math.round(lerp(41, 114, st))})`;
+    g.fillStyle = `rgb(${Math.round(lerp(28, 62, st))},${Math.round(lerp(42, 82, st))},${Math.round(lerp(59, 116, st))})`; g.fillRect(jx, jy, jw, jh);
+    g.fillStyle = lin(g, 0, jy, 0, jy + jh, skyTop, skyBot); g.fillRect(jx + 2, jy + 2, jw - 4, jh - 4);
+    /* awan badai tipis bergerak pelan di kaca jendela */
+    g.fillStyle = `rgba(175,204,238,${(.06 + st * .18).toFixed(3)})`;
+    el(g, jx + jw * (.45 + Math.sin(s.waktu * .18) * .16), jy + jh * .28, jw * .42, jh * .14);
+    g.strokeStyle = `rgba(170,206,240,${(.13 + st * .2 + dr * .06).toFixed(3)})`; g.lineWidth = 1;
+    for (let i = 0; i < 28; i++) { const X = jx + ((i * 37 + s.waktu * 14) % jw), Y = jy + ((i * 53 + s.waktu * 190) % jh); g.beginPath(); g.moveTo(X, Y); g.lineTo(X - 1.5, Math.min(jy + jh, Y + 10)); g.stroke(); }
     if (s.luar) { g.fillStyle = '#05070b'; el(g, jx + jw * .5, jy + jh * .66, 9, 12); g.beginPath(); g.moveTo(jx + jw * .15, jy + jh); g.quadraticCurveTo(jx + jw * .5, jy + jh * .68, jx + jw * .85, jy + jh); g.fill(); g.fillStyle = '#a9b4bb'; el(g, jx + jw * .5 - 3, jy + jh * .65, 1.3, .9); el(g, jx + jw * .5 + 3, jy + jh * .65, 1.3, .9); }
-    g.fillStyle = '#080a11'; g.fillRect(jx + jw / 2 - 1.5, jy, 3, jh); g.fillRect(jx, jy + jh * .5, jw, 3); g.fillStyle = '#11131d'; g.beginPath(); g.moveTo(jx - 10, jy - 8); g.lineTo(jx + 8, jy - 8); g.quadraticCurveTo(jx + 2, jy + jh * .5, jx - 3, h * .8); g.lineTo(jx - 16, h * .8); g.fill(); g.beginPath(); g.moveTo(jx + jw + 10, jy - 8); g.lineTo(jx + jw - 6, jy - 8); g.quadraticCurveTo(jx + jw, jy + jh * .5, jx + jw + 4, h * .8); g.lineTo(jx + jw + 16, h * .8); g.fill();
+    g.fillStyle = '#080a11'; g.fillRect(jx + jw / 2 - 1.5, jy, 3, jh); g.fillRect(jx, jy + jh * .5, jw, 3);
+    g.fillStyle = '#11131d'; g.beginPath(); g.moveTo(jx - 10, jy - 8); g.lineTo(jx + 8, jy - 8); g.quadraticCurveTo(jx + 2, jy + jh * .5, jx - 3, h * .8); g.lineTo(jx - 16, h * .8); g.fill();
+    g.beginPath(); g.moveTo(jx + jw + 10, jy - 8); g.lineTo(jx + jw - 6, jy - 8); g.quadraticCurveTo(jx + jw, jy + jh * .5, jx + jw + 4, h * .8); g.lineTo(jx + jw + 16, h * .8); g.fill();
+    /* tepi gorden menangkap pantulan langit badai */
+    if (st > .04) {
+      g.strokeStyle = `rgba(148,184,232,${(.16 * st).toFixed(3)})`; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(jx + 7, jy - 6); g.quadraticCurveTo(jx + 1, jy + jh * .5, jx - 3, h * .78); g.stroke();
+    }
     // selimut dan cahaya layar
     g.fillStyle = '#0b0e17'; g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * .86); g.quadraticCurveTo(W * .25, h * .78, W * .5, h * .88); g.quadraticCurveTo(W * .75, h * .8, W, h * .87); g.lineTo(W, h); g.fill();
+    if (st > .05) {
+      g.fillStyle = rad(g, W * .82, h * .88, 6, W * .28, `rgba(116,154,208,${(.14 * st).toFixed(3)})`, 'rgba(0,0,0,0)');
+      g.fillRect(W * .48, h * .74, W * .52, h * .26);
+    }
     if (s.layar) { g.fillStyle = rad(g, W / 2, h * .55, h * .1, W * .48, `rgba(150,160,205,${.26 * s.layar})`, `rgba(110,120,170,${.09 * s.layar})`, 'rgba(0,0,0,0)'); g.fillRect(0, 0, W, h); }
   }
   /* layar mati: pantulan di kaca hitam */

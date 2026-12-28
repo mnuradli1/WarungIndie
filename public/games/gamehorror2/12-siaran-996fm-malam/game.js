@@ -25,6 +25,19 @@
   var TOTAL_SHIFT_MINUTES = 270; // 00:00 -> 04:30 Subuh
   var SECONDS_PER_GAME_MIN = 0.78; // ~210s full shift
 
+  // The operator can wait on one station for minutes. Replacing a text node
+  // every frame makes screen readers repeat the same alert and churns layout.
+  function readout(el,text,style){
+    if(el.textContent!==text)el.textContent=text;
+    if(style&&el.className!==style)el.className=style;
+  }
+  function meter(el,bar,pct,limit){
+    var text=pct+'%';
+    readout(el,text);
+    if(bar.style.width!==text)bar.style.width=text;
+    bar.classList.toggle('low',pct<limit);
+  }
+
   // A delaminating double pane. The initial chip stays fixed on the
   // glass, then secondary spalls grow towards the frame with exposure.
   function drawGlassStress(g,side,stress,impact,retreat) {
@@ -400,7 +413,8 @@
 
       // Start live background booth loop immediately!
       this.lastFrameTime = performance.now();
-      this.rafId = requestAnimationFrame(this._loop.bind(this));
+      this._nextFrame = this._loop.bind(this);
+      this.rafId = requestAnimationFrame(this._nextFrame);
     }
 
     _createInitialState(hard) {
@@ -953,7 +967,7 @@
       var ind = this.dom.hudMicIndicator;
       if (!ind) return;
       var enabled = !!(this.mic && this.mic.isEnabled());
-      ind.hidden = !enabled;
+      if(ind.hidden===enabled)ind.hidden=!enabled;
       if (enabled && this.dom.hudMicDot) {
         var lvl = this.micLevel || 0;
         ind.classList.toggle('hot', lvl > 0.42);
@@ -1085,6 +1099,22 @@
       this.dom.freqSlider.value = clamped.toFixed(1);
     }
 
+    _retreatFromGlass(bolted) {
+      var st=this.state;
+      st.windowState='idle';
+      st.nextWindowTimer=(this.hardMode?38:52)+Math.random()*16;
+      st.sanity=Math.min(100,st.sanity+6);
+      st.run.knocksSurvived+=1;
+      this.stats.ghostsBlocked+=1;
+      saveStats(this.stats);
+      global.RadioAudio.playFootstepsRecede(st.windowSide);
+      if (bolted) {
+        st.boltUntil=this.elapsedTime+2.7;
+        global.RadioAudio.playGlassScratch(st.windowSide);
+      }
+      this._setRadioLog(bolted?'Kunci kuningan berputar sendiri. Jendelanya rapat.':'langkah basah menjauh ke lereng... jangkrik mulai bersuara lagi.', 'log-safe');
+    }
+
     _toggleBoothLight() {
       if (this.phase !== 'playing') return;
       var st = this.state;
@@ -1095,6 +1125,8 @@
       this._syncLightButton();
 
       if (!st.lightOn && st.windowState !== 'idle') {
+        if(st.windowState==='knocking' && !st.spotHeld && st.windowExposure<st.windowMaxExposure &&
+          global.Malam?.carry==='kunci kuningan' && global.Malam.useCarry()) return this._retreatFromGlass(true);
         this._setRadioLog('lampu studio dimatikan. tahan napas sampai langkah di luar menjauh.', 'log-warn');
       } else if (st.lightOn && st.windowState === 'knocking') {
         this._setRadioLog('jangan nyalakan lampu — wajah di balik kaca melihatmu.', 'log-danger');
@@ -1151,17 +1183,11 @@
       var urgent = st.hijackState === 'active' && st.jamCooldown <= 0;
       btn.classList.toggle('urgent', urgent);
       btn.classList.toggle('cooldown', st.jamCooldown > 0);
-      btn.disabled = !!st.relay || st.jamCooldown > 0;
-
-      if (st.relay) {
-        this.dom.jamSub.textContent = 'jalur SOS';
-      } else if (st.jamCooldown > 0) {
-        this.dom.jamSub.textContent = 'isi ' + Math.ceil(st.jamCooldown) + ' dtk';
-      } else if (st.hijackState === 'active') {
-        this.dom.jamSub.textContent = 'tekan / 104.2!';
-      } else {
-        this.dom.jamSub.textContent = 'siap';
-      }
+      var unavailable=!!st.relay||st.jamCooldown>0;
+      if(btn.disabled!==unavailable)btn.disabled=unavailable;
+      readout(this.dom.jamSub,st.relay?'jalur SOS':
+        st.jamCooldown>0?'isi '+Math.ceil(st.jamCooldown)+' dtk':
+        st.hijackState==='active'?'tekan / 104.2!':'siap');
     }
 
     // ==================== CALLER SCREENING ====================
@@ -2043,7 +2069,7 @@
     // ==================== MAIN LOOP ====================
 
     _loop(now) {
-      if (window.Malam?.frame && !window.Malam.frame(now)) { this.rafId = requestAnimationFrame(this._loop.bind(this)); return; }
+      if (window.Malam?.frame && !window.Malam.frame(now)) { this.rafId = requestAnimationFrame(this._nextFrame); return; }
       var dt = Math.min((now - this.lastFrameTime) / 1000, 0.05);
       this.lastFrameTime = now;
       this.elapsedTime += dt;
@@ -2092,7 +2118,7 @@
         }
       }
 
-      this.rafId = requestAnimationFrame(this._loop.bind(this));
+      this.rafId = requestAnimationFrame(this._nextFrame);
     }
 
     _updatePlaying(dt) {
@@ -2443,15 +2469,7 @@
             st.glassDrag=true;
           }
           if (st.windowHideProgress >= st.windowHideRequired) {
-            var side = st.windowSide;
-            st.windowState = 'idle';
-            st.nextWindowTimer = (hard ? 38 : 52) + Math.random() * 16;
-            st.sanity = Math.min(100, st.sanity + 6);
-            st.run.knocksSurvived += 1;
-            this.stats.ghostsBlocked += 1;
-            saveStats(this.stats);
-            global.RadioAudio.playFootstepsRecede(side);
-            this._setRadioLog('langkah basah menjauh ke lereng... jangkrik mulai bersuara lagi.', 'log-safe');
+            this._retreatFromGlass(false);
           }
         }
       }
@@ -2577,6 +2595,53 @@
 
     // ==================== LOOP 1-3: 240x360 ARTISANAL BOOTH RENDERER ====================
 
+    _ridge(bctx,px,dawnMix,st,wx,wy0,ww,wh) {
+      // Midnight Mountain Sky behind glass (warms at 04:30 Subuh dawn!)
+      var skyG = bctx.createLinearGradient(0, wy0, 0, wy0 + wh);
+      if (dawnMix > 0.02) {
+        skyG.addColorStop(0, 'rgb(' + Math.round(14 + dawnMix * 36) + ',' + Math.round(22 + dawnMix * 48) + ',' + Math.round(34 + dawnMix * 56) + ')');
+        skyG.addColorStop(1, 'rgb(' + Math.round(24 + dawnMix * 130) + ',' + Math.round(32 + dawnMix * 96) + ',' + Math.round(38 + dawnMix * 62) + ')');
+      } else {
+        skyG.addColorStop(0, '#0a1018');
+        skyG.addColorStop(1, '#1a272c');
+      }
+      bctx.fillStyle = skyG;
+      bctx.fillRect(wx, wy0, ww, wh);
+
+      // Sheet lightning behind hilltop trees
+      if (st.lightningAlpha > 0.02) {
+        bctx.fillStyle = 'rgba(218, 234, 255,' + (st.lightningAlpha * (global.NightOptions?.dim ? .15 : .65)).toFixed(2) + ')';
+        bctx.fillRect(wx, wy0, ww, wh);
+      }
+
+      // Three ridgelines below the transmitter. Distant house lights blink out
+      // progressively when the glass is occupied.
+      var valley = bctx.createRadialGradient(146,110,5,142,98,126);
+      valley.addColorStop(0,'rgba(104,155,175,.82)');
+      valley.addColorStop(.66,'rgba(51,93,112,.58)');
+      valley.addColorStop(1,'rgba(28,53,70,.14)');
+      bctx.fillStyle=valley; bctx.fillRect(wx,wy0,ww,wh);
+      for (var m=0; m<3; m++) {
+        bctx.beginPath();
+        bctx.moveTo(wx,176);
+        for (var ridge=wx; ridge<=wx+ww+2; ridge+=2) {
+          var ux=ridge+px*(m+1)*.45;
+          var yRidge=99+m*16+Math.sin(ux*.028+m*2)*13+
+            Math.cos(ux*.061+m)*5+Math.sin(ux*.82+m*8)*2;
+          bctx.lineTo(ridge,yRidge);
+        }
+        bctx.lineTo(wx+ww,176);bctx.fillStyle=['#385866','#253b48','#111f27'][m];bctx.fill();
+        if (m===1) {
+          bctx.fillStyle='#efbc76';
+          for (var house=0;house<26;house++) {
+            if (st.windowState!=='idle' && house%4) continue;
+            bctx.fillRect(29+(house*73)%71-px,119+Math.sin(house*37)*4+house%9,house%2+1,1);
+          }
+        }
+      }
+
+    }
+
     _renderBoothScene(dt) {
       var bctx = this.bufCtx;
       var st = this.state;
@@ -2607,7 +2672,7 @@
       bctx.fillStyle = '#141110';
       bctx.fillRect(onAirX - 2, onAirY - 2, 76, 18);
       var signActive = st.lightOn || st.hijackState === 'active';
-      var signFlicker = st.hijackState === 'active'
+      var signFlicker = global.NightOptions?.dim||boothMotion.matches?true:st.hijackState === 'active'
         ? (Math.sin(this.elapsedTime * 34) > -0.25)
         : (Math.sin(this.elapsedTime * 2.4) > -0.88);
       if (signActive && signFlicker) {
@@ -2631,48 +2696,24 @@
       bctx.rect(wx, wy0, ww, wh);
       bctx.clip();
 
-      // Midnight Mountain Sky behind glass (warms at 04:30 Subuh dawn!)
-      var skyG = bctx.createLinearGradient(0, wy0, 0, wy0 + wh);
-      if (dawnMix > 0.02) {
-        skyG.addColorStop(0, 'rgb(' + Math.round(14 + dawnMix * 36) + ',' + Math.round(22 + dawnMix * 48) + ',' + Math.round(34 + dawnMix * 56) + ')');
-        skyG.addColorStop(1, 'rgb(' + Math.round(24 + dawnMix * 130) + ',' + Math.round(32 + dawnMix * 96) + ',' + Math.round(38 + dawnMix * 62) + ')');
-      } else {
-        skyG.addColorStop(0, '#0a1018');
-        skyG.addColorStop(1, '#1a272c');
-      }
-      bctx.fillStyle = skyG;
-      bctx.fillRect(wx, wy0, ww, wh);
-
-      // Sheet lightning behind hilltop trees
-      if (st.lightningAlpha > 0.02) {
-        bctx.fillStyle = 'rgba(218, 234, 255,' + (st.lightningAlpha * 0.65).toFixed(2) + ')';
-        bctx.fillRect(wx, wy0, ww, wh);
-      }
-
-      // Three ridgelines below the transmitter. Distant house lights blink out
-      // progressively when the glass is occupied.
-      var valley = bctx.createRadialGradient(146,110,5,142,98,126);
-      valley.addColorStop(0,'rgba(104,155,175,.82)');
-      valley.addColorStop(.66,'rgba(51,93,112,.58)');
-      valley.addColorStop(1,'rgba(28,53,70,.14)');
-      bctx.fillStyle=valley; bctx.fillRect(wx,wy0,ww,wh);
-      for (var m=0; m<3; m++) {
-        bctx.beginPath();
-        bctx.moveTo(wx,176);
-        for (var ridge=wx; ridge<=wx+ww+2; ridge+=2) {
-          var ux=ridge+px*(m+1)*.45;
-          var yRidge=99+m*16+Math.sin(ux*.028+m*2)*13+
-            Math.cos(ux*.061+m)*5+Math.sin(ux*.82+m*8)*2;
-          bctx.lineTo(ridge,yRidge);
+      // One 216×124 strip. The visible ridgeline changes only when the
+      // camera crosses a whole pixel or the houses lose power. Lightning
+      // and dawn still redraw per frame, as do the ward and every threat.
+      if(dawnMix>.02||st.lightningAlpha>.02){
+        this._ridge(bctx,px,dawnMix,st,wx,wy0,ww,wh);
+      }else{
+        if(!this.ridge){
+          const plate=document.createElement('canvas');
+          plate.width=ww;plate.height=wh;
+          this.ridge=plate.getContext('2d',{alpha:false,willReadFrequently:true});
+          this.ridge.translate(-wx,-wy0);
         }
-        bctx.lineTo(wx+ww,176);bctx.fillStyle=['#385866','#253b48','#111f27'][m];bctx.fill();
-        if (m===1) {
-          bctx.fillStyle='#efbc76';
-          for (var house=0;house<26;house++) {
-            if (st.windowState!=='idle' && house%4) continue;
-            bctx.fillRect(29+(house*73)%71-px,119+Math.sin(house*37)*4+house%9,house%2+1,1);
-          }
+        const vacant=st.windowState==='idle';
+        if(this.ridgeShift!==px||this.ridgeClear!==vacant){
+          this._ridge(this.ridge,px,0,st,wx,wy0,ww,wh);
+          this.ridgeShift=px;this.ridgeClear=vacant;
         }
+        bctx.drawImage(this.ridge.canvas,wx,wy0);
       }
 
       // Klinik Bukit is visible below the western ridge. The maternity ward
@@ -2753,12 +2794,14 @@
         bctx.quadraticCurveTo(109,116+wire*2,tx,90+wire*2);bctx.stroke();
       }
       bctx.fillStyle='#0c1113';bctx.fillRect(37,68,4,100); bctx.fillRect(28,76,22,3);
-      bctx.strokeStyle='#080e11';bctx.beginPath();
-      for (var mesh=0;mesh<238;mesh+=7) {
-        bctx.moveTo(mesh,143);bctx.lineTo(mesh+18,166);
-        bctx.moveTo(mesh,143);bctx.lineTo(mesh-18,166);
+      if(!this.fence){
+        this.fence=new Path2D();
+        for (var mesh=0;mesh<238;mesh+=7) {
+          this.fence.moveTo(mesh,143);this.fence.lineTo(mesh+18,166);
+          this.fence.moveTo(mesh,143);this.fence.lineTo(mesh-18,166);
+        }
       }
-      bctx.stroke();
+      bctx.strokeStyle='#080e11';bctx.stroke(this.fence);
       bctx.fillRect(wx,142,ww,2);
       // On long calls the operator's silhouette appears at the foot of the mast.
       if (st.activeCaller && st.activeCaller.vocalHintPlayed && st.windowState === 'idle') {
@@ -3322,113 +3365,74 @@
       } else {
         this.ctx.drawImage(this.bufCanvas, 0, 0);
       }
+      if (st.boltUntil>this.elapsedTime) {
+        // Brass latch on the mullion, teeth facing the pane that was struck.
+        var latch=this.ctx;
+        latch.save();latch.translate(120,135);latch.scale(st.windowSide==='left'?-1:1,1);
+        latch.fillStyle='#402917';latch.fillRect(-6,-13,12,25);
+        latch.fillStyle='#997346';latch.fillRect(-4,-11,8,20);
+        latch.fillStyle='#19150d';latch.fillRect(-3,-4,6,9);
+        latch.fillStyle='#ffde8a';latch.fillRect(0,-1,17,2);latch.fillRect(6,0,3,4);
+        latch.strokeStyle='#e8b865';latch.lineWidth=2;
+        latch.beginPath();latch.arc(20,0,4,0,Math.PI*2);latch.stroke();latch.restore();
+      }
     }
 
     // ==================== HUD & RADAR SYNC ====================
 
     _syncHUD() {
-      var st = this.state;
-      var clockStr = formatShiftClock(st.gameMinutes);
-      this.dom.shiftClock.textContent = clockStr;
+      const st=this.state,d=this.dom;
+      const clockStr=formatShiftClock(st.gameMinutes);
+      const live=st.hijackState==='active',knocking=st.windowState==='knocking';
+      readout(d.shiftClock,clockStr);
+      const title=(knocking?'[KETUKAN KACA] ':live?'[DIBAJAK] ':'[ON AIR] ')+clockStr+' • 99.6 FM';
+      if(document.title!==title)document.title=title;
+      readout(d.boothStatusText,live?'DIBAJAK':st.lightOn?'ON AIR':'GELAP');
+      const pill='status-pill '+(live?'hijack':st.lightOn?'on-air':'dark-mode');
+      if(d.boothStatusPill.className!==pill)d.boothStatusPill.className=pill;
 
-      if (st.windowState === 'knocking') {
-        document.title = '[KETUKAN KACA] ' + clockStr + ' • 99.6 FM';
-      } else if (st.hijackState === 'active') {
-        document.title = '[DIBAJAK] ' + clockStr + ' • 99.6 FM';
-      } else {
-        document.title = '[ON AIR] ' + clockStr + ' • 99.6 FM';
+      const badge=st.relay?(st.relay.connected?'PILIH POS':'SOS '+st.relay.source):
+                   live?'DARURAT 104.2':'TARGET '+st.mainTargetFreq.toFixed(1);
+      readout(d.targetFreqBadge,badge);
+      d.targetFreqBadge.classList.toggle('emergency',live||!!st.relay);
+      meter(d.valStability,d.barStability,Math.round(st.stability),30);
+      meter(d.valSanity,d.barSanity,Math.round(st.sanity),32);
+
+      if(this.lastReadout!==st.currentFreq){
+        this.lastReadout=st.currentFreq;
+        d.freqReadout.innerHTML=st.currentFreq.toFixed(1)+' <small>MHz</small>';
       }
+      const dist=Math.abs(st.currentFreq-this._tuningTarget());
+      const locked=dist<=(st.relay||this.hardMode ? .40001 : .5);
+      const nearForbidden=Math.abs(st.currentFreq-99.9)<=.12||Math.abs(st.currentFreq-88.8)<=.12;
+      if(nearForbidden)readout(d.signalLockTag,'TERLARANG','lock-chip hijack');
+      else if(live&&!locked&&Math.abs(st.currentFreq-st.mainTargetFreq)<2.3)
+        readout(d.signalLockTag,'PEMBAJAK','lock-chip hijack');
+      else if(locked)readout(d.signalLockTag,live?'CADANGAN':'JERNIH','lock-chip locked');
+      else readout(d.signalLockTag,'STATIS','lock-chip static');
 
-      // Status pill
-      var pill = this.dom.boothStatusPill;
-      if (st.hijackState === 'active') {
-        this.dom.boothStatusText.textContent = 'DIBAJAK';
-        pill.className = 'status-pill hijack';
-      } else if (!st.lightOn) {
-        this.dom.boothStatusText.textContent = 'GELAP';
-        pill.className = 'status-pill dark-mode';
-      } else {
-        this.dom.boothStatusText.textContent = 'ON AIR';
-        pill.className = 'status-pill on-air';
+      let whisper='',danger=false;
+      if(st.micAlertTimer>0){
+        whisper='suaramu terdengar dari dalam studio...';danger=true;
+      }else if(knocking&&st.lightOn){
+        whisper='Ketukan di '+(st.windowSide==='left'?'kiri':'kanan')+' • matikan lampu! '+
+          Math.ceil((st.windowMaxExposure-st.windowExposure)/(st.spotHeld?1.65:1))+' dtk';
+        danger=true;
+      }else if(knocking){
+        whisper=st.spotHeld?'Lepas SOROT KACA. Dia masih bisa melihatmu!':
+          'Tetap gelap • '+Math.ceil(st.windowHideRequired-st.windowHideProgress)+' dtk lagi';
+      }else if(live){
+        whisper='siaran dibajak — tekan blokir / mute atau pindah ke 104.2.';danger=true;
+      }else if(st.windowState==='idle'&&st.boltUntil>this.elapsedTime){
+        whisper='Kunci kuningan mengait. Aman, nyalakan lagi.';
+      }else if(st.windowState==='approach'){
+        whisper=st.windowKind==='shadow'&&st.windowTimer>1.2?
+          'Bayangan jauh • tahan SOROT KACA atau padamkan lampu.':
+          (st.windowKind==='old_woman'?'Kuku di kaca ':st.windowKind==='shadow'?'Bayangan di kaca ':'Rambut di kaca ')+
+          (st.windowSide==='left'?'kiri':'kanan')+' • matikan kedua lampu.';
       }
-
-      // Target frequency chip
-      var activeTarget = this._tuningTarget();
-      if (st.relay) {
-        this.dom.targetFreqBadge.textContent = st.relay.connected ? 'PILIH POS' : 'SOS ' + st.relay.source;
-        this.dom.targetFreqBadge.classList.add('emergency');
-      } else if (st.hijackState === 'active') {
-        this.dom.targetFreqBadge.textContent = 'DARURAT 104.2';
-        this.dom.targetFreqBadge.classList.add('emergency');
-      } else {
-        this.dom.targetFreqBadge.textContent = 'TARGET ' + st.mainTargetFreq.toFixed(1);
-        this.dom.targetFreqBadge.classList.remove('emergency');
-      }
-
-      // Telemetry bars
-      var stabPct = Math.round(st.stability);
-      var sanPct = Math.round(st.sanity);
-      this.dom.valStability.textContent = stabPct + '%';
-      this.dom.barStability.style.width = stabPct + '%';
-      this.dom.barStability.classList.toggle('low', stabPct < 30);
-
-      this.dom.valSanity.textContent = sanPct + '%';
-      this.dom.barSanity.style.width = sanPct + '%';
-      this.dom.barSanity.classList.toggle('low', sanPct < 32);
-
-      // Tuner readout
-      if (this.lastReadout !== st.currentFreq) {
-        this.lastReadout = st.currentFreq;
-        this.dom.freqReadout.innerHTML = st.currentFreq.toFixed(1) + ' <small>MHz</small>';
-      }
-      var dist = Math.abs(st.currentFreq - activeTarget);
-      var locked = dist <= (st.relay || this.hardMode ? .40001 : .5);
-      var nearForbidden = Math.abs(st.currentFreq - 99.9) <= 0.12 || Math.abs(st.currentFreq - 88.8) <= 0.12;
-      var tag = this.dom.signalLockTag;
-
-      if (nearForbidden) {
-        tag.textContent = 'TERLARANG';
-        tag.className = 'lock-chip hijack';
-      } else if (st.hijackState === 'active' && !locked && Math.abs(st.currentFreq - st.mainTargetFreq) < 2.3) {
-        tag.textContent = 'PEMBAJAK';
-        tag.className = 'lock-chip hijack';
-      } else if (locked) {
-        tag.textContent = st.hijackState === 'active' ? 'CADANGAN' : 'JERNIH';
-        tag.className = 'lock-chip locked';
-      } else {
-        tag.textContent = 'STATIS';
-        tag.className = 'lock-chip static';
-      }
-
-      // Subtle booth whisper over glass
-      var wh = this.dom.boothWhisper;
-      if (st.micAlertTimer > 0) {
-        wh.textContent = 'suaramu terdengar dari dalam studio...';
-        wh.className = 'booth-whisper danger';
-        wh.hidden = false;
-      } else if (st.windowState === 'knocking' && st.lightOn) {
-        wh.textContent = 'Ketukan di ' + (st.windowSide === 'left' ? 'kiri' : 'kanan') + ' • matikan lampu! ' +
-          Math.ceil((st.windowMaxExposure-st.windowExposure)/(st.spotHeld?1.65:1)) + ' dtk';
-        wh.className = 'booth-whisper danger';
-        wh.hidden = false;
-      } else if (st.windowState === 'knocking' && !st.lightOn) {
-        wh.textContent = st.spotHeld ? 'Lepas SOROT KACA. Dia masih bisa melihatmu!' :
-          'Tetap gelap • ' + Math.ceil(st.windowHideRequired - st.windowHideProgress) + ' dtk lagi';
-        wh.className = 'booth-whisper';
-        wh.hidden = false;
-      } else if (st.hijackState === 'active') {
-        wh.textContent = 'siaran dibajak — tekan blokir / mute atau pindah ke 104.2.';
-        wh.className = 'booth-whisper danger';
-        wh.hidden = false;
-      } else if (st.windowState === 'approach') {
-        wh.textContent = st.windowKind==='shadow' && st.windowTimer>1.2 ?
-          'Bayangan jauh • tahan SOROT KACA atau padamkan lampu.' :
-          (st.windowKind==='old_woman'?'Kuku di kaca ':st.windowKind==='shadow'?'Bayangan di kaca ':'Rambut di kaca ')+(st.windowSide==='left'?'kiri':'kanan')+' • matikan kedua lampu.';
-        wh.className = 'booth-whisper';
-        wh.hidden = false;
-      } else {
-        wh.hidden = true;
-      }
+      if(whisper)readout(d.boothWhisper,whisper,danger?'booth-whisper danger':'booth-whisper');
+      if(d.boothWhisper.hidden===!!whisper)d.boothWhisper.hidden=!whisper;
 
       this._syncMicHUD();
       this.dom.btnBoothLight.classList.toggle('urgent', st.windowState === 'knocking' && st.lightOn);

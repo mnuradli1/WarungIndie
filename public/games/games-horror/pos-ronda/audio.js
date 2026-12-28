@@ -2,6 +2,20 @@
 /* Semua bunyi disintesis langsung di browser (kecuali rekaman.js dari tempel-suara.html bila diisi).
    Rantai akhir melewati kompresor & pembatas lembut agar kejutan tetap aman di telinga. */
 const Snd = (() => {
+  /* STUDIO_MASTER_EQ_V1 */
+  let ambDuck = null, duckVoiceEnd = 0;
+  function duckVoice(dur, delay = 0) {
+    if (!c || !ambDuck || !(dur > 0.14)) return;
+    const t0 = now() + Math.max(0, delay), tEnd = t0 + Math.min(dur, 12);
+    duckVoiceEnd = Math.max(duckVoiceEnd, tEnd);
+    const g = ambDuck.gain;
+    try {
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t0);
+      else { g.cancelScheduledValues(t0); g.setValueAtTime(Math.max(0.001, g.value), t0); }
+      g.setTargetAtTime(0.62, t0, 0.055);
+      g.setTargetAtTime(1.0, duckVoiceEnd, 0.24);
+    } catch (e) { }
+  }
   let c, master, gate, comp, rev, revPos, revLuar, wetPos, wetLuar, dry, amb, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0;
   let paused = false, suspTimer = 0, roomKind = 'pos';
   const R = (a, b) => a + Math.random() * (b - a);
@@ -35,10 +49,10 @@ const Snd = (() => {
     const batas = c.createWaveShaper(), kv = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); kv[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25)); }
     batas.curve = kv;
-    master.connect(gate); gate.connect(comp); comp.connect(cap); cap.connect(batas); batas.connect(c.destination);
+    master.connect(gate); const _eqL = c.createBiquadFilter(); _eqL.type = 'lowshelf'; _eqL.frequency.value = 78; _eqL.gain.value = 1.6; const _eqM = c.createBiquadFilter(); _eqM.type = 'peaking'; _eqM.frequency.value = 2750; _eqM.Q.value = 0.9; _eqM.gain.value = 1.5; const _eqH = c.createBiquadFilter(); _eqH.type = 'lowpass'; _eqH.frequency.value = 15800; _eqH.Q.value = 0.55; gate.connect(_eqL); _eqL.connect(_eqM); _eqM.connect(_eqH); _eqH.connect(comp); comp.connect(cap); cap.connect(batas); batas.connect(c.destination);
     dry = c.createGain(); dry.connect(master);
     /* saringan 62 Hz pada lapisan suasana agar dengung bawah tidak keruh */
-    amb = c.createGain(); { const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 62; hp.Q.value = 0.6; amb.connect(hp); hp.connect(dry); }
+    amb = c.createGain(); { const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 62; hp.Q.value = 0.6; ambDuck = c.createGain(); ambDuck.gain.value = 1; amb.connect(ambDuck); ambDuck.connect(hp); hp.connect(dry); }
     /* dua ruang gema sejajar agar perpindahan pos kayu <-> kuburan terbuka selalu halus tanpa bunyi letup */
     rev = c.createGain(); rev.gain.value = 1;
     revPos = c.createConvolver(); revPos.buffer = buatIR(0.86, 0.28, 4.1, 0.62, [[11, 0.22], [23, 0.14], [38, 0.08]], 0.004);
@@ -181,7 +195,7 @@ const Snd = (() => {
     if (o.bag) o.bag.push(s);
     const dur = buf[k].duration / rate;
     bicara = Math.max(bicara, t0 + dur);
-    return dur;
+    const _vd = dur; duckVoice(_vd, o.t || 0); return _vd;
   }
   /* seberapa terbuka mulut yang sedang bicara, 0 sampai 1 */
   function mulut() { if (!c || now() > bicara) return 0; const n = now(); return clampM(Math.abs(Math.sin(n * 13)) * 0.7 + Math.abs(Math.sin(n * 7.3)) * 0.4); }
@@ -457,7 +471,36 @@ const Snd = (() => {
     paper() { for (let i = 0; i < 5; i++) noise({ f: R(2500, 5200), d: 0.08, g: 0.08, t: i * 0.04 }); }
   };
 
-  const api = { init, now, setVol, setRoom, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, mulut, fx, R, get ready() { return !!c; }, get room() { return roomKind; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  function ui(kind = 'click') {
+    if (!c || c.state !== 'running') return;
+    const t = now();
+    const isHov = kind === 'hover', isBack = kind === 'back';
+    const g = isHov ? 0.038 : isBack ? 0.068 : 0.085;
+    const f = isHov ? 3100 : isBack ? 1154 : 1480;
+    try {
+      const s = c.createBufferSource(), fl = c.createBiquadFilter(), gn = c.createGain();
+      s.buffer = nb; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 2.5;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(g, t + 0.002);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+      s.connect(fl); fl.connect(gn); gn.connect(dry);
+      s.onended = () => { try { s.disconnect(); fl.disconnect(); gn.disconnect(); } catch (e) { } };
+      s.start(t, Math.random()); s.stop(t + 0.048);
+      if (!isHov) {
+        const o = c.createOscillator(), og = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(isBack ? 184 : 230, t);
+        o.frequency.exponentialRampToValueAtTime(127, t + 0.038);
+        og.gain.setValueAtTime(0.0001, t);
+        og.gain.linearRampToValueAtTime(g * 0.65, t + 0.002);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+        o.connect(og); og.connect(dry);
+        o.onended = () => { try { o.disconnect(); og.disconnect(); } catch (e) { } };
+        o.start(t); o.stop(t + 0.05);
+      }
+    } catch (e) { }
+  }
+  const api = { ui,  init, now, setVol, setRoom, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, mulut, fx, R, get ready() { return !!c; }, get room() { return roomKind; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, at: () => nol, once: () => null, loop: () => ({ set() { }, pressure() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

@@ -4,12 +4,36 @@
    jari memunculkan tombol layar; mouse atau papan ketik menyembunyikannya lagi. */
 const Kendali = (() => {
   const send = (code, down) => document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
-  const tap = code => { send(code, true); setTimeout(() => send(code, false), 60); };
-  let o, held = {}, pad = {}, alat = 'mouse', box = null, dasar = null, kenop = null, lariL = false, stik = null, tb = {}, tampilS = '', T = {};
+  let tapTimers = [];
+  const tap = code => {
+    send(code, true);
+    const id = setTimeout(() => { tapTimers = tapTimers.filter(x => x !== id); send(code, false); }, 60);
+    tapTimers.push(id);
+  };
+  let o, held = {}, pad = {}, alat = 'mouse', box = null, dasar = null, kenop = null, lariL = false, stik = null, tb = {}, tampilS = '', T = {}, clearBtns = [];
   const an = { x: 0, y: 0 };
   const hold = (code, on) => { if (!!held[code] === on) return; held[code] = on; send(code, on); };
   const pilihan = () => { try { return opt.tombol || 'auto'; } catch (e) { return 'auto'; } };
   const sentuh = () => pilihan() === 'on' || pilihan() !== 'off' && alat === 'sentuh';
+  /* kurva stik analog konsol: zona mati radial 0.14 + percepatan kubik */
+  function kurvaStik(ax, ay, dz = .14, kubik = true) {
+    const x = ax || 0, y = ay || 0, m = Math.hypot(x, y);
+    if (m <= dz) return [0, 0];
+    const n = Math.min(1, (m - dz) / (1 - dz));
+    const g = kubik ? (n * n * n * .82 + n * .18) : (n * (.72 + .28 * n));
+    return [(x / m) * g, (y / m) * g];
+  }
+  function cariPad() {
+    if (!navigator.getGamepads) return null;
+    try { for (const p of navigator.getGamepads()) if (p && p.connected && p.axes.length > 3) return p; } catch (e) { }
+    return null;
+  }
+  function hentiGetarPad() {
+    const g = cariPad();
+    if (g && g.vibrationActuator && typeof g.vibrationActuator.reset === 'function') {
+      try { g.vibrationActuator.reset(); } catch (e) { }
+    }
+  }
   function ganti(j) { if (j !== alat) { alat = j; if (j === 'mouse') lepas(); } segar(); }
   function segar() {
     const s = sentuh(); if (s && !box) rakit();
@@ -23,6 +47,9 @@ const Kendali = (() => {
     addEventListener('pointerdown', e => ganti(e.pointerType === 'mouse' ? 'mouse' : 'sentuh'), true);
     addEventListener('pointermove', e => { if (alat === 'sentuh' && e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) ganti('mouse'); }, true);
     addEventListener('keydown', e => { if (alat === 'sentuh' && e.isTrusted) ganti('mouse'); }, true);
+    addEventListener('gamepaddisconnected', lepas);
+    addEventListener('blur', lepas);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) lepas(); });
     for (const id of o.close || []) {
       const el = document.querySelector(id[0]); if (!el) continue;
       let sx = 0, sy = 0, pindah = false;
@@ -53,8 +80,11 @@ const Kendali = (() => {
     box = document.createElement('div'); box.id = 'tc'; box.innerHTML = '<div id="stk"><i></i><i></i><i></i><i></i><b></b></div>';
     document.querySelector('#hud').after(box); dasar = box.firstChild; kenop = dasar.querySelector('b');
     const pegang = (el, code, keep) => {
-      el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('tekan'); keep ? hold(code, true) : tap(code); }, { passive: false });
-      for (const k of ['touchend', 'touchcancel']) el.addEventListener(k, () => { el.classList.remove('tekan'); if (keep) hold(code, false); });
+      let jari = null;
+      const mati = () => { if (jari === null) return; jari = null; el.classList.remove('tekan'); if (keep) hold(code, false); };
+      clearBtns.push(mati);
+      el.addEventListener('touchstart', e => { e.preventDefault(); if (jari !== null) return; jari = e.changedTouches[0].identifier; el.classList.add('tekan'); keep ? hold(code, true) : tap(code); }, { passive: false });
+      for (const k of ['touchend', 'touchcancel']) el.addEventListener(k, e => { for (const t of e.changedTouches) if (t.identifier === jari) mati(); });
     };
     for (const [t, code, , keep] of o.buttons) {
       const b = document.createElement('button'); b.textContent = t;
@@ -62,8 +92,7 @@ const Kendali = (() => {
       pegang(b, code, keep); box.append(b); tb[code] = b;
     }
     const p = document.querySelector('#pr');
-    p.addEventListener('touchstart', e => { e.preventDefault(); hold('KeyE', true); }, { passive: false });
-    for (const k of ['touchend', 'touchcancel']) p.addEventListener(k, () => hold('KeyE', false));
+    pegang(p, 'KeyE', true);
     const cv = document.querySelector('#cv'); T = {};
     cv.addEventListener('touchstart', e => {
       e.preventDefault();
@@ -84,7 +113,7 @@ const Kendali = (() => {
       for (const t of e.changedTouches) {
         const s = T[t.identifier]; if (!s) continue;
         if (s.mv) gerak(t);
-        else { const k = 2.2 * (typeof opt !== 'undefined' && opt.sensT ? opt.sensT : 1); o.look((t.clientX - s.a) * k, (t.clientY - s.b) * k); }
+        else { const k = 2.2 * (typeof opt !== 'undefined' && opt.sensT ? opt.sensT : 1), dx = Math.max(-90, Math.min(90, t.clientX - s.a)), dy = Math.max(-90, Math.min(90, t.clientY - s.b)); o.look(dx * k, dy * k); }
         s.a = t.clientX; s.b = t.clientY;
       }
     }, { passive: false });
@@ -102,7 +131,7 @@ const Kendali = (() => {
     kenop.style.transform = `translate(${x * k * stik.R * .72}px,${y * k * stik.R * .72}px)`;
     const lr = l > (lariL ? 1.05 : 1.22);
     if (lr !== lariL) { lariL = lr; dasar.classList.toggle('lari', lr); if (lr) getar(10); }
-    stick(x, y, .2, lr);
+    stick(x, y, .18, lr);
   }
   function lepasStik() {
     stik = null; lariL = false;
@@ -111,12 +140,17 @@ const Kendali = (() => {
   }
   /* lepaskan semua masukan sentuh & tombol tertahan saat jeda, membaca, atau pindah tab */
   function lepas() {
-    lepasStik(); T = {};
+    for (const id of tapTimers) clearTimeout(id);
+    tapTimers = [];
+    for (const f of clearBtns) f();
+    lepasStik(); T = {}; pad = {};
     for (const k in held) if (held[k]) hold(k, false);
     for (const k in tb) tb[k].classList.remove('tekan');
+    an.x = an.y = 0;
+    hentiGetarPad();
   }
   /* tombol arah untuk logika permainan, arah halus untuk langkahnya */
-  function stick(x, y, z = .16, lari = null) {
+  function stick(x, y, z = .14, lari = null) {
     const l = Math.hypot(x, y), on = l > z;
     an.x = on ? x / Math.max(1, l) : 0; an.y = on ? y / Math.max(1, l) : 0;
     const q = l * .38;
@@ -136,18 +170,40 @@ const Kendali = (() => {
   }
   function poll(dt) {
     if (document.body.dataset.m !== 'play' && (stik || Object.keys(held).some(k => held[k]))) lepas();
-    if (!navigator.getGamepads) return; let g = null;
-    try { for (const p of navigator.getGamepads()) if (p && p.connected && p.axes.length > 3) { g = p; break; } } catch (e) { return; }
-    if (!g) return; if (o.menu && o.menu(g, pad)) return;
-    const z = v => Math.abs(v) < .16 ? 0 : v;
+    const g = cariPad(); if (!g) return;
+    if (o.menu && o.menu(g, pad)) return;
     if (o.stick) {
-      const x = z(g.axes[0]), y = z(g.axes[1]);
-      if (x || y || pad.mv) { stick(x, y, .16, !!(g.buttons[10] && g.buttons[10].pressed || g.buttons[6] && g.buttons[6].pressed)); pad.mv = x || y; }
+      const [x, y] = kurvaStik(g.axes[0], g.axes[1], .14, false);
+      if (x || y || pad.mv) { stick(x, y, .14, !!(g.buttons[10] && g.buttons[10].pressed || g.buttons[6] && g.buttons[6].pressed)); pad.mv = !!(x || y); }
     }
-    const lx = z(g.axes[2]), ly = z(g.axes[3]); if (lx || ly) o.look(lx * Math.abs(lx) * 1100 * dt, ly * Math.abs(ly) * 700 * dt);
+    const [lx, ly] = kurvaStik(g.axes[2], g.axes[3], .14, true);
+    if (lx || ly) o.look(lx * 1320 * dt, ly * 820 * dt);
     for (const i in o.pad) { const d = !!(g.buttons[i] && g.buttons[i].pressed); if (d !== !!pad[i]) { pad[i] = d; send(o.pad[i], d); } }
   }
-  const getar = v => { try { if (sentuh() && (typeof opt === 'undefined' || opt.getar !== false) && navigator.vibrate) navigator.vibrate(v); } catch (e) { } };
+  const getar = (v, h) => {
+    const iz = typeof opt === 'undefined' || (opt.getar !== false && opt.shake !== false);
+    if (!iz) return;
+    const lembut = typeof opt !== 'undefined' && !!opt.soft;
+    try {
+      if (sentuh() && navigator.vibrate && v) {
+        const pat = lembut ? (Array.isArray(v) ? v.map((q, i) => i & 1 ? q : Math.min(24, (q * .45) | 0)) : Math.min(30, (v * .45) | 0)) : v;
+        navigator.vibrate(pat);
+      }
+    } catch (e) { }
+    if (lembut) return;
+    const g = cariPad(); if (!g) return;
+    let dur = 50, weak = .25, strong = .15;
+    if (h && typeof h === 'object') { dur = h.dur || 60; weak = h.weak ?? .3; strong = h.strong ?? .2; }
+    else if (Array.isArray(v)) { const mx = Math.max(...v.filter((_, i) => !(i & 1)), 24); dur = Math.min(320, v.reduce((a, b) => a + b, 0)); strong = Math.min(1, mx / 190); weak = Math.min(1, .22 + strong * .55); }
+    else if (typeof v === 'number') { dur = Math.min(260, Math.max(20, v)); strong = Math.min(1, v / 180); weak = Math.min(1, .2 + strong * .5); }
+    try {
+      if (g.vibrationActuator && typeof g.vibrationActuator.playEffect === 'function') {
+        g.vibrationActuator.playEffect('dual-rumble', { startDelay: 0, duration: dur, weakMagnitude: Math.min(1, Math.max(0, weak)), strongMagnitude: Math.min(1, Math.max(0, strong)) }).catch(() => { });
+      } else if (g.hapticActuators && g.hapticActuators[0] && typeof g.hapticActuators[0].pulse === 'function') {
+        g.hapticActuators[0].pulse(Math.min(1, Math.max(weak, strong)), dur).catch(() => { });
+      }
+    } catch (e) { }
+  };
   function full() {
     const d = document;
     if (d.fullscreenElement) d.exitFullscreen().catch(() => { });

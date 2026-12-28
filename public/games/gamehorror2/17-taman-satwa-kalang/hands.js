@@ -920,8 +920,8 @@ const fieldHands = (() => {
     pointer.color.setHex(q ? 0x95ffe1 : 0xff622c);
     crystal.rotation.z = -0.22 + inspect * 0.42 + stride * 0.18;
     const close =
-      enclosure && !enclosure.done
-        ? distance(p, enclosure.mob)
+      enclosure
+        ? rollCall17.threat(enclosure)?distance(p, enclosure.mob):100
         : active
           ? distance(p, hunter)
           : 100;

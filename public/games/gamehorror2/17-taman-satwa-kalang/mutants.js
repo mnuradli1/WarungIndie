@@ -848,6 +848,7 @@ function resetPens(retry) {
   }
   for(const b of pens.values()){
     b.patrol=null;
+    rollCall17.enter(b); b.quietAgain=0;
     b.freeze=0;
     if(b.rig) b.rig.lastPose=null;
   }
@@ -877,6 +878,7 @@ function changePen(next) {
   if (!next) return;
   dogTimer = ambush = 0;
   pens17.enter(next);
+  rollCall17.enter(next);
   notify(next.done ? "Habitat secured." : next.title + " • " + next.tip, 5);
 }
 function bearing(where) {
@@ -888,6 +890,7 @@ function bearing(where) {
 function penUV() {
   let b = enclosure;
   if (!b || b.done) return false;
+  rollCall17.cancel(b);
   if (facing(b.mob) > 0.55 && distance(p, b.mob) < 16) {
     const range = distance(b.mob, p);
     b.recoil = {
@@ -916,7 +919,7 @@ function localHunt(dt, dx, dz, sprint, backwards) {
     b.restUntil=b.age+.46;
     pens17.call(b);
   }
-  if (b.age > 1 && b.freeze <= 0 && distance(p, b.mob) < 9 && !b.heard) {
+  if (!rollCall17.calm(b)&&!b.listening&&b.age > 1 && b.freeze <= 0 && distance(p, b.mob) < 9 && !b.heard) {
     b.heard = true;
     pens17.call(b);
   }
@@ -924,7 +927,7 @@ function localHunt(dt, dx, dz, sprint, backwards) {
     t = b.age,
     d = distance(p, m),
     moving = Math.hypot(dx, dz) > 0.001;
-  breath.volume = Math.max(0, 1 - d / 22) * 0.67;
+  breath.volume = rollCall17.threat(b)?Math.max(0, 1 - d / 22) * 0.67:0;
   if (b.freeze > 0 && b.recoil?.left > 0.005) {
     const push = b.recoil,
       travel = push.left * (1 - Math.exp(-dt * 11));
@@ -937,6 +940,7 @@ function localHunt(dt, dx, dz, sprint, backwards) {
     push.left -= travel;
   }
   b.running=false;
+  if(rollCall17.tick(b,dt,dx,dz))return;
   if (t < 1 || b.freeze > 0 || t<b.restUntil) return;
   const bait=pens17.decoy(b,d);
   b.stopped=moving?0:b.stopped+dt;
@@ -1164,11 +1168,12 @@ function drawPens(t, menu) {
         ? (b.rest ?? { x: b.x + 4, z: b.z - 3 })
         : pens17.sample(b);
     const patrol=!on&&!b.done;
+    const settled=on&&rollCall17.calm(b);
     const stunned=!b.done&&(on?b.freeze>0:m.freeze>0);
     const rest=on && b.restUntil>b.age ? Math.min(1,(b.restUntil-b.age)*1.9):0;
     // A dormant animal ducks away instead of letting its head fill the camera.
     r.root.visible = !(
-      (b.done || stunned) &&
+      (b.done || stunned || settled) &&
       distance(m, cam.position) < 1.36
     );
     r.root.position.set(m.x, 0.036, m.z);
@@ -1190,7 +1195,7 @@ function drawPens(t, menu) {
     const feigning = on && b.feint && !b.feint.rise;
     const gait = (patrol || on && b.running) && !stunned;
     const windup = on && b.aim && b.age < b.phase;
-    const reach = on && !stunned ? Math.max(0, 1 - distance(p, m) / 7) : 0;
+    const reach = on && !stunned && !settled ? Math.max(0, 1 - distance(p, m) / 7) : 0;
     const pace = gait ? (patrol ? m.stride : b.stride) : t * 1.4,
       breath = Math.sin(t * 2.4 + b.id);
     r.lastPose = t;
@@ -1265,8 +1270,17 @@ function drawPens(t, menu) {
       0.05 * breath +
       reach * 0.57 +
       (windup ? 0.32 + 0.18 * brace : -0.19 * lunge) + .16*rest;
+    const easeDown=settled?Math.min(1,(b.settled-b.age)*1.6):0;
+    r.resting17=(r.resting17||0)+(easeDown-(r.resting17||0))*(1-Math.exp(-delta*7));
+    if(r.resting17>.001){
+      r.skullRig.position.y-=Math.min(.34,r.H*.31)*r.resting17;
+      r.skullRig.rotation.x+=.313*r.resting17;
+      r.skullRig.rotation.z*=1-r.resting17;
+      r.jaw.rotation.x*=1-.86*r.resting17;
+      r.gaze.scale.y*=1-.8*r.resting17;
+    }
     r.eyes.color
-      .setHex(b.color)
+      .setHex(settled?0xa7efcc:b.color)
       .multiplyScalar(
         feigning
           ? 0.025
@@ -1405,7 +1419,8 @@ const rimPaint = new T.MeshBasicMaterial({
 for (let b of pens.values()) {
   let land = new T.Mesh(pad, b.wet ? pond : mud);
   land.rotation.x = -pi / 2;
-  land.position.set(b.x, 0.118, b.z);
+  // Separate the lake bed from the translucent surface at shallow angles.
+  land.position.set(b.x, b.wet ? .079 : .118, b.z);
   land.receiveShadow = true;
   scene.add(land);
   let ring = new T.Mesh(plane, rimPaint);

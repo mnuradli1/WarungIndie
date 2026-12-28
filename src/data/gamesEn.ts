@@ -1,8 +1,12 @@
 import type { Game } from '../types/game';
 import type { UiLang } from '../lib/i18n';
 
-/** Ringkasan singkat bahasa Inggris untuk seluruh 39 game WarungIndie. */
+/** Ringkasan singkat bahasa Inggris untuk seluruh katalog game WarungIndie. */
 export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
+  'archipelago-wild-gp':
+    '3D Three.js Nusantara animal racing! Ride 5 Indonesian mounts (Sumatran Tiger, Sumbawa Stallion, Komodo Dragon) or drive 3 chariot teams across 5 iconic tracks from Bali to Raja Ampat.',
+  'age-of-war-chronicles':
+    '3D tug-of-war strategy & tower defense across 6 eras—evolve from Stone Age Dino Riders & Alpha War-Rex to Future Age Titans, build 4 base turrets, and unleash era ultimates!',
   '8-detik':
     'Watch over your father via a cheap home camera: live audio, but the picture updates only once every 8 seconds. The terror happens between frames.',
   genggam:
@@ -98,6 +102,10 @@ const GENRE_EN: Record<string, string> = {
   Aksi: 'Action',
   'Co-op': 'Co-op',
   Deduksi: 'Deduction',
+  Balap: 'Racing',
+  'Arkade 3D': '3D Arcade',
+  Strategi: 'Strategy',
+  'Pertahanan Menara': 'Tower Defense',
 };
 
 export function gameSummary(game: Pick<Game, 'id' | 'shortDescription'>, lang: UiLang): string {

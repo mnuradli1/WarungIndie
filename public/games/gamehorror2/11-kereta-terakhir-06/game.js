@@ -1334,6 +1334,7 @@
     }
     state.carriage = num;
     state.glassFocus=state.glassEcho=0;
+    state.coinMark=null;
     state.clearedAtStation = false;
     state.reflectMode = false;
     state.reflectBlend = 0;
@@ -1583,6 +1584,19 @@
 
     if (state.reflectMode && state.anomalies.length > 0) {
       var a = state.anomalies[0];
+      // Only spend the coin when a seat itself can be tapped, never on
+      // a strap, the sign or a puddle sharing its horizontal coordinate.
+      if (global.Malam?.carry==='koin gang' && state.tunnelState==='open') {
+        var intruder=state.anomalies.find(function(item){
+          return !item.spotted && !['inverted_strap','wet_footprints','cursed_led'].includes(item.type);
+        });
+        if (intruder && global.Malam.useCarry()) {
+          state.coinMark=intruder;
+          var seat=SEATS[intruder.seatIndex];
+          global.TrainAudio?.playGlassKnock(seat.pan);
+          showBanner('Koin di '+seat.label+'. Ketuk bayangannya.', 'safe', 3);
+        }
+      }
       var pan = SEATS[a.seatIndex] ? SEATS[a.seatIndex].pan : 0;
       if (Math.random() < 0.65) {
         if (proAudio) {
@@ -2588,6 +2602,19 @@
       offCtx.save();
       offCtx.translate(camOffsetX, 0);
       renderPassengerCarriageOffscreen(offCtx, swayX, swayY, camOffsetX, emissiveBoxes);
+      var coin=state.coinMark;
+      if(coin && !coin.spotted && state.reflectMode && state.tunnelState==='open' && state.anomalies.includes(coin)){
+        var cx=SEATS[coin.seatIndex].x;
+        offCtx.save();
+        offCtx.translate(cx,117);
+        offCtx.fillStyle='#261908';offCtx.fillRect(-4,-8,8,21);
+        offCtx.fillStyle='#a46c2f';offCtx.strokeStyle='#ffe3a2';offCtx.lineWidth=1.5;
+        offCtx.beginPath();offCtx.arc(0,0,9,0,Math.PI*2);offCtx.fill();offCtx.stroke();
+        offCtx.fillStyle='#34200e';offCtx.fillRect(-2,-2,4,4);
+        offCtx.fillStyle='#ffdb8c';offCtx.fillRect(-5,-6,6,1);offCtx.fillRect(3,4,2,1);
+        offCtx.restore();
+        emissiveBoxes.push({x:cx+camOffsetX-10,y:107,w:20,h:20,boost:.85});
+      }
       offCtx.restore();
     }
 
@@ -3313,26 +3340,11 @@
 
     // Bowed shadowed head with natural vertical rim lighting (crown lit by overhead tube, chin shadowed)
     g.rotate((p.anomalyType ? -state.reflectBlend*.23 : 0) + p.headTilt + (p.style.hood ? .16 : p.style.bag ? -.09 : 0));
-    var headW = p.style.hijab || p.style.hood ? 11.5 : 9;
-    var hGrad = g.createLinearGradient(0, -14, 0, 13);
-    hGrad.addColorStop(0, 'rgba(136, 174, 168, 0.48)');
-    hGrad.addColorStop(0.38, 'rgba(54, 74, 72, 0.42)');
-    hGrad.addColorStop(0.75, 'rgba(18, 26, 28, 0.56)');
-    hGrad.addColorStop(1, 'rgba(8, 12, 14, 0.68)');
-    g.fillStyle = hGrad;
-    g.beginPath();
-    g.moveTo(0, -13);
-    g.bezierCurveTo(headW, -12, headW, 4, headW * 0.52, 12);
-    g.quadraticCurveTo(0, 14.5, -headW * 0.52, 12);
-    g.bezierCurveTo(-headW, 4, -headW, -12, 0, -13);
-    g.closePath();
-    g.fill();
-
-    // Subtle bowed hair / hood edge on upper crown
-    g.fillStyle = 'rgba(10, 16, 18, 0.52)';
-    g.beginPath();
-    g.ellipse(0, -6, headW * 0.86, 5.5, 0, Math.PI, Math.PI * 2);
-    g.fill();
+    g.save();
+    g.scale(-.86,.86);
+    g.globalAlpha*=.45;
+    showCommuterFace(g,p,0);
+    g.restore();
 
     // Faint crimson LED glint if linked to cursed_led
     if (state.isCursedLed && state.anomalies.some(function (a) { return a.type === 'cursed_led' && a.seatIndex === p.seatIndex; })) {
@@ -3391,6 +3403,146 @@
     g.restore();
   }
 
+  // Faces sit in a 22-pixel pool of light. Bake the shapes just once per
+  // outfit. Lids and gaze stay live, including the ordinary window reflection.
+  var commuterArt=new Map();
+  function commuterPortrait(style) {
+    if(commuterArt.has(style))return commuterArt.get(style);
+    var cap=style.name==='jaket', elder=style.name==='kemeja', scarf=style.hijab, hood=style.hood;
+    var head=document.createElement('canvas'),coat=document.createElement('canvas');
+    head.width=72;head.height=92;coat.width=96;coat.height=110;
+    var h=head.getContext('2d');
+    function form(color,path){
+      h.fillStyle=color;h.fill(new Path2D(path));
+    }
+    function seam(color,width,path){
+      h.strokeStyle=color;h.lineWidth=width;h.stroke(new Path2D(path));
+    }
+    function oval(x,y,w,d,col){
+      h.fillStyle=col;h.beginPath();h.ellipse(x,y,w,d,0,0,6.29);h.fill();
+    }
+    function shade(colors){
+      var f=h.createLinearGradient(-11,2,10,-3);
+      colors.forEach(function(color,i){f.addColorStop(i/(colors.length-1),color)});
+      return f;
+    }
+    h.scale(2,2);h.translate(18,16);h.lineCap='round';
+    form('#62463d','M-5 9L-6 22L0 27L6 20L5 8Z');
+    form('#30282a','M-6 12L6 10L5 19L-3 21Z');
+    if(scarf||hood){
+      form(shade(scarf?['#805669','#533347','#372937','#805e6b']:['#677880','#364654','#1a242c','#495867']),
+        'M-15 23Q-18 2 -11 -8Q-7 -15 2 -14Q17 -14 15 23Q0 31 -15 23Z');
+      form('#15181f','M-11 12 Q-15 -10 1 -10 Q14 -10 11 16 L2 23Z');
+    }
+    if(!scarf)for(var side of [-1,1]){
+      oval(10*side,5,2.2,4.2,'#905f49');oval(10.5*side,5,1,2.5,'#543932');
+    }
+    h.save();h.scale(elder?1.05:scarf?.96:1,hood?.95:1);
+    var key=shade(elder?['#92a096','#705247','#c29570','#976c51','#392f34']:
+      cap?['#66827c','#624436','#c58c65','#95684d','#403335']:
+      scarf?['#936d61','#805444','#c1977b','#ab7156','#513533']:
+      ['#a1aaa4','#644537','#ae906f','#956c50','#383337']);
+    form(key,'M-10 0Q-11 -10 0 -10Q11 -9 10 1L9 9L5 15Q0 19 -5 15L-9 10Z');
+    form('#48271e70','M-9 7Q-5 10 -2 8L-5 12L-4 15L-8 11Z M8 7Q7 9 3 9L6 14L9 9Z');
+    form('#eed1a55a','M1 -6L6 -4L5 0L-2 -1Z M2 7L7 5L6 8Z');
+    form('#7d4737','M-1 2L-3 9L2 9L0 7Z');
+    form('#f0c496','M0 3L1 7L2 8L-.8 8Z');
+    seam('#3c211c',1.1,'M-2 9L-.6 9.4 M2 9L1 9.4');
+    seam('#411e1e',1.25,scarf?'M-4 12Q.3 11 3 12':'M-3 12Q0 11.4 3.3 12.2');
+    seam('#dba17d',.87,'M-1.7 13L1 13.2');
+    seam('#4f352e',.8,'M-2 14L1 14.4');
+    if(elder){
+      seam('#634337',.8,'M-6 -3Q-1 -4 5 -3 M-4 -1L4 -1 M-3 9L-5 13 M3 9L5 13');
+      form('#362c28','M-5 12L-4 10L0 9.7L4 10L5 13L0 11Z');
+      seam('#aba291',.8,'M-2 10L-4 11 M1 10L2 11 M-2 15L0 16');
+    }
+    if(hood||cap||elder){
+      form(elder?'#6c726f':'#12161b',elder?
+        'M-11 4Q-14 -14 1 -12Q12 -12 11 5L8 -4Q2 -6 -6 -5Z':
+        'M-10 5L-13 -3L-10 -2L-12 -7L-6 -10L-8 -13L-1 -11Q11 -16 12 -1L10 3L6 -5L4 -1L2 -4L-7 -1L-7 -4Z');
+      seam(elder?'#b1b3a6':'#536064',1,'M-11 -3Q-8 -10 0 -10 M-8 -5L-3 -8 M3 -10L8 -7');
+    }
+    h.restore();
+    if(scarf){
+      form('#583447','M-15 12Q0 26 13 11L12 21L-8 29Z');
+      seam('#c29797',1,'M-13 9Q-4 22 8 21 M-11 0Q-9 -14 4 -11');
+      oval(9,19,2,2,'#af8e57');oval(9,18.5,1.1,1,'#ffe9ba');
+    }else if(hood){
+      seam('#c6d3cf',1,'M-11 7Q-15 13 -9 16L-5 29');
+      oval(-10,8,1.7,2,'#d6dfda');
+    }
+    h=coat.getContext('2d');h.scale(2,2);h.translate(24,-19);
+    form(shade(scarf?['#48394d','#422537','#815464','#413040']:elder?
+      ['#3e524a','#304238','#637269','#25332d']:['#303d47','#252b36','#484c55','#26323a']),
+      'M-20 38Q-17 19 0 19Q19 21 21 36L18 70L-18 70Z');
+    if(elder){
+      for(var i=25;i<69;i+=7){
+        seam('#ad9a7377',1.6,'M-16 '+i+'h32');
+        oval(1,i+2,.9,.9,'#e2d7b3');
+      }
+      for(i=-12;i<16;i+=7)seam('#1d2e33aa',2,'M'+i+' 27v39');
+      form('#24372f','M5 36H13V46L9 48L5 46Z');
+      seam('#a8a78c',1,'M7 33V40 M5 37H13');
+    }else if(hood){
+      seam('#a9ada6',.95,'M-9 25L-5 45 M9 25L7 41');
+      seam('#768183',.8,'M0 25V53 M-8 53L-14 60 M8 53L14 60');
+      form('#181f25','M-6 52H6V63H-6Z');
+      form('#91acac','M-4 53H4V60H-4Z');
+    }else if(cap){
+      form('#1b252a','M-12 23L-16 31L-4 46L2 39Z');
+      seam('#879792',1,'M-15 31L-3 46 M2 29L3 51 M13 37L6 39');
+      seam('#796444',4,'M11 22L-10 53');
+      seam('#ad997d',.8,'M9 23L-11 52');
+    }else{
+      for(i=0;i<4;i++)seam('#b794944d',1.5,'M-12 '+(29+i*4)+'Q-3 '+(42+i*4)+' 11 '+(28+i*4));
+    }
+    // Downsample once rather than rescaling both textures for each seat.
+    function native(src){
+      var c=document.createElement('canvas');c.width=src.width/2;c.height=src.height/2;
+      c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+      return c;
+    }
+    var art={head:native(head),coat:native(coat),looks:[]};
+    commuterArt.set(style,art);return art;
+  }
+
+  function showCommuterFace(dst,p,brace){
+    var art=commuterPortrait(p.style);
+    var calm=trainMotion.matches||global.NightOptions?.still;
+    var watch=state.reflectBlend>.52?1:0;
+    var blink=calm?0:Math.max(0,1-Math.abs((state.time+p.phase)%4.3-.18)/.12);
+    var shut=brace>.6||blink>.46;
+    // A saccade or a blink swaps one tiny cached cel. Six states per
+    // passenger at most, shared between the seat and the window pane.
+    var gaze=watch?1-p.seatIndex:0;
+    var index=shut?(brace>.6?1:0):watch?4+gaze:2;
+    var cel=art.looks[index];
+    if(cel){
+      dst.drawImage(cel,-18,-16);
+      return;
+    }
+    cel=art.looks[index]=document.createElement('canvas');
+    cel.width=36;cel.height=46;
+    var g=cel.getContext('2d');
+    g.drawImage(art.head,0,0);g.translate(18,16);
+    if(shut)watch=0;
+    for(var k=-1;k<=1;k+=2){
+      var x=4*k,y=4+.2*k-watch*.45;
+      g.fillStyle='#472c28';g.fillRect(x-3,y-1.2,6,2.8);
+      g.fillStyle='#2a1d1c';g.fillRect(x-2.8,y-3+(index===1?.8:0),5.6,1.1);
+      if(!shut){
+        g.fillStyle='#cebaa0';g.fillRect(x-2.1,y,4.2,1.3+watch*.5);
+        g.fillStyle='#241711';g.fillRect(x-1.3+gaze,y-.25,2.6,2.1);
+      }
+      g.fillStyle='#bd8a68';g.fillRect(x-1.5,y+2,3,.8);
+      if(p.style.name==='jaket'){
+        g.strokeStyle='#40362d';g.lineWidth=1;g.strokeRect(x-3.5,y-2,7,5);
+        g.fillStyle='#acb8ac';g.fillRect(x-3,y-1.8,3,.7);
+      }
+    }
+    dst.drawImage(cel,-18,-16);
+  }
+
   function renderForegroundPassenger(g, cx, p, swayY) {
     var breathe = Math.sin(state.time * 1.35 + p.phase) * 0.7;
     // Shoes stay on the carriage floor. Each passenger braces independently
@@ -3431,27 +3583,8 @@
     g.rotate(still?0:Math.sin(state.swayPhase+p.phase)*.021*(1-brace));
     g.scale(1,1-brace*.125);
     g.translate(0,-74+breathe*.3);
-    // Slumped coat / jacket torso with chiaroscuro fold
-    g.fillStyle = p.style.coat;
-    g.beginPath();
-    g.moveTo(-24, 82);
-    g.bezierCurveTo(-25, 48, -22, 26, -11, 20);
-    g.quadraticCurveTo(0, 16, 11, 20);
-    g.bezierCurveTo(22, 26, 25, 48, 24, 82);
-    g.closePath();
-    g.fill();
-
-    // Center shadow crease
-    g.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    g.fillRect(-3, 22, 6, 60);
-
-    // Overhead fluorescent shoulder rim highlight
-    g.strokeStyle = 'rgba(170, 228, 212, ' + (0.28 * state.lightPower).toFixed(2) + ')';
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(-20, 32);
-    g.quadraticCurveTo(0, 16, 20, 32);
-    g.stroke();
+    g.drawImage(commuterPortrait(p.style).coat,-24,19,48,55);
+    g.fillStyle='#181f24';g.fillRect(-18,73,36,6);
 
     // Lap commuter bag
     if (p.style.bag) {
@@ -3461,11 +3594,6 @@
       g.strokeRect(-14.5, 52.5, 29, 21);
     }
 
-    // Lapels remain attached to the chest while each elbow pivots.
-    for(var collar=-1;collar<=1;collar+=2){
-      g.strokeStyle='#78868288';g.lineWidth=.85;g.beginPath();
-      g.moveTo(11*collar,23);g.lineTo(13*collar,32);g.lineTo(2*collar,46);g.stroke();
-    }
     if (p.style.bag) {
       g.save();
       g.translate(8,52);g.rotate(.11);
@@ -3474,70 +3602,12 @@
       g.fillStyle='#433d37';g.fillRect(-2,2,4,4);g.fillRect(-2,7,6,1);
       g.restore();
     }
-    // Bowed head drowned in overhead shadow
+    // A glance toward the watching player, chin tucked before the blackout.
     g.save();
-    g.translate(turn, 2 + breathe * 0.3+brace*2);
-    var lean=trainMotion.matches||global.NightOptions?.still?0:Math.sin(state.time*1.17+p.headTilt*33);
-    g.rotate(p.headTilt+lean*.038+brace*(p.phase>3?.21:-.21));
-
-    if (p.style.hijab) {
-      var scarf = g.createLinearGradient(-14,0,14,0);
-      scarf.addColorStop(0,'#221d24');scarf.addColorStop(.22,'#493747');
-      scarf.addColorStop(.55,'#211721');scarf.addColorStop(.84,'#392e3d');
-      scarf.addColorStop(1,'#17131b');
-      g.fillStyle = scarf;
-      g.beginPath();
-      g.moveTo(0, -11);
-      g.bezierCurveTo(14, -9, 16, 8, 13, 22);
-      g.quadraticCurveTo(3, 32, -14, 23);
-      g.bezierCurveTo(-16, 8, -14, -9, 0, -11);
-      g.closePath();
-      g.fill();
-    } else if (p.style.hood) {
-      g.fillStyle = '#303e49';
-      g.beginPath();
-      g.moveTo(0, -12);
-      g.bezierCurveTo(15, -10, 16, 6, 12, 20);
-      g.lineTo(-12, 20);
-      g.bezierCurveTo(-16, 6, -15, -10, 0, -12);
-      g.closePath();
-      g.fill();
-    }
-
-    // Shadowed gaunt face drowned in downward overhead shadow (natural vertical gradient, no visor oval)
-    var fGrad = g.createLinearGradient(0, -6, 0, 15);
-    fGrad.addColorStop(0, '#07080a');
-    fGrad.addColorStop(0.42, '#141517');
-    fGrad.addColorStop(0.78, '#463f39');
-    fGrad.addColorStop(1, '#26221e');
-    g.fillStyle = fGrad;
-    g.beginPath();
-    g.moveTo(0, -8);
-    g.bezierCurveTo(8.5, -7, 8.5, 6, 4.5, 14);
-    g.quadraticCurveTo(0, 16, -4.5, 14);
-    g.bezierCurveTo(-8.5, 6, -8.5, -7, 0, -8);
-    g.closePath();
-    g.fill();
-
-    // Harsh overhead light leaves sockets dark even when passing a platform.
-    g.fillStyle='#665d53'; g.beginPath();g.moveTo(0,4);g.lineTo(-2,9);g.lineTo(1,9);g.fill();
-    g.fillStyle='#090b0f';g.fillRect(-4,5,3,1);g.fillRect(2,5,3,1);
-    g.fillRect(-2,11,5,1);
-    // A reflected strip light catches the nose and lower lids of commuters.
-    g.fillStyle='#938171';g.fillRect(-1,5,.7,3);g.fillRect(1,12,2,.55);
-    for(var rim=-1;rim<=1;rim+=2){
-      g.fillStyle='#584a43';g.fillRect(rim*3-1,6.6,2.7,.65);
-      if(lean<.98 && brace<.56){g.fillStyle='#9e937b';g.fillRect(rim*3,5,.65,.55)}
-      g.strokeStyle='#211b19';g.lineWidth=.8;g.beginPath();g.moveTo(rim,3.3);
-      g.quadraticCurveTo(rim*3,2,rim*5.2,3.6);g.stroke();
-    }
-    if (!p.style.hijab && !p.style.hood) {
-      g.fillStyle = '#090b0e';
-      g.beginPath();
-      g.arc(0, -2, 9.5, Math.PI * 0.92, Math.PI * 2.08);
-      g.fill();
-    }
-
+    g.translate(turn-(p.seatIndex-1)*state.reflectBlend,2+breathe*.3+brace*3);
+    var lean=still?0:Math.sin(state.time*1.17+p.headTilt*33);
+    g.rotate(p.headTilt*(1-state.reflectBlend)+lean*.038+brace*(p.phase>3?.21:-.21));
+    showCommuterFace(g,p,brace);
     g.restore();
     // The aisle passenger covers their mouth. Window passengers shield
     // an ear. The other hand stays on the knee or clutches the satchel.

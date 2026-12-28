@@ -173,7 +173,7 @@ function resetWeathering() {
 function weathering(t, menu) {
   windClock.value = reduce ? 0 : t * 1.9;
   const mover =
-    enclosure && !enclosure.done ? enclosure.mob : active ? hunter : null;
+    enclosure ? (rollCall17.threat(enclosure)?enclosure.mob:null) : active ? hunter : null;
   if (mover && !menu) hunterFoot.value.set(mover.x, 0, mover.z);
   else hunterFoot.value.set(500, 0, 500);
   const playing = !menu && mode === "play";

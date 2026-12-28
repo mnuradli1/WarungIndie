@@ -2,6 +2,20 @@
 /* Mesin bunyi. Hampir semuanya disintesis langsung di browser. Rekaman suara (berkas suara/*.js, disimpan sebagai teks)
    dipakai bila ada; tanpa rekaman pun gim tetap bersuara lewat suara tiruan. */
 const Snd = (() => {
+  /* STUDIO_MASTER_EQ_V1 */
+  let ambDuck = null, duckVoiceEnd = 0;
+  function duckVoice(dur, delay = 0) {
+    if (!c || !ambDuck || !(dur > 0.14)) return;
+    const t0 = now() + Math.max(0, delay), tEnd = t0 + Math.min(dur, 12);
+    duckVoiceEnd = Math.max(duckVoiceEnd, tEnd);
+    const g = ambDuck.gain;
+    try {
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t0);
+      else { g.cancelScheduledValues(t0); g.setValueAtTime(Math.max(0.001, g.value), t0); }
+      g.setTargetAtTime(0.62, t0, 0.055);
+      g.setTargetAtTime(1.0, duckVoiceEnd, 0.24);
+    } catch (e) { }
+  }
   let c, master, gate, comp, revIn, wet, dry, amb, sfx, nb, vol = 0.8, hrtf = true, lx = 1e9, lz = 0, ly = 0, jeda = false, jedaT = null;
   let curRoom = 'kantor', revWets = null;
   const ROOM_CFG = {
@@ -35,9 +49,9 @@ const Snd = (() => {
     gate = c.createGain(); gate.gain.value = 1;
     comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 16; comp.attack.value = 0.002; comp.release.value = 0.2;
     const cap = c.createGain(); cap.gain.value = 0.85;
-    master.connect(gate); gate.connect(comp); comp.connect(cap); cap.connect(c.destination);
+    master.connect(gate); const _eqL = c.createBiquadFilter(); _eqL.type = 'lowshelf'; _eqL.frequency.value = 78; _eqL.gain.value = 1.6; const _eqM = c.createBiquadFilter(); _eqM.type = 'peaking'; _eqM.frequency.value = 2750; _eqM.Q.value = 0.9; _eqM.gain.value = 1.5; const _eqH = c.createBiquadFilter(); _eqH.type = 'lowpass'; _eqH.frequency.value = 15800; _eqH.Q.value = 0.55; gate.connect(_eqL); _eqL.connect(_eqM); _eqM.connect(_eqH); _eqH.connect(comp); comp.connect(cap); cap.connect(c.destination);
     dry = c.createGain(); dry.connect(master);
-    amb = c.createGain(); { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 62; h.Q.value = .6; amb.connect(h); h.connect(dry); }
+    amb = c.createGain(); { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 62; h.Q.value = .6; ambDuck = c.createGain(); ambDuck.gain.value = 1; amb.connect(ambDuck); ambDuck.connect(h); h.connect(dry); }
     /* tiga ruang gema terpisah agar perpindahan akustik halus tanpa klik */
     revIn = c.createGain(); wet = c.createGain(); wet.gain.value = 1; wet.connect(master);
     revWets = {};
@@ -240,7 +254,7 @@ const Snd = (() => {
     const s = c.createBufferSource(), g = c.createGain(), t = now() + (o.t || 0);
     s.buffer = b; s.loop = !!o.loop; s.playbackRate.value = o.rate || 1; g.gain.value = o.g ?? 1;
     s.connect(g); g.connect(to || sfx); s.onended = () => putus(s, g);
-    s.start(t, o.dari || 0);
+    s.start(t, o.dari || 0); if (!o.loop && b.duration > 0.25) duckVoice(b.duration / (o.rate || 1), o.t || 0);
     if (o.d) { g.gain.setValueAtTime(o.g ?? 1, t + o.d * .8); g.gain.linearRampToValueAtTime(.0001, t + o.d); s.stop(t + o.d); }
     return {
       d: b.duration / (o.rate || 1),
@@ -254,7 +268,36 @@ const Snd = (() => {
   function tajam(to, hp = 420, db = 11) { const h = c.createBiquadFilter(), s = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = hp; s.type = 'highshelf'; s.frequency.value = 1900; s.gain.value = db; h.connect(s); s.connect(to); return h; }
   /* saringan seluruh dunia: dipakai saat telingamu diambil */
   let tuli = null; function budek(k) { if (!c) return; if (!tuli) { tuli = c.createBiquadFilter(); tuli.type = 'lowpass'; tuli.frequency.value = 20000; master.disconnect(); master.connect(tuli); tuli.connect(gate); } glide(tuli.frequency, 20000 * Math.pow(.035, k), .3); }
-  const api = { paket, main, ada, tajam, budek, setRoom, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get amb() { return amb; }, get ready() { return !!c; }, get room() { return curRoom; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  function ui(kind = 'click') {
+    if (!c || c.state !== 'running') return;
+    const t = now();
+    const isHov = kind === 'hover', isBack = kind === 'back';
+    const g = isHov ? 0.038 : isBack ? 0.068 : 0.085;
+    const f = isHov ? 4600 : isBack ? 2028 : 2600;
+    try {
+      const s = c.createBufferSource(), fl = c.createBiquadFilter(), gn = c.createGain();
+      s.buffer = nb; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 1.6;
+      gn.gain.setValueAtTime(0.0001, t);
+      gn.gain.linearRampToValueAtTime(g, t + 0.002);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.034);
+      s.connect(fl); fl.connect(gn); gn.connect(dry);
+      s.onended = () => { try { s.disconnect(); fl.disconnect(); gn.disconnect(); } catch (e) { } };
+      s.start(t, Math.random()); s.stop(t + 0.054);
+      if (!isHov) {
+        const o = c.createOscillator(), og = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(isBack ? 160 : 200, t);
+        o.frequency.exponentialRampToValueAtTime(110, t + 0.038);
+        og.gain.setValueAtTime(0.0001, t);
+        og.gain.linearRampToValueAtTime(g * 0.65, t + 0.002);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+        o.connect(og); og.connect(dry);
+        o.onended = () => { try { o.disconnect(); og.disconnect(); } catch (e) { } };
+        o.start(t); o.stop(t + 0.05);
+      }
+    } catch (e) { }
+  }
+  const api = { ui,  paket, main, ada, tajam, budek, setRoom, init, now, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, fx, R, get amb() { return amb; }, get ready() { return !!c; }, get room() { return curRoom; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { tajam: () => null, now: () => 0, main: () => null, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

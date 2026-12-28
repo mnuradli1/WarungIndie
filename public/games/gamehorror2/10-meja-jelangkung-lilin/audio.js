@@ -729,7 +729,7 @@
       g.gain.setValueAtTime(0.001, now);
       g.gain.exponentialRampToValueAtTime(0.26, now + 0.32);
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-      o.connect(g); g.connect(sfxBus);
+      o.connect(g); g.connect(window.AntologiMix.impactBus(sfxBus));
       o.start(now); o.stop(now + 0.38);
     }
 
@@ -745,7 +745,7 @@
       sub.frequency.exponentialRampToValueAtTime(24, now + 0.62);
       subG.gain.setValueAtTime(0.74, now);
       subG.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
-      sub.connect(subG); subG.connect(sfxBus);
+      sub.connect(subG); subG.connect(window.AntologiMix.impactBus(sfxBus));
       sub.start(now); sub.stop(now + 0.72);
 
       var ns = ctx.createBufferSource();
@@ -755,7 +755,7 @@
       var ng = ctx.createGain();
       ng.gain.setValueAtTime(0.42, now);
       ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
-      ns.connect(bp); bp.connect(ng); ng.connect(sfxBus);
+      ns.connect(bp); bp.connect(ng); ng.connect(window.AntologiMix.impactBus(sfxBus));
       ns.start(now); ns.stop(now + 0.62);
 
       if (pro && pro.playVocalHorror) {
@@ -769,7 +769,7 @@
       try {
         var active = !!(typeof navigator !== 'undefined' && navigator.userActivation && navigator.userActivation.isActive);
         if (active && typeof navigator.vibrate === 'function') {
-          vibrated = !!navigator.vibrate(pattern);
+          vibrated = !!window.NightPulse?.(pattern);
         }
       } catch (e) {
         vibrated = false;

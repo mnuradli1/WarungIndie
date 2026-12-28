@@ -563,7 +563,7 @@
   function vib(pat) {
     try {
       if (navigator && navigator.vibrate && navigator.userActivation && navigator.userActivation.isActive) {
-        navigator.vibrate(pat);
+        window.NightPulse?.(pat);
       }
     } catch (e) {}
   }
@@ -1259,6 +1259,11 @@
       flashBtn(E.btnFinger,'tap-ok');vib(18);
       audio?.playFingerTwitch(S.nerve/100,false);
       if(b.grips>=b.need)b.withdraw=.92;
+      else if(W.Malam?.carry==='kancing baju'&&W.Malam.useCarry()){
+        b.pinnedStep=b.step+1;
+        audio?.playMattressCreak(-b.side*.55,false);
+        showCaption('Kancingnya tersangkut di jahitan. Tarikan berikutnya bisa kau tahan lebih lama.', 'dawn',2,3);
+      }
       else showCaption('Selimutnya menegang. Tunggu sampai buku jarinya menonjol lagi.', '',1.8,3);
     }else if(b.age>1.25&&!b.planted){
       b.misses++;b.age+=.24;
@@ -1290,12 +1295,13 @@
         b.step=step;b.planted=false;
         if(step>=0){
           b.side*=-1;
-          showCaption('TARIK • ketuk GERAK JARI sekarang','urgent',interval*.53,3);
+          if(b.pinnedStep===step)showCaption('TARIK • kainnya masih tersangkut. Gerakkan jarimu.','urgent',interval*.92,3);
+          else showCaption('TARIK • ketuk GERAK JARI sekarang','urgent',interval*.53,3);
           audio?.playMattressCreak(b.side*.83,step>=b.need);
           vib(14);
         }
       }
-      b.contact=step>=0&&!b.planted&&beat-step<.53;
+      b.contact=step>=0&&!b.planted&&beat-step<(step===b.pinnedStep ? .92 : .53);
     }
     updateHUD();
     E.btnFinger.classList.toggle('urgent',b.contact);
@@ -2527,7 +2533,8 @@
     // Shift weight onto the next hand during the gap between pulls, including
     // the shorter nightmare beat. Only a fully loaded hand exposes its nails.
     var phase=(b.age-1.2)/(S.nightmare?1.69:2.14)-b.step;
-    var shift=clamp((phase-.53)/.47,0,1);
+    var pinned=b.pinnedStep===b.step&&!b.planted;
+    var shift=pinned?clamp((phase-.92)/.08,0,1):clamp((phase-.53)/.47,0,1);
     shift=shift*shift*(3-2*shift);
     var load=b.side*(1-2*shift);
     var release=b.withdraw>0?.92-b.withdraw:b.age-b.last;
@@ -2548,6 +2555,15 @@
       g.strokeStyle=k%2?'rgba(5,8,14,.4)':'rgba(183,203,227,.23)';
       g.lineWidth=k%2?2:.7;g.beginPath();g.moveTo(x+k*2.4*scale,y-23*scale+M.abs(k)*3);
       g.quadraticCurveTo(x+k*(9+p*4),y+35*scale,123+k*17,VH);g.stroke();
+    }
+    if(pinned||b.pinnedStep===b.step+1){
+      g.save();g.translate(x+29,y+27);
+      g.strokeStyle='#e0cba1';g.lineWidth=1;
+      g.beginPath();g.moveTo(-27,-36);g.lineTo(0,0);g.lineTo(33,58);g.stroke();
+      g.fillStyle='#b4895c';g.beginPath();g.arc(0,0,7,0,6.29);g.fill();g.stroke();
+      g.fillStyle='#271b14';
+      for(var hole=0;hole<4;hole++)g.fillRect((hole%2)*4-3,(hole>>1)*4-3,2,2);
+      g.restore();
     }
     g.restore();
     g.save();g.translate(x,y);g.scale(scale,scale);

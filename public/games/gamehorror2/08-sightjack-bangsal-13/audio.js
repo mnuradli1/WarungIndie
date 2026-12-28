@@ -291,7 +291,7 @@
     }
   }
 
-  function playStaticBurst(duration, vol) {
+  function playStaticBurst(duration, vol, stinger) {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
     var now = ctx.currentTime;
     var src = ctx.createBufferSource();
@@ -308,7 +308,7 @@
 
     src.connect(filter);
     filter.connect(g);
-    g.connect(masterGain);
+    g.connect(stinger ? window.AntologiMix.impactBus(masterGain) : masterGain);
     src.start(now, Math.random() * 0.6);
     src.stop(now + duration + 0.02);
   }
@@ -480,6 +480,24 @@
     beat(0.19, 52, 0.22 * level);
   }
 
+  // A breath through a brass whistle, then a lower, shorter answer.
+  function playWardWhistle() {
+    if(!isInitialized||!ctx||isMuted||isPaused)return;
+    for(var i=0;i<2;i++){
+      var t=ctx.currentTime+i*.48, pitch=i?882:1220, duration=i ? .24 : .37;
+      var tone=ctx.createOscillator(), breath=ctx.createGain();
+      tone.frequency.setValueAtTime(pitch*.74,t);
+      tone.frequency.exponentialRampToValueAtTime(pitch,t+.065);
+      tone.frequency.linearRampToValueAtTime(pitch*.93,t+duration);
+      breath.gain.setValueAtTime(.0001,t);
+      var level=(i ? .024 : .043)*(window.NightOptions?.gentle ? .45 : 1);
+      breath.gain.exponentialRampToValueAtTime(level,t+.06);
+      breath.gain.exponentialRampToValueAtTime(.0001,t+duration);
+      tone.connect(breath);breath.connect(worldBus);
+      tone.start(t);tone.stop(t+duration+.01);
+    }
+  }
+
   function playPagingChime() {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
     var now = ctx.currentTime;
@@ -542,7 +560,7 @@
 
     src.connect(bp);
     bp.connect(ng);
-    ng.connect(masterGain);
+    ng.connect(window.AntologiMix.impactBus(masterGain));
     src.start(now, 0.1, 0.8);
 
     // Dissonant metal scrape bow
@@ -561,7 +579,7 @@
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
       o.connect(lp);
       lp.connect(g);
-      g.connect(masterGain);
+      g.connect(window.AntologiMix.impactBus(masterGain));
       o.start(now);
       o.stop(now + 0.62);
     });
@@ -755,7 +773,7 @@
     g.gain.linearRampToValueAtTime(0.30, now + 0.03);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
     osc.connect(g);
-    g.connect(masterGain);
+    g.connect(window.AntologiMix.impactBus(masterGain));
     osc.start(now);
     osc.stop(now + 0.36);
   }
@@ -763,7 +781,7 @@
   function playDeathScare() {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
     var now = ctx.currentTime;
-    playStaticBurst(0.70, 0.65);
+    playStaticBurst(0.70, 0.65, true);
 
     var freqs = [184, 198, 590, 636];
     freqs.forEach(function (f) {
@@ -779,7 +797,7 @@
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.92);
       o.connect(lp);
       lp.connect(g);
-      g.connect(masterGain);
+      g.connect(window.AntologiMix.impactBus(masterGain));
       o.start(now);
       o.stop(now + 0.96);
     });
@@ -811,7 +829,7 @@
         typeof navigator.vibrate === 'function' &&
         !!(navigator.userActivation && navigator.userActivation.isActive);
       if (canVibe) {
-        navigator.vibrate(pattern);
+        window.NightPulse?.(pattern);
       }
     } catch (e) {}
 
@@ -863,6 +881,7 @@
     playPlayerStep: playPlayerStep,
     playHeartbeat: playHeartbeat,
     playPagingChime: playPagingChime,
+    playWardWhistle: playWardWhistle,
     playSpotScare: playSpotScare,
     playSightJackSelfShock: playSightJackSelfShock,
     playLinkOverload: playLinkOverload,

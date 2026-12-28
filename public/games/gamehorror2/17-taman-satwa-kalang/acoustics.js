@@ -58,6 +58,9 @@ const ambience = (() => {
     ],
     contact: [["saklar",.021,.139,.92,3.1,0,.002],["snap",.24,.116,1.11,.19,.03,.005]],
     deny: [["saklar",.043,.11,.65,1.82,0,.006]],
+    knock: [["knuckle",0,.275,.84,.57,0,.001]],
+    reply: [["knuckle",0,.245,1.07,.67,0,.001]],
+    answer: [["knuckle",0,.28,.73,.27,.15,.001]],
     select: [["saklar", .022, .069, 1.46, 2.4, 0, .002]],
   };
   let desk, paperEpoch = 0, lastPaper = -Infinity, preparingPaper = false;
@@ -86,6 +89,7 @@ const ambience = (() => {
       desk.resume().catch(() => {
         if (id === paperEpoch) stopPaper();
       });
+      if(notes[0][0]==="knuckle")samples.knuckle=castMetal("knock",desk);
       preparingPaper = notes.some(([name]) => !samples[name]);
       if (preparingPaper) await Promise.all(notes.map(([name]) => decode(name, desk)));
       if (id !== paperEpoch) return;
@@ -201,10 +205,10 @@ const ambience = (() => {
     gong:[1.18,[633,.37,.28],[653,.24,.25],[1156,.156,.145],[1921,.19,.183],[322,.23,.04]],
     knock:[.29,[214,.46,.031],[441,.284,.021],[974,.22,.038],[2059,.09,.057],[3692,.035,.024]]
   };
-  function castMetal(kind){
+  function castMetal(kind,audio=ctx){
     if(dies.has(kind))return dies.get(kind);
     const [seconds,...modes]=strikes[kind],hz=24000;
-    const buf=ctx.createBuffer(1,Math.ceil(hz*seconds),hz),data=buf.getChannelData(0);
+    const buf=audio.createBuffer(1,Math.ceil(hz*seconds),hz),data=buf.getChannelData(0);
     for(const [pitch,level,decay] of modes){
       const a=Math.exp(-1/(decay*hz)),w=2*Math.PI*pitch/hz;
       const c=2*a*Math.cos(w),d=a*a;
@@ -241,7 +245,7 @@ const ambience = (() => {
     test = false,
     cut = null,
   ) {
-    if (!ctx || (!cut?.clip && !samples[name]) || (!test && mode !== "play" && !(cut?.clip && mode==="film")) || (muted && !loop)) return;
+    if (!ctx || (!cut?.clip && !samples[name]) || (!test && mode !== "play" && !((cut?.clip||cut?.cinematic) && mode==="film")) || (muted && !loop)) return;
     const at = ctx.currentTime+(cut?.delay||0);
     const src = ctx.createBufferSource(),
       gain = ctx.createGain();
@@ -397,7 +401,9 @@ const ambience = (() => {
       try {
         ctx = new AudioContext({ latencyHint: "interactive" });
       } catch {
-        ctx = new AudioContext();
+        // Sandboxed portals can expose the constructor but refuse a context.
+        // Standard media playback and captions still work in that case.
+        try {ctx = new AudioContext()}catch{return}
       }
       master = ctx.createGain();
       const limiter = ctx.createDynamicsCompressor();
@@ -478,6 +484,7 @@ const ambience = (() => {
     const clip = ratriClips[key];
     if (!clip || muted || !config.voice || !window.AudioContext) return;
     begin();
+    if(!ctx)return;
     const epoch = voiceEpoch;
     line = key;
     const bytes = Uint8Array.from(atob(clip.data), (c) => c.charCodeAt(0));
@@ -691,7 +698,7 @@ const ambience = (() => {
     const quarantine = Math.abs(p.x) < 3 && Math.abs(p.z) < 16;
     const clinic = Math.abs(p.z + 80) < 3 && Math.abs(p.x) < 16;
     const indoor = quarantine || clinic || expansionInside(p.x, p.z) || frontierInside(p.x, p.z);
-    const actor = enclosure ? (enclosure.done ? null : enclosure.mob) : active ? hunter : null;
+    const actor = enclosure ? (rollCall17.threat(enclosure) ? enclosure.mob : null) : active ? hunter : null;
     const dist = actor ? distance(p, actor) : 100;
     const danger = Math.max(0, 1 - dist / 24),
       pulse = Math.max(danger, 1 - stamina / 100),
