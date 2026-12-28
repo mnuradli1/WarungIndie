@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { nightGame, useNightFrame } from '../lib/useNightFrame';
 import {
   AlertTriangle,
   Camera,
@@ -175,6 +176,9 @@ export const GameDetailView: React.FC = () => {
   const touchStartX = useRef<number | null>(null);
   const inlineStageRef = useRef<HTMLDivElement>(null);
   const inlineIframeRef = useRef<HTMLIFrameElement>(null);
+  const playTrigger = useRef<HTMLButtonElement>(null);
+  const night = nightGame(game?.playUrl);
+  const heldByPage = useNightFrame(inlineIframeRef, night && inlinePlaying && inlineLoaded && inlineSwReady, inlineControlsOpen);
   const controlsPopoverRef = useRef<HTMLDivElement>(null);
   const snapTimeoutRef = useRef<number | null>(null);
   const incrementPlaytimeRef = useRef(incrementPlaytime);
@@ -326,6 +330,7 @@ export const GameDetailView: React.FC = () => {
     const gameId = game.id;
     let buffered = 0;
     const interval = window.setInterval(() => {
+      if (heldByPage.current || document.hidden) return;
       setInlineSessionSeconds((s) => s + 1);
       incrementPlaytimeRef.current(gameId, 1);
       buffered += 1;
@@ -421,6 +426,7 @@ export const GameDetailView: React.FC = () => {
     setInlineControlsOpen(false);
     setInlineLoaded(false);
     setInlineSwReady(false);
+    if (nightGame(game.playUrl)) setTheaterMode(true);
     setInlinePlaying(true);
   }, [game, deviceClass, launchWebGame, inlinePlaying]);
 
@@ -442,9 +448,17 @@ export const GameDetailView: React.FC = () => {
     if (!inlinePlaying || !game) return;
     const onMsg = async (ev: MessageEvent) => {
       const data = ev.data;
-      if (!data || data.source !== 'warungindie-bridge') return;
+      if (!data || data.source !== 'warungindie-bridge' || ev.source !== inlineIframeRef.current?.contentWindow) return;
+      if (data.type === 'WI_SHORTCUT' && nightGame(game.playUrl)) {
+        if (data.key === 'm') setInlineMuted(v => !v);
+        if (data.key === 'f') void handleInlineFullscreen();
+        if (data.key === 'h') setInlineControlsOpen(v => !v);
+        if (data.key === 's') handleInlineSnapshot();
+        return;
+      }
       if (data.type === 'WI_EXIT_TO_STORE') {
         stopInlinePlay();
+        requestAnimationFrame(() => playTrigger.current?.focus({ preventScroll: true }));
         return;
       }
       if (data.type !== 'WI_SNAPSHOT_RESULT') return;
@@ -475,7 +489,7 @@ export const GameDetailView: React.FC = () => {
         snapTimeoutRef.current = null;
       }
     };
-  }, [inlinePlaying, game, stopInlinePlay, t]);
+  }, [inlinePlaying, game, stopInlinePlay, t, handleInlineFullscreen, handleInlineSnapshot]);
 
   // Tutup popover kontrol saat klik di luar atau tekan Esc.
   useEffect(() => {
@@ -780,6 +794,7 @@ export const GameDetailView: React.FC = () => {
             <div className="rounded-2xl border border-garis/60 bg-kayu shadow-2xl">
               <div
                 ref={inlineStageRef}
+                data-night-display={night ? (isStageFullscreen ? 'full' : theaterMode ? 'theater' : 'inline') : undefined}
                 className={`relative flex w-full items-center justify-center overflow-hidden bg-black ${
                   isStageFullscreen
                     ? 'h-screen rounded-none'
@@ -1078,6 +1093,7 @@ export const GameDetailView: React.FC = () => {
                     <button
                       type="button"
                       onClick={handlePlay}
+                      ref={playTrigger}
                       className="pointer-events-auto btn-main group/play inline-flex min-h-[52px] items-center gap-2.5 rounded-full px-6 py-3 text-[16px] font-bold shadow-[0_12px_32px_rgba(0,0,0,0.7)] ring-2 ring-lampu/40 transition hover:scale-[1.03] sm:px-7 sm:text-[18px]"
                     >
                       <Play className="h-5 w-5 fill-current transition-transform group-hover/play:scale-110" />

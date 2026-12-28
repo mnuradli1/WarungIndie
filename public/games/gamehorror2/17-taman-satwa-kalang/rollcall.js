@@ -91,7 +91,7 @@ const rollCall17=(()=>{
     ambience.strike("knock",.27,0,.73);
     rumble17(91,.2,.07);
     notify(distance(p,b)<3.2?"It knows the signal. Save its name.":
-      "It knows the signal. Reach the terminal before it wakes.",3);
+      "It knows the signal. Follow the mint lights to the terminal.",3);
     return true;
   }
   // Touch release and Use can land between consecutive updates. Accept
@@ -385,3 +385,8 @@ const rollCall17=(()=>{
   function off(){if(hall)hall.visible=false}
   return {tracked,openTerminal,task,name:id=>kept().includes(id)?roster[id]?.[0]:null,secondTap,releaseWindow,tick,calm,threat,clear,enter,cancel,prompt,collect,kept,record,book,goal,prepare,off,filmFrame};
 })();
+
+function keeperLight17(b){
+  if(b.done)return 5;
+  return rollCall17.calm(b)?3:b.freeze>0?4:b.listening?b.beats:0;
+}

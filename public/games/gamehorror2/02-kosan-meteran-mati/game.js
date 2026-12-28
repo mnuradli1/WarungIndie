@@ -408,7 +408,8 @@
       syncMuteUI();
     });
     window.WarungIndieSDK.onParentCommand('pause', function (isPaused) {
-      parentPaused = !!isPaused;
+      if (parentPaused === isPaused) return;
+      parentPaused = isPaused;
       if (isPaused) {
         if (state.phase === 'playing') {
           state.phase = 'paused';
@@ -1039,6 +1040,12 @@
     }
   });
 
+  // Returning early can skip over 03:00. Account for the jump as well as the clock.
+  function checkTokenKeeper(previous) {
+    if (previous < 60 && state.nightTime >= 60 && !state.hadBlackout && !state.powerOut && state.kwh > 0)
+      window.WarungIndieSDK?.achieve?.('kosan-token-keeper');
+  }
+
   function completeCurrentTripAtRoom04() {
     Audio.playMcbFlip(true, false);
     if (state.tripStage >= 3) {
@@ -1046,7 +1053,9 @@
       return;
     }
     var nextStage = state.tripStage + 1;
+    var previousTime = state.nightTime;
     state.nightTime = nextStage === 2 ? 48 : 102; // 02:48 / 03:42
+    checkTokenKeeper(previousTime);
     state.facing = 1;
     btnTurn.classList.remove('back');
     elStepMain.textContent = 'MAJU';
@@ -1314,6 +1323,7 @@
 
     state.phase = 'playing';
     state.nightTime = 0;
+    state.hadBlackout = false;
     state.coins = { left:3, last:0, remaining:0, target:0, learned:false, saved:0 };
     coinPanel.hidden = true;
     state.depth = 0.15;
@@ -1463,6 +1473,7 @@
     }
     // Gentle time progression within each trip segment
     var segMax = state.tripStage === 1 ? 46 : (state.tripStage === 2 ? 100 : 149);
+    var previousTime = state.nightTime;
     if (state.nightTime < segMax) {
       state.nightTime = Math.min(segMax, state.nightTime + dt * 0.55);
     }
@@ -1577,6 +1588,7 @@
       state.kwh = Math.max(0, state.kwh - dt * drainBase * drainMul * (window.Malam?.easy ? .66 : 1));
       if (state.kwh <= 0 && !state.powerOut) {
         state.powerOut = true;
+        state.hadBlackout = true;
         state.fluoPower = 0;
         if(state.meterOpen)syncMeterPanelUI();
         Audio.playPowerTrip();
@@ -1593,6 +1605,8 @@
         Audio.playMeterBeep(distToMeter, behind, critical);
       }
     }
+
+    checkTokenKeeper(previousTime);
 
     // Meter Panel Token Hold Progress
     if (state.meterOpen && holdToken && !btnTokenHold.disabled && !state.tripNeedReturn) {
@@ -2002,6 +2016,7 @@
       // Check if player shines flashlight directly at Kamar 05 doorway peek
       var lookingAtDoor = relD > 0.2 && relD < 2.6 && state.torchOn && !state.crouched && state.aimX < 0.52;
       if (lookingAtDoor) {
+        if (!st.glareTime) window.WarungIndieSDK?.achieve?.('kosan-met-shadow');
         st.glareTime += dt;
         if (st.glareTime > 1.55) {
           triggerDreadAndScare(
@@ -2102,6 +2117,7 @@
       // Shining flashlight right at stalker's face provokes lunge!
       var beamOnEntity = relD > 0.15 && relD < 3.2 && state.torchOn && !state.crouched && Math.abs(state.aimX - 0.5) < 0.26;
       if (beamOnEntity) {
+        if (!st.glareTime) window.WarungIndieSDK?.achieve?.('kosan-met-shadow');
         st.glareTime += dt;
         if (st.glareTime > 0.65 && st.glareTime - dt <= 0.65) {
           Audio.playVocal('guttural_groan', 0, 0, -0.4);
@@ -2121,6 +2137,7 @@
 
       // Close proximity check!
       if (dist < 0.62) {
+        window.WarungIndieSDK?.achieve?.('kosan-met-shadow');
         if (playerHidden) {
           // Terrifying close pass — player survives!
           st.state = 'passing';

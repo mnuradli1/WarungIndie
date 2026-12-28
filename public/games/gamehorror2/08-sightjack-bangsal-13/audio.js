@@ -99,9 +99,9 @@
       limiter.attack.value = 0.005;
       limiter.release.value = 0.15;
       masterGain.connect(limiter);
-      limiter.connect(ctx.destination);
+      limiter.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
     } else {
-      masterGain.connect(ctx.destination);
+      masterGain.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
     }
 
     // World ambience & foley bus (muffles deeply during Sight-Jack)

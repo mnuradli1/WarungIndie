@@ -432,52 +432,59 @@ $("hold").onlostpointercapture = (e) => {
 };
 
 // Fragments of the actual park audio beneath each recovered transcript.
-let tapeTimers = [];
-function stopTape() {
+const tapeTimers=[];
+let tapeMedia=null;
+function stopTape(){
   ambience.stopVoice();
-  tapeTimers.forEach(clearTimeout);
-  tapeTimers = [];
-}
-function playTape(id) {
-  stopTape();
-  const clip = ratriClips["t" + id];
-  const voiced = config.voice && !muted && clip;
-  if (voiced) ambience.speak("t" + id, true);
-  effect(radioFX);
-  const ids = ["lock", "giant", "glass", "click", "train", "flare", "engine"];
-  const palette = [
-    0, 1, 2, 3, 0, 1, 3, 2, 5, 3, 2, 1, 4, 0, 1, 5, 3, 1, 4, 4, 2, 2, 0, 1, 0,
-    2, 6, 1, 0, 3,
-  ];
-  const cue = ids[palette[id]];
-  const source = fxBank[cue];
-  const btn = document.createElement("button");
-  btn.className = "cassette";
-  btn.textContent = voiced
-    ? "◉ REPLAY " + keeperTapes[id].speaker.split(" ")[0].toUpperCase()
-    : "◉  REPLAY AMBIENCE";
-  btn.onclick = () => {
-    source.pause();
-    btn.remove();
-    playTape(id);
-  };
-  if (voiced) {
-    const duration = document.createElement("span");
-    duration.textContent = " · " + Math.ceil(clip.length) + " s";
-    btn.append(duration);
+  for(const timer of tapeTimers)clearTimeout(timer);
+  tapeTimers.length=0;
+  if(tapeMedia){
+    for(const source of tapeMedia)source.pause();
+    tapeMedia=null;
   }
+}
+function playTape(id){
+  stopTape();
+  const clip=ratriClips["t"+id],voiced=clip&&config.voice&&window.AudioContext;
+  const btn=document.createElement("button");
+  btn.className="cassette";
   $("card").append(btn);
-  tapeTimers.push(
-    setTimeout(
-      () => sfx(cue, voiced ? 0.09 : 0.29, 0.8 + (id % 6) * 0.053),
-      720,
-    ),
-  );
-  tapeTimers.push(
-    setTimeout(
-      () =>
-        sfx(ids[(id + 3) % 7], voiced ? 0.06 : 0.15, 0.78 + (id % 4) * 0.075),
-      2650,
-    ),
-  );
+  if(muted){
+    btn.disabled=true;
+    btn.textContent="Audio muted";
+    return;
+  }
+  const ids=["lock","giant","glass","click","train","flare","engine"];
+  const palette=[0,1,2,3,0,1,3,2,5,3,2,1,4,0,1,5,3,1,4,4,2,2,0,1,0,2,6,1,0,3];
+  const cue=ids[palette[id]],tail=ids[(id+3)%7];
+  const name=voiced?keeperTapes[id].speaker.split(" ")[0].toUpperCase():"AMBIENCE";
+  function stop(){
+    stopTape();
+    btn.classList.remove("rolling");
+    btn.textContent="REPLAY "+name;
+    btn.onclick=start;
+  }
+  function start(){
+    stopTape();
+    const media=tapeMedia=[radioFX,fxBank[cue],fxBank[tail]];
+    if(voiced)ambience.speak("t"+id,true);
+    effect(radioFX);
+    btn.classList.add("rolling");
+    btn.textContent="STOP TAPE"+(voiced?" · "+Math.ceil(clip.length)+" s":"");
+    btn.onclick=stop;
+    const later=(fn,ms)=>tapeTimers.push(setTimeout(fn,ms));
+    later(()=>sfx(cue,voiced?.09:.29,.8+(id%6)*.053),720);
+    later(()=>sfx(tail,voiced?.06:.15,.78+(id%4)*.075),2650);
+    // The recording length can vary with the decoder. Wait for all sources
+    // to finish, including the last cue on recordings without dialogue.
+    later(()=>{
+      const finish=()=>{
+        if(tapeMedia!==media)return;
+        if(!btn.isConnected||(!ambience.speaking()&&media.every(a=>a.paused||a.ended)))stop();
+        else tapeTimers[2]=setTimeout(finish,180);
+      };
+      finish();
+    },2900);
+  }
+  start();
 }

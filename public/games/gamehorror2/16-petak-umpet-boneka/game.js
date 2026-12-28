@@ -572,6 +572,21 @@
     if (node.disabled !== value) node.disabled = value;
   }
 
+  function airPerSecond(){return state.hardMode?15.6:12}
+  // The TV line tightens on a committed step. On Easy a full patrol
+  // can last 8.6 seconds, longer than a whole lung. Use the same cue
+  // for the thread, the whisper and the tactile button label.
+  function tvCue(){
+    var d=state.doll;
+    if(!state.tvTrap||state.playerRoom!=='tamu'||state.phase!=='playing'||d.inRoom||state.bent)return '';
+    if(!isAdjacent('tamu',d.room))return 'far';
+    if(isBraced('tamu',d.room))return 'brace';
+    var direct=d.destination?d.destination==='tamu':d.plan?.to==='tamu';
+    var lead=state.nightmare?2.35:state.hardMode?3.2:window.Malam?.easy?5.3:4.35;
+    if(!direct||d.moveTimer>lead)return 'wait';
+    if(state.exhaustedTimer>0 || state.breath<(d.moveTimer+.22)*airPerSecond())return 'air';
+    return state.isHiding?'held':'ready';
+  }
   function updateControlsUI() {
     var room = ROOMS[state.playerRoom];
     var sewing = room.id === 'jahit' && !!state.threads && !state.isHiding && !state.doll.inRoom;
@@ -602,6 +617,31 @@
       hudText(elSpotStatus, room.spot, 'hud-spot');
       hideHint = state.isHiding ? 'lepaskan untuk keluar • jaga sisa napas' : 'tahan untuk sembunyi di ' + room.spot;
     }
+    var tv=tvCue();
+    if(tv){
+      if(tv==='ready')hideHint='sembunyi sampai benangnya putus';
+      else if(tv==='held')hideHint='terus tahan sampai layar pecah';
+      else if(tv==='air')hideHint=state.isHiding?'lepas dulu, isi napas':'isi napas dulu';
+      else if(tv==='brace')hideHint='pintunya terganjal';
+      else hideHint='tunggu benang TV menegang';
+      if(tv!==state.tvStage){
+        if(tv==='ready'&&state.tvStage!=='held'){
+          showWhisper('benangnya tegang. tahan sembunyi sekarang!', 'doll', Math.min(3.3,state.doll.moveTimer+.2));
+          if(!state.wireSounded){
+            state.wireSounded=true;
+            global.BonekaAudio?.playTightLine?.();
+          }
+        }else if(tv==='brace'){
+          showWhisper('gagangnya goyang. ada kayu di balik pintu itu.', 'doll', 2.5);
+        }else if(tv==='wait'||tv==='far'){
+          showWhisper('di layar, kamu masih berdiri. tunggu benangnya menegang.', 'salt', 3.2);
+        }else if(tv==='air'){
+          showWhisper('jangan tahan dulu. tarik napas pelan-pelan.', 'salt', 2.2);
+        }
+      }
+    }
+    if(!tv||tv==='far'||tv==='brace')state.wireSounded=false;
+    state.tvStage=tv;
     elBtnHide.classList.toggle('camp-danger', yanked || remembered);
     hudText(elBtnHideSub, state.bent ? 'jangan keluar sebelum benangnya putus' : hideHint);
 
@@ -611,9 +651,11 @@
     } else if (state.doll.inRoom) {
       hudText(elAlert, fleeing ? 'Lari ' + (Math.ceil(state.doll.yankTimer*10)/10).toFixed(1) + ' dtk' :
         state.isHiding && state.doll.inspect>.85 ? 'menguping' : 'di dalam ruang', 'hud-alert danger');
+    } else if (tv) {
+      hudText(elAlert, tv==='ready'?'tahan sekarang':tv==='held'?'terus tahan':tv==='air'?'isi napas':
+        tv==='brace'?'terganjal':'tunggu benang', 'hud-alert near');
     } else if (isAdjacent(state.playerRoom, state.doll.room)) {
-      hudText(elAlert, state.tvTrap && room.id==='tamu' ? 'tahan sekarang' :
-        state.doll.plan?.to===state.playerRoom ? (isBraced(state.doll.room,state.playerRoom)?'kayu berderak':'gagang berputar') :
+      hudText(elAlert, state.doll.plan?.to===state.playerRoom ? (isBraced(state.doll.room,state.playerRoom)?'kayu berderak':'gagang berputar') :
         'dekat pintu', 'hud-alert near');
     } else {
       hudText(elAlert, 'sepi', 'hud-alert');
@@ -690,9 +732,7 @@
       state.tvTrap=true;
       state.choosing=false;
       state.doll.destination='tamu';
-      state.doll.moveTimer=Math.min(3.8,state.doll.moveTimer);
-      showWhisper(isAdjacent('tamu',state.doll.room) ? 'di ambang pintu. tahan sembunyi sekarang!' :
-        'di layar, kamu masih berdiri. tunggu benang menegang sebelum sembunyi.', 'salt', 4);
+      state.doll.moveTimer=clamp(state.doll.moveTimer,state.hardMode?1.4:2,3.8);
       if(global.BonekaAudio)global.BonekaAudio.playHideRustle(true);
     }else if(state.brace){
       // The hinge squeals here, not wherever the player runs next. Never
@@ -1292,9 +1332,6 @@
         } else {
           var vn = getVectorToRoom(next);
           var adj = isAdjacent(state.playerRoom, next);
-          if(adj && state.tvTrap && state.playerRoom==='tamu'){
-            showWhisper('benangnya tegang. tahan sembunyi sekarang!', 'doll', 3.3);
-          }
           pulseRadarToward(next, adj ? 0.78 : 0.34);
           if (global.BonekaAudio) {
             global.BonekaAudio.playDollSteps(vn.x3, vn.y3, vn.z3, adj ? 6 : 4, adj ? 0.82 : 0.4, ROOMS[next].isWood);
@@ -1408,6 +1445,7 @@
 
     memory.route=state.steps;
     memory.deaths++;
+    if (state.doll.yankState === 'yanked') window.WarungIndieSDK?.achieve?.('pu-found');
     memory.lastDeathRoom = ROOMS[state.playerRoom].name;
     memory.lastReason = reason;
     if(state.favorite)memory.favorite=state.favorite;
@@ -1455,6 +1493,7 @@
     state.phase = 'victory';
     memory.route=state.steps;
     memory.wins++;
+    if (!state.reflected && state.saltCount >= 3) window.WarungIndieSDK?.achieve?.('pu-salt-win');
     if (state.hardMode) memory.hardWins++;
 
     var endingId = 'normal';
@@ -1670,7 +1709,7 @@
       state.exhaustedTimer -= dt;
       state.breath = Math.min(100, state.breath + dt * 18);
     } else if (state.isHiding) {
-      var drain = state.hardMode ? 15.6 : 12.0;
+      var drain = airPerSecond();
       state.breath = Math.max(0, state.breath - dt * drain);
       if (state.breath <= 0) {
         state.isHiding = false;
@@ -1931,7 +1970,7 @@
       sctx.fillStyle='rgba(125,153,167,.30)';
       sctx.beginPath();sctx.moveTo(163,229);sctx.lineTo(184,229);sctx.lineTo(194,273);
       sctx.lineTo(104,273);sctx.fill();
-      if(state.tvTrap && !state.doll.inRoom && isAdjacent('tamu',state.doll.room)){
+      if(state.tvTrap && !state.doll.inRoom && isAdjacent('tamu',state.doll.room) && !isBraced('tamu',state.doll.room)){
         // She moves only when the thread ticks. The doorway clips the body,
         // so the player sees the head first, then a hand reaching for the wire.
         var approach=reducedMotion.matches ? .72 : 1-Math.min(1,Math.floor(state.doll.moveTimer*3)/16);
@@ -2767,9 +2806,9 @@
       sctx.save();sctx.strokeStyle='#bc5342';sctx.lineWidth=1;
       for(var wire=0;wire<5;wire++){
         sctx.beginPath();sctx.moveTo(50+wire*9,172);
-        var taut=isAdjacent('tamu',state.doll.room);
+        var taut=state.tvStage==='ready'||state.tvStage==='held';
         if(taut)sctx.strokeStyle='#ff674c';
-        sctx.quadraticCurveTo(110,taut?199+Math.sin(state.t*19+wire)*2:244+wire*3,180,232-wire*4);sctx.stroke();
+        sctx.quadraticCurveTo(110,taut?199+(reducedMotion.matches||window.NightOptions?.still?0:Math.sin(state.t*19+wire)*2):244+wire*3,180,232-wire*4);sctx.stroke();
       }
       sctx.restore();
     }
@@ -2961,7 +3000,7 @@
     state.nightmare=!!window.Malam?.nightmare;
     state.braces=state.hardMode || state.nightmare ? 1 : 2;
     state.brace=null;state.threadedBrace=null;state.choosing=false;
-    state.tvTrap=false;state.reflected=false;
+    state.tvTrap=false;state.reflected=false;state.tvStage='';state.wireSounded=false;
     if (global.BonekaAudio) {
       global.BonekaAudio.unlock();
       if (global.BonekaAudio.resetRun) global.BonekaAudio.resetRun();
@@ -3285,14 +3324,13 @@
 
   if (global.WarungIndieSDK && global.WarungIndieSDK.onParentCommand) {
     global.WarungIndieSDK.onParentCommand('mute', function (m) { toggleMute(m); });
+    var ownsParentPause = false;
     global.WarungIndieSDK.onParentCommand('pause', function (p) {
-      if (p) {
-        pauseGame(true);
-        if (global.BonekaAudio && global.BonekaAudio.setPaused) global.BonekaAudio.setPaused(true);
-      } else {
-        resumeGame();
-        if (global.BonekaAudio && global.BonekaAudio.setPaused) global.BonekaAudio.setPaused(false);
-      }
+      if (p === ownsParentPause || (p && state.phase === 'paused')) return;
+      ownsParentPause = p;
+      if (p && state.phase === 'playing') pauseGame(true);
+      else if (!p && state.phase === 'paused') resumeGame();
+      else if (global.BonekaAudio && global.BonekaAudio.setPaused) global.BonekaAudio.setPaused(p);
     });
   }
 

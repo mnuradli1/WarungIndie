@@ -84,9 +84,9 @@
           this.compressor.attack.value = 0.004;
           this.compressor.release.value = 0.18;
           this.masterGain.connect(this.compressor);
-          this.compressor.connect(this.ctx.destination);
+          this.compressor.connect(window.WarungIndieSDK?.output?.(this.ctx) || this.ctx.destination);
         } else {
-          this.masterGain.connect(this.ctx.destination);
+          this.masterGain.connect(window.WarungIndieSDK?.output?.(this.ctx) || this.ctx.destination);
         }
 
         this.ambienceGain = this.ctx.createGain();

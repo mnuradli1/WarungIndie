@@ -83,7 +83,7 @@
         ctx = existingCtx || new AC();
         masterGain = ctx.createGain();
         masterGain.gain.value = muted ? 0.0001 : 0.92;
-        masterGain.connect(existingMaster || ctx.destination);
+        masterGain.connect(existingMaster || window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
         // Some rooms physically close over the listener. Keep the direct
         // story line on the same near bus as breathing, still under master
         // mute and compression. Its wall reflections stay inside the room.

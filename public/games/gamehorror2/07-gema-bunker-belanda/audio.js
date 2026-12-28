@@ -47,7 +47,7 @@
     masterComp.ratio.value = 8;
     masterComp.attack.value = 0.005;
     masterComp.release.value = 0.16;
-    masterComp.connect(ctx.destination);
+    masterComp.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
 
     masterGain = ctx.createGain();
     masterGain.gain.value = muted ? 0.0001 : 0.92;

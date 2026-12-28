@@ -55,6 +55,8 @@ const wildlife = (() => {
     new T.MeshLambertMaterial({ color: 0x273443, side: T.DoubleSide }),
     64,
   );
+  skin.name="Park scavengers";
+  wings.name="Flight feathers";
   const pose = new T.Object3D(),
     part = new T.Object3D();
   for (let batch of [skin, wings]) {
@@ -66,6 +68,10 @@ const wildlife = (() => {
     cape = new T.Color(0x34475b),
     ashGrey = new T.Color(0x6d7a80),
     boneWhite = new T.Color(0xbcb197),
+    iris = new T.Color(0x0e0c0a),
+    throat = new T.Color(0x305c57),
+    horn = new T.Color(0xe6a752),
+    shell = new T.Color(0x675359),
     beak = new T.Color(0x9b702e),
     shine = new T.Color(0xffdc88),
     fur = new T.Color(0x594437),
@@ -147,7 +153,7 @@ const wildlife = (() => {
     for (let g of groups)
       if ((g.x - x) ** 2 + (g.z - z) ** 2 < 26 ** 2) flush(g, x, z);
   }
-  function bird(g, j, t, near) {
+  function bird(g, j, t, near, detail) {
     const a = g.phase + j * 2.39996;
     const offset = 0.43 + 0.32 * j;
     const age = t - g.start - j * 0.081;
@@ -158,95 +164,68 @@ const wildlife = (() => {
     const course = g.dir + 0.093 * Math.sin(a * 3);
     const side = r * (6 + j * 0.33) * Math.sin(pi * u),
       forward = (8 + j * 0.58) * Math.sin(tau * u);
-    const y = r * (8.2 + j * 0.46) + 0.035 * Math.sin(t * 8 + a);
-    const drift = 0.15 * Math.sin(t * 0.69 + a);
-    const x =
-      g.x +
-      (offset + drift) * Math.cos(a) +
-      forward * Math.sin(course) +
-      side * Math.cos(course);
-    const z =
-      g.z +
-      (offset + drift) * Math.sin(a) +
-      forward * Math.cos(course) -
-      side * Math.sin(course);
-    const tilt = airborne
-      ? Math.atan2(
-          (6 + j * 0.33) * 0.5 * Math.sin(tau * u),
-          (8 + j * 0.58) * Math.cos(tau * u),
-        )
-      : 0;
-    const flap = airborne
-      ? 0.16 + 0.88 * Math.sin(t * 28 + a) * (u > 0.61 && u < 0.86 ? 0.16 : 1)
-      : 0;
-    const peck = airborne ? 0 : Math.max(0, Math.cos(t * 4.1 + a)) ** 5;
-    const idle = a + 0.29 * Math.sin(t * 1.8 + a);
-    const gaze = Math.atan2(p.x - x, p.z - z) - idle;
-    const wary =
-      near && !hidden ? smooth((8 - Math.hypot(p.x - x, p.z - z)) * 0.22) : 0;
-    const heading = airborne
-      ? course + tilt
-      : idle + wary * Math.atan2(Math.sin(gaze), Math.cos(gaze));
-    const s = 0.87 + 0.067 * (j % 4);
-    pose.position.set(x, 0.277 + y, z);
-    pose.rotation.set(
-      airborne ? -0.37 * Math.cos(pi * u) : peck * 0.41,
-      heading,
-      airborne ? 0.32 * r : 0,
-      "YXZ",
-    );
+    // Ground travel happens between two fixed spots. Keep the supporting
+    // foot quiet instead of bobbing the whole bird through the concrete.
+    const step=t*.78+a, go=smooth((Math.cos(step)-.2)*1.4),
+      stride=Math.sin(step*8), hops=Math.sin(pi*go),
+      drift=.22*(go-.5), landing=airborne?smooth(Math.min(u,1-u)*12):0;
+    const sideDir=Math.cos(a),fwdDir=Math.sin(a);
+    const x=g.x+(offset+drift)*sideDir+forward*Math.sin(course)+side*Math.cos(course);
+    const z=g.z+(offset+drift)*fwdDir+forward*Math.cos(course)-side*Math.sin(course);
+    const tilt=airborne?Math.atan2((6+j*.33)*.5*Math.sin(tau*u),(8+j*.58)*Math.cos(tau*u)):0;
+    const flap=.16+.91*Math.sin(t*28+a)*(u>.61&&u<.86?.16:1);
+    const idle=pi*.5-a+pi*smooth(.5+Math.sin(step)*2.2);
+    const gaze=Math.atan2(p.x-x,p.z-z)-idle;
+    const wary=near&&!hidden?smooth((7-Math.hypot(p.x-x,p.z-z))*.19):0;
+    const look=idle+wary*Math.atan2(Math.sin(gaze),Math.cos(gaze));
+    const heading=look+landing*Math.atan2(Math.sin(course+tilt-look),Math.cos(course+tilt-look));
+    const peck=airborne?0:Math.max(0,Math.cos(t*3.84+a))**5*(1-wary*.89)*(1-hops);
+    const s=.83+.058*(j%4),rise=.241+.009*hops*Math.abs(stride);
+    pose.position.set(x,.011+rise*s+r*(8.2+j*.46),z);
+    pose.rotation.set(-.37*Math.cos(pi*u)*landing,heading,.32*r,"YXZ");
     pose.scale.setScalar(s);
     pose.updateMatrix();
-    const pigeon = j % 4 === 1;
-    dot(pigeon ? ashGrey : cape, 0, 0, 0, 0.129, 0.139, 0.247, -0.32);
-    dot(
-      pigeon ? cape : dark,
-      0,
-      0.115 - 0.033 * peck,
-      0.17,
-      0.115,
-      0.12,
-      0.122,
-    );
-    dot(beak, 0, 0.104 - 0.054 * peck, 0.295, 0.048, 0.033, 0.107, 0.21);
-    dot(dark, 0, -0.022, -0.237, 0.109, 0.036, 0.195, 0.07);
-    for (let sign = -1; sign <= 1; sign += 2) {
-      if (near)
-        dot(
-          shine,
-          sign * 0.086,
-          0.143 - 0.039 * peck,
-          0.229,
-          0.018,
-          0.017,
-          0.017,
-        );
-      if (airborne) {
-        joint(
-          0.074 * sign,
-          0.024,
-          0,
-          1,
-          1,
-          1,
-          0,
-          0,
-          sign > 0 ? flap : pi - flap,
-        );
-        wings.setMatrixAt(pinions++, part.matrix);
-      } else {
-        dot(
-          pigeon ? boneWhite : dark,
-          0.101 * sign,
-          0.022,
-          -0.055,
-          0.045,
-          0.089,
-          0.202,
-          -0.29,
-        );
-        if (near)
-          dot(beak, sign * 0.055, -0.162, 0.002, 0.019, 0.132, 0.023, 0.14);
+
+    // A collared pigeon amongst the pied starlings. All of the plumage,
+    // beaks and legs share the existing instance buffers.
+    const pigeon=j%4===1,white=pigeon?ashGrey:boneWhite;
+    const neck=.185+.034*wary-.24*peck-.13*landing;
+    const bill=.165+.122*peck+.07*landing+.01*Math.sin(5*t+a);
+    const pitch=.14+.78*peck-.13*wary;
+    const body=-.32+.44*peck+.24*landing;
+    dot(pigeon?ashGrey:dark,0,0,0,.12,.131,.223,body);
+    dot(pigeon?cape:dark,0,neck,bill,.092,.092,.108,pitch);
+    dot(pigeon?shell:beak,0,neck-.012-.126*Math.sin(pitch),bill+.125*Math.cos(pitch),.031,.022,.075,pitch);
+    dot(dark,0,-.029+.109*peck,-.262,.082,.032,.174,-.19+.65*peck);
+    if(near){
+      dot(white,0,-.046-.017*peck,.063,.103,.103,.153,body);
+      dot(pigeon?throat:dark,0,neck*.56,bill*.77,.094,.116,.123,-.53+peck);
+      dot(pigeon?dark:horn,0,neck-.014-.182*Math.sin(pitch),bill+.181*Math.cos(pitch),.016,.012,.046,pitch);
+    }
+    for(let sign=-1;sign<=1;sign+=2){
+      if(near){
+        dot(pigeon?throat:boneWhite,sign*.069,neck-.018,bill-.021,.029,.036,.064,pitch);
+        dot(pigeon?beak:horn,sign*.076,neck+.007,bill+.042,.018,.021,.026,pitch);
+        dot(iris,sign*.086,neck+.008,bill+.048,.015,.015,.018,pitch);
+        if(detail)dot(shine,sign*.095,neck+.015,bill+.055,.005,.005,.005);
+      }
+      if(airborne){
+        joint(.074*sign,.024,0,1,1,1,0,0,sign>0?flap:pi-flap);
+        wings.setMatrixAt(pinions++,part.matrix);
+      }else{
+        dot(pigeon?cape:dark,sign*.096,.036,-.057,.046,.092,.199,body);
+        if(near){
+          dot(pigeon?ashGrey:boneWhite,sign*.133,.034,-.09,.013,.029,.089,body+.23);
+          if(detail)dot(cape,sign*.112,.015,-.163,.018,.034,.142,body);
+          const hock=pigeon?rose:beak;
+          const lift=hops*Math.max(0,sign*stride)*.066;
+          const footZ=.024+.054*hops*Math.cos(step*8)*sign;
+          const dy=rise-.144-lift,dz=footZ+.032;
+          dot(hock,sign*.045,-.11,-.015,.019,.062,.021,-.45);
+          dot(hock,sign*.046,-.13-.5*dy,(footZ-.032)*.5,.011,.55*Math.hypot(dy,dz),.012,-Math.atan2(dz,dy));
+          dot(hock,sign*.046,-rise+.011+lift,footZ+.012,.014,.011,.062);
+          if(detail)dot(hock,sign*.065,-rise+.011+lift,footZ+.022,.009,.009,.041,0,sign*.69);
+        }
       }
     }
   }
@@ -423,7 +402,7 @@ const wildlife = (() => {
         )
           continue;
         const close2 = (p.x - g.x) ** 2 + (p.z - g.z) ** 2;
-        const radius = g.rodent ? ratRange : birdRange;
+        const radius=g.rodent?ratRange:birdRange+(.43+(g.count-1)*.32)*.75;
         if (!hidden && close2 < radius * radius) flush(g, p.x, p.z);
         if (
           active &&
@@ -432,15 +411,17 @@ const wildlife = (() => {
           (hunter.x - g.x) ** 2 + (hunter.z - g.z) ** 2 < 28
         )
           flush(g, hunter.x, hunter.z);
-        const near = d < 144;
+        const near = d < 144, detail = d < 49;
+        // At most 27 parts per close bird, 21 at mid range, six at distance.
+        const cost=g.rodent?19:detail?27:near?21:6;
         if (
-          bodies + (g.rodent ? 15 : 10) * g.count > limit ||
+          bodies + cost * g.count > limit ||
           (!g.rodent && pinions + g.count * 2 > 64)
         )
           continue;
         for (let j = 0; j < g.count; j++) {
           if (g.rodent) rat(g, j, time, near);
-          else bird(g, j, time, near);
+          else bird(g, j, time, near, detail);
         }
       }
     if (bodies) {

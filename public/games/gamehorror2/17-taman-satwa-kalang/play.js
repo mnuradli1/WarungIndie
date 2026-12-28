@@ -1367,7 +1367,7 @@ renderer.domElement.addEventListener("webglcontextlost",e=>{
 });
 renderer.domElement.addEventListener("webglcontextrestored",()=>{
   if(!lostView17)return;
-  resize();
+  resize(true);
   if(cutout17.close)cutout17.close();else cutout17.removeAttribute("open");
   lostView17=false;
   queued17.clear();

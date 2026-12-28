@@ -57,6 +57,11 @@
     return path.indexOf(g.match) !== -1;
   });
   var gameId = gameMeta ? gameMeta.id : 'unknown';
+  // These titles publish the actual run and HUD from inside the simulation.
+  // Keep older builds and every other game on the compatibility path.
+  var night = /^((0[1-9])|(1[0-6]))-/.test(gameMeta && gameMeta.match) &&
+    window.WarungIndieSDK && window.WarungIndieSDK.currentSession ? window.WarungIndieSDK : null;
+  var playerConnected = false;
 
   function post(payload) {
     if (!isEmbedded) return;
@@ -66,12 +71,13 @@
   }
 
   function wireBackLinks() {
-    if (!isEmbedded) return;
+    if (!isEmbedded || (night && !playerConnected)) return;
     var links = document.querySelectorAll('a[href*="../index.html"]');
     links.forEach(function (a) {
       if (a.getAttribute('data-wi-exit') === 'true') return;
       a.setAttribute('data-wi-exit', 'true');
-      a.textContent = '← Kembali ke WarungIndie';
+      a.textContent = night && a.closest('.start-top-row,.splash-top') ? '← Warung' : '← Kembali ke WarungIndie';
+      a.setAttribute('aria-label','Kembali ke WarungIndie');
       a.addEventListener('click', function (ev) {
         ev.preventDefault();
         post({ type: 'WI_EXIT_TO_STORE' });
@@ -94,7 +100,7 @@
 
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC && AC.prototype) {
+    if (!night && AC && AC.prototype) {
       if (typeof AC.prototype.resume === 'function') {
         origAudioResume = AC.prototype.resume;
         AC.prototype.resume = function () {
@@ -114,6 +120,10 @@
   } catch (e) {}
 
   function applyGlobalMute(muted) {
+    if (night && night.muteOutput) {
+      night.muteOutput(!!muted);
+      return;
+    }
     wiMuted = Boolean(muted);
     if (trackedAudioCtxs) {
       trackedAudioCtxs.forEach(function (ctx) {
@@ -166,6 +176,13 @@
   window.addEventListener('message', function (ev) {
     var data = ev.data;
     if (!data || data.target !== 'warungindie-bridge') return;
+    if (night) {
+      if (ev.source !== window.parent || ev.origin !== location.origin) return;
+      if (!playerConnected) {
+        playerConnected = true;
+        wireBackLinks();
+      }
+    }
     if (data.type === 'WI_SET_GAMMA') {
       var val = Number(data.value) || 1;
       document.documentElement.style.filter = val === 1 ? '' : 'brightness(' + val + ') contrast(' + (val > 1 ? 1.04 : 1) + ')';
@@ -243,6 +260,15 @@
   function sampleTelemetry() {
     wireBackLinks();
     var save = readStorage() || {};
+    if (night) {
+      if (!isEmbedded) return;
+      var live = night.currentSession(save);
+      if (live) {
+        live.achievements.forEach(unlock);
+        post(Object.assign({ type: 'WI_TELEMETRY' }, live.telemetry));
+        return;
+      }
+    }
     var status = 'menu';
     var clock = '--:--';
     var primaryLabel = 'Status';
@@ -850,7 +876,23 @@
     sampleTelemetry();
   });
 
-  setInterval(sampleTelemetry, 1000);
+  if (night && isEmbedded) {
+    var queued = false;
+    window.addEventListener('malam:store', function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; sampleTelemetry(); });
+    });
+    document.addEventListener('keydown', function (event) {
+      if (!playerConnected || !event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+      var key = event.key.toLowerCase();
+      if (!/^[mfhspg]$/.test(key)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      post({ type: 'WI_SHORTCUT', key: key });
+    }, true);
+  }
+  if (!night || isEmbedded) setInterval(sampleTelemetry, 1000);
   if (document.readyState !== 'loading') {
     wireBackLinks();
     sampleTelemetry();

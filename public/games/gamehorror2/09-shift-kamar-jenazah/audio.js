@@ -43,9 +43,9 @@
         limiter.attack.value = 0.003;
         limiter.release.value = 0.14;
         masterGain.connect(limiter);
-        limiter.connect(ctx.destination);
+        limiter.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
       } else {
-        masterGain.connect(ctx.destination);
+        masterGain.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
       }
 
       ambientGain = ctx.createGain();

@@ -26,25 +26,32 @@ function monitorFrames(dt) {
     resize();
   }
 }
-function resize() {
-  const lite = window.kalangLite,
-    grade = window.kalangGrade;
-  cam.aspect = innerWidth / innerHeight;
-  cam.updateProjectionMatrix();
-  renderer.setPixelRatio(
-    resolutionFactor *
-      Math.min(
-        devicePixelRatio,
-        Math.sqrt(
-          ([240000, 390000, 760000, 1880000][grade] || 1550000) /
-            (innerWidth * innerHeight),
-        ),
-        grade === 3 ? 1.6 : compactGPU ? 1.12 : 1.25,
-      ),
+// setPixelRatio calls setSize internally. A second allocation after the
+// canvas work can stall an entire queued frame, including on Settings.
+let bufferW17=0,bufferH17=0,bufferRatio17=0;
+function resize(force=false) {
+  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+  let grade=window.kalangGrade;
+  if(grade===undefined){
+    let first;
+    try{first=JSON.parse(localStorage.getItem("kalang.preferences"))}catch{}
+    const n=first?.grade;
+    grade=Number.isInteger(n)&&n>=0&&n<=3?n:first?.lite?1:2;
+  }
+  const ratio=resolutionFactor*Math.min(
+    devicePixelRatio||1,
+    Math.sqrt([240000,390000,760000,1880000][grade]/(w*h)),
+    grade===3?1.6:compactGPU?1.12:1.25
   );
-  renderer.setSize(innerWidth, innerHeight);
+  cam.aspect=w/h;
+  cam.updateProjectionMatrix();
+  if(force!==true && bufferW17===w && bufferH17===h && bufferRatio17===ratio)return;
+  renderer.setDrawingBufferSize(w,h,ratio);
+  renderer.domElement.style.width=w+"px";
+  renderer.domElement.style.height=h+"px";
+  bufferW17=w;bufferH17=h;bufferRatio17=ratio;
 }
-onresize = resize;
+onresize=resize;
 resize();
 scene.background = new T.Color(0x253b46);
 scene.fog = new T.FogExp2(0x253b46, 0.046);
@@ -182,6 +189,43 @@ function limb(color, a, b, w, parent = null, type = "pole") {
   return o;
 }
 const signs = new Map();
+// Reuse the pitting layer at the three label resolutions. A full sign used
+// five random draws per chip. Preserve the park's layout stream on reuse.
+const enamelWear17=new Map();
+function wallFlakes17(c,scale){
+  let plate=enamelWear17.get(scale);
+  const turn=seed>>>30;
+  if(!plate){
+    plate=document.createElement("canvas");
+    plate.width=1024*scale;plate.height=192*scale;
+    const g=plate.getContext("2d");
+    g.scale(scale,scale);
+    for(let i=0;i<3400;i++){
+      g.fillStyle=rand()<.5?"#0005":"#a7785022";
+      g.fillRect(rand()*1024,rand()*192,rand()*6,rand()*6);
+    }
+    // Rain tracks below the upper lip and two pairs of recessed fixings.
+    for(let j=0;j<23;j++){
+      const x=j*571%1010;
+      g.fillStyle="#975b3419";g.fillRect(x,2,2+(j*17)%9,15+(j*67)%140);
+    }
+    for(const x of [32,992])for(const y of [31,161]){
+      for(const [d,r,col] of [[2,9,"#100c09c4"],[0,7,"#897e66"],[-2,4,"#bfb59a"]]){
+        g.fillStyle=col;g.beginPath();g.arc(x,y+d,r,0,2*pi);g.fill();
+      }
+      g.fillStyle="#2d251e";g.fillRect(x-5,y,10,2);
+    }
+    enamelWear17.set(scale,plate);
+  }else{
+    let next=seed;
+    for(let i=0;i<3400*5;i++)next=(Math.imul(1664525,next)+1013904223)>>>0;
+    seed=next;
+  }
+  c.save();
+  if(turn&1){c.translate(1024,0);c.scale(-1,1)}
+  if(turn&2){c.translate(0,192);c.scale(1,-1)}
+  c.drawImage(plate,0,0,1024,192);c.restore();
+}
 function sign(label, x, y, z, w, h, rot = 0, bg = "#192321", ink = "#e9d9ac") {
   let key = label + bg + ink,
     scale = w > 7 ? 1 : w >= 3 ? 0.5 : 0.375;
@@ -200,10 +244,7 @@ function sign(label, x, y, z, w, h, rot = 0, bg = "#192321", ink = "#e9d9ac") {
       c.font = "bold 112px Georgia";
       c.textAlign = "center";
       c.fillText(label, 512, 135, 940);
-      for (let i = 0; i < 3400; i++) {
-        c.fillStyle = rand() < 0.5 ? "#0005" : "#a7785022";
-        c.fillRect(rand() * W, rand() * H, rand() * 6, rand() * 6);
-      }
+      wallFlakes17(c,scale);
     });
   signs.set(key, map);
   let o = new T.Mesh(

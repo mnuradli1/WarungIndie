@@ -1351,3 +1351,28 @@ button:focus-visible {
 @media(pointer:coarse) and (orientation:landscape){
   #hud #hint:not(:empty):not(.trialPrompt) {max-width:45vw}
 }
+
+#screen.log #card .cassette {
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  color:#9ee5cf;
+  background:#102e2a;
+  border:1px solid #417c6c;
+  box-shadow:inset 0 0 0 3px #071b17;
+}
+#screen.log #card .cassette:disabled {opacity:.76}
+#screen.log #card .cassette::before,
+#screen.log #card .cassette::after{
+  content:"";
+  width:12px;height:12px;
+  border-radius:50%;
+  border:2px solid currentColor;
+  background:repeating-conic-gradient(currentColor 0 12deg,transparent 12deg 60deg);
+}
+#screen.log #card .cassette.rolling{color:#ffe1ac;border-color:#ad8453}
+body:not(.steady) #screen.log #card .cassette.rolling::before,
+body:not(.steady) #screen.log #card .cassette.rolling::after{animation:reel17 3s linear infinite}
+@keyframes reel17{to{transform:rotate(-1turn)}}

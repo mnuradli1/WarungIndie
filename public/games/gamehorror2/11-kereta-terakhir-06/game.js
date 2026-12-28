@@ -4127,11 +4127,15 @@
         writeSave(saveData);
         updateMuteUI();
       });
+      var ownsParentPause = false;
       global.WarungIndieSDK.onParentCommand('pause', function (paused) {
+        if (paused === ownsParentPause || (paused && state.paused)) return;
+        ownsParentPause = paused;
         if (state.screen === 'game') {
-          setPaused(!!paused);
+          if (paused) state.dragging = false;
+          setPaused(paused);
         } else if (global.TrainAudio) {
-          global.TrainAudio.setPaused(!!paused);
+          global.TrainAudio.setPaused(paused);
         }
       });
     }

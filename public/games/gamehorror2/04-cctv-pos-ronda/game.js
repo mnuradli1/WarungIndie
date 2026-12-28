@@ -856,6 +856,7 @@
       viewMode: 'cctv', // 'cctv' | 'window'
       monitorOn: true,
       currentCam: 0,
+      patrolSwitches: 0,
       curtainClosed: false,
       curtainProgress: 0,
 
@@ -1385,6 +1386,7 @@
         state.tapeFault=fault;
       }
       state.currentCam = idx;
+      if (state.monitorOn && ++state.patrolSwitches === 3) window.WarungIndieSDK?.achieve?.('cctv-watcher');
       state.switchStaticTimer = 0.18;
       Audio.playCamSwitch();
       checkEntityVocalSpot();
@@ -2216,6 +2218,8 @@
       canalPost();return;
     }
     if(seventhTick(dt)||spoolTick(dt))return;
+    var twoAM = TOTAL_SHIFT_SECONDS * 120 / TOTAL_SHIFT_MINUTES;
+    var beforeTwo = state.elapsed < twoAM;
     state.elapsed += dt;
     updatePatrol(dt);
 
@@ -2318,6 +2322,8 @@
     updateThreats(dt);
     watchTick(dt);
     if (state.ended || state.scare.active) return;
+    if (beforeTwo && state.elapsed >= twoAM && !state.hadBlackout && state.power > 0 && state.sanity > 0)
+      window.WarungIndieSDK?.achieve?.('cctv-midnight-hold');
 
     checkEntityVocalSpot();
 
@@ -3896,7 +3902,8 @@
         if (dom.icoSoundOff) dom.icoSoundOff.hidden = !muted;
       });
       global.WarungIndieSDK.onParentCommand('pause', function (shouldPause) {
-        externalPaused = !!shouldPause;
+        if (externalPaused === shouldPause) return;
+        externalPaused = shouldPause;
         if (!state || !state.running || state.ended) return;
         if (externalPaused) {
           resetPointerHold();

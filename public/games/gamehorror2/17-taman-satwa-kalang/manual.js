@@ -22,7 +22,7 @@ const handbook17=(()=>{
       [
         ["gate",K("KeyC"),"Wait for an answer","Enter a green gate. Follow the animal’s cue before it charges. Hold "+K("KeyC")+" through the first knock. "+
           (reduce?"Keep holding. With Reduce motion on, the second knock settles it automatically.":"Let go on the second.")],
-        ["journal",K("KeyE"),"Take back a name","Reach the yellow terminal while the animal is calm and solve the puzzle. Three names on the Night Roster give you another choice at the gate."]
+        ["journal",K("KeyE"),"Take back a name","Follow the mint lights to the terminal while it’s calm. Solve the puzzle. Return three names for a new choice at the gate."]
       ],
       [
         ["run",move,"The Horned One","Step aside when it braces. In pens, cross the red edge before a rush. Dodge within 5 m to recover stamina."],

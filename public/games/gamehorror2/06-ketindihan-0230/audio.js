@@ -78,7 +78,7 @@
         comp.ratio.value = 5;
         comp.attack.value = 0.005;
         comp.release.value = 0.16;
-        comp.connect(ctx.destination);
+        comp.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
 
         master = ctx.createGain();
         master.gain.value = muted ? 0 : 0.9;

@@ -689,19 +689,27 @@ const livingFrame = (() => {
   // One instanced draw. Reduce-motion turns the fallen leaves into static litter.
   function leafFall() {
     const leafGeo = new T.BufferGeometry();
-    leafGeo.setAttribute(
-      "position",
-      new T.Float32BufferAttribute(
-        [
-          -0.58, 0, 0, -0.14, 0.08, 0.26, 0.18, 0.07, 0.17, 0.63, -0.04, 0, 0,
-          0.11, -0.24, -0.15, 0.01, 0,
-        ],
-        3,
-      ),
-    );
-    leafGeo.setIndex([0, 1, 5, 5, 1, 2, 2, 3, 5, 3, 4, 5, 4, 0, 5]);
+    // Folded blade and a sun-bleached midrib. Keep a single instanced
+    // material and shrink leaves near the eye so they never obscure a clue.
+    const xyz=[],tones=[],index=[];
+    for(let j=0;j<=5;j++){
+      const u=j/5,x=u*1.14-.54,w=.23*Math.sin(u*pi)**.76;
+      const h=.045*Math.cos(u*1.5*pi);
+      for(let k=-1;k<=1;k++){
+        xyz.push(x,h+Math.abs(k)*w*.36,k*w+.056*u*u);
+        if(k)tones.push(.74,.63,.51);
+        else tones.push(1.45,1.23,1);
+      }
+      if(j>0)for(let q=0;q<2;q++){
+        const a=(j-1)*3+q;
+        index.push(a,a+1,a+3,a+1,a+4,a+3);
+      }
+    }
+    leafGeo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+    leafGeo.setAttribute("color",new T.Float32BufferAttribute(tones,3));
+    leafGeo.setIndex(index);
     leafGeo.computeVertexNormals();
-    const mat = new T.MeshLambertMaterial({ side: T.DoubleSide });
+    const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,emissive:0x120f06});
     fall = new T.InstancedMesh(leafGeo, mat, compactGPU ? 125 : 235);
     const model = new T.Object3D(),
       color = new T.Color();
@@ -735,6 +743,7 @@ const livingFrame = (() => {
         vec3 base=vec3(cameraPosition.x+offset.x+drift.x,.021+altitude,cameraPosition.z+offset.y+drift.y);
         float floorY=step(max(abs(base.x),abs(base.z)),96.)*step(max(abs(mod(base.x+20.,40.)-20.),abs(mod(base.z+20.,40.)-20.)),15.95);
         base.y+=floorY*.111;
+        fade*=smoothstep(.72,2.1,distance(cameraPosition,base));
         vec4 mvPosition=modelViewMatrix*vec4(base+leafVert*fade,1.);
         gl_Position=projectionMatrix*mvPosition;
       `,

@@ -56,6 +56,120 @@
     if (listeners[kind] && typeof fn === 'function') listeners[kind].push(fn);
   }
 
+  // WarungIndie renders the current HUD alongside the iframe. Only read
+  // public labels. Private roles, names and the answer to a puzzle never
+  // go into a player message, even on the pass-and-play screen.
+  var mission = Number(document.querySelector('script[data-title]')?.dataset.title);
+  var entered = ('- k07-first-night kosan-first-step hp-power-on cctv-on-duty gang-first-step tindih-awake - sj-enter kj-shift mj-sit kt-board fm-onair - ar-drive ak-open pu-start').split(' ');
+  var cleared = ('- k07-dawn-survivor kosan-dawn - cctv-shift-clear gang-escape tindih-free gema-escape sj-escape - - kt-brake fm-clear - ar-escape ak-dawn -').split(' ');
+  var difficult = ('- - - - - - - gema-hard sj-hard kj-hard mj-kliwon kt-hard fm-kliwon - ar-hard ak-hard pu-hard').split(' ');
+  var awards = new Set();
+  var badgeKey = 'malam.wi.' + mission;
+  var prefixes = ('- k07 kosan hp cctv gang tindih gema sj kj mj kt fm ll ar ak pu').split(' ');
+  function validAward(id) {
+    return !!prefixes[mission] && typeof id === 'string' && id.startsWith(prefixes[mission] + '-') && /^[a-z0-9-]{3,42}$/.test(id);
+  }
+  if (prefixes[mission]) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(badgeKey));
+      if (Array.isArray(saved)) saved.filter(validAward).forEach(function (v) { awards.add(v); });
+    } catch (_) {}
+  }
+  function achieve(id) {
+    if (!validAward(id) || awards.has(id)) return;
+    awards.add(id);
+    try { localStorage.setItem(badgeKey,JSON.stringify(Array.from(awards))); } catch (_) {}
+    if (isEmbedded) global.dispatchEvent(new Event('malam:store'));
+  }
+  function started() {
+    achieve(entered[mission]);
+    if (isEmbedded) global.dispatchEvent(new Event('malam:store'));
+  }
+  function finished(run) {
+    if (!run || Number(run.id)!==mission) return;
+    if (run.won) {
+      achieve(cleared[mission]);
+      if (/^(hard|nightmare)(\.|$)/.test(run.route)) achieve(difficult[mission]);
+    } else if (mission===11) achieve('kt-left');
+    if (isEmbedded) global.dispatchEvent(new Event('malam:store'));
+  }
+  // Recover only facts the old save actually proves. A generic death cannot
+  // establish that someone was caught while hidden or saw the mirror ghost.
+  function historyOf(s) {
+    var n=mission, found=new Set(awards);
+    function award(id) { if(validAward(id))found.add(id); }
+    var oldWin=n===5||n===6?s.escapes>0:n===4?s.wins>0||s.extremeWins>0||s.winsExtreme>0:s.wins>0;
+    if(oldWin)award(cleared[n]);
+    if(s.hardWins>0||n===14&&s.kliwonWins>0)award(difficult[n]);
+    if(n===3 && (Array.isArray(s.endings)?s.endings.some(Boolean):
+       s.endings&&typeof s.endings==='object'&&Object.values(s.endings).some(Boolean)))award('hp-truth-found');
+    if(n===5){
+      var catalog=new Set();
+      [s.discovered,s.anomaliesSeen].forEach(function (a) {
+        if(Array.isArray(a))a.forEach(function (v){ if(typeof v==='string'||Number.isInteger(v))catalog.add(v); });
+      });
+      if(catalog.size>=2)award('gang-anomaly-hunter');
+    }
+    if(n===6 && (s.hardMode===true||s.hardWins>0))award('tindih-hardcore');
+    if(n===7 && s.bestKeys>=1)award('gema-key');
+    if(n===9 && s.casesSolved>0)award('kj-clear');
+    if(n===10 && s.bestStreak>=3)award('mj-win');
+    if(n===11 && s.deaths>0)award('kt-left');
+    if(n===13 && Array.isArray(s.endings)){
+      if(s.endings.includes('inang_menang'))award('ll-dark-win');
+      if(s.endings.includes('subuh_bersih')||s.endings.includes('subuh_redup'))award('ll-unmask');
+    }
+    if(n===14 && s.banishedTotal>0)award('ar-backseat');
+    if(n===16 && Array.isArray(s.endings) && s.endings.some(function (e) {
+      return ['normal','kliwon','clean','nama'].includes(e);
+    }))award('pu-salt-win');
+    return Array.from(found);
+  }
+  var panels = [
+    null,
+    ['game-clock','Detak','hud-bpm','Baterai','hud-bat'],
+    ['hud-clock','Token PLN','hud-kwh-val','Detak','hud-bpm'],
+    ['status-clock','Baterai','battery-pct','Layar',null],
+    ['shift-clock','Daya','power-val','Kamera','osd-cam-id'],
+    ['hud-clock','Lokasi','hud-gang','Jarak','hud-dist'],
+    ['hud-clock','Detak','hud-bpm','Arah','hud-zone'],
+    [null,'Kunci','hud-keys','Sektor','hud-sector'],
+    ['hud-clock','Sekring','hud-fuses-txt','Ruang','hud-room'],
+    ['hud-clock','Bukti','hud-clues-count','Suhu','hud-temp'],
+    ['hud-round','Sisa','hud-deck-count','Lilin','hud-mode-tag'],
+    ['live-clock-hud','Posisi','hud-carriage-label','Napas','breath-val'],
+    ['shift-clock','Sinyal','val-stability','Studio','booth-status-text'],
+    ['hud-night','Lilin','hud-candles-text','Ritual',null],
+    ['hud-km','Laju','hud-speed','Lampu','hud-beam-tag'],
+    ['shift-clock','Pelanggan','customer-counter','Omzet','omzet-display'],
+    ['hud-clock','Ruang','hud-room','Garam','hud-salt']
+  ];
+  function currentSession(save) {
+    var m=global.Malam, row=panels[mission];
+    if(!m || m.id!==mission || !row)return null;
+    function text(id) {
+      if(!id)return '';
+      var el=document.getElementById(id);
+      return el?el.textContent.trim().replace(/\s+/g,' ').slice(0,32):'';
+    }
+    function visible(id) {
+      var el=document.getElementById(id);
+      return !!el && !el.hidden && !el.classList.contains('hidden') && el.getClientRects().length>0;
+    }
+    var end=m.lastRun && ['screen-victory','screen-gameover','screen-ending','end-screen'].some(visible);
+    var status=end?(m.lastRun.won?'victory':'gameover'):m.active?'playing':'menu';
+    var b=text(row[4]);
+    if(mission===3)b=status==='menu'?'Mati':end?'Selesai':visible('view-lock')?'Terkunci':visible('view-camera')?'Kamera':'Ponsel';
+    if(mission===13)b=status==='menu'?'Siap':end?'Selesai':'Berlangsung';
+    var data={status:status,clock:text(row[0])||(mission===7?'GEMA':'—'),primaryLabel:row[1],
+      primaryValue:text(row[2])||'—',secondaryLabel:row[3],secondaryValue:b||'—'};
+    if(status==='menu'){
+      data.primaryLabel='Status';data.primaryValue='Siap';
+      data.secondaryLabel='Mode';data.secondaryValue=document.querySelector('#night-level option:checked')?.textContent||'Normal';
+    }
+    return {telemetry:data,achievements:historyOf(save||{})};
+  }
+
   // Listen for optional commands from WarungIndie.com parent shell
   global.addEventListener('message', function (ev) {
     var data = ev && ev.data;
@@ -66,6 +180,35 @@
       listeners.pause.forEach(function (fn) { try { fn(!!data.paused); } catch (e) {} });
     }
   });
+
+  // A store mute sits after the limiter. It never resumes a paused game,
+  // suspends a microphone analyser, or touches the player's saved settings.
+  var outputs=new Map(),storeMuted=false;
+  function output(ctx){
+    if(!isEmbedded)return ctx.destination;
+    if(outputs.has(ctx))return outputs.get(ctx);
+    var gate=ctx.createGain();
+    gate.gain.value=storeMuted?0:1;
+    gate.connect(ctx.destination);
+    outputs.set(ctx,gate);
+    ctx.addEventListener?.('statechange',function(){
+      if(ctx.state==='closed')outputs.delete(ctx);
+    });
+    return gate;
+  }
+  function muteOutput(value){
+    if(storeMuted===value)return;
+    storeMuted=value;
+    outputs.forEach(function(node,ctx){
+      if(ctx.state==='closed'){outputs.delete(ctx);return}
+      var g=node.gain,now=ctx.currentTime;
+      g.cancelScheduledValues(now);
+      if(ctx.state==='running'){
+        g.setValueAtTime(g.value,now);
+        g.linearRampToValueAtTime(value?0:1,now+.012);
+      }else g.setValueAtTime(value?0:1,now);
+    });
+  }
 
   // Auto-observe Start & End screens so every game emits events with zero manual boilerplate
   function autoWire() {
@@ -114,6 +257,12 @@
   }
 
   global.WarungIndieSDK = {
+    output: output,
+    muteOutput: muteOutput,
+    achieve: achieve,
+    started: started,
+    finished: finished,
+    currentSession: currentSession,
     isEmbedded: function () { return isEmbedded; },
     init: init,
     trackStart: trackStart,

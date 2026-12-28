@@ -799,46 +799,85 @@ function chronicleTick(dt) {
 }
 
 function makeCassette() {
-  const root = groupIn(scene);
-  const casePart = (color, x, y, z, w, h, d) =>
-    box(color, x, y, z, w, h, d, 0, 0, 0, root);
-  casePart(0x172426, 0, 0, 0, 0.69, 0.42, 0.094);
-  casePart("#87d8bc", 0, 0.034, 0.051, 0.62, 0.236, 0.015);
-  casePart(0x16262a, 0, 0.018, 0.064, 0.48, 0.145, 0.017);
-  casePart("#ffe0a0", 0, -0.119, 0.061, 0.36, 0.038, 0.016);
-  for (let s of [-1, 1]) {
-    shape(
-      "pole",
-      "#ebdbb9",
-      s * 0.157,
-      0.024,
-      0.078,
-      0.119,
-      0.019,
-      0.119,
-      pi * 0.5,
-      0,
-      0,
-      root,
-    );
-    shape(
-      "pole",
-      0x0c1010,
-      s * 0.157,
-      0.024,
-      0.089,
-      0.05,
-      0.017,
-      0.05,
-      pi * 0.5,
-      0,
-      0,
-      root,
-    );
+  // One shared object, one reprinted label. The ID and station match the
+  // archive even when a save/load changes which tape is nearest.
+  const root=groupIn(scene);
+  const body=(color,x,y,z,w,h,d,r=0)=>box(color,x,y,z,w,h,d,0,0,r,root);
+  body(0x212a29,0,0,0,.69,.386,.09);
+  body(0x212a29,0,0,0,.658,.423,.09);
+  for(const s of [-1,1]){
+    body(0x52645e,0,.202*s,0,.64,.013,.094);
+    body(0x121614,.338*s,0,0,.012,.37,.097);
+    body(0x394744,.212*s,-.164,.052,.016,.093,.025,.35*s);
   }
+  body(0x394744,0,-.165,.053,.421,.092,.021);
+  body(0x272e2d,0,-.17,.064,.406,.079,.008);
+  for(const x of [-.166,-.106,.106,.166])
+    shape("pole",0x0e1011,x,-.177,.069,.039,.011,.039,pi*.5,0,0,root);
   compact(root);
-  glow(0, 0, -0.1, 0x69e9bf, 2, 0.57, root);
-  root.visible = false;
+  const card=texture(512,320,()=>{}),c=card.image.getContext("2d");
+  function circle(g,color,x,y,r){
+    g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,2*pi);g.fill();
+  }
+  const wheel=texture(64,64,g=>{
+    circle(g,"#554532",32,32,32);circle(g,"#fff3c6",32,32,29);
+    circle(g,"#231d16",32,32,20);
+    g.translate(32,32);g.fillStyle="#efdbab";
+    for(let i=0;i<6;i++){
+      g.fillRect(-3,-21,6,9);g.rotate(pi/3);
+    }
+  });
+  function label(t,mission){
+    const pat=c.createLinearGradient(36,0,130,320);
+    pat.addColorStop(0,"#636b63");pat.addColorStop(.12,"#303b3c");pat.addColorStop(1,"#111716");
+    c.fillStyle=pat;c.fillRect(0,0,512,320);
+    c.strokeStyle="#0d1514";c.lineWidth=5;c.strokeRect(7,8,498,304);
+    for(const x of [22,490])for(const y of [23,297]){
+      circle(c,"#101518",x,y,10);circle(c,"#af9774",x,y,7);
+      c.fillStyle="#453431";c.fillRect(x-5,y-1,10,2);c.fillRect(x-1,y-5,2,10);
+    }
+    c.fillStyle="#e7dabe";c.fillRect(43,24,426,208);
+    c.fillStyle=mission?"#f3aa3e":"#4dd4b1";c.fillRect(43,98,426,116);
+    c.fillStyle="#202b27";c.fillRect(43,202,426,6);
+    c.fillStyle="#a5391f";c.fillRect(50,30,86,61);c.fillStyle="#ffedb8";
+    c.font="900 57px Georgia";c.fillText(tapeNo(t.id),58,80);
+    c.fillStyle="#38322b";c.font="700 18px monospace";
+    c.fillText(mission?"KALANG  /  ASSIGNMENT":"KALANG  /  FIELD RECORD",149,49);
+    c.font="italic 700 34px Georgia";c.fillText(t.title,147,84,313);
+    c.fillStyle="#0d1514";c.fillRect(99,115,314,76);
+    for(const x of [142,370])circle(c,"#13201f",x,153,48);
+    c.fillStyle="#70533d";c.fillRect(202,134,108,38);
+    c.fillStyle="#aec0a5";c.fillRect(207,139,98,28);
+    for(const x of [177,335])circle(c,"#35261d",x,153,36);
+    c.fillStyle="#feebc0";
+    for(let x=222;x<300;x+=7)c.fillRect(x,148,2,x===257?15:6);
+    for(let i=0;i<240;i++){
+      c.fillStyle=i%2?"#0002":"#ffffed25";
+      c.fillRect(i*173%512,i*i*7%311,1+i%6,1);
+    }
+    card.needsUpdate=true;
+  }
+  const face=new T.Mesh(new T.PlaneGeometry(.676,.415),new T.MeshBasicMaterial({map:card}));
+  face.position.z=.048;root.add(face);
+  const spool=new T.PlaneGeometry(.089,.089),ivory=new T.MeshBasicMaterial({map:wheel,alphaTest:.45});
+  const reels=[-1,1].map(s=>{
+    const m=new T.Mesh(spool,ivory);m.position.set(s*.15,.009,.051);root.add(m);return m;
+  });
+  const halo=glow(0,0,-.12,0x69e9bf,2,.57,root);
+  let marked=false;
+  root.showTape=(t,clock,day)=>{
+    const mission=run.archive.targets.includes(t.id);
+    if(t.id!==root.tapeId||mission!==marked){
+      root.tapeId=t.id;marked=mission;label(t,mission);
+      halo.material.color.setHex(mission?0xffbf61:0x69e9bf);
+    }
+    halo.visible=!day;
+    const phase=day||reduce?0:clock;
+    halo.material.opacity=.46+.09*Math.sin(phase*2.3);
+    reels[0].rotation.z=-.81*phase;
+    reels[1].rotation.z=.48-.46*phase;
+  };
+  root.visible=false;
   return root;
 }
 function keeperRing(parent, r, w, color) {
@@ -1161,14 +1200,15 @@ function chronicleRender(t, menu) {
     deck.visible = true;
     // In the memory the tape is a lost object. Only the night version levitates.
     const daylight=campaignNight()===-2;
+    deck.showTape(tape,t,daylight);
     deck.scale.setScalar(daylight?.57:1);
     deck.position.set(
       tape.x,
-      expansionY(tape.x, tape.z) + (daylight?.064:1.14+.058*Math.sin(t*2.3)),
+      expansionY(tape.x, tape.z) + (daylight?.064:1.14+(reduce?0:.039*Math.sin(t*2.3))),
       tape.z,
     );
     if(daylight)deck.rotation.set(-pi/2,0,.48);
-    else deck.rotation.set(0,Math.atan2(p.x-tape.x,p.z-tape.z),.16*Math.sin(t));
+    else deck.rotation.set(0,Math.atan2(p.x-tape.x,p.z-tape.z),reduce?0:.082*Math.sin(t));
   }
   if (distance(p, keeperCenter) > 39) return;
   const { floor, pads, blast, pulse, fence } = (keeperStage ??= createArena());

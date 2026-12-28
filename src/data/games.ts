@@ -3114,7 +3114,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/01-kamar-07-ketindihan/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret 9:16 (Sentuh & Swipe) — Juga nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Geser untuk mengawasi kamar. Angkat HP lewat gagang di bawah layar.',
     coverImage: '/art/kamar-07-ketindihan.jpg',
     screenshots: [
       {
@@ -3235,7 +3236,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/02-kosan-meteran-mati/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Kontrol 1 Jempol) — Mendukung WASD di PC',
+    bothDevices: true,
+    deviceNote: 'Tahan tombol gerak di lorong. Pakai jemuran untuk bersembunyi.',
     coverImage: '/art/kosan-meteran-mati.jpg',
     screenshots: [
       { src: '/art/kosan-meteran-mati.jpg', caption: 'Key Art — Sorotan senter HP dan meteran listrik PLN merah di kosan.', badge: 'KEY ART' },
@@ -3332,7 +3334,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/03-hp-hilang-kamar-07/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Simulasi Smartphone & Usap Layar) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Ponsel Raka bisa dioperasikan dengan sentuhan atau mouse. Jeda lewat tombol kunci.',
     coverImage: '/art/hp-hilang-kamar-07.jpg',
     screenshots: [
       { src: '/art/hp-hilang-kamar-07.jpg', caption: 'Key Art — Ponsel retak milik Raka ditemukan di lantai Kamar No. 7.', badge: 'KEY ART' },
@@ -3429,7 +3432,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/04-cctv-pos-ronda/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Panel 6 Kamera Sentuh) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Tahan gorden sambil mengawasi layar CCTV. Dua jari bisa dipakai bersamaan.',
     coverImage: '/art/cctv-pos-ronda.jpg',
     screenshots: [
       { src: '/art/cctv-pos-ronda.jpg', caption: 'Key Art — Monitor CRT hijau-fosfor di pos ronda saat hujan tengah malam.', badge: 'KEY ART' },
@@ -3527,7 +3531,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/05-gang-buntu-0200/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (1 Jempol + Swipe) — Mendukung WASD/Q/F di PC',
+    bothDevices: true,
+    deviceNote: 'Berjalan dan menoleh bisa dilakukan terpisah. Mikrofon opsional.',
     coverImage: '/art/gang-buntu-0200.jpg',
     screenshots: [
       { src: '/art/gang-buntu-0200.jpg', caption: 'Key Art — Gang Melati pukul 02:00 di bawah lampu sodium yang berkedip.', badge: 'KEY ART' },
@@ -3625,7 +3630,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/06-ketindihan-0230/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Swipe Lirikan & Tahan Layar) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Lirik sudut kamar dan ikuti irama napas. Tahan saat diminta.',
     coverImage: '/art/ketindihan-0230.jpg',
     screenshots: [
       { src: '/art/ketindihan-0230.jpg', caption: 'Key Art — Terjaga di kasur pukul 02:30 dengan sosok gelap di langit-langit kamar.', badge: 'KEY ART' },
@@ -3724,7 +3730,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/07-gema-bunker-belanda/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Sonar Pulse, Lempar Kerikil, Tiarap & Opsional Mic) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Gerakkan tokoh dengan kontrol sentuh atau WASD. Bunyi tepukan memperlihatkan jejak ruangan.',
     coverImage: '/art/gema-bunker-belanda.jpg',
     screenshots: [
       { src: '/art/gema-bunker-belanda.jpg', caption: 'Key Art — Bunker beton kolonial gelap total yang hanya terlihat lewat gelombang Lidar/Sonar.', badge: 'KEY ART' },
@@ -3820,7 +3827,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/08-sightjack-bangsal-13/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Tombol Peka Sight-Jack & Stealth) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Kendalikan kursi roda, tarik pandangan suster lalu putuskan sambungan sebelum tertangkap.',
     coverImage: '/art/sightjack-bangsal-13.jpg',
     screenshots: [
       { src: '/art/sightjack-bangsal-13.jpg', caption: 'Key Art — Koridor lantai 13 RSUD terbengkalai dengan Suster Tanpa Wajah.', badge: 'KEY ART' },
@@ -3913,7 +3921,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/09-shift-kamar-jenazah/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Inspeksi 3 Meja Jenazah & Deduksi) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Periksa enam loker. Cocokkan bekas luka dan gelang sebelum menyegel.',
     coverImage: '/art/shift-kamar-jenazah.jpg',
     screenshots: [
       { src: '/art/shift-kamar-jenazah.jpg', caption: 'Key Art — Ruang pemulasaraan RS Melati dengan 3 meja jenazah berkain kafan.', badge: 'KEY ART' },
@@ -4006,7 +4015,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/10-meja-jelangkung-lilin/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Ritual Meja Turn-Based & 4 Item) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Pilih sasaran dan bekal di meja. Kamu bisa berpikir di antara giliran.',
     coverImage: '/art/meja-jelangkung-lilin.jpg',
     screenshots: [
       { src: '/art/meja-jelangkung-lilin.jpg', caption: 'Key Art — Duduk berhadapan dengan sosok berkerudung hitam di meja lilin jelangkung.', badge: 'KEY ART' },
@@ -4098,7 +4108,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/11-kereta-terakhir-06/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Inspeksi Refleksi Kaca, Menunduk & Opsional Mic) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Bandingkan kaca gerbong dengan penumpangnya. Menunduk saat kereta masuk terowongan.',
     coverImage: '/art/kereta-terakhir-06.jpg',
     screenshots: [
       { src: '/art/kereta-terakhir-06.jpg', caption: 'Key Art — Lorong gerbong ekonomi KA Malam dengan refleksi penumpang janggal di kaca jendela.', badge: 'KEY ART' },
@@ -4191,7 +4202,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/12-siaran-996fm-malam/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP Potret (Dial FM Analog, Osiloskop & Saring Penelepon) — Nyaman di PC',
+    bothDevices: true,
+    deviceNote: 'Geser penala radio dengan jari atau mouse. Cocokkan suara dan bentuk gelombang.',
     coverImage: '/art/siaran-996fm-malam.jpg',
     screenshots: [
       { src: '/art/siaran-996fm-malam.jpg', caption: 'Key Art — Bilik siaran radio pinggir hutan 99.6 FM dengan jendela berkabut.', badge: 'KEY ART' },
@@ -4284,7 +4296,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/13-lingkaran-lilin-coop/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP (Pass-and-Play 2–6 Pemain Bergantian di 1 Layar)',
+    bothDevices: true,
+    deviceNote: 'Main sendiri melawan bot atau oper satu perangkat untuk 2–6 pemain.',
     coverImage: '/art/lingkaran-lilin-coop.jpg',
     screenshots: [
       {
@@ -4389,7 +4402,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/14-alas-roban-0100/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP / Layar Portrait (Setir, Lampu Jauh/Dekat & Cek Spion Tengah)',
+    bothDevices: true,
+    deviceNote: 'Kendalikan setir, pindah gigi dan tahan rem saat menuruni jalan.',
     coverImage: '/art/alas-roban-0100.jpg',
     screenshots: [
       {
@@ -4495,7 +4509,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/15-angkringan-0200/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP / Layar Portrait (Seduh Pesanan, Intip Kolong Meja & Cek Uang)',
+    bothDevices: true,
+    deviceNote: 'Racik pesanan lalu cek pembayaran. Awasi pengunjung dari kolong meja.',
     coverImage: '/art/angkringan-0200.jpg',
     screenshots: [
       {
@@ -4601,7 +4616,8 @@ export const GAMES: Game[] = [
     playUrl: '/games/gamehorror2/16-petak-umpet-boneka/index.html',
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
-    deviceNote: 'Optimal di HP / Layar Portrait (Audio HRTF, Pindah Persembunyian & Ritual Garam)',
+    bothDevices: true,
+    deviceNote: 'Pilih ruangan lalu tahan tombol sembunyi. Dengarkan langkah sebelum keluar.',
     coverImage: '/art/petak-umpet-boneka.jpg',
     screenshots: [
       {

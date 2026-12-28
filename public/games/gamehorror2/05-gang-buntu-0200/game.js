@@ -272,6 +272,7 @@
     if (state.runAnomalies.indexOf(id) === -1) state.runAnomalies.push(id);
     if (saveData.anomaliesSeen.indexOf(id) === -1) {
       saveData.anomaliesSeen.push(id);
+      if (new Set(saveData.anomaliesSeen).size === 2) window.WarungIndieSDK?.achieve?.('gang-anomaly-hunter');
       persistSave();
       updateCodexBadges();
     }
@@ -1517,6 +1518,8 @@
       state.gang = newGang;
       if (state.gang > state.bestGangRun) state.bestGangRun = state.gang;
       if (advanced) {
+        if (state.gang === 3 && !state.mistakes && !state.route.misses && !state.neighbors.wrong && !state.passage.wrong)
+          window.WarungIndieSDK?.achieve?.('gang-deep-loop');
         showGangMarker(state.gang);
         onEnterBlock(state.gang);
       }
@@ -3393,7 +3396,10 @@
         syncMuteUI();
       }
     });
+    var ownsParentPause = false;
     window.WarungIndieSDK.onParentCommand('pause', function (isPaused) {
+      if (isPaused === ownsParentPause || (isPaused && state.paused)) return;
+      ownsParentPause = isPaused;
       setPaused(isPaused);
     });
   }

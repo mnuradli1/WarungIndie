@@ -2192,6 +2192,7 @@
         bs.focus += dt;
         if (bs.focus >= .18 && !bs.seenInMirror) {
           bs.seenInMirror=true;
+          window.WarungIndieSDK?.achieve?.('ar-backseat');
           if(global.Malam?.carry==='bon pertama' && global.Malam.useCarry()) {
             bs.receipt=true;
             showCaption('Bon warung menempel di spion. Dia tak bisa pindah jok.', '', 2.6);
@@ -4081,14 +4082,13 @@
         if (Audio) Audio.setMuted(isMuted);
         syncMuteIcons(isMuted);
       });
+      var ownsParentPause = false;
       global.WarungIndieSDK.onParentCommand('pause', function (shouldPause) {
-        if (shouldPause) {
-          if (state.mode === 'playing') pauseGame(true);
-          else if (Audio) Audio.setPaused(true);
-        } else {
-          if (state.mode === 'paused') resumeGame();
-          else if (Audio) Audio.setPaused(false);
-        }
+        if (shouldPause === ownsParentPause || (shouldPause && state.mode === 'paused')) return;
+        ownsParentPause = shouldPause;
+        if (shouldPause && state.mode === 'playing') pauseGame(true);
+        else if (!shouldPause && state.mode === 'paused') resumeGame();
+        else if (Audio) Audio.setPaused(shouldPause);
       });
     }
   }

@@ -1488,6 +1488,7 @@
     player.sonarCd = hardMode ? 2.0 : 1.65;
     var radius = hardMode ? 270 : 300;
     emitWave(player.x, player.y, radius, 265, 108, 'sonar', 1.15);
+    window.WarungIndieSDK?.achieve?.('gema-enter');
     // Return a material-specific answer from the nearest opening the pulse reaches.
     var best=radius,reply=-1;
     crossings.forEach(function(c,i){
@@ -2221,6 +2222,7 @@
         player.mimic=null;
         key.collected = true;
         player.keys++;
+        if (player.keys === 1) window.WarungIndieSDK?.achieve?.('gema-key');
         if (player.keys > stats.bestKeys) {
           stats.bestKeys = player.keys;
           saveStats(stats);
@@ -3945,14 +3947,13 @@
       updateSoundIcons();
       if (window.BunkerAudio) window.BunkerAudio.setMuted(stats.muted);
     });
+    var ownsParentPause = false;
     window.WarungIndieSDK.onParentCommand('pause', function (p) {
-      if (p) {
-        if (gameState === 'playing') openPause();
-        if (window.BunkerAudio) window.BunkerAudio.setPaused(true);
-      } else {
-        if (gameState === 'paused') closePause();
-        else if (window.BunkerAudio) window.BunkerAudio.setPaused(false);
-      }
+      if (p === ownsParentPause || (p && gameState === 'paused')) return;
+      ownsParentPause = p;
+      if (p && gameState === 'playing') openPause();
+      else if (!p && gameState === 'paused') closePause();
+      else if (window.BunkerAudio) window.BunkerAudio.setPaused(p);
     });
   }
 

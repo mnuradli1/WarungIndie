@@ -1435,7 +1435,7 @@ html, body {
 }
 
 /* Landscape handset */
-@media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
   #stage-wrap{--desk:calc(var(--land-scene) + 12px);background:repeating-linear-gradient(#050a08 0 2px,#101814 2px 4px)}
   #stage-wrap>canvas{position:absolute;inset:0 auto 0 max(0px,(var(--land-scene) - 66.66667dvh)/2);width:min(var(--land-scene),66.66667dvh);height:100%;object-fit:contain;background:#050606}
   #stage-wrap>header{position:absolute;inset:0 0 auto var(--land-scene);height:clamp(42px,12dvh,58px);padding:4px max(9px,env(safe-area-inset-right)) 4px 10px;gap:5px}

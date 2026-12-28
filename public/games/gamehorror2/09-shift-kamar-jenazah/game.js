@@ -1621,6 +1621,7 @@
     window.Malam?.end();
     state.phase = 'gameover';
     saveData.deaths++;
+    if (state.failKind === 'wrong_seal') window.WarungIndieSDK?.achieve?.('kj-mistake');
     persistSave(saveData);
     Audio.setDreadLevel(0.15);
 
@@ -1654,7 +1655,10 @@
     window.Malam?.end();
     state.phase = 'victory';
     saveData.wins++;
-    if (state.winEndingId !== 'subuh_sunyi') saveData.casesSolved++;
+    if (state.winEndingId !== 'subuh_sunyi') {
+      saveData.casesSolved++;
+      window.WarungIndieSDK?.achieve?.('kj-clear');
+    }
     if (state.hardMode) saveData.hardWins++;
     if (saveData.endings.indexOf(state.winEndingId) === -1) {
       saveData.endings.push(state.winEndingId);
@@ -3498,7 +3502,10 @@
     global.WarungIndieSDK.onParentCommand('mute', function (muted) {
       setMuteState(muted);
     });
+    var ownsParentPause = false;
     global.WarungIndieSDK.onParentCommand('pause', function (paused) {
+      if (paused === ownsParentPause || (paused && state.paused)) return;
+      ownsParentPause = paused;
       setPauseState(paused);
     });
   }

@@ -548,7 +548,7 @@ function lastScene(screen,run){
     [data-closing] .btn-share-nyali{min-height:44px;margin-block:3px 0}
     [data-closing] .btn-share-nyali span{white-space:normal;line-height:1.25}
     [data-closing] .btn-share-nyali[data-record]{border-color:var(--last-accent,#d2ac63);color:var(--last-accent,#d2ac63)}
-    @media(min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3){
+    @media(min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){
       body [data-closing] :is(.end-inner,.ending-inner){
         display:block;columns:2;column-fill:balance;column-gap:24px;column-rule:1px solid #9e8d743d;
         max-width:860px;margin:auto
@@ -620,6 +620,7 @@ function result(){
  if(win)write('malam.relic.'+id,'1');
  write('ronda.resume','');
  watch.hidden=true;
+ window.WarungIndieSDK?.finished?.(lastRun);
  lastScene(screen,lastRun);
 }
 const finishObserver=new MutationObserver(result);
@@ -816,6 +817,7 @@ function begin(){
  const previous=Number(read('malam.lastBeat.'+id)||-1);
  if(Number.isInteger(previous)&&previous>=0&&previous<40)recentBeats.push(previous);
  timer=setInterval(tick,1000);
+ window.WarungIndieSDK?.started?.();
  window.dispatchEvent(new Event('malam:room'));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)note.hidden=caption.hidden=true});

@@ -825,6 +825,7 @@
     monster.waitTimer = 0;
     if (chaseImmediately) {
       if (monster.state !== 'CHASE') {
+        window.WarungIndieSDK?.achieve?.('sj-spotted');
         window.HospitalAudio.triggerVacuumSilence(0.85);
         if (monster.alertCooldown <= 0) {
           var rel = getMonsterRel3D();
@@ -3998,14 +3999,13 @@
         writeSave();
         syncMuteUI();
       });
+      var ownsParentPause = false;
       window.WarungIndieSDK.onParentCommand('pause', function (paused) {
-        if (paused) {
-          if (mode === 'playing') setPausedState(true);
-          else if (window.HospitalAudio) window.HospitalAudio.setPaused(true);
-        } else {
-          if (mode === 'paused') resumeGame();
-          else if (window.HospitalAudio) window.HospitalAudio.setPaused(false);
-        }
+        if (paused === ownsParentPause || (paused && mode === 'paused')) return;
+        ownsParentPause = paused;
+        if (paused && mode === 'playing') setPausedState(true);
+        else if (!paused && mode === 'paused') resumeGame();
+        else if (window.HospitalAudio) window.HospitalAudio.setPaused(paused);
       });
     }
 

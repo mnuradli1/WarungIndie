@@ -1343,7 +1343,7 @@ html, body {
 .hud-vitals .vital-fill{background-image:repeating-linear-gradient(90deg,transparent 0 11px,#0e151aab 11px 13px)}
 
 /* Landscape station */
-@media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
   #stage-wrap {
     --picture:min(var(--land-scene),63.158dvh);
     background:linear-gradient(90deg,#030302 0 var(--land-scene),#9e8255 var(--land-scene),transparent calc(var(--land-scene) + 2px)),

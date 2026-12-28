@@ -78,7 +78,7 @@
 
       ambienceGain.connect(compressor);
       compressor.connect(masterGain);
-      masterGain.connect(ctx.destination);
+      masterGain.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
 
       noiseBuffer = createNoiseBuffer(ctx);
       if (!proAudio && window.HorrorAudioPro) {

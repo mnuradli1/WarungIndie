@@ -1675,6 +1675,7 @@
     state.flameStability = 1.0;
 
     saveData.gamesPlayed += 1;
+    if (!state.soloMode) window.WarungIndieSDK?.achieve?.('ll-gather');
     persistSave();
 
     el.screenStart.hidden = true;
@@ -3424,6 +3425,10 @@
     }
     unlockEnding(endingId);
     persistSave();
+    // Only the public outcome leaves the table. Never transmit a seat or role.
+    if (!state.soloMode) window.WarungIndieSDK?.achieve?.('ll-first-match');
+    if (isVictory && (endingId === 'subuh_bersih' || endingId === 'subuh_redup')) window.WarungIndieSDK?.achieve?.('ll-unmask');
+    if (isVictory && endingId === 'inang_menang') window.WarungIndieSDK?.achieve?.('ll-dark-win');
 
     var rolesHtml = buildRolesHTML();
     var endingsHtml = buildEndingsHTML();
@@ -3783,7 +3788,8 @@
         syncMuteUI();
       });
       window.WarungIndieSDK.onParentCommand('pause', function (paused) {
-        parentPause = !!paused;
+        if (parentPause === paused) return;
+        parentPause = paused;
         syncPause();
       });
     }

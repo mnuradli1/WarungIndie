@@ -1714,6 +1714,7 @@
   /* ---------------- ROUND CLEAR, DREAD-BEAT JUMPSCARE & ENDINGS ---------------- */
   function handleEntityDefeated() {
     state.roundsCleared++;
+    if (state.roundsCleared === 3) window.WarungIndieSDK?.achieve?.('mj-win');
     if (state.roundsCleared > save.bestStreak) {
       save.bestStreak = state.roundsCleared;
       writeSave(save);
@@ -1790,6 +1791,7 @@
     clearTasks();
     clearScareReturnTimer();
     save.deaths++;
+    if (state.playerCandles === 0) window.WarungIndieSDK?.achieve?.('mj-extinguished');
     save.lostSeat=state.round;
     writeSave(save);
 
@@ -3635,7 +3637,9 @@
       syncMuteUI();
     });
     global.WarungIndieSDK.onParentCommand('pause', function (paused) {
-      state.parentPaused = !!paused;
+      if (state.parentPaused === paused) return;
+      state.parentPaused = paused;
+      if (paused) state.dragStartX = null;
       syncPauseState();
       updateUI();
     });

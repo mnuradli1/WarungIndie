@@ -10,6 +10,7 @@ try{
    options[k]=typeof options[k]==='number'?Math.max(0,Math.min(100,saved[k])):saved[k];
 }catch{}
 if(!hub&&new URLSearchParams(location.search).get('gentle')==='1')options.gentle=true;
+const independent={...options};
 // The one-touch comfort preset includes both switches in the game only.
 // Do not overwrite a player's independent preferences on the home screen.
 if(!hub&&options.gentle){options.still=true;options.dim=true}
@@ -76,11 +77,13 @@ css.textContent=`
    font-size:max(12px,1em);min-width:52px;min-height:44px;flex-shrink:0;touch-action:manipulation
  }
  .modal-head .modal-x:focus-visible{outline:2px solid currentColor;outline-offset:2px}
- #fill-screen{font:18px system-ui;min-height:38px;min-width:38px;border:1px solid #89735a66;background:#1119;color:#dac5aa;border-radius:5px;cursor:pointer}
+ #night-adjust{display:grid;place-items:center;flex:0 0 42px;margin:0;padding:0;min-height:42px;min-width:42px;border:1px solid #89735a66;background:#1119;color:var(--dial-ink,#dac5aa);border-radius:4px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+ #night-adjust:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+ #night-adjust svg{display:block;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round}
  /* The game styles place their own instruments next to the stage. Use the
     same bounds for touch hit testing and the visible playable surface. */
- @media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3){
-   html{--land-width:min(100vw,1050px);--land-scene:clamp(235px,40vw,82dvh)}
+ @media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){
+   html{--land-width:min(100vw,1050px);--land-scene:clamp(min(235px,39vw),40vw,82dvh)}
    .viewport-wrap{padding:0}
    .phone-shell,.phone-frame,.app-shell{
      width:var(--land-width);max-width:none;height:100dvh;margin-inline:auto;
@@ -227,11 +230,40 @@ if(hub){
      finally{offline.disabled=false}
    };
  }
-}else if(document.fullscreenEnabled){
- const bar=document.querySelector('.start-top-row');
+}else{
+ const bar=document.querySelector('.start-top-row,.splash-top');
  if(bar){
-   const b=document.createElement('button');b.type='button';b.id='fill-screen';
-   b.setAttribute('aria-label','Layar penuh');b.textContent='⛶';b.onclick=fullscreen;bar.append(b);
+   const b=document.createElement('button');b.type='button';b.id='night-adjust';
+   b.setAttribute('aria-label','Atur suara, gambar dan kontrol');
+   b.setAttribute('aria-haspopup','dialog');b.title='Pengaturan';
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h4m5 0h11M2 12h12m5 0h3M2 19h6m5 0h9"/><circle cx="8.5" cy="5" r="2.5"/><circle cx="16.5" cy="12" r="2.5"/><circle cx="10.5" cy="19" r="2.5"/></svg>';
+   bar.append(b);
+   let fetching=false;
+   const open=()=>window.NightPlayerPrefs?.({
+     trigger:b,options:independent,fullscreen,
+     save(next){
+       Object.assign(independent,next);
+       Object.assign(options,next);
+       if(options.gentle){options.still=true;options.dim=true}
+       apply();
+       window.dispatchEvent(new Event('malam:comfort'));
+       window.dispatchEvent(new Event('malam:room'));
+       try{localStorage.setItem(key,JSON.stringify(independent));return true}catch{return false}
+     }
+   });
+   b.onclick=()=>{
+     if(window.NightPlayerPrefs){open();return}
+     if(fetching||!base)return;
+     const script=document.createElement('script');
+     script.src=new URL('player-prefs.js',base);
+     fetching=true;b.setAttribute('aria-busy','true');
+     script.onload=script.onerror=()=>{
+       fetching=false;script.remove();b.removeAttribute('aria-busy');
+       if(window.NightPlayerPrefs){if(b.getClientRects().length&&!window.Malam?.active)open()}
+       else b.title='Gagal memuat pengaturan. Ketuk untuk mencoba lagi.';
+     };
+     document.head.append(script);
+   };
  }
 }
 // Defer the controller module on touch-only devices. A pad can already

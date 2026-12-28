@@ -744,6 +744,7 @@ function bearing(where) {
 function penUV() {
   let b = enclosure;
   if (!b || b.done) return false;
+  const lost=rollCall17.calm(b);
   rollCall17.cancel(b);
   if (facing(b.mob) > 0.55 && distance(p, b.mob) < 16) {
     const range = distance(b.mob, p);
@@ -757,7 +758,7 @@ function penUV() {
     b.feintUsed = true;
     cue(5, 1.34);
     if (!counterFlash(b.mob))
-      notify("Mutant stunned. Find the yellow terminal!", 2);
+      notify(lost?"UV broke contact. Stunned for 5 s.":"Mutant stunned. Find the yellow terminal!", 2);
   } else notify(distance(p,b.mob)>=16 ? "Too far. Get within 16 m." : "Missed. Face the mutant before firing.", 2);
   return true;
 }
@@ -1009,9 +1010,10 @@ function localHunt(dt, dx, dz, sprint, backwards) {
 function drawPens(t, menu) {
   penLamp.intensity = 0;
   if (enclosure && !menu) {
-    penLamp.color.setHex(enclosure.done ? 0x27efab : 0xff9428);
+    const light=keeperLight17(enclosure);
+    penLamp.color.setHex(light===4?0x995aff:light>=3?0x27efab:0xff9428);
     penLamp.position.set(enclosure.x, 2.26, enclosure.z);
-    penLamp.intensity = 11 + Math.sin(4 * t);
+    penLamp.intensity=(light===3?17:light===2?15:11)+(reduce?0:Math.sin(4*t));
   }
   const closed=campaignNight()===-2;
   for (let b of pens.values()) {

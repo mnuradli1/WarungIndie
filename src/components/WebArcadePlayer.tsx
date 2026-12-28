@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { nightGame, useNightFrame } from '../lib/useNightFrame';
 import {
   Activity,
   Bell,
@@ -112,6 +113,8 @@ export const WebArcadePlayer: React.FC = () => {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const night = nightGame(game?.playUrl);
+  const heldByMenu = useNightFrame(iframeRef, night && iframeLoaded && swReady, dockOpen || helpOpen || switcherOpen || reportOpen);
   const helpDrawerRef = useRef<HTMLDivElement>(null);
   const switcherRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -235,6 +238,7 @@ export const WebArcadePlayer: React.FC = () => {
     if (!activePlayerGameId) return;
     let buffered = 0;
     const interval = setInterval(() => {
+      if (heldByMenu.current || document.hidden) return;
       setSessionSeconds((s) => s + 1);
       incrementPlaytime(activePlayerGameId, 1);
       buffered += 1;
@@ -428,8 +432,18 @@ export const WebArcadePlayer: React.FC = () => {
         else openSwitcher();
       }
     };
+    const onShortcut = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow || event.origin !== location.origin) return;
+      const data = event.data;
+      if (data?.source !== 'warungindie-bridge' || data.type !== 'WI_SHORTCUT' || !/^[mfhspg]$/.test(data.key)) return;
+      onKey(new KeyboardEvent('keydown', { key: data.key, altKey: true }));
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('message', onShortcut);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('message', onShortcut);
+    };
   }, [
     activePlayerGameId,
     closeWebGame,
@@ -755,7 +769,7 @@ export const WebArcadePlayer: React.FC = () => {
         </div>
       )}
 
-      <div ref={stageRef} className="relative flex min-h-0 min-w-0 w-full flex-1 items-center justify-center overflow-hidden bg-black">
+      <div ref={stageRef} data-night-dock={night && showFloatingDock ? 'reserved' : undefined} className="relative flex min-h-0 min-w-0 w-full flex-1 items-center justify-center overflow-hidden bg-black">
         {/* Floating Dock Pill tunggal (kiri atas) untuk HP & mode layar lega Tablet */}
         {showFloatingDock && (
           <button

@@ -1303,6 +1303,7 @@
     }
     if (mode === 'feet') {
       var uncannyFeet = c.isGhost && (!c.hideFeetTell || c.salted);
+      if (uncannyFeet && c.feetType === 'floating') window.WarungIndieSDK?.achieve?.('ak-leaf-money');
       elInspectNote.textContent = 'kolong: ' + c.feetNote;
       elInspectNote.className = 'inspect-note' + (uncannyFeet ? ' uncanny' : '');
       elInspectNote.hidden = false;
@@ -1326,6 +1327,7 @@
         state.moneyStareTime=0;
       }
       var uncannyMoney = c.isGhost && (!c.hideMoneyTell || c.salted);
+      if (uncannyMoney && c.moneyType === 'leaf') window.WarungIndieSDK?.achieve?.('ak-leaf-money');
       elInspectNote.textContent = c.inked ? 'Tinta karcis luntur. Uang palsu! Tutup terpal.' : 'lepek: ' + c.moneyNote;
       elInspectNote.className = 'inspect-note' + (uncannyMoney ? ' uncanny' : '');
       elInspectNote.hidden = false;
@@ -4349,7 +4351,12 @@
     // WarungIndieSDK Parent Commands
     if (window.WarungIndieSDK && window.WarungIndieSDK.onParentCommand) {
       window.WarungIndieSDK.onParentCommand('mute', function (m) { applyMute(m); });
-      window.WarungIndieSDK.onParentCommand('pause', function (p) { setPaused(p); });
+      var ownsParentPause = false;
+      window.WarungIndieSDK.onParentCommand('pause', function (p) {
+        if (p === ownsParentPause || (p && state.phase !== 'playing')) return;
+        ownsParentPause = p;
+        setPaused(p);
+      });
     }
 
     // HorrorShare Auto-Attach

@@ -1,5 +1,110 @@
 @import "tailwindcss";
 
+/* During a night game the achievement belongs in the fixed player rail.
+   A full-size card covered both the flash and the hold-to-hide button. */
+body:has([data-night-display]) [data-achievement],
+body:has([data-night-dock]) [data-achievement] {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  height: 48px;
+  padding: 2px 4px;
+  gap: 6px;
+  border-radius: 5px;
+  translate: none;
+}
+body:has([data-night-display], [data-night-dock]) [data-achievement] > div:first-child {
+  width: 26px;
+  height: 26px;
+  font-size: 16px;
+}
+body:has([data-night-display], [data-night-dock]) [data-achievement] > div:nth-child(2) > div:not(:nth-child(2)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+body:has([data-night-dock]) [data-achievement] {
+  top: calc(1px + env(safe-area-inset-top, 0px));
+  right: 4px;
+  width: min(320px,calc(100vw - 127px));
+  height: 44px;
+}
+body:has([data-night-dock]) [data-achievement] > div:nth-child(2) > div:nth-child(2) {
+  font-size: 12px;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.15;
+  max-height: 2.3em;
+}
+body:has([data-achievement]) [data-night-dock] > div[aria-label] {visibility: hidden}
+@media (orientation: landscape) and (max-height: 550px) {
+  body:has([data-night-dock]) [data-achievement] {
+    top: 54px;
+    left: calc(2px + env(safe-area-inset-left, 0px));
+    bottom: auto;
+    width: 44px;
+    height: fit-content;
+    max-height: calc(100dvh - 60px);
+    flex-direction: column;
+    padding: 4px 0;
+    overflow: hidden;
+  }
+  body:has([data-night-dock]) [data-achievement] > div:nth-child(2) > div:nth-child(2) {
+    writing-mode: vertical-rl;
+    max-height: calc(100dvh - 156px);
+    max-width: 2.3em;
+    text-align: center;
+  }
+}
+
+/* Keep store controls clear of clocks, breakers, exit and mute targets. */
+[data-night-display="theater"], [data-night-display="inline"] {
+  height: clamp(350px, calc(100dvh - 158px), 780px);
+  aspect-ratio: auto;
+  min-height: 0;
+  max-height: none;
+}
+[data-night-display="full"] {
+  height: 100dvh;
+  padding-top: calc(52px + env(safe-area-inset-top, 0px));
+}
+[data-night-dock="reserved"] {
+  padding-top: calc(46px + env(safe-area-inset-top, 0px));
+  background: #0c0c0c;
+}
+[data-night-dock="reserved"] > button[aria-haspopup="dialog"] {
+  top: calc(3px + env(safe-area-inset-top, 0px));
+  height: 40px;
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  [data-night-dock="reserved"] {
+    padding-top: 0;
+    padding-left: calc(48px + env(safe-area-inset-left, 0px));
+  }
+  [data-night-dock="reserved"] > button[aria-haspopup="dialog"] {
+    left: calc(2px + env(safe-area-inset-left, 0px));
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+    gap: 2px;
+  }
+  [data-night-dock="reserved"] > button[aria-haspopup="dialog"] > span:nth-child(2) { display: none; }
+  [data-night-dock="reserved"] > div[aria-label] {
+    top: 54px;
+    left: calc(2px + env(safe-area-inset-left, 0px));
+    width: 44px;
+    padding: 0;
+    border-radius: 4px;
+    justify-content: center;
+    font-size: 10px;
+  }
+  [data-night-dock="reserved"] > div[aria-label] > span:not(:first-child),
+  [data-night-dock="reserved"] > div[aria-label] > span:first-child > span { display: none; }
+}
+
 /* Warung tenda tengah malam: gelap hangat, tulisan krem, lampu bohlam, terpal merah. */
 @theme {
   --color-malam: #0f1512;

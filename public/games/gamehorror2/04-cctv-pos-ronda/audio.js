@@ -321,7 +321,7 @@
       masterGain.gain.setValueAtTime(isMuted ? 0 : 0.88, ctx.currentTime);
 
       masterGain.connect(compressor);
-      compressor.connect(ctx.destination);
+      compressor.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
 
       createNoiseBuffers(ctx);
       startAmbience();

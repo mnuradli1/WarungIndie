@@ -287,6 +287,7 @@ const WarungIndieShell: React.FC = () => {
                 : 'border-garis shadow-[0_0_20px_rgba(0,0,0,0.85)]';
         return (
           <div
+            data-achievement=""
             role="status"
             aria-live="polite"
             className={`wi-pop-in pointer-events-none fixed right-4 bottom-20 z-[60] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border bg-panel2/95 p-3 backdrop-blur-md md:bottom-4 [@media(max-height:520px)]:top-24 [@media(max-height:520px)]:right-1/2 [@media(max-height:520px)]:bottom-auto [@media(max-height:520px)]:translate-x-1/2 ${rarityRing}`}

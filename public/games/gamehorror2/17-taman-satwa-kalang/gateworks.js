@@ -596,7 +596,7 @@ const gateworks17 = (() => {
     bolt.position.x+=((b.done?.292:-.292)-bolt.position.x)*progress;
     if(unit.state===state&&unit.id===b.id&&unit.name===name)return;
     unit.state=state;unit.id=b.id;unit.name=name;
-    const c=map.image.getContext("2d"),ink=b.done?"#8ffff0":state==="UV HOLD"?"#dcbeff":"#ffcd63";
+    const c=map.image.getContext("2d"),ink=b.done||state==="LISTENING"?"#8ffff0":state==="UV HOLD"?"#dcbeff":"#ffcd63";
     lum.material.color.set(ink);
     c.fillStyle="#071b18";c.fillRect(0,0,512,144);
     c.fillStyle=c.strokeStyle=ink;

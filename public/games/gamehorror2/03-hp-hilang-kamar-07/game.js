@@ -1063,6 +1063,7 @@
       renderVoiceList();
     } else if (viewName === 'camera') {
       updateCameraUI();
+      window.WarungIndieSDK?.achieve?.('hp-flash-defense');
     } else if (viewName === 'notes') {
       renderNotesScreen();
     } else if (viewName === 'door') {
@@ -1177,6 +1178,7 @@
           AUDIO.playUnlock();
           AUDIO.vibrate(35);
           state.unlocked = true;
+          window.WarungIndieSDK?.achieve?.('hp-pin-cracked');
           state.startTimeMs = Date.now();
           state.haunt.timer = 26;
           dom.pinPrompt.textContent = 'membuka kunci...';
@@ -3852,6 +3854,8 @@
     dom.screenEnding.classList.remove('hidden', 'good');
     dom.screenEnding.classList.add('active');
     if (isGood) dom.screenEnding.classList.add('good');
+    // The store achievement asks for any ending, including the loop.
+    window.WarungIndieSDK?.achieve?.('hp-truth-found');
 
     if (type === 'escape') {
       dom.endingBadge.textContent = 'ENDING 1/4 • 04:30 WIB (TRUE ENDING)';
@@ -4264,7 +4268,8 @@
       syncMuteIcon();
     });
     global.WarungIndieSDK.onParentCommand('pause', function (paused) {
-      embeddedPause = !!paused;
+      if (embeddedPause === paused) return;
+      embeddedPause = paused;
       syncPhonePause();
     });
   }

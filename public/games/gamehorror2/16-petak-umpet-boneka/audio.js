@@ -68,9 +68,9 @@
         compressor.attack.value = 0.004;
         compressor.release.value = 0.18;
         masterGain.connect(compressor);
-        compressor.connect(ctx.destination);
+        compressor.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
       } else {
-        masterGain.connect(ctx.destination);
+        masterGain.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
       }
 
       noiseBuf = buildNoiseBuffer(ctx);
@@ -645,6 +645,25 @@
     ns.stop(now + 0.26);
   }
 
+  // The TV lead twangs against its staple, then the glass answers.
+  function playTightLine(){
+    if(muted||paused||!ctx||!masterGain)return;
+    var now=ctx.currentTime;
+    function ring(at,hz,bend,level,decay){
+      var osc=ctx.createOscillator(),env=ctx.createGain();
+      osc.frequency.setValueAtTime(hz,at);
+      osc.frequency.exponentialRampToValueAtTime(bend,at+.062);
+      env.gain.setValueAtTime(.0001,at);
+      env.gain.exponentialRampToValueAtTime(level,at+.005);
+      env.gain.exponentialRampToValueAtTime(.0001,at+decay);
+      osc.connect(env);env.connect(masterGain);
+      osc.start(at);osc.stop(at+decay+.018);
+    }
+    ring(now,334,465,.065,.34);
+    ring(now+.002,973,1460,.029,.15);
+    ring(now+.047,747,693,.042,.37);
+  }
+
   // Coarse salt plastic packet crinkle
   function playSaltGrab() {
     if (!unlock() || muted) return;
@@ -836,6 +855,7 @@
     playHeartbeat: playHeartbeat,
     playMoveRoom: playMoveRoom,
     playHideRustle: playHideRustle,
+    playTightLine: playTightLine,
     playSaltGrab: playSaltGrab,
     playGasp: playGasp,
     playSaltSplash: playSaltSplash,

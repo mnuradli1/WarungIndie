@@ -95,9 +95,9 @@
         compressor.attack.value = 0.004;
         compressor.release.value = 0.16;
         masterGain.connect(compressor);
-        compressor.connect(ctx.destination);
+        compressor.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
       } else {
-        masterGain.connect(ctx.destination);
+        masterGain.connect(window.WarungIndieSDK?.output?.(ctx) || ctx.destination);
       }
 
       ambGain = ctx.createGain();

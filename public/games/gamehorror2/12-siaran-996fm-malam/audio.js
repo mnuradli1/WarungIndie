@@ -64,9 +64,9 @@
         this.compressor.attack.value = 0.005;
         this.compressor.release.value = 0.15;
         this.master.connect(this.compressor);
-        this.compressor.connect(this.ctx.destination);
+        this.compressor.connect(window.WarungIndieSDK?.output?.(this.ctx) || this.ctx.destination);
       } else {
-        this.master.connect(this.ctx.destination);
+        this.master.connect(window.WarungIndieSDK?.output?.(this.ctx) || this.ctx.destination);
       }
 
       this.noiseBuffer = this._createNoiseBuffer(2.4, false);

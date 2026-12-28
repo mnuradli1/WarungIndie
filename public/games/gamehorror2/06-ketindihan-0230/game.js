@@ -853,6 +853,7 @@
     S.manualPause = false;
     S.metaPaused = false;
     S.hard = !!rec.hardMode;
+    if (S.hard) window.WarungIndieSDK?.achieve?.('tindih-hardcore');
     S.elapsed = 0;
     S.dreadTimer = 0;
     S.scareTimer = 0;
@@ -1797,7 +1798,9 @@
 
     // Heartbeat audio & BPM
     var tension = clamp(M.max(S.panic / 100, S.chest, S.entityDist * 0.85), 0, 1);
+    var belowThreshold = S.bpm < 105;
     S.bpm = M.round(lerp(64, 166, clamp(S.panic / 100 + S.chest * 0.28, 0, 1)));
+    if (belowThreshold && S.bpm >= 105) window.WarungIndieSDK?.achieve?.('tindih-adrenaline');
     if ((S.heartTimer -= dt) <= 0) {
       S.heartTimer = 60 / S.bpm;
       if (tension > 0.24 || shut) {
@@ -3138,12 +3141,12 @@
       saveRec(rec);
       syncMuteUI();
     });
+    var ownsParentPause = false;
     W.WarungIndieSDK.onParentCommand('pause', function (paused) {
-      if (S.mode === 'playing') {
-        setManualPause(!!paused);
-      } else if (audio) {
-        audio.setPaused(!!paused);
-      }
+      if (paused === ownsParentPause || (paused && S.paused)) return;
+      ownsParentPause = paused;
+      if (S.mode === 'playing') setManualPause(paused);
+      else if (audio) audio.setPaused(paused);
     });
   }
 

@@ -1076,6 +1076,7 @@
         renderChatThread();
       }
     } else {
+      if (state.view === 'hp') window.WarungIndieSDK?.achieve?.('k07-flash-master');
       state.view = 'room';
       elViewHp.hidden = true;
     }
@@ -1946,7 +1947,9 @@
       landing();return;
     }
     // 1. Night Clock (02:00 -> 04:30)
+    var beforeThree = state.gameMin < 60;
     if(!state.waking?.active)state.gameMin += dt * (150 / 195);
+    if (beforeThree && state.gameMin >= 60) window.WarungIndieSDK?.achieve?.('k07-past-3am');
     if (state.gameMin >= 150) {
       beginDawnSequence();
       return;
@@ -3520,12 +3523,14 @@
         icoSoundOn.hidden = m;
         icoSoundOff.hidden = !m;
       });
+      var ownsParentPause = false;
       window.WarungIndieSDK.onParentCommand('pause', function (p) {
-        if (state && state.mode === 'playing') {
-          if (p) { stopBoltHold(); setEyesClosed(false); }
-          state.paused = p;
-          AudioEng.setPaused(p);
-        }
+        if (p === ownsParentPause || !state || state.mode !== 'playing') return;
+        if (p && state.paused) return;
+        ownsParentPause = p;
+        if (p) { stopBoltHold(); setEyesClosed(false); }
+        state.paused = p || !elModalNote.hidden || !elOverlayMeta.hidden || document.hidden;
+        AudioEng.setPaused(state.paused);
       });
     }
 

@@ -35,12 +35,14 @@ const habitatLife17 = (() => {
     sphere = new T.SphereGeometry(1, 8, 6),
     disk = new T.CylinderGeometry(1, 1, 1, 10),
     dowel = new T.CylinderGeometry(1, 1, 1, 6),
+    openCable = new T.CylinderGeometry(1,1,1,4,1,true),
     taper = new T.CylinderGeometry(0.03, 1, 1, 5),
     sheet = new T.PlaneGeometry(1, 1);
   const makeRandom = (seed) => () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const wind = { value: 0 },
-    clock = { value: 0 };
+    clock = { value: 0 },
+    signal = { value:new T.Vector3(-1,0,0) };
   let material;
 
   // Fifteen clipboard pages and one reusable tile of weathered paint.
@@ -100,8 +102,9 @@ const habitatLife17 = (() => {
     m.onBeforeCompile = (s) => {
       s.uniforms.hlWind = wind;
       s.uniforms.hlTime = clock;
+      s.uniforms.hlSignal = signal;
       s.vertexShader =
-        "uniform float hlWind,hlTime; attribute vec3 life; varying float hlLamp;\n" +
+        "uniform float hlWind,hlTime; uniform vec3 hlSignal; attribute vec3 life; varying float hlLamp;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
           `
@@ -109,6 +112,20 @@ const habitatLife17 = (() => {
         float angle = hlTime*1.72 + life.y;
         transformed.z += life.x*hlWind*(sin(angle)+.31*sin(1.71*angle));
         hlLamp = life.z*(1.+hlWind*.09*sin(angle*1.9));
+        // Each side of the keeper lane has its own contact. One knock
+        // closes one side. Two close both. The reply runs to the cabinet.
+        if(life.z>30.){
+          float state=life.z==hlSignal.x ? hlSignal.y : 0.;
+          bool lit=state>1.5 || (state>.5 && life.y<0.);
+          hlLamp=lit?1.7:0.;
+          if(lit){
+            vColor.rgb=state<2.5?vec3(1.,.45,.063):state==4.?vec3(.61,.29,.99):vec3(.08,.92,.63);
+            if(state==3.&&hlWind>0.){
+              float f=fract(hlSignal.z*.79-abs(life.y)*.105);
+              hlLamp=.81+2.35*smoothstep(.43,1.,f);
+            }
+          }
+        }
       `,
         );
       s.fragmentShader =
@@ -209,12 +226,12 @@ const habitatLife17 = (() => {
     function oval(c, x, y, z, w, h, d, angle = 0, detail = false) {
       part(geometries.rock, c, x, y, z, w * 2, h * 2, d * 2, angle, detail);
     }
-    function rod(c, a, b, r, sharp = false, detail = r < 0.032) {
+    function rod(c, a, b, r, sharp = false, detail = r < 0.032, hollow=false) {
       obj.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
       v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       obj.scale.set(r, v.length(), r);
       obj.quaternion.setFromUnitVectors(up, v.normalize());
-      bake(sharp ? taper : dowel, c, detail);
+      bake(sharp ? taper : hollow ? openCable : dowel, c, detail);
     }
     function ring(x, y, z, r, t, c, stripe = 0, n = 16) {
       const pt = (i) => [
@@ -993,6 +1010,301 @@ const habitatLife17 = (() => {
       }
     }
     beds();
+    // The skyline is visible from either gate. Structural feet end at
+    // the side fence. The open centre has room for leaps and knock tells.
+    // These shapes share the care log's draw call and paint atlas.
+    function canopy(){
+      at(1,0,0);
+      const local=v=>[v[2],v[1],-v[0]];
+      const bar=(a,b,r=.09,c=timber,fine=false,end=false)=>rod(c,local(a),local(b),r,end,fine,r<.142);
+      const slab=(x,y,z,w,h,d,c,angle=0,fine=false)=>plank(c,z,y,-x,d,h,w,angle,fine);
+      const ball=(p,r,c,d=1)=>oval(c,p[2],p[1],-p[0],r,r*d,r);
+      const middle=(a,b,t)=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),a[2]+t*(b[2]-a[2])];
+      const shift=(a,x,y,z)=>[a[0]+x,a[1]+y,a[2]+z];
+      const rail=0x486363,brown=0x573622,amber=0xffb250,verdant=0x7fd3ba;
+      // Creased sheets show their underside without changing material flags
+      // for the rest of the exhibit.
+      function patch(p,q,r,s,c,flutter=0,detail=false){
+        const k=pos.length/3,out=detail?fine:main;
+        color.setHex(c);
+        for(let side=0;side<2;side++){
+          const b=k+4*side;
+          for(const [i,a] of [p,q,r,s].entries()){
+            pos.push(...a);
+            const v=(i<2?1:.71)*(side?.85:1);
+            rgb.push(v*color.r,v*color.g,v*color.b);
+            uv.push(i===0||i===3?.762:.99,i<2?.24:.008);
+            life.push(i<2?0:flutter,id+a[0]*.19,.085);
+          }
+          if(side)out.push(b,b+2,b+1,b,b+3,b+2);
+          else out.push(b,b+1,b+2,b,b+2,b+3);
+        }
+      }
+      function pendant(a,length,tint,r=.12){
+        const b=shift(a,0,-length,0);
+        swing=a[1];
+        bar(a,b,.024,rope);slab(b[0],b[1],b[2],r*2.5,.109,r*2.5,dark);
+        lamp=1.28;
+        bar(shift(b,0,-r*2.2,0),b,r,tint);
+        lamp=0;
+        slab(b[0],b[1]-2.4*r,b[2],r*2.1,.054,r*2.1,rail);
+        swing=0;
+      }
+      function cable(a,b,sag,n,r,c,fn){
+        let prev=a;
+        for(let j=1;j<=n;j++){
+          const t=j/n,d=middle(a,b,t);d[1]-=4*sag*t*(1-t);
+          bar(prev,d,r,c);
+          if(fn&&j<n)fn(d,j,prev);
+          prev=d;
+        }
+      }
+      function vine(a,d){
+        const side=rand()<.5?-1:1;
+        swing=a[1];
+        let last=a;
+        for(let i=1;i<5;i++){
+          const b=shift(a,side*.29*Math.sin(i),-i*d*.25,.22*Math.cos(i));
+          bar(last,b,.027,moss);
+          if(i<4){
+            const l=i%2?1:-1;
+            patch(last,b,shift(b,.3*l,-.37,.17),shift(last,.57*l,-.2,.23),i===2?0x496235:0x638745,.09);
+          }
+          last=b;
+        }
+        swing=0;
+      }
+      const portal=(z,h,c)=>{
+        for(const s of signs){
+          const x=14.84*s;
+          slab(x,h*.5,z,.27,h,.34,c);
+          for(const y of [3.63,h-.17,h-1.75])slab(x,y,z,.36,.18,.44,rail);
+          bar([x,h-2.76,z],[s*9.76,h,z],.128,c);
+        }
+        slab(0,h,z,29.92,.24,.36,c);
+      };
+      // Flush markers are deliberately below the charge telegraph. Fold
+      // the two ends of the walk towards the amber cabinet at the centre.
+      for(const s of signs)for(const side of signs)for(let j=0;j<8;j++){
+        const i=Math.max(0,j-4),x=-5+side*(1.33-i*.146)+i*.65;
+        const z=s*(14.51-j*1.82);
+        const y=pen.wet?.188:.152;
+        slab(x,y,z,.225,.038,.64,0x41423b);
+        const from=life.length;
+        slab(x,y+.024,z,.119,.02,.48,0x976930);
+        for(let k=from;k<life.length;k+=3){
+          life[k+1]=s*side*(j+1);
+          life[k+2]=32+id;
+        }
+      }
+      if(id===0){
+        // Striped shade awnings. A bite-shaped gap hangs over the hook.
+        for(const s of signs){
+          const z=10.1*s;
+          portal(z,6.56,0x603d2c);
+          for(let j=0;j<18;j++){
+            const x=-14.4+1.6*j;
+            const hue=[0x9f3f1d,0xc67d3c,0x6e281b,0xbe6b39][j%4];
+            const tear=j===7||j===4||j===13;
+            const a=[x,6.6,z],b=shift(a,1.6,0,0);
+            const u=shift(a,0,-.8,-3.55*s),v=shift(b,0,-.8,-3.55*s);
+            patch(a,b,v,u,hue);
+            patch(u,v,shift(v,0,tear?-1.7:.33,s*(tear?-.14:-1.37)),shift(u,0,tear?-.36:.33,-1.37*s),hue,tear?.22:.02);
+          }
+          bar([-14.86,6.15,s*5.18],[14.86,6.15,s*5.18],.078,dark);
+          cable([-14.7,6.43,z],[14.7,6.43,z],1.72,18,.035,rail,
+            (v,j)=>{if(j%4===2)pendant(v,.35,amber,.125)});
+        }
+      }else if([1,7,13,15].includes(id)){
+        // Flight cage, pitched hothouse, moth house and aquarium pressure ribs.
+        const glass=id===7||id===13,watery=id===15;
+        const c=watery?0x41797b:glass?0x46634f:0x825539;
+        const h=id===1?6.2:id===13?5.5:id===7?3.6:3.25;
+        const rib=(x,z)=>[x,4.15+h*(1-(glass?Math.abs(x/15):(x/15)**2)),z];
+        const n=glass?8:12;
+        for(const z of [-12,-4,4,12]){
+          for(const s of signs)bar([s*15,0,z],rib(s*15,z),.17,c);
+          for(let i=0;i<n;i++){
+            const x=30*i/n-15;
+            const a=rib(x,z),b=rib(x+30/n,z);
+            bar(a,b,watery?.225:.134,c);
+            if(watery&&i%2===0){
+              lamp=.73;
+              bar(shift(a,0,-.2,0),shift(b,0,-.2,0),.044,0x64caca);
+              lamp=0;
+            }
+            if(i%2===1&&z<11){
+              bar(a,shift(a,0,0,8),.06,c);
+              if(glass&&i!==3&&i!==5)patch(a,b,shift(b,0,0,7.8),shift(a,0,0,7.8),id===13?0x475260:0x30553c);
+            }
+          }
+          if(Math.abs(z)>10){
+            for(const x of [-11,-6,0,6,11]){
+              const a=rib(x,z);
+              if(id===7)vine(a,1.9+rand()*1.29);
+              if(id===13){
+                pendant(a,a[1]-5.66-rand(),0xff9c42,.29);
+                const q=shift(a,0,5.54-a[1],0);
+                for(let j=0;j<5;j++){
+                  const size=.13+rand()*.25,pt=shift(q,rand()*1.35-.67,rand()*.77,rand()-.5);
+                  patch(pt,shift(pt,-size,.08,.14),shift(pt,-size*.83,.26,.22),shift(pt,.15,.073,.05),0xe6cd95,.23);
+                }
+              }
+            }
+            if(id===1)for(const x of [-9,1.5,9]){
+              const y=4.5+rand()*1.8;
+              for(const s of signs)bar([x+s*1.92,y,z],rib(x+s*1.92,z),.035,rope);
+              bar([x-2.19,y,z],[x+2.19,y,z],.143,timber);
+              pendant([x-1.16,y,z],.27,amber);
+            }
+            if(watery)cable([-15,5.71,z],[15,5.71,z],1.28,16,.039,rail,
+              (a,i)=>{if(i%2)pendant(a,.31,i%4===1?amber:verdant,.128)});
+          }
+        }
+      }else if(id===2||id===3||id===5){
+        // The elephant brush gantry, sluice pipes and primate crossing.
+        for(const s of signs){
+          const z=s*9.3,steel=id===3,c=steel?rail:timber;
+          if(id!==5)portal(z,6.24,c);
+          if(id===2){
+            bar([-14.8,7.59,z],[14.8,7.59,z],.133,brown);
+            for(let j=0;j<10;j++){
+              bar([-14.8+2.96*j,6.24+(j%2)*1.35,z],[-11.84+2.96*j,7.59-(j%2)*1.35,z],.136,c);
+            }
+            for(const x of [-11.4,6.2,11.5]){
+              for(const u of signs)bar([x+u*1.61,4,z],[x+u*1.61,6.4,z],.08,rail);
+              bar([x-1.79,4,z],[x+1.79,4,z],.39,dark);
+              for(let i=0;i<7;i++)
+                bar([x-1.36+i*.39,4,z],[x-1.05+i*.39,4,z],.55,i%2?timber:cut);
+            }
+          }else if(steel){
+            for(const i of signs){
+              const t=z+i*.55;
+              bar([-15,5.87,t],[15,5.87,t],.36,0x356666);
+              for(let j=-3;j<4;j++){
+                const x=j*4;
+                bar([x-.13,5.87,t],[x+.13,5.87,t],.44,brass);
+                if(i<0){
+                  pendant([x,5.5,t],.44,0x79e3a9,.16);
+                  if(j%2===0)vine([x-.33,5.81,t],1.5+rand()*1.08);
+                }
+              }
+            }
+          }else{
+            for(const i of signs){
+              const x=i*14.8;
+              bar([x,0,z],[x,10.36,z],.26,timber);
+              for(const h of [6.87,8.23,8.71,10.07])slab(x,h,z,.26,.19,2.86,brown);
+              for(const h of [6.9,7.1,8.18])slab(x,h,z,.72,.12,.78,rope);
+            }
+            for(const u of signs){
+              const t=z+1.24*u,far=-z+1.24*u,lift=s>0?1.84:0;
+              cable([-14.9,8.23+lift,t],[14.9,8.23+lift,far],2.74,24,.084,rope,(a,j)=>{
+                if(!(j%2))bar(a,shift(a,0,-1.36,0),.038,rope);
+              });
+              cable([-14.9,6.87+lift,t],[14.9,6.87+lift,far],2.74,24,.091,brown,(a,j)=>{
+                if(u>0){
+                  const b=shift(a,0,0,-2.48);
+                  // Wide boards follow the diagonal between the two anchors.
+                  if(j!==8&&j!==13)bar(shift(a,.56*s,0,-.33),shift(b,-.56*s,0,.33),.173,j%3?timber:cut);
+                  if(j%5===0)vine(a,.87+rand()*.83);
+                }
+              });
+            }
+          }
+        }
+      }else if(id===17){
+        // A sagging orb, broken guy lines and two suspended bundles.
+        for(const s of signs){
+          const z=s*9.9;
+          const pivot=[-3.47,6.87,z];
+          const ray=(i,r)=>{
+            const a=i*pi/7;
+            return shift(pivot,r*10.3*Math.cos(a),r*3.03*Math.sin(a),r*s*.49*Math.sin(a*3));
+          };
+          portal(z,10.21,0x394243);
+          for(let i=0;i<14;i++){
+            const end=ray(i,1);
+            const edge=i===0||i===7?[i? -14.8:14.8,end[1],z]:end;
+            bar(pivot,edge,.029,0xc6cec0);
+            if(i!==8&&i!==13)for(const u of [.16,.33,.55,.78,1])
+              bar(ray(i,u),ray(i+1,u),.026,0xb0c6bc);
+          }
+          for(const p of [[7.6,5.49,z],[-12,4.25,z]]){
+            bar(p,shift(p,0,10.21-p[1],0),.044,white);
+            ball(p,.52,0xaaa592,1.93);
+            for(const i of [-2,-1,0,1,2])bar(shift(p,-.48,i*.23,.22),shift(p,.48,i*.23+.18,.3),.049,white);
+          }
+        }
+      }else{
+        // Distinct living roofs. Keep the camera side of the deer glass clear.
+        const antler=id===6,acacia=id===8,bamboo=id===10,lotus=id===12,conifer=id===14;
+        for(const s of signs)for(const i of signs){
+          const foot=[i*14.91,0,s*9.7];
+          if(bamboo){
+            for(let j=0;j<10;j++){
+              const a=shift(foot,0,0,j*.86-4);
+              const dx=-(1.04+7.4*rand())*i;
+              const h=5.3+rand()*5.4,top=shift(a,dx,h,1.16*s);
+              bar(a,top,.116,j%2?0x566b34:0x828541);
+              for(let t=.38;t<1;t+=.13){
+                const p=middle(a,top,t);
+                bar(p,shift(p,.063*dx/h,.063,.01),.153,0x9e9a58,true);
+                if(t>.6)patch(p,shift(p,.14,.06,0),shift(p,-i*2.1,-.29,1),shift(p,-i*1.2,.16,.7),moss,.131);
+              }
+            }
+            continue;
+          }
+          if(conifer){
+            for(let j=0;j<5;j++){
+              const a=shift(foot,0,0,(j-2)*3.19);
+              if(Math.abs(a[2])>15)continue;
+              const b=shift(a,-i*2.96,7.64+rand()*5,0);
+              bar(a,b,.37,brown,false,true);
+              for(let k=1;k<=6;k++){
+                const u=middle(a,b,.45+.095*k);
+                bar(u,shift(u,-i*.5,2.27,0),3.77-.47*k,k%2?0x24403d:0x203532,false,true);
+              }
+            }
+            continue;
+          }
+          const joint=shift(foot,-i*1.21,4.52,0);
+          bar(foot,joint,lotus?.154:.53,lotus?moss:brown);
+          for(let n=-1;n<=1;n++){
+            const reach=n===0?6.81:n===-1?3.33:2.53;
+            const b=shift(joint,-i*reach,1.14+rand()*2.8,n*3.16);
+            bar(joint,b,lotus?.116:.252,lotus?moss:brown);
+            if(antler){
+              const tip=shift(b,-i*(1.8+rand()*3),1.83,n*1.8);
+              bar(b,tip,.189,brown,false,true);
+              for(let k=0;k<5;k++){
+                const q=middle(b,tip,k*.18);
+                const t=shift(q,(.15+rand())*i,1.4+rand()*1.82,.8-k*.29);
+                bar(q,t,.115,brown,false,true);
+                if(k===1)pendant(q,1.14,amber,.15);
+              }
+            }else if(lotus||acacia){
+              const r=acacia?3.42:2.66;
+              if(acacia)oval(moss,b[2],b[1]+.3,-b[0],r,.86,r*1.25);
+              for(let j=0;j<12;j++){
+                if(lotus&&j===4)continue;
+                const tip=(u,f)=>shift(b,r*f*Math.cos(u*pi/6),.92*f+rand()*.42,r*f*Math.sin(u*pi/6));
+                patch(b,tip(j,1),tip(j+.5,1.1),tip(j+1,1),j%2?0x4a7141:0x385e37,.084);
+              }
+              if(lotus)pendant(b,.63,0xffbad1,.185);
+            }else{
+              oval(leaf,b[2],b[1]+.5,-b[0],2.8,1.36,2.54);
+              for(const k of [-1,0,1]){
+                const p=shift(b,k*1.14,.1,k*1.27);
+                vine(p,1.24+rand()*1.95);
+                if(k)ball(shift(p,0,-.32,0),.29,0xb55d29,1.24);
+              }
+            }
+          }
+        }
+      }
+    }
+    canopy();
     const g = new T.BufferGeometry();
     for (const [key, array, n] of [
       ["position", pos, 3],
@@ -1024,6 +1336,8 @@ const habitatLife17 = (() => {
       detail = details[quality];
     clock.value = t;
     wind.value = reduce ? 0 : rain.visible ? 1 : 0.55;
+    const b=!menu&&!death&&enclosure;
+    signal.value.set(b?32+b.id:-1,b?keeperLight17(b):0,b?b.age:0);
     for (const site of pensides) {
       const { pen } = site;
       const dx = Math.abs(Math.abs(cam.position.x - pen.x) - 11.5),

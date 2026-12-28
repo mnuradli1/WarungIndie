@@ -879,14 +879,18 @@
           global.RadioAudio.setMuted(self.stats.muted);
           self._syncMuteIcon();
         });
+        var ownsParentPause = false;
         global.WarungIndieSDK.onParentCommand('pause', function (paused) {
-          self.externalPaused = !!paused;
-          if (self.externalPaused) {
-            if (self.phase === 'playing') self.pauseGame();
-            else global.RadioAudio.setPaused(true);
+          if (self.externalPaused === paused) return;
+          self.externalPaused = paused;
+          if (paused) {
+            ownsParentPause = self.phase === 'playing';
+            if (ownsParentPause) self.pauseGame();
+            else if (self.phase !== 'paused') global.RadioAudio.setPaused(true);
           } else {
-            if (self.phase === 'paused') self.resumeGame();
-            else global.RadioAudio.setPaused(false);
+            if (ownsParentPause && self.phase === 'paused') self.resumeGame();
+            else if (self.phase !== 'paused') global.RadioAudio.setPaused(false);
+            ownsParentPause = false;
           }
         });
       }
@@ -1235,6 +1239,7 @@
         st.sanity = Math.min(100, st.sanity + 3);
         st.run.hijacksCleared += 1;
         this.stats.ghostsBlocked += 1;
+        window.WarungIndieSDK?.achieve?.('fm-block');
         saveStats(this.stats);
         this._setRadioLog('kapasitor dilepas. siaran pembajak terputus dari pemancar.', 'log-safe');
         st.nextHijackTimer = (this.hardMode ? 22 : 30) + Math.random() * 14;
@@ -1855,6 +1860,7 @@
           st.sanity = Math.min(100, st.sanity + 5);
           st.stability = Math.min(100, st.stability + 3);
           st.run.ghostsCut += 1;
+          window.WarungIndieSDK?.achieve?.('fm-block');
           this.stats.ghostsBlocked += 1;
           saveStats(this.stats);
           global.RadioAudio.playConfirmChime();
@@ -2344,6 +2350,7 @@
           st.nextHijackTimer = (hard ? 22 : 30) + Math.random() * 14;
           st.run.hijacksCleared += 1;
           this.stats.ghostsBlocked += 1;
+          window.WarungIndieSDK?.achieve?.('fm-block');
           saveStats(this.stats);
           this._syncJamButton();
           this._setRadioLog('pembajak mundur. kembalikan jarum ke ' + st.mainTargetFreq.toFixed(1) + ' fm.', 'log-safe');
