@@ -17,11 +17,11 @@ import { webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
 const SPOTLIGHT_IDS = [
-  'sky-train-nomad',
   'age-of-war-chronicles-2d',
   'age-of-war-chronicles',
   'archipelago-wild-gp',
   'jakarta-berdarah',
+  'taman-satwa-kalang',
   FEATURED_GAME_ID,
 ];
 

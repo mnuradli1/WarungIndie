@@ -20,11 +20,11 @@ const ID_TEXT_LANG = [
 export const FEATURED_GAME_ID = 'sketsa';
 
 /** Game yang disembunyikan sementara. Hapus id dari daftar ini untuk menampilkannya lagi. */
-export const HIDDEN_GAME_IDS: string[] = [];
+export const HIDDEN_GAME_IDS: string[] = ['sky-train-nomad'];
 
 /** Urutan rilis dari yang paling baru ke paling lama (untuk default sort "Terbaru"). */
 export const NEWEST_GAME_ORDER: string[] = [
-  'sky-train-nomad',
+  // 'sky-train-nomad', // Disembunyikan sementara di HIDDEN_GAME_IDS sampai siap rilis
   'age-of-war-chronicles-2d',
   'age-of-war-chronicles',
   'archipelago-wild-gp',
