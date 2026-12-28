@@ -320,8 +320,14 @@ function rewriteCopiedRelativePaths(rootDir) {
   const htmlPath = path.join(rootDir, 'index.html');
   if (fs.existsSync(htmlPath)) {
     const raw = fs.readFileSync(htmlPath, 'utf8');
-    const fixed = raw.replace(/(["'])\/(assets|audio)\//g, '$1./$2/');
+    const fixed = raw
+      .replace(/(["'])\/(assets|audio|manifest\.json|icon-512\.(?:svg|png))/g, '$1./$2')
+      .replace(/navigator\.serviceWorker\.register\([^)]*\)/g, 'Promise.resolve()');
     if (fixed !== raw) writeFileSafe(htmlPath, fixed);
+  }
+  const swPath = path.join(rootDir, 'sw.js');
+  if (fs.existsSync(swPath)) {
+    try { fs.rmSync(swPath, { force: true }); } catch {}
   }
   const assetsDir = path.join(rootDir, 'assets');
   if (fs.existsSync(assetsDir)) {
