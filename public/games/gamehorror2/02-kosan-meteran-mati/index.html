@@ -46,16 +46,16 @@
         </div>
       </header>
 
-      <!-- Subtle corridor progress & facing indicator -->
+      <!-- Razor-thin corridor progress wire -->
       <div id="corridor-strip" class="corridor-strip" hidden>
-        <span id="strip-dir" class="strip-dir">ARAH: PANEL PLN</span>
+        <span id="strip-dir" class="strip-dir">PLN &#9656;</span>
         <div class="strip-track">
           <div id="strip-pos" class="strip-pos"></div>
           <span class="strip-tick t-room" title="Kamar 04"></span>
           <span class="strip-tick t-k05" title="Kamar 05"></span>
           <span class="strip-tick t-pln" title="Meteran PLN"></span>
         </div>
-        <span id="strip-trip" class="strip-trip">PADAM 1/3</span>
+        <span id="strip-trip" class="strip-trip">1/3</span>
       </div>
 
       <!-- Subtle crouch breath bar (only visible while crouching or recovering) -->
@@ -73,17 +73,17 @@
       <div id="room-caption" class="room-caption" hidden></div>
 
       <!-- Crouch / hiding dark whisper -->
-      <div id="crouch-caption" class="crouch-caption" hidden>jangan bersuara... tunggu langkahnya lewat...</div>
+      <div id="crouch-caption" class="crouch-caption" hidden>diam... jangan bersuara...</div>
 
-      <!-- Context-sensitive diegetic action bar (Meter Box / Door / Lore Scrap) -->
+      <!-- Context-sensitive diegetic latch pill (Meter Box / Door / Lore Scrap) -->
       <button id="btn-context" class="context-bar" type="button" hidden>
         <span id="ctx-icon" class="ctx-icon">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         </span>
-        <span id="ctx-label" class="ctx-label">BUKA PANEL METERAN PLN</span>
+        <span id="ctx-label" class="ctx-label">BUKA PANEL PLN</span>
       </button>
 
-      <!-- Bottom Tactile Corridor Deck (gameplay only) -->
+      <!-- Bottom Tactile Weathered Steel Corridor Deck (gameplay only) -->
       <div id="coin-lure" hidden>
         <span id="coin-sense" aria-live="polite"></span>
         <button type="button" data-coin="-1">↙ KM 04</button>
@@ -92,27 +92,27 @@
       <div id="corridor-deck" class="corridor-deck" hidden>
         <div class="deck-row">
           <button id="btn-step" class="tac-btn tac-step" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-            <span id="step-main" class="tac-main">MAJU</span>
-            <span id="step-sub" class="tac-sub">tahan jalan</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            <span id="step-main" class="tac-main">JALAN</span>
+            <span id="step-sub" class="tac-sub">TAHAN</span>
           </button>
 
           <button id="btn-turn" class="tac-btn tac-turn" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-            <span class="tac-main">TOLEH</span>
-            <span id="turn-sub" class="tac-sub">cek belakang</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span class="tac-main">BALIK</span>
+            <span id="turn-sub" class="tac-sub"></span>
           </button>
 
           <button id="btn-torch" class="tac-btn tac-torch active" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M15 4l5 5-3 3-5-5 3-3z"/><path d="M12 12l-5 5-2-2 5-5"/></svg>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M15 4l5 5-3 3-5-5 3-3z"/><path d="M12 12l-5 5-2-2 5-5"/></svg>
             <span class="tac-main">SENTER</span>
-            <span id="torch-sub" class="tac-sub">nyala</span>
+            <span id="torch-sub" class="tac-sub">NYALA</span>
           </button>
 
           <button id="btn-crouch" class="tac-btn tac-crouch" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-            <span class="tac-main">SEMBUNYI</span>
-            <span id="crouch-sub" class="tac-sub">tahan napas</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span class="tac-main">NUNDUK</span>
+            <span id="crouch-sub" class="tac-sub"></span>
           </button>
         </div>
       </div>
@@ -123,10 +123,10 @@
       <div class="meter-chassis">
         <div class="meter-plate-head">
           <div class="meter-stamp">
-            <span class="meter-brand">PLN PRABAYAR • KWH 04/05</span>
+            <span class="meter-brand">PLN PRABAYAR &bull; 04/05</span>
             <span id="meter-serial" class="meter-serial">NO. 1420-8805-04</span>
           </div>
-          <div class="meter-hazard">AWAS TEGANGAN</div>
+          <div class="meter-hazard">220V</div>
         </div>
 
         <!-- Glowing Red/Amber 7-Segment Style LCD -->
@@ -136,7 +136,7 @@
             <span id="meter-lcd-status" class="meter-lcd-status">KREDIT KRITIS</span>
           </div>
           <div id="meter-lcd-num" class="meter-lcd-num">00.4 kWh</div>
-          <div id="meter-lcd-hint" class="meter-lcd-hint">naikkan mcb yang turun lalu tahan isi token</div>
+          <div id="meter-lcd-hint" class="meter-lcd-hint">MCB &rarr; TOKEN</div>
         </div>
 
         <!-- 4 Physical MCB Flip Switches -->
@@ -172,8 +172,8 @@
           <button id="btn-token-hold" class="btn-token-hold" type="button" aria-keyshortcuts="T">
             <span id="token-hold-fill" class="token-hold-fill"></span>
             <span class="token-hold-content">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span id="token-hold-lbl">TAHAN UNTUK ISI TOKEN [T]</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span id="token-hold-lbl">TAHAN UNTUK ISI TOKEN</span>
             </span>
           </button>
         </div>
@@ -181,12 +181,12 @@
         <!-- Behind-You Sensory Warning Strip inside Meter Panel -->
         <div id="meter-behind-warn" class="meter-behind-warn" hidden>
           <span class="behind-dot"></span>
-          <span id="meter-behind-text">langkah basah berhenti tepat di belakangmu...</span>
+          <span id="meter-behind-text">Ada wajah di pantulan meteran.</span>
         </div>
 
         <div class="meter-footer-row">
-          <button id="btn-meter-close" class="meter-foot-btn" type="button">TUTUP PANEL</button>
-          <button id="btn-meter-peek" class="meter-foot-btn danger" type="button">TOLEH BELAKANG</button>
+          <button id="btn-meter-close" class="meter-foot-btn" type="button">TUTUP</button>
+          <button id="btn-meter-peek" class="meter-foot-btn danger" type="button">TOLEH</button>
         </div>
       </div>
     </section>
@@ -212,18 +212,16 @@
       </div>
 
       <div class="start-center">
-        <p id="real-clock-label" class="start-clock">02:00 WIB &bull; LORONG LT. 2</p>
+        <p id="real-clock-label" class="start-clock">02:00 WIB &bull; LT. 2</p>
         <h1 class="start-title">METERAN MATI</h1>
-        <p class="start-sub">Kosan 02:00 &bull; Kamar 04 — Panel PLN</p>
+        <p class="start-sub">Lorong gelap. Token habis.</p>
         <p id="returning-memory" class="start-memory" hidden></p>
       </div>
 
       <div class="start-bottom">
-        <p class="start-earphone">gunakan earphone. dengarkan bunyi meteran di ujung lorong.</p>
         <button id="btn-start" class="btn-enter" type="button">
-          KELUAR KE LORONG
+          KELUAR KAMAR
         </button>
-        <p class="start-hint">geser layar arahkan senter &bull; tahan maju ke panel pln &bull; matikan senter saat langkah mendekat</p>
       </div>
     </section>
 

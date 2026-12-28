@@ -72,6 +72,12 @@ function kitReset(retry, data) {
   loopRide(null);
   $("hold").hidden = true;
 }
+function woundNote17(msg,b){
+  const action=!b.bandages?"Find a green crate":
+    pad17.using?(b.hp<=40?"Y then A · Bandage":"Y → Bandage"):
+    mobile?"Bag → Bandage":"["+control17("KeyH")+"] Bandage";
+  return msg+" · "+b.hp+" HP · "+action;
+}
 function hurt(amount, msg) {
   if (death || time < hurtUntil || inRide()) return false;
   let b = run.bag;
@@ -86,7 +92,7 @@ function hurt(amount, msg) {
     return true;
   }
   grace = Math.max(grace, 3);
-  notify(msg + " · " + b.hp + " HP · Bandages in Bag", 4);
+  notify(woundNote17(msg,b),4);
   return true;
 }
 function useGear(id) {
@@ -200,7 +206,11 @@ function kitMap(c) {
     if (!run.crates.includes(a.id)) c.fillText("+", a.x, a.z + 2);
 }
 function pack() {
-  const b = run.bag;
+  const b=run.bag,need=b.hp<=40;
+  const note=need ? b.bandages
+      ? "Use a bandage to recover 55 HP. You’ll have "+(b.hp+55)+" HP."
+      : "Out of bandages. Look for a green crate marked +."
+    : "Turn off your flashlight to recharge. Crates marked with a green + contain batteries, bandages and flares. UV works even with a dead battery.";
   sheet(
     "EQUIPMENT / 017",
     "Keeper’s bag",
@@ -208,7 +218,7 @@ function pack() {
       b.hp +
       " HP · " +
       Math.ceil(b.cell) +
-      "% battery</b><br>Turn off your flashlight to recharge. Crates marked with a green + contain batteries, bandages and flares. UV works even with a dead battery.</p><p>Flares distract hunters and ground mutants for 9 seconds. Stay out of their path. When hiding in a locker, hold your breath to lose pursuers faster.</p><p>" +
+      "% battery</b><br>"+note+"</p>"+(need?"":"<p>Flares distract hunters and ground mutants for 9 seconds. Stay out of their path. When hiding in a locker, hold your breath to lose pursuers faster.</p>")+"<p>" +
       [
         hasPass ? "Gate card" : "",
         evidence ? "Archive 017" : "",
@@ -231,6 +241,16 @@ function pack() {
     ],
   );
   $("card").className = "tools";
+  const aid=$("card").querySelectorAll(":scope > button")[2];
+  aid.id="firstAid17";
+  aid.disabled=!b.bandages || b.hp>=100;
+  if(b.hp<100 && !aid.disabled){
+    if(need)aid.classList.add("triage17");
+    if(need&&pad17.using){
+      aid.focus({preventScroll:true});
+      aid.scrollIntoView({block:"nearest"});
+    }
+  }
 }
 function marginNotes17(s) {
   const lines = [
@@ -386,7 +406,7 @@ function kitTick(dt, dist) {
         "Keep it in sight as you back away.",
       ][species],
     );
-  if (dogTimer > 0) logCreature("Black Dog", "Use UV before it bites.");
+  if (dogTimer > 0) logCreature("Black Dog", "Follow the growl. Aim UV or move across its path as its front paws plant. It cannot turn in midair.");
   let a = near(crates, 2.45);
   if (a && !run.crates.includes(a.id) && !hidden && (campaignNight()!==-2 || facing(a)>.33))
     readout17.hint = (usePrompt17()) + " TAKE SUPPLIES";

@@ -1348,21 +1348,191 @@ html, body {
 #dispatch #dispatch-go{color:#f3dcb7;text-align:center;background:#402a1a;border-color:#906d4a}
 @media(max-height:550px){#dispatch canvas{max-height:11dvh}#dispatch p{font-size:13px;margin:5px 0}#dispatch h2{font-size:17px;margin:3px 0}}
 
-/* Gelang pasien dan garis triase */
-:root{--dial-ink:#b4e4cd}
-.start-title{font:900 35px/.96 Arial,sans-serif;letter-spacing:-.04em;background:#c7d8c8;color:#172e2a;text-shadow:none;transform:rotate(-2deg);padding:7px 3px;box-shadow:0 5px #30665a}
-.start-title::after{content:"";display:block;height:8px;margin:6px 12% 0;background:repeating-linear-gradient(90deg,#18302b 0 1px,transparent 1px 3px,#18302b 3px 6px,transparent 6px 8px,#18302b 8px 10px,transparent 10px 11px)}
-#btn-start{background:#15564d;border:1px solid #87cdb6;border-left:12px solid #c1dbd0;border-radius:0}
-.hud-top{background:linear-gradient(to right,#14312b,#050c0be6);border-bottom:1px solid #8cae95}
-.hud-room{font:bold 14px Arial,sans-serif;letter-spacing:.015em;color:#d2f3df}
-.hud-stats-row{font-variant-numeric:tabular-nums;color:#afd7c9}
-.hud-icon{border-radius:50%}
-.controls-deck .btn-action{border-left:6px solid #bbd2a4;border-radius:1px 8px 8px 1px;background-image:linear-gradient(120deg,#a7ccaa20,transparent)}
-.controls-deck .tac-btn:last-child{border-right:6px solid #c76867;border-radius:8px 1px 1px 8px;background-image:repeating-linear-gradient(-55deg,#c75d6612 0 4px,transparent 4px 9px)}
-.sj-hud-top{border:1px solid #c4746c}
+/* ==================== BESPOKE 1998 RSUD CLINICAL CAMCORDER & MASKING-TAPE HUD ==================== */
+:root { --dial-ink: #b9ded0; }
 
-#hud-fuses-txt{position:relative}
-#hud-fuses-txt::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent 31%,#10201b 31% 35%,transparent 35% 64%,#10201b 64% 68%,transparent 68%),linear-gradient(90deg,#90f5c6 var(--reading,0%),#ffffff26 0)}
+.hud-top {
+  background: url("../shared/ui-textures/08-hospital-tape.webp") top center/cover no-repeat;
+  border-bottom: 1.5px solid rgba(154, 190, 178, 0.34);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+  padding: calc(9px + env(safe-area-inset-top, 0px)) 11px 8px;
+}
+/* Aged surgical masking-tape label for current hospital room */
+.hud-room {
+  display: inline-block;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #1c2420;
+  background: linear-gradient(178deg, #e5dec5, #cfc5a6);
+  padding: 2px 8px;
+  border-radius: 1px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.48);
+  transform: rotate(-0.8deg);
+}
+.hud-stats-row {
+  font-variant-numeric: tabular-nums;
+  color: #bfe4d8;
+  margin-top: 3px;
+}
+.hud-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(12, 22, 22, 0.72);
+  border: 1px solid rgba(164, 204, 192, 0.32);
+  color: #d6ede4;
+}
+#hud-top #btn-help {
+  width: auto;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(24, 34, 30, 0.88);
+  border: 1px solid rgba(214, 196, 144, 0.56);
+  color: #f4e4b8;
+  font: 700 10.5px var(--mono);
+}
+
+/* Floating Clinical Action Pill + Iconic Crimson Mechanical SIGHT-JACK Camera Trigger */
+.controls-deck {
+  padding: 0 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: none;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 12px;
+  align-items: center;
+}
+.controls-deck .btn-action {
+  min-height: 58px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(196, 226, 214, 0.42);
+  background: rgba(13, 25, 24, 0.78);
+  backdrop-filter: blur(8px);
+  color: #e4f5ee;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.controls-deck .btn-action:disabled {
+  opacity: 0.42;
+  border-color: rgba(164, 190, 182, 0.2);
+}
+.controls-deck .btn-sightjack {
+  min-height: 64px;
+  border-radius: 16px;
+  border: 2px solid #e0525c;
+  background: linear-gradient(180deg, rgba(118, 18, 28, 0.92), rgba(54, 8, 14, 0.96));
+  box-shadow: 0 0 0 3px rgba(224, 62, 74, 0.16), 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 196, 200, 0.32);
+  color: #fff0f1;
+}
+.controls-deck .btn-sightjack::before {
+  content: "";
+  position: absolute;
+  top: 8px; right: 10px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #ff4754;
+  box-shadow: 0 0 8px #ff4754;
+}
+.controls-deck .btn-sightjack.reverse-ready {
+  color: #e7fff3;
+  border-color: #9bfcd0;
+  background: linear-gradient(180deg, #1b6b4c, #0e3b2a);
+  box-shadow: 0 0 22px rgba(122, 232, 180, 0.42);
+}
+.controls-deck .btn-sightjack.reverse-ready::before {
+  background: #9bfcd0;
+  box-shadow: 0 0 10px #9bfcd0;
+}
+.controls-deck .tac-main {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+.controls-deck .tac-sub {
+  font-size: 9px;
+  color: rgba(235, 226, 224, 0.72);
+}
+.controls-deck .tac-sub:empty { display: none; }
+.sj-hud-top { border: 1px solid rgba(228, 102, 108, 0.65); }
+
+/* 1998 Clinical Tape & Camcorder Start Screen */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 42%, rgba(9, 18, 17, 0.24) 0%, rgba(3, 7, 7, 0.93) 78%);
+}
+.start-clock {
+  color: #8ebcb0;
+  font-size: 10.5px;
+  letter-spacing: 2.5px;
+}
+.start-kicker {
+  color: #e45c66;
+  font-size: 11px;
+  letter-spacing: 4.5px;
+  font-weight: 700;
+  text-shadow: 0 0 12px rgba(228, 72, 84, 0.5);
+}
+.start-title {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: 3px;
+  background: linear-gradient(178deg, #eae3cb, #cfc4a4);
+  color: #16201c;
+  text-shadow: none;
+  transform: rotate(-1.2deg);
+  padding: 8px 18px;
+  border-radius: 2px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+}
+.start-title::after { display: none; }
+.start-sub {
+  margin-top: 12px;
+  color: #9bb8b0;
+  font-size: 11px;
+  letter-spacing: 2.8px;
+  text-transform: uppercase;
+}
+#btn-start {
+  border-radius: 10px;
+  min-height: 50px;
+  background: linear-gradient(180deg, rgba(132, 22, 32, 0.92), rgba(74, 12, 18, 0.96));
+  border: 1.5px solid #e45d66;
+  color: #fff2f3;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2.8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(11, 20, 19, 0.74);
+  border: 1px solid rgba(164, 202, 190, 0.24);
+  color: #bcd6cd;
+  padding: 5px 9px;
+}
+
+#hud-fuses-txt { position: relative; }
+#hud-fuses-txt::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 2.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 31%, #10201b 31% 35%, transparent 35% 64%, #10201b 64% 68%, transparent 68%), linear-gradient(90deg, #90f5c6 var(--reading, 0%), rgba(255, 255, 255, 0.16) 0);
+}
+
+@media (max-height: 700px) {
+  .controls-deck { padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  .controls-deck .btn-action { min-height: 50px; }
+  .controls-deck .btn-sightjack { min-height: 54px; }
+}
 
 /* Landscape phone — the touch surface and drawing share the same box. */
 @media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){

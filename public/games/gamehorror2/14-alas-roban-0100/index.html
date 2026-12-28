@@ -119,40 +119,40 @@
 
         <div class="steer-row">
           <button id="btn-steer-left" class="steer-btn" type="button" aria-label="Belok Kiri">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             <span>KIRI</span>
           </button>
-          <button id="btn-gear" type="button" class="steer-btn" aria-pressed="false" title="Ganti D / 2 (G)"><span id="gear-mode">D 72°C</span><span id="gear-tip">GIGI • G</span></button>
-          <button id="btn-brake" type="button" class="steer-btn" aria-pressed="false" aria-label="Tahan rem saat menuruni bukit"><span><span class="brake-touch">TAHAN </span>REM<span class="brake-key"> • S</span></span><small id="pad-temp">dingin</small></button>
+          <button id="btn-gear" type="button" class="steer-btn" aria-pressed="false" title="Ganti D / 2"><span id="gear-mode">D</span><span id="gear-tip">GIGI</span></button>
+          <button id="btn-brake" type="button" class="steer-btn" aria-pressed="false" aria-label="Rem"><span><span class="brake-touch"></span>REM<span class="brake-key"></span></span><small id="pad-temp">OK</small></button>
           <button id="btn-steer-right" class="steer-btn" type="button" aria-label="Belok Kanan">
             <span>KANAN</span>
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </div>
 
         <div class="systems-row">
-          <button id="btn-horn" class="sys-btn" type="button" aria-label="Klakson Permisi">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M19 7a7 7 0 0 1 0 10"/></svg>
+          <button id="btn-horn" class="sys-btn" type="button" aria-label="Klakson">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M19 7a7 7 0 0 1 0 10"/></svg>
             <span class="sys-main">KLAKSON</span>
-            <span id="horn-sub" class="sys-sub">permisi</span>
+            <span id="horn-sub" class="sys-sub"></span>
           </button>
 
           <button id="btn-highbeam" class="sys-btn" type="button" aria-pressed="false" aria-label="Lampu Jauh">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a6 6 0 0 1 0 12H9a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h3z"/><line x1="18" y1="8" x2="22" y2="8"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
-            <span class="sys-main" id="highbeam-label">LAMPU</span>
-            <span id="highbeam-kicker" class="sys-sub">dekat</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a6 6 0 0 1 0 12H9a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h3z"/><line x1="18" y1="8" x2="22" y2="8"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+            <span class="sys-main" id="highbeam-label">JAUH</span>
+            <span id="highbeam-kicker" class="sys-sub"></span>
           </button>
 
-          <button id="btn-mirror" class="sys-btn" type="button" aria-pressed="false" aria-label="Tahan Spion Tengah">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="12" cy="12" r="2"/></svg>
+          <button id="btn-mirror" class="sys-btn" type="button" aria-pressed="false" aria-label="Spion Tengah">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><line x1="12" y1="3" x2="12" y2="7"/><circle cx="12" cy="12" r="2"/></svg>
             <span class="sys-main">SPION</span>
-            <span id="mirror-sub" class="sys-sub">tahan</span>
+            <span id="mirror-sub" class="sys-sub"></span>
           </button>
 
-          <button id="btn-cabin-light" class="sys-btn" type="button" aria-pressed="false" aria-label="Lampu Kabin dan Doa">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          <button id="btn-cabin-light" class="sys-btn" type="button" aria-pressed="false" aria-label="Lampu Kabin">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
             <span class="sys-main" id="cabin-label">KABIN</span>
-            <span id="cabin-kicker" class="sys-sub">usir</span>
+            <span id="cabin-kicker" class="sys-sub"></span>
           </button>
         </div>
       </footer>
@@ -186,9 +186,8 @@
       </div>
 
       <div class="start-bottom">
-        <p class="start-earphone">gunakan earphone. jangan terlalu lama menatap spion.</p>
         <button id="btn-start" class="btn-enter" type="button">NYALAKAN MESIN</button>
-        <p id="start-stats" class="start-stats">arsip jalur: 0 lolos &bull; rekor km 0.0</p>
+        <p id="start-stats" class="start-stats" hidden></p>
       </div>
     </section>
 

@@ -546,7 +546,7 @@ const Engine = (() => {
 
   /* resolusi menyesuaikan kemampuan komputer dan rasio layar (termasuk HP tegak) */
   const TIERS = [180, 240, 320, 400, 480, 640];
-  const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0, f: 0 };
+  /* DESKTOP_480_TIER */ const quality = { mode: 'auto', tier: (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 2 : 4), ceil: 5, acc: 0, ms: 0, n: 0, f: 0 };
   function fit() {
     if (!canvas) return;
     const w = TIERS[quality.tier];
@@ -579,7 +579,7 @@ const Engine = (() => {
   }
   function setQuality(q) {
     quality.mode = q; quality.ceil = 5; il = q === 'darurat' ? 1 : 0;
-    quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : 2;
+    quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 2 : 4);
     if (typeof Sinar !== 'undefined' && q === 'tinggi') Sinar.X.mutu = 2;
     fit();
   }

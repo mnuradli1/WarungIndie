@@ -24,6 +24,7 @@ export const HIDDEN_GAME_IDS: string[] = [];
 
 /** Urutan rilis dari yang paling baru ke paling lama (untuk default sort "Terbaru"). */
 export const NEWEST_GAME_ORDER: string[] = [
+  'sky-train-nomad',
   'age-of-war-chronicles-2d',
   'age-of-war-chronicles',
   'archipelago-wild-gp',
@@ -81,8 +82,146 @@ export function compareByNewest(a: Pick<Game, 'id'>, b: Pick<Game, 'id'>): numbe
 
 export const GAMES: Game[] = [
   // =========================================================================
-  // KOLEKSI SENJU STUDIO 3D (2 GAME LIVE — BALAP & STRATEGI 3D THREE.JS)
+  // KOLEKSI SENJU STUDIO (4 GAME LIVE — AKSI 2D, BALAP 3D & STRATEGI 2D/3D)
   // =========================================================================
+  {
+    id: 'sky-train-nomad',
+    slug: 'sky-train-nomad',
+    title: 'Sky-Train Nomad — Iron & Aether',
+    subtitle: 'Aksi-Bertahan Hidup 2D & Pembangunan Markas Kereta Langit Modular',
+    episodeCode: '2D ACTION-SURVIVAL • SENJU STUDIO',
+    anthology: 'Koleksi Senju Studio',
+    sessionSource: 'Senju Studio',
+    developer: 'Senju Studio',
+    publisher: 'WarungIndie Originals',
+    releaseDate: 'Des 2026 (Web Build)',
+    status: 'Full Web Release (Senju Studio 2D)',
+    playMode: 'web-free',
+    playUrl: '/games/senjustudio/sky-train-nomad/index.html',
+    preferredViewport: 'desktop',
+    deviceOptimization: 'desktop',
+    bothDevices: true,
+    deviceNote: 'PC: WASD gerak, Space lompat, klik kiri tembak, klik kanan Sky-Grapple, E/F interaksi (mendukung Gamepad). HP: joystick & tombol sentuh',
+    coverImage: '/art/sky-train-nomad.jpg',
+    screenshots: [
+      {
+        src: '/art/sky-train-nomad.jpg',
+        caption: 'Key Art — Lokomotif uap berlapis kuningan melaju melintasi jembatan rel langit sementara sang kapten menembakkan Sky-Grapple ke kapal bajak udara.',
+        badge: 'KEY ART',
+      },
+      {
+        src: '/screenshots/sky-train-nomad-1.jpg',
+        caption: 'Layar Utama — Pilih mode Campaign (4 Babak & 6 Akhir Faksi), Endless Frontier, Ironman, atau Sandbox langsung di browser.',
+        badge: 'MENU LIVE',
+      },
+      {
+        src: '/screenshots/sky-train-nomad-2.jpg',
+        caption: 'Gameplay 2D — Susun 16 gerbong modular, jelajahi interior cutaway 16×6, naik ke atap, dan hadapi serangan perompak udara & 6 Apex Boss!',
+        badge: 'GAMEPLAY LIVE',
+      },
+    ],
+    taglineQuote: '“Bangun markasmu di atas rel awan — panjat atap gerbong, ayunkan Sky-Grapple, dan taklukkan langit 12.000 meter!”',
+    storySections: [
+      {
+        heading: 'Markas Berjalan di Atas Rel Langit 60 Hz',
+        body: 'Berjalan bebas di dalam gerbong yang melaju kencang dengan transisi cutaway mulus antara interior dan eksterior, panjat tangga ke atap, lompati sambungan antar-gerbong, atau tembakkan Sky-Grapple bertali fisika untuk menyerbu kapal perompak udara dan menyabotase mesinnya.',
+      },
+      {
+        heading: '16 Gerbong Modular, 7 Peran Kru & 6 Bioma Ketinggian',
+        body: 'Rancang rangkaianmu dari Lokomotif, Dek Turret, Kapasitor Perisai, Peleburan Bijih, Rumah Kaca, Lab Alkimia, hingga Hanggar Drone Langit. Rekrut 7 peran kru AI otonom dan lintasi 6 bioma langit dari Sun-Spire Canopy (500 m) hingga Abyssal Void-Rails (12.000 m).',
+      },
+      {
+        heading: '6 Apex Boss, Atlas 60 Node & Pulau Melayang Prosedural',
+        body: 'Hadapi 12 jenis musuh dan 6 bos puncak multi-fase (Aurelia Crown-Manta, Gale-Breaker Vex, Tempest Weaver, Ignis Vorm, Aethel Seraph, hingga Ouroboros-0 Kraken), singgah di pulau tambang prosedural, kelola reputasi 5 faksi langit, dan temukan 6 akhir cerita berbeda.',
+      },
+    ],
+    languages: ID_EN_LANG,
+    accentColor: 'amber',
+    shortDescription:
+      'Game aksi-bertahan hidup 2D & bangun markas kereta langit modular! Susun 16 gerbong, rekrut kru AI, ayunkan Sky-Grapple ke kapal perompak udara, dan taklukkan 6 bioma langit serta 6 Apex Boss.',
+    fullDescription: [
+      'Sky-Train Nomad — Iron & Aether memadukan aksi side-scrolling 2D cepat dengan simulasi markas berjalan yang dalam di atas rel langit. Setiap gerbong bukan sekadar hiasan—kamu bisa masuk ke dalamnya, menata 13 perabot utilitas pada grid 16×6, memadamkan kebakaran, dan mengatur daya serta perisai kereta.',
+      'Di luar gerbong, aksi langsung meledak: pilih 6 senjata kapten, pasang 4 turret atap otomatis, ayunkan Sky-Grapple (lengkap dengan Emergency Auto-Belay), dan lompat langsung ke kapal udara musuh untuk menghancurkan mesin mereka.',
+      'Dibangun dengan PixiJS v8, pixel-art 32px prosedural, musik adaptif 5-fase, autosave lokal + kode ekspor Base64, serta kontrol lengkap Keyboard+Mouse, Gamepad, dan layar sentuh HP/Tablet (~268 kB gzipped).',
+    ],
+    rulesOrFeatures: [
+      '16 gerbong modular + editor interior 16×6 dengan transisi cutaway mulus dan fisika moving-frame 60 Hz.',
+      '6 bioma ketinggian (500 m – 12.000 m), peta Atlas 60 node, pulau tambang prosedural, & 14 event naratif.',
+      '6 senjata, 4 turret atap, Sky-Grapple & counter-boarding, 12 musuh, 6 Apex Boss multi-fase, & 7 peran kru AI.',
+      '4 mode main (Campaign 6 Ending, Endless, Ironman, Sandbox), musik adaptif prosedural, & kontrol penuh PC/Gamepad/HP.',
+    ],
+    genres: ['Aksi', 'Strategi', 'Bertahan Hidup'],
+    tags: ['2D', 'PixiJS', 'Sky-Train', 'Base Builder', 'Action Survival', 'Boss Rush', 'Gamepad', 'HP & PC'],
+    priceIdr: 0,
+    originalPriceIdr: 99000,
+    discountPercent: 100,
+    webPlayFree: true,
+    ratingPercent: 0,
+    reviewLabel: 'Belum ada ulasan',
+    reviewCount: 0,
+    activePlayers: 0,
+    estimatedDuration: '20–90 Menit',
+    scareLevel: 1,
+    difficultyLabel: 'Sedang',
+    endingsLabel: '4 Babak · 6 Akhir Faksi',
+    specs: {
+      engine: 'PixiJS v8 + 60Hz Headless Sim & Procedural Web Audio',
+      size: '~268 kB gzipped (+ Studio Key Art)',
+      controls: 'Keyboard+Mouse, Gamepad & Multi-Touch HP/Tablet',
+      audio: 'Soundtrack Adaptif 5-Fase + Synth Mesin Kereta',
+      platforms: ['Browser PC', 'HP Android/iOS', 'Tablet'],
+    },
+    keymaps: [
+      { key: 'WASD', action: 'Jalan dalam gerbong & panjat tangga atap' },
+      { key: 'Space / Q', action: 'Lompat antar-gerbong / Dash' },
+      { key: 'Klik Kiri / 1–6', action: 'Tembak & ganti 6 senjata kapten' },
+      { key: 'Klik Kanan / G', action: 'Ayunkan Sky-Grapple & serbu kapal musuh' },
+      { key: 'R / F / X', action: 'Naik-turunkan throttle & rem darurat' },
+      { key: 'B / M / E', action: 'Builder 16 gerbong, Peta Atlas & interaksi' },
+    ],
+    achievements: [
+      {
+        id: 'stn-maiden-voyage',
+        title: 'Pelayaran Langit Pertama',
+        description: 'Nyalakan ketel uap dan berangkatkan kereta langitmu menuju jalur awan pertama.',
+        rarity: 'Umum',
+        icon: '🚂',
+      },
+      {
+        id: 'stn-modular-architect',
+        title: 'Arsitek Gerbong Udara',
+        description: 'Perluas rangkaian kereta langitmu hingga memiliki minimal 4 gerbong modular.',
+        rarity: 'Langka',
+        icon: '🔧',
+      },
+      {
+        id: 'stn-sky-strata',
+        title: 'Penembus Awan Badai',
+        description: 'Naiki bioma ketinggian Tier 2+ atau tumbangkan Apex Boss langit pertamamu.',
+        rarity: 'Epik',
+        icon: '⛈️',
+      },
+      {
+        id: 'stn-apex-slayer',
+        title: 'Penakluk Aether & Besi',
+        description: 'Tuntaskan kampanye Sky-Train Nomad atau kalahkan minimal 3 Apex Boss.',
+        rarity: 'Legendaris',
+        icon: '👑',
+      },
+    ],
+    changelog: [
+      {
+        version: 'v1.0.0 (WarungIndie Web Release)',
+        date: '28 Des 2026',
+        highlights: [
+          'Rilis perdana Sky-Train Nomad — Iron & Aether: 6 bioma langit, 16 gerbong modular, 6 Apex Boss, 7 peran kru AI, 4 mode main, dan kontrol penuh PC/Gamepad/HP.',
+        ],
+      },
+    ],
+    featured: true,
+    badgeText: 'BARU 2D',
+    initialReviews: [],
+  },
   {
     id: 'archipelago-wild-gp',
     slug: 'archipelago-wild-gp',
@@ -3502,7 +3641,7 @@ export const GAMES: Game[] = [
     endingsLabel: '4 akhir',
     specs: {
       engine: 'Antarmuka ponsel dan kamera Canvas 2D',
-      size: 'Sekitar 1,9 MB saat mulai, sebelum kompresi',
+      size: 'Sekitar 2,0 MB saat mulai, sebelum kompresi',
       controls: 'Ketuk PIN, usap foto dan arahkan kamera',
       audio: 'Getaran casing, pesan suara dan dering telepon',
       platforms: ['HP', 'Tablet', 'Desktop'],
@@ -3601,7 +3740,7 @@ export const GAMES: Game[] = [
     endingsLabel: 'Laporan pukul 05.00',
     specs: {
       engine: 'Enam kamera analog di Canvas 2D',
-      size: 'Sekitar 1,9 MB saat mulai, sebelum kompresi',
+      size: 'Sekitar 2,0 MB saat mulai, sebelum kompresi',
       controls: 'Pilih kamera dan tahan gorden',
       audio: 'Dengung CRT, kentongan dan ketukan kiri atau kanan',
       platforms: ['HP', 'Tablet', 'Desktop'],

@@ -262,14 +262,14 @@ const escort17 = (() => {
   };
   let route, leg;
   const tag=$("beckon17");
-  let turn;
+  let turn,tagUntil=0;
   function offsetToHer(){
     const a=Math.atan2(p.x-state.x,p.z-state.z)-yaw;
     return Math.atan2(Math.sin(a),Math.cos(a));
   }
-  function framed(){
+  function framed(width=.91){
     const halfX=Math.atan(Math.tan(cam.fov*pi/360)*cam.aspect);
-    return Math.abs(offsetToHer()) < halfX*.91 && Math.abs(pitch+.09)<.52;
+    return Math.abs(offsetToHer()) < halfX*width && Math.abs(pitch+.09)<.52;
   }
   function find(){
     const q=run?.route;
@@ -295,14 +295,21 @@ const escort17 = (() => {
   }
   function showTag(){
     const q=run.route;
+    // Keep the target under a finger during the first step back into
+    // frame. Tapping the tag or reaching the viewer always takes priority.
+    const latched=!tag.hidden && state.age<tagUntil;
+    const outside=latched || !framed(tag.hidden ? .94 : .76);
     const visible=q.mode==="campaign" && q.chapter===0 && q.step===1 &&
       route===q && q.step===leg && !hidden && !death && !inRide() && field17.cam<0 &&
       (run.pin==="main"||run.pin==="route") &&
-      state.age>.27 && !negative17.visible() && !framed() && !turn && !state.ahead && distance(p,state)>1.21 &&
+      state.age>.27 && !negative17.visible() && outside && !turn && !state.ahead && distance(p,state)>1.21 &&
       distance(p,missionStop())>3.6;
+    const wasOpen=!tag.hidden;
     hideElement17(tag,!visible);
     if(!visible)return false;
-    const left=offsetToHer()>0;
+    if(!wasOpen)tagUntil=state.age+.32;
+    const a=offsetToHer();
+    const left=wasOpen&&(latched||Math.abs(a)>pi-.12)?tag.classList.contains("west"):a>0;
     tag.classList.toggle("west",left);
     showText17(tag,left?"‹  RATRI":"RATRI  ›");
     return true;
@@ -316,7 +323,7 @@ const escort17 = (() => {
   }
   function sync(q) {
     if (route !== q || leg !== q.step) {
-      turn=null;
+      turn=null;tagUntil=0;
       route = q;
       leg = q.step;
       const floor = leg === 2 ? fence : 0;

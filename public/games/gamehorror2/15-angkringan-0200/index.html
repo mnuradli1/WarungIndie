@@ -112,26 +112,26 @@
             <button id="hand-over">Serahkan</button>
           </div>
         </section>
-        <!-- Row 1: Two Inspection Controls (Hold w/ setPointerCapture or Tap-Toggle) -->
+        <!-- Row 1: Two Inspection Controls -->
         <div class="inspect-row">
           <button id="btn-check-feet" class="tac-btn tac-inspect" type="button" aria-pressed="false">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
             <span class="tac-txt">
-              <span class="tac-main">INTIP KOLONG</span>
-              <span class="tac-sub">cek kaki tamu</span>
+              <span class="tac-main">KOLONG</span>
+              <span class="tac-sub"></span>
             </span>
           </button>
 
           <button id="btn-check-money" class="tac-btn tac-inspect" type="button" aria-pressed="false">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
             <span class="tac-txt">
-              <span class="tac-main">CEK BAYAR</span>
-              <span class="tac-sub">uang &amp; wajah</span>
+              <span class="tac-main">BAYAR</span>
+              <span class="tac-sub"></span>
             </span>
           </button>
         </div>
 
-        <!-- Row 2: 4 Authentic Angkringan Menu Items -->
+        <!-- Row 2: 4 Authentic Angkringan Chalkboard Menu Items -->
         <div class="menu-grid" role="group" aria-label="Sajikan Pesanan">
           <button id="btn-menu-kopi" class="tac-menu" type="button" data-menu="kopi">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="5"/><line x1="10" y1="2" x2="10" y2="5"/></svg>
@@ -161,15 +161,15 @@
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l6 10a6 6 0 1 1-12 0l6-10z"/><circle cx="10.5" cy="14" r=".7"/><circle cx="13.5" cy="15.5" r=".7"/></svg>
             <span class="tac-txt">
               <span class="tac-main">GARAM <span id="salt-count">(3)</span></span>
-              <span class="tac-sub">tabur / uji</span>
+              <span class="tac-sub"></span>
             </span>
           </button>
 
           <button id="btn-banish" class="tac-btn tac-tarp" type="button">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v10l-9 5-9-5V5z"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <span class="tac-txt">
-              <span class="tac-main">TUTUP TERPAL</span>
-              <span id="tarp-sub" class="tac-sub">tahan &bull; doa</span>
+              <span class="tac-main">TERPAL</span>
+              <span id="tarp-sub" class="tac-sub"></span>
             </span>
             <span id="tarp-bar" class="tarp-bar"></span>
           </button>
@@ -205,13 +205,10 @@
       </div>
 
       <div class="start-bottom">
-        <p class="start-earphone">gunakan earphone. matikan lampu.</p>
         <button id="btn-start" class="btn-enter" type="button">
-          BUKA TERPAL &bull; 00:00
+          BUKA TERPAL
         </button>
-        <p id="start-stats-line" class="start-hint">
-          cek kaki &amp; bayaran tamu sebelum menyuguhkan &bull; tutup terpal bila bukan manusia
-        </p>
+        <p id="start-stats-line" class="start-hint" hidden></p>
       </div>
     </section>
 

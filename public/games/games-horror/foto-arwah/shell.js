@@ -87,11 +87,11 @@ function syncMut() {
     const el = $('#' + k);
     if (el) { el.checked = !!opt[k]; if (opt[k]) n++; }
   }
-  const s = $('#mutSum'); if (s) s.textContent = n ? `Mode Tantangan (${n} aktif)` : 'Mode Tantangan';
+  const s = $('#mutSum'); if (s) s.textContent = n ? `Tantangan (${n})` : 'Tantangan';
 }
 function toMenu() { mode = 'menu'; gelap(); keys = {}; drag = false; Kendali.lepas(); if (H.blur) H.blur(); hideOverlay(); document.documentElement.classList.remove('jeda', 'kamera', 'maut', 'mengisi', 'senter'); jobs = []; deck = null; show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); syncMut(); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); $('#bPil').hidden = !store.get('ends', []).length || !store.get('pilih', null); $('#rVar').hidden = !store.get('ends', []).length; daftar(); H.menu(); crossFade(300); }
 /* daftar akhir: yang belum terbuka hanya memberi isyarat */
-function daftar() { const e = store.get('ends', []); $('#rec').innerHTML = e.length ? 'Akhir yang sudah terbuka:<br>' + GAME.akhir.map(a => e.includes(a[0]) ? `<b>${a[1]}</b>` : `<i>${a[2]}</i>`).join('<br>') : ''; }
+function daftar() { const e = store.get('ends', []); const opened = GAME.akhir.filter(a => e.includes(a[0])).map(a => a[1]); $('#rec').textContent = e.length ? `Akhir ${e.length}/${GAME.akhir.length}${opened.length ? ' · ' + opened.join(', ') : ''}` : ''; }
 function begin(cont) { cerita = cont === true || cont === 'pilih' ? store.get('cerita', []) : []; teks = []; opt.vari = $('#vari') ? $('#vari').value : '0'; opt.dif = +$('#dif').value; for (const k of ['mutLambat', 'mutGelap', 'mutSatu']) { const el = $('#' + k); if (el) opt[k] = !!el.checked; } store.set('opt', opt); Snd.init(); Snd.hrtf = opt.hrtf; Snd.setVol(opt.vol); Snd.resume(); document.documentElement.classList.remove('jeda'); document.activeElement && document.activeElement.blur(); show('#menu', false); show('#pause', false); $('#hud').classList.add('on'); crossFade(380); jobs = []; keys = {}; lock(); mode = 'play'; terang(); H.start(cont); }
 const tutup = () => alat === 'sentuh' ? 'Ketuk untuk menutup' : `Tekan ${tb('KeyE')} untuk menutup`;
 function lock() { if (alat === 'sentuh') return Kendali.masuk(); try { const p = $('#cv').requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }

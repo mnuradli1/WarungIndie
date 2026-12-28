@@ -533,7 +533,7 @@ const Engine = (() => {
 
   /* resolusi menyesuaikan kemampuan perangkat, mendukung layar tegak maupun mendatar tanpa melar */
   const TIERS = [180, 240, 320, 400, 480, 640];
-  const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0, hp: false };
+  /* DESKTOP_480_TIER */ const quality = { mode: 'auto', tier: (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 2 : 4), ceil: 5, acc: 0, ms: 0, n: 0, hp: false };
   function fit() {
     if (!canvas) return;
     const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight;
@@ -568,7 +568,7 @@ const Engine = (() => {
   }
   function setQuality(q) {
     quality.mode = q; quality.ceil = 5; il = q === 'darurat' ? 1 : 0;
-    quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : 2;
+    quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 2 : 4);
     fit();
   }
   return {

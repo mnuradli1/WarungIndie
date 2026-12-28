@@ -383,6 +383,74 @@ const Snd = (() => {
     const _vd = buf[k].duration / rate; duckVoice(_vd, o.t || 0); return _vd;
   }
 
+  
+  /* STUDIO_ADAPTIVE_MUSIC_V1 */
+  const musik = (() => {
+    let mode = 'off', timer = 0, step = 0, busM = null, droneO = null, droneG = null, intensity = 0;
+    const NOTES = [185,220,233.1,277.2,329.6];
+    const ROOT = 92.5;
+    const TEMPO = 3.2;
+    const SEQ = [0, 2, 4, 2, 1, 3, 2, 0];
+    function ensureBus() {
+      if (!c || busM) return !!busM;
+      busM = c.createGain(); busM.gain.value = 0.0001;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5;
+      busM.connect(lp);
+      lp.connect(ambDuck || dry);
+      if (typeof revBus !== 'undefined' && revBus) { const rs = c.createGain(); rs.gain.value = 0.55; lp.connect(rs); rs.connect(revBus); }
+      else if (typeof rev !== 'undefined' && rev && rev.connect) { try { const rs = c.createGain(); rs.gain.value = 0.45; lp.connect(rs); rs.connect(rev); } catch(e) {} }
+      return true;
+    }
+    function strike(f, dur, amp, det = 0) {
+      if (!c || !busM || c.state !== 'running') return;
+      const t = now();
+      try {
+        const o1 = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain();
+        o1.type = 'sine'; o2.type = 'sine';
+        o1.frequency.setValueAtTime(f, t);
+        o2.frequency.setValueAtTime(f * (2.0), t);
+        if (det) o1.detune.value = det;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(amp, t + 0.045);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        const g2 = c.createGain(); g2.gain.value = 0.22;
+        o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(busM);
+        o1.onended = () => { try { o1.disconnect(); o2.disconnect(); g2.disconnect(); g.disconnect(); } catch (e) { } };
+        o1.start(t); o2.start(t); o1.stop(t + dur + 0.08); o2.stop(t + dur + 0.08);
+      } catch (e) { }
+    }
+    function tick() {
+      if (mode === 'off' || !c) return;
+      if (c.state === 'running' && busM) {
+        const idx = SEQ[step % SEQ.length];
+        const f = NOTES[idx % NOTES.length] * (mode === 'end' ? 0.5 : 1);
+        const det = mode === 'tense' ? (step % 2 ? -14 : 11) : (step % 3 === 0 ? -4 : 0);
+        const amp = mode === 'title' ? 0.085 : mode === 'end' ? 0.095 : mode === 'tense' ? (0.045 + intensity * 0.05) : 0.04;
+        strike(f, TEMPO * 1.45, amp, det);
+        if (step % 4 === 0) strike(ROOT, TEMPO * 2.4, amp * 0.85, 0);
+        if (mode === 'tense' && intensity > 0.45 && step % 2 === 1) strike(ROOT * 1.06, TEMPO * 1.2, amp * 0.65, -8);
+        step++;
+      }
+      const nextMs = Math.round(TEMPO * (mode === 'tense' ? Math.max(0.55, 0.95 - intensity * 0.35) : 1) * 1000);
+      timer = setTimeout(tick, nextMs);
+    }
+    function set(m = 'title', lvl = 0.5) {
+      intensity = Math.max(0, Math.min(1, lvl));
+      if (m === mode && busM) {
+        if (c) busM.gain.setTargetAtTime(m === 'off' ? 0.0001 : (m === 'title' || m === 'end' ? 0.92 : 0.42 + intensity * 0.5), now(), 0.35);
+        return;
+      }
+      mode = m; clearTimeout(timer);
+      if (mode === 'off') {
+        if (c && busM) busM.gain.setTargetAtTime(0.0001, now(), 0.35);
+        return;
+      }
+      if (!ensureBus()) return;
+      busM.gain.setTargetAtTime(mode === 'title' || mode === 'end' ? 0.92 : 0.45 + intensity * 0.45, now(), 0.45);
+      tick();
+    }
+    return { set, get mode() { return mode; } };
+  })();
   function ui(kind = 'click') {
     if (!c || c.state !== 'running') return;
     const t = now();
@@ -412,7 +480,7 @@ const Snd = (() => {
       }
     } catch (e) { }
   }
-  const api = { ui,  init, now, place, setRoom, under, hushed: () => now() < hs, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, fx, R, get ready() { return !!c; }, get room() { return roomKind; }, set hrtf(v) { hrtf = v; }, suspend, resume };
+  const api = { ui, musik,  init, now, place, setRoom, under, hushed: () => now() < hs, setVol, duck, score, gong, SL, at, once, listen, loop, noise, tone, voice, rekam, fx, R, get ready() { return !!c; }, get room() { return roomKind; }, set hrtf(v) { hrtf = v; }, suspend, resume };
   /* tanpa perangkat suara gim tetap jalan, hanya bisu */
   const nol = { in: null, move() { }, muffle() { }, gain() { }, kill() { } }, diam = { now: () => 0, hushed: () => false, at: () => nol, once: () => null, loop: () => ({ set() { }, stop() { } }), voice: () => 1, rekam: () => 0 };
   const jaga = (o, k) => { const f = o[k]; o[k] = (...a) => c ? f(...a) : diam[k] ? diam[k]() : undefined; };

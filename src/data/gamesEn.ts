@@ -3,6 +3,8 @@ import type { UiLang } from '../lib/i18n';
 
 /** Ringkasan singkat bahasa Inggris untuk seluruh katalog game WarungIndie. */
 export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
+  'sky-train-nomad':
+    '2D side-scrolling action-survival & moving sky-train base builder! Assemble 16 modular train cars, recruit 7 autonomous crew roles, swing your Sky-Grapple onto raiding airships, and conquer 6 altitude biomes & 6 Apex Bosses.',
   'archipelago-wild-gp':
     '3D Three.js Nusantara animal racing! Ride 5 Indonesian mounts (Sumatran Tiger, Sumbawa Stallion, Komodo Dragon) or drive 3 chariot teams across 5 iconic tracks from Bali to Raja Ampat.',
   'age-of-war-chronicles':

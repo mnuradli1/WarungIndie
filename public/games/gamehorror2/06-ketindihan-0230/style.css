@@ -1087,20 +1087,246 @@ html, body {
  #motor-test button::before{counter-increment:limb;content:counter(limb) " ";font:11px monospace;color:#d9b282}
 }
 
-/* Kertas grafik tidur */
-:root{--dial-ink:#eeb0b0}
-.start-title{font:italic 34px/1 Georgia,serif;letter-spacing:.015em;color:#e7d3cb;text-shadow:0 9px 4px #eb596963,0 18px 8px #df6b803d;max-width:8em;margin-inline:auto}
-#btn-start,.tac-finger{border-radius:48% 48% 43% 43%/18px;border-color:#a77880;background-image:radial-gradient(ellipse at bottom,#8a4f585e,#180f15)}
-.hud-top{background:linear-gradient(100deg,#220e18,#0b0c13de)}
-.hud-clock{color:#ff8093;font:700 17px monospace;text-shadow:0 0 9px #df4d7b}
-.vital-strip{background:repeating-linear-gradient(0deg,transparent 0 6px,#f9acc416 6px 7px),repeating-linear-gradient(90deg,transparent 0 6px,#f9acc416 6px 7px),#160e16ce;border-block:1px solid #95546370}
-.vital-track{box-shadow:0 0 4px #e7adc144}
-.vital-fill{box-shadow:0 0 6px currentColor}
-.controls-deck .tac-btn{border-radius:26px 26px 7px 7px;box-shadow:inset 0 0 14px #bf647824;border-bottom:3px double #a87885}
-.tac-main{font-family:Georgia,serif;font-style:italic}
+/* ==================== BESPOKE HYPNOTIC SLEEP-PARALYSIS AURA UI (ZERO BOXES) ==================== */
+:root { --dial-ink: #e5a8b0; }
 
-#hud-bpm{position:relative}
-#hud-bpm::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 2px,#1b0e16 2px 3px),linear-gradient(90deg,#ff728b var(--reading,0%),#ffffff26 0)}
+#stage-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: url("../shared/ui-textures/06-sleep-vignette.webp") center/100% 100% no-repeat;
+  opacity: 0.78;
+}
+
+/* Whisper-thin Bedside Digital Alarm Top HUD (Zero Bar Background) */
+.hud-top {
+  background: linear-gradient(180deg, rgba(4, 2, 7, 0.72) 0%, transparent 100%);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 4px;
+}
+.hud-clock {
+  color: #ff4b5c;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 2.5px;
+  text-shadow: 0 0 14px rgba(255, 62, 82, 0.7), 0 0 28px rgba(186, 20, 42, 0.35);
+}
+.hud-zone {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: rgba(212, 198, 206, 0.56);
+  font-size: 9.5px;
+  letter-spacing: 1.8px;
+}
+.hud-bpm {
+  position: relative;
+  color: rgba(255, 134, 148, 0.85);
+  font-size: 11px;
+}
+#hud-bpm::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ff5d74 var(--reading, 0%), rgba(255, 255, 255, 0.14) 0);
+}
+.hud-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(14, 8, 16, 0.36);
+  border: 1px solid rgba(242, 206, 214, 0.14);
+  backdrop-filter: blur(5px);
+  color: rgba(232, 216, 222, 0.82);
+}
+
+/* Ethereal Thread Vitals (Zero Graph-Paper Box) */
+.vital-strip {
+  top: calc(54px + env(safe-area-inset-top, 0px));
+  left: 16px;
+  right: 16px;
+  background: transparent;
+  border: 0;
+  gap: 5px;
+}
+.vital-lbl {
+  width: 36px;
+  font-size: 8.5px;
+  letter-spacing: 1.4px;
+  color: rgba(226, 204, 210, 0.52);
+}
+.vital-val {
+  width: 26px;
+  font-size: 8.5px;
+  color: rgba(226, 204, 210, 0.58);
+}
+.vital-track {
+  height: 2px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+.vital-track[data-escapes] {
+  height: 3px;
+}
+.vital-fill {
+  border-radius: 99px;
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* Floating Circular Organic Aura Rings (ZERO Rectangular Deck!) */
+.controls-deck {
+  padding: 0 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.controls-deck .tac-btn {
+  width: 72px;
+  height: 72px;
+  min-height: 72px;
+  padding: 0;
+  border-radius: 50%;
+  border-width: 1.5px;
+  border-style: solid;
+  border-bottom-width: 1.5px;
+  background: radial-gradient(circle at 38% 30%, rgba(255, 255, 255, 0.07), rgba(7, 4, 11, 0.58));
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(255, 255, 255, 0.04);
+  gap: 4px;
+}
+.controls-deck .tac-finger {
+  border-color: rgba(224, 194, 138, 0.45);
+  box-shadow: 0 0 0 4px rgba(224, 194, 138, 0.06), 0 8px 24px rgba(0, 0, 0, 0.65);
+  color: #f3e4c6;
+}
+.controls-deck .tac-eyes {
+  width: 86px;
+  height: 86px;
+  min-height: 86px;
+  border-color: rgba(226, 92, 110, 0.58);
+  background: radial-gradient(circle at 40% 30%, rgba(196, 46, 68, 0.22), rgba(14, 5, 11, 0.72));
+  box-shadow: 0 0 0 5px rgba(214, 62, 84, 0.1), 0 0 26px rgba(186, 32, 56, 0.24);
+  color: #ffe3e7;
+}
+.controls-deck .tac-eyes.held {
+  transform: scale(0.93);
+  border-color: #ff6c80;
+  background: radial-gradient(circle at 50% 45%, rgba(214, 42, 68, 0.44), rgba(28, 6, 13, 0.88));
+  box-shadow: 0 0 0 8px rgba(235, 62, 86, 0.16), 0 0 30px rgba(235, 62, 86, 0.42);
+}
+.controls-deck .tac-breath {
+  border-color: rgba(154, 196, 232, 0.45);
+  box-shadow: 0 0 0 4px rgba(154, 196, 232, 0.06), 0 8px 24px rgba(0, 0, 0, 0.65);
+  color: #ddeeff;
+}
+.tac-main {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 10.5px;
+  letter-spacing: 1.5px;
+}
+.tac-sub {
+  display: none;
+}
+.tac-prog {
+  height: 3px;
+  opacity: 0.85;
+}
+.room-caption {
+  bottom: calc(122px + env(safe-area-inset-bottom, 0px));
+}
+.pan-arrow {
+  background: transparent;
+  border: 0;
+  color: rgba(232, 214, 220, 0.45);
+}
+
+/* Dream-Veil Start Screen */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 44%, rgba(10, 4, 14, 0.18) 0%, rgba(3, 2, 6, 0.84) 76%, rgba(2, 1, 4, 0.96) 100%);
+}
+.start-clock {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 3px;
+  padding-left: 3px;
+  color: #ff4b5e;
+  text-shadow: 0 0 14px rgba(255, 58, 78, 0.72), 0 0 28px rgba(176, 18, 38, 0.35);
+}
+.start-title {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 38px;
+  line-height: 1.04;
+  letter-spacing: 4px;
+  padding-left: 4px;
+  color: #f3e8e4;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.96), 0 0 18px rgba(188, 48, 72, 0.28);
+  max-width: none;
+}
+.start-sub {
+  font-size: 13px;
+  letter-spacing: 1.4px;
+  color: rgba(224, 206, 212, 0.72);
+}
+#btn-start {
+  width: auto;
+  min-width: 210px;
+  min-height: 50px;
+  padding: 13px 34px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(235, 118, 134, 0.56);
+  background: radial-gradient(ellipse at 50% 0%, rgba(164, 34, 56, 0.42), rgba(18, 7, 13, 0.82));
+  backdrop-filter: blur(8px);
+  color: #fff0f2;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 4px;
+  padding-left: 38px;
+  box-shadow: 0 0 0 5px rgba(196, 48, 72, 0.1), 0 12px 32px rgba(0, 0, 0, 0.72);
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(14, 7, 15, 0.52);
+  border: 1px solid rgba(238, 198, 208, 0.16);
+  backdrop-filter: blur(5px);
+  padding: 5px 10px;
+}
+
+/* Dream-Veil Contextual Tests */
+#motor-test:not([hidden]) {
+  border-radius: 14px;
+  background: rgba(10, 6, 14, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(224, 178, 186, 0.25);
+  padding: 10px;
+}
+#motor-test button { border-radius: 999px; }
+#wake-test {
+  background: linear-gradient(0deg, rgba(8, 5, 12, 0.96) 62%, rgba(8, 5, 12, 0.78));
+  border-top: 1px solid rgba(224, 178, 186, 0.34);
+  backdrop-filter: blur(8px);
+}
+#wake-test button { border-radius: 999px; }
+
+@media (max-height: 700px) {
+  .controls-deck { padding: 0 16px calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .controls-deck .tac-btn { width: 62px; height: 62px; min-height: 62px; }
+  .controls-deck .tac-eyes { width: 74px; height: 74px; min-height: 74px; }
+  .room-caption { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
 
 /* Landscape phone — the touch surface and drawing share the same box. */
 @media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){
@@ -1110,7 +1336,7 @@ html, body {
     --rail:calc((var(--land-scene) - var(--film))/2);
     --pad:max(10px,env(safe-area-inset-right));
     background:linear-gradient(90deg,#030406 var(--land-scene),#834652 var(--land-scene),transparent calc(var(--land-scene) + 2px)),
-      repeating-linear-gradient(#dda1b305 0 1px,transparent 1px 7px),radial-gradient(ellipse at 76% 25%,#24141e,#07070b 60%);
+      radial-gradient(ellipse at 76% 25%,#24141e,#07070b 60%);
   }
   #stage-wrap > canvas {position:absolute;top:0;left:var(--rail);width:var(--film);height:100%}
   #hud-top,#controls-deck {left:var(--land-scene);padding-right:var(--pad)}
@@ -1123,12 +1349,12 @@ html, body {
   #edge-left {left:var(--rail)}
   #edge-right {right:auto;left:calc(var(--rail) + var(--film));transform:translateX(-100%)}
   #edge-top,#edge-bottom {left:var(--rail);width:var(--film)}
-  #controls-deck .tac-btn {min-height:clamp(62px,21dvh,92px)}
-  #controls-deck .tac-main {font-size:clamp(11px,1.6vw,15px)}
-  #controls-deck .tac-sub {font-size:clamp(10px,1.4vw,13px)}
+  #controls-deck {padding:8px var(--pad) 10px 10px;justify-content:space-around}
+  #controls-deck .tac-btn {width:62px;height:62px;min-height:62px}
+  #controls-deck .tac-eyes {width:72px;height:72px;min-height:72px}
   #room-caption {
     left:calc(var(--land-scene) + 14px);right:var(--pad);
-    bottom:calc(clamp(62px,21dvh,92px) + 26px);
+    bottom:calc(82px + 18px);
     font-size:clamp(13px,4dvh,17px);line-height:1.35;text-wrap:balance;
   }
   #edge-chest,#eyes-caption {left:var(--rail);width:var(--film)}
@@ -1138,8 +1364,6 @@ html, body {
   #vital-strip {left:calc(var(--land-scene) + 10px);top:54px;right:var(--pad);padding-block:clamp(2px,1dvh,7px)}
   #vital-strip :is(.vital-lbl,.vital-val) {font-size:clamp(10px,3dvh,13px);color:#d6b7c3;letter-spacing:0}
   #vital-strip .warn {color:#ff8190}
-  #controls-deck .tac-btn {padding-inline:2px}
-  #controls-deck .tac-main {letter-spacing:0}
   #breath-guide,#thread-memory {left:calc(var(--land-scene)/2);max-width:var(--land-scene)}
   #thread-memory {top:12%}
   #motor-test:not([hidden]) {left:calc(var(--land-scene)/2);top:auto;bottom:6px;width:calc(var(--land-scene) - 8px)}

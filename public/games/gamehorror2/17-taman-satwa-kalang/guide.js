@@ -129,7 +129,41 @@ function walkableGuide(x, z, radius=.42) {
   const pen = penAt(x, z);
   return !pen || pen === enclosure;
 }
+// A small signpost can fit between two probes on a diagonal. Test the
+// whole line against its footprint, including a stride of space on approach.
+// A player already inside that margin can always walk away from the post.
+function clearsBoards17(a,b){
+  const dx=b.x-a.x,dz=b.z-a.z;
+  const width=Math.abs(dx)+Math.abs(dz);
+  if(!width)return true;
+  for(const post of directionPosts17){
+    const x=a.x-post.x,z=a.z-post.z;
+    const r=Math.min(.66,Math.max(Math.abs(x),Math.abs(z))-.00001);
+    if(x>=r&&x+dx>=r || x<=-r&&x+dx<=-r ||
+       z>=r&&z+dz>=r || z<=-r&&z+dz<=-r)continue;
+    // The segment normal is the last separating axis for a square.
+    if(Math.abs(x*dz-z*dx)<r*width)return false;
+  }
+  return true;
+}
+// Check the closest point on the whole segment. A lamp narrower than
+// a step can catch a player even when both sampled steps are clear.
+function clearsLamps17(a,b){
+  const x=b.x-a.x,z=b.z-a.z,sq=x*x+z*z;
+  if(!sq)return true;
+  const r=.74,left=Math.min(a.x,b.x)-r,right=Math.max(a.x,b.x)+r;
+  const front=Math.min(a.z,b.z)-r,back=Math.max(a.z,b.z)+r;
+  for(const l of lamps){
+    if(l.x<left||l.x>right||l.z<front||l.z>back)continue;
+    const u=l.x-a.x,v=l.z-a.z,dot=u*x+v*z;
+    if(dot<=0)continue;
+    const k=Math.min(1,dot/sq);
+    if((u-k*x)**2+(v-k*z)**2<r*r)return false;
+  }
+  return true;
+}
 function straightGuide(a, b) {
+  if(!clearsBoards17(a,b)||!clearsLamps17(a,b))return false;
   const n = Math.ceil(distance(a, b) / 0.54);
   for (let i = 1; i <= n; i++)
     if (
@@ -193,7 +227,8 @@ function* findGuide(start, goal) {
         z = node.z + dz;
       if ((best.get((x + 110) * 400 + z) ?? Infinity) <= node.cost + 2)
         continue;
-      if (walkableGuide(x, z) && walkableGuide(x - dx / 2, z - dz / 2))
+      if (walkableGuide(x, z) && walkableGuide(x - dx / 2, z - dz / 2) &&
+          clearsBoards17(node,{x,z}))
         push({ x, z, cost: node.cost + 2, prev: node });
     }
   }
@@ -261,6 +296,10 @@ function guideWaypoint(goal) {
       }
       trail.next = path[j];
     }
+    // The closest node can be across a rail. Recover the way onto the
+    // path instead of leaving a player in the pocket without an arrow.
+    for(let j=i-1;!trail.next && j>=0 && j>=i-4;j--)
+      if(straightGuide(p,path[j]))trail.next=path[j];
     // A reached route node can still be on the opposite side of a tree,
     // locker or ticket fitting. Only straighten the last leg if it is clear.
     if (trail.next && distance(trail.next,goal)<2.7 && straightGuide(p,goal)) trail.next=goal;

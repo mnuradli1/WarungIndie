@@ -140,7 +140,7 @@ H.start = (cont, opsi) => {
   }
   store.del('save');
   const ends = store.get('ends', []), pertama = !store.get('ob', false);
-  G.ob = { on: pertama, flash: false, pelita: false, tatap: false, t: 0 };
+  G.ob = { on: pertama, merem: false, flash: false, pelita: false, tatap: false, t: 0 };
   const kartu3 = ends.length
     ? 'Malam ini ada kertas terselip lagi di bawah pintumu.\n“Kamu balik lagi. Kami masih ngumpet.”'
     : 'Malam ini ada kertas terselip di bawah pintumu.\n“Kami masih ngumpet.”';
@@ -643,10 +643,10 @@ function setMeremNote(showNote, countInt, isFin) {
     pips += `<span class="mPip${on ? (urg || i >= 7 && !isFin ? ' urg' : ' on') : ''}"></span>`;
   }
   const msg = isFin
-    ? 'Hitung sampai sepuluh · hadapi arah tawa, hindari senandung'
-    : urg ? 'Jari dingin di kelopak — buka mata sekarang!' : 'Merem · dengarkan tawa mereka, buka sebelum sepuluh';
+    ? 'Hitung · 10'
+    : urg ? 'Buka mata!' : 'Dengar';
   el.classList.toggle('urg', urg);
-  el.innerHTML = `${msg}<div class="mPips">${pips}</div>`;
+  el.innerHTML = `<span>${msg}</span><div class="mPips">${pips}</div>`;
   el.style.opacity = 1;
 }
 function eyes() {
@@ -765,7 +765,7 @@ const WAKE = { jerami: 'Mulutmu penuh jerami.', emak: 'Tanganmu masih terasa dig
 function die(k, who) {
   if (G.dead) return;
   G.dead = { k, t: 0, y: P.yaw, who }; if (!G.how.includes(k)) G.how.push(k); G.deaths++;
-  G.shut = 0; $('#lid').style.opacity = 0; $('#num').style.opacity = 0; setMeremNote(false, 0, false); prompt('');
+  G.shut = 0; $('#lid').style.opacity = 0; $('#num').style.opacity = 0; setMeremNote(false, 0, false); prompt(''); obTip('');
   amb.fear.set(1, .02); amb.breath.set(0, .1);
   G.ap = []; G.mir = false; $('#mir').style.display = 'none'; P.pitch = .02;
   $('#cap').style.opacity = $('#snd').style.opacity = 0; $('#info').textContent = G.inf = '';
@@ -916,27 +916,27 @@ function targets() {
   const L = [];
   for (const i of G.items) if (!has(i.id) && !World.blocked(P.x, P.z, i.p[0], i.p[1])) {
     const d = ITEMS.find(q => q.id === i.id);
-    L.push({ x: i.p[0], z: i.p[1], y: .2, r: 2.1, c: .8, pri: .3, t: `Ambil ${d.id} ${d.kid}`, f: () => take(d) });
+    L.push({ x: i.p[0], z: i.p[1], y: .2, r: 2.1, c: .8, pri: .3, t: `Ambil ${d.id}`, f: () => take(d) });
   }
-  W.lamps.forEach((l, i) => { if (!l.on && !G.lampUsed[i]) L.push({ x: l.x, z: l.z, y: 1.6, r: 2, t: 'Nyalakan pelita (tempat aman 45 detik)', f: () => light(i) }); });
+  W.lamps.forEach((l, i) => { if (!l.on && !G.lampUsed[i]) L.push({ x: l.x, z: l.z, y: 1.6, r: 2, t: 'Nyalakan pelita', f: () => light(i) }); });
   if (G.found.length === 7) {
-    L.push({ x: 0, z: 0, y: 1.5, r: 3.6, c: .7, t: 'Hitung sampai sepuluh', f: startFinale });
-    if (!G.me) L.push({ x: -12, z: 19.6, y: .8, r: 2.4, c: .7, t: 'Ambil baju di bibir sumur', f: takeMe });
-  } else L.push({ x: 0, z: 0, y: 1.5, r: 3, c: .75, t: 'Lihat goresan', f: () => say('Goresan hitungan, tiga puluh satu malam. Di bawahnya: “Yang ketemu, tepuk pohon, bilang inglo.” ' + (G.found.length ? 'Ada ' + NUM[G.found.length - 1] + ' bekas telapak kecil. Masih hangat.' : 'Belum ada bekas tepukan.'), 6.5) });
+    L.push({ x: 0, z: 0, y: 1.5, r: 3.6, c: .7, t: 'Hitung', f: startFinale });
+    if (!G.me) L.push({ x: -12, z: 19.6, y: .8, r: 2.4, c: .7, t: 'Ambil baju', f: takeMe });
+  } else L.push({ x: 0, z: 0, y: 1.5, r: 3, c: .75, t: 'Lihat', f: () => say('Goresan hitungan, tiga puluh satu malam. Di bawahnya: “Yang ketemu, tepuk pohon, bilang inglo.” ' + (G.found.length ? 'Ada ' + NUM[G.found.length - 1] + ' bekas telapak kecil. Masih hangat.' : 'Belum ada bekas tepukan.'), 6.5) });
   L.push({
-    x: -2.4, z: 3.8, y: 1.6, r: 2.4, t: 'Baca papan petunjuk', f: () => {
+    x: -2.4, z: 3.8, y: 1.6, r: 2.4, t: 'Baca', f: () => {
       let msg = 'Utara: sekolah dan rumah-rumah. Barat: sumur dan kuburan. Timur: warung dan sawah.';
       if (lintasGim('pr_ends').length) msg += ' Di pinggir papan ada coretan kapur: “Portal kampung sebelah tutup lewat jam tiga.”';
       if (lintasGim('st_ends').length) msg += ' Di bawah tulisan sumur tergores tipis: “Kalau airnya memanggil namamu, jangan menengok ke bawah.”';
       say(msg, msg.length > 95 ? 7.2 : 5);
     }
   });
-  L.push({ x: 0, z: 35, y: 1.5, r: 2.4, c: .6, hold: 1.8, t: G.found.length ? 'Tahan: pulang sekarang' : 'Pulang', f: () => G.found.length ? ending('pulang') : say('Aku belum mencari siapa-siapa. Dulu juga begini.') });
-  L.push({ x: -.5, z: -32.4, y: 1.6, r: 3, t: 'Baca papan tulis', f: () => say(G.found.length > 4 ? '“Yang jaga:” sudah terisi. Itu tulisan tanganku waktu kecil.' : 'Tujuh nama. “Yang jaga:” kosong.') });
-  L.push({ x: 18.96, z: -10.6, y: .9, r: 2, t: 'Lihat gambar anak-anak', f: () => say('Delapan anak digandeng satu perempuan tinggi. Yang kedelapan wajahnya dicoret. Di bawahnya: “Emak datang kalau dilihat. Jadi jangan dilihat kalau belum mau pulang.”', 7) });
-  L.push({ x: 26, z: -28.4, y: 1, r: 2, t: 'Periksa jerami', f: () => say('Baju anak-anak dijahit jadi karung. Ada yang membuat orang-orangan ini supaya kampung tetap terasa ramai.') });
+  L.push({ x: 0, z: 35, y: 1.5, r: 2.4, c: .6, hold: 1.8, t: 'Pulang', f: () => G.found.length ? ending('pulang') : say('Aku belum mencari siapa-siapa. Dulu juga begini.') });
+  L.push({ x: -.5, z: -32.4, y: 1.6, r: 3, t: 'Baca', f: () => say(G.found.length > 4 ? '“Yang jaga:” sudah terisi. Itu tulisan tanganku waktu kecil.' : 'Tujuh nama. “Yang jaga:” kosong.') });
+  L.push({ x: 18.96, z: -10.6, y: .9, r: 2, t: 'Lihat', f: () => say('Delapan anak digandeng satu perempuan tinggi. Yang kedelapan wajahnya dicoret. Di bawahnya: “Emak datang kalau dilihat. Jadi jangan dilihat kalau belum mau pulang.”', 7) });
+  L.push({ x: 26, z: -28.4, y: 1, r: 2, t: 'Periksa', f: () => say('Baju anak-anak dijahit jadi karung. Ada yang membuat orang-orangan ini supaya kampung tetap terasa ramai.') });
   L.push({
-    x: 7.2, z: 19, y: .9, r: 1.8, t: 'Baca buku utang', f: () => {
+    x: 7.2, z: 19, y: .9, r: 1.8, t: 'Baca', f: () => {
       let msg = '“Emak: susu 8 kaleng.” Tiap hari. Baris terakhirnya: “7 saja. Yang satu belum pulang.”';
       if (lintasGim('pr_ends').length) msg += ' Terselip sobekan daftar ronda kampung sebelah dengan beberapa nama dicoret.';
       say(msg, msg.length > 100 ? 7 : 6);
@@ -969,7 +969,7 @@ function light(i) {
   if (G.phase === 'hunt') G.pt = Math.min(G.pt, 12);
 }
 function startFinale() {
-  G.fin = { t: 0 }; G.cp = [P.x, P.z, P.yaw]; saveGame();
+  G.fin = { t: 0 }; G.cp = [P.x, P.z, P.yaw]; saveGame(); obTip('');
   G.jer.forEach(j => j.on = false); G.em.on = false;
   amb.crickets.set(0, .5); amb.wind.set(0, .5); amb.daun.set(0, .5);
   P.yaw = Math.atan2(P.x, -P.z);
@@ -1307,27 +1307,18 @@ function drawViewmodel() {
 /* panduan singkat kontekstual 30 detik pada permainan pertama (tersimpan di kk_ob) */
 function updOnboard() {
   const ob = G.ob;
-  if (!ob || !ob.on || G.dead || G.scene || G.fin) return;
+  if (!ob || !ob.on || G.dead || G.scene || G.fin) { obTip(''); return; }
   ob.t += dt;
-  if (!ob.flash && ob.t > 1.5 && capT <= .15) {
-    ob.flash = true;
-    say('Senter di tanganmu menyala. Tekan F bila ingin meredupkannya di gelap.', 4.4);
-    return;
-  }
-  if (ob.flash && !ob.pelita && capT <= .15 && (dist(P.x, P.z, 2.6, 24.5) < 7.2 || ob.t > 9.5)) {
-    ob.pelita = true;
-    say('Tiang pelita di depan bisa dinyalakan dengan E — cahaya hangatnya tempat aman.', 4.8);
-    return;
+  if (G.shut > .85) ob.merem = true;
+  if (G.found.length > 0 || ob.t > 32 || (ob.merem && ob.pelita && ob.flash)) {
+    ob.on = false; obTip(''); store.set('ob', true); return;
   }
   const j0 = G.jer[0];
-  if (ob.pelita && !ob.tatap && capT <= .15 && ((j0 && j0.on && visible(j0.x, j0.z, 2) && dist(j0.x, j0.z, P.x, P.z) < 17) || ob.t > 19)) {
-    ob.tatap = true;
-    say('Lihat sosok di jalan itu — tatap terus agar ia diam; ia berjalan saat tak terlihat.', 5.2);
-  }
-  if ((ob.flash && ob.pelita && ob.tatap) || G.found.length > 0 || ob.t > 32) {
-    ob.on = false;
-    store.set('ob', true);
-  }
+  if (j0 && j0.on && visible(j0.x, j0.z, 2) && dist(j0.x, j0.z, P.x, P.z) < 17) obTip('Tatap · Jerami');
+  else if (!ob.merem) obTip('[Spasi] · Merem');
+  else if (!ob.pelita) obTip('[E] · Pelita');
+  else if (!ob.flash) obTip('[F] · Senter');
+  else obTip('');
 }
 function render() {
   const q = G.dead, b = opt.shake ? 1 : 0, softK = opt.soft ? .45 : 1;
@@ -1460,7 +1451,7 @@ H.frame = () => {
       const mKey = Math.round(fogPct / 5);
       if (mKey !== G.mirKey) {
         G.mirKey = mKey;
-        mt.innerHTML = `CERMIN BELAKANG · Embun ${fogPct}%<small>Yang tampak di cermin tetap terhitung dilihat</small><div class="mirFog"><i style="width:${fogPct}%"></i></div>`;
+        mt.innerHTML = `Cermin · ${fogPct}%<div class="mirFog"><i style="width:${fogPct}%"></i></div>`;
       }
     }
   }
@@ -1517,18 +1508,24 @@ H.frame = () => {
   const infKey = [G.found.length, G.dengar.length, flp ? 1 : 0, sf ? 1 : 0, G.flash ? 1 : 0, hasKel ? 1 : 0, hasMir ? (G.buram ? 2 : 1) : 0, batP >= 0 ? Math.round(batP / 2) * 2 : -1, G.deaths, G.mut && G.mut.satu ? 1 : 0, G.harian || 0].join('|');
   if (infKey !== G.inf) {
     G.inf = infKey;
+    const eyeCls = flp ? 'flip' : sf ? 'safe' : !G.flash ? 'dim' : '';
+    const iconSvg = flp
+      ? `<svg class="kkEye ${eyeCls}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.8-6 9.5-6 9.5 6 9.5 6-3.8 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="1.4"/></svg>`
+      : sf
+      ? `<svg class="kkEye ${eyeCls}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.5c2.4 3.4 4.2 6 4.2 9a4.2 4.2 0 1 1-8.4 0c0-3 1.8-5.6 4.2-9Z" fill="currentColor" fill-opacity=".85" stroke="#fff2cc" stroke-width=".9"/></svg>`
+      : `<svg class="kkEye ${eyeCls}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.6 5.2a7.5 7.5 0 1 0 5 12.6 6.2 6.2 0 0 1-5-12.6Z" fill="currentColor" fill-opacity="${G.flash ? '.9' : '.32'}" stroke="currentColor" stroke-width="1.2"/></svg>`;
     const dots = ITEMS.map(it => `<span class="kkDot${has(it.id) ? ' on' : G.dengar.includes(it.id) ? ' heard' : ''}" title="${aman(it.kid)}"></span>`).join('');
-    let badges = '';
-    if (flp) badges += '<span class="kkBadge flip">ATURAN TERBALIK</span>';
-    if (sf) badges += '<span class="kkBadge safe">Pelita · Aman</span>';
-    if (!G.flash) badges += `<span class="kkBadge ${hasKel && !flp ? 'warn' : 'dim'}">Senter padam</span>`;
-    if (hasMir) badges += `<span class="kkBadge ${G.buram ? 'warn' : 'dim'}">${G.buram ? 'Cermin berembun' : 'Cermin siap'}</span>`;
-    if (G.mut && G.mut.satu) badges += '<span class="kkBadge warn">Satu nyawa</span>';
-    else if (G.deaths) badges += `<span class="kkBadge">Jaket ${batas - G.deaths}</span>`;
-    if (G.harian) badges += `<span class="kkBadge">Harian #${G.harian}</span>`;
-    let html = `<div class="kkTop"><span>Ketemu ${G.found.length} / 7</span><span>${G.found.length === 7 ? 'Ke beringin' : 'Anak'}</span></div><div class="kkDots" aria-hidden="true">${dots}</div>`;
-    if (batP >= 0) html += `<div class="kkBat"><div class="kkBatLbl"><span>Senter</span><span>${batP}%</span></div><div class="kkBatTrack"><div class="kkBatFill" style="width:${batP}%"></div></div></div>`;
-    if (badges) html += `<div class="kkBadges">${badges}</div>`;
+    let pills = '';
+    if (flp) pills += '<span class="kkPill flip">↺ Balik</span>';
+    if (sf) pills += '<span class="kkPill safe">◈ Aman</span>';
+    if (!G.flash && hasKel && !flp) pills += '<span class="kkPill warn">○ Padam</span>';
+    if (hasMir) pills += `<span class="kkPill${G.buram ? ' warn' : ''}">${G.buram ? '◌ Embun' : '◉ Cermin'}</span>`;
+    if (G.mut && G.mut.satu) pills += '<span class="kkPill warn">✕1</span>';
+    else if (G.deaths) pills += `<span class="kkPill">${batas - G.deaths}×</span>`;
+    if (G.harian) pills += `<span class="kkPill">#${G.harian}</span>`;
+    let html = `<div class="kkRow">${iconSvg}<div class="kkDots" aria-label="${G.found.length} dari 7">${dots}</div><span class="kkCnt">${G.found.length}/7</span></div>`;
+    if (batP >= 0) html += `<div class="kkBat" aria-label="Senter ${batP}%"><i style="width:${batP}%"></i></div>`;
+    if (pills) html += `<div class="kkPills">${pills}</div>`;
     $('#info').innerHTML = html;
     $('#info').classList.toggle('flip', flp);
   }
@@ -1537,11 +1534,11 @@ H.frame = () => {
 };
 H.syncTan = () => {
   const n = (opt.mutSenter ? 1 : 0) + (opt.mutKabut ? 1 : 0) + (opt.mutSatu ? 1 : 0);
-  const bt = $('#bTan'); if (bt) bt.textContent = n ? `Mode Tantangan (${n})` : 'Mode Tantangan';
+  const bt = $('#bTan'); if (bt) bt.textContent = n ? `Tantangan (${n})` : 'Tantangan';
   const ti = $('#tanInfo');
   if (ti) {
     const h = hariIni(), ok = store.get('hariOk', '') === String(h.kode);
-    ti.textContent = `Tantangan Harian hari ini: #${h.kode} (${h.teks})${ok ? ' — sudah selesai ✓' : ''}`;
+    ti.textContent = `Harian #${h.kode} · ${h.teks}${ok ? ' ✓' : ''}`;
   }
 };
 H.tampil = () => G.dead || G.scene ? null : {
@@ -1560,15 +1557,15 @@ H.menu = () => {
   Snd.setRoom('luar'); E.setAtt(1.6, .03, 27);
   for (const a in amb) amb[a].set(a === 'wind' ? .25 : a === 'daun' ? .22 : a === 'crickets' ? .5 : 0, .5);
   const e = store.get('ends', []), lq = store.get('lastQuit', null);
-  $('#rec').textContent = e.length ? `Akhir yang sudah terbuka: ${e.length} dari 4.` : '';
+  $('#rec').textContent = e.length ? `Akhir ${e.length}/4` : '';
   const mi = $('#menuIntro');
   if (mi) {
-    if (e.includes('terakhir')) mi.textContent = 'Kamu sudah tahu siapa yang terakhir ngumpet, namun masih kembali ke Waringin. Pakai headphone.';
-    else if (e.includes('giliran')) mi.textContent = 'Jaketmu masih tergantung di lumbung. Malam ini mereka menunggu lagi. Pakai headphone.';
-    else if (e.includes('pulang')) mi.textContent = 'Kemarin kamu pulang duluan lagi. Di balik gerbang, hitungannya belum berhenti. Pakai headphone.';
-    else if (e.includes('inglo')) mi.textContent = 'Tujuh tepukan sudah terdengar, namun satu nama masih kosong di beringin. Pakai headphone.';
-    else if (lq && lq.quit && lq.found > 0) mi.textContent = `Tadi kamu meninggalkan kampung sebelum selesai (${lq.found} dari 7). Mereka masih menunggu di tempat yang sama. Pakai headphone.`;
-    else mi.textContent = 'Dua puluh tahun lalu kamu yang jaga, dan kamu pulang duluan. Mereka masih ngumpet. Pakai headphone.';
+    if (e.includes('terakhir')) mi.textContent = 'Satu anak masih menunggu di Waringin.';
+    else if (e.includes('giliran')) mi.textContent = 'Jaketmu masih tergantung di lumbung.';
+    else if (e.includes('pulang')) mi.textContent = 'Hitungannya belum berhenti di balik gerbang.';
+    else if (e.includes('inglo')) mi.textContent = 'Satu nama masih kosong di beringin.';
+    else if (lq && lq.quit && lq.found > 0) mi.textContent = `${lq.found} dari 7 ditemukan. Mereka masih menunggu.`;
+    else mi.textContent = 'Tujuh anak belum selesai bersembunyi.';
   }
   H.syncTan();
 };

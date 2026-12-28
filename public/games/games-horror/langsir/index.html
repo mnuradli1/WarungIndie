@@ -24,53 +24,99 @@
 <!-- seo:end -->
 
 <style>
-:root{--c:#d9cfae;--r:#7c2318;--k:#0b0d0c;--t:1;--s:Bahnschrift,"Arial Narrow","Roboto Condensed",Arial,sans-serif}
+:root{--c:#e6dec4;--r:#a63426;--k:#070908;--t:1;--acc:#94e078;--accG:rgba(148,224,120,.44);--brass:#d4a75e;--s:Bahnschrift,"Arial Narrow","Roboto Condensed",Arial,sans-serif}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:var(--k);color:var(--c);overflow:hidden;font-family:var(--s)}
 #cv,#cvgl{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}#cvgl{pointer-events:none;display:none}
 #veil{position:fixed;inset:0;background:#050605;opacity:0;pointer-events:none;z-index:9;transition:opacity .32s ease}#veil.on{opacity:.92;transition:none}
 .lay{position:fixed;inset:0;display:none}.on{display:flex!important}
 #hud{pointer-events:none}#hud.on{display:block!important}
-@keyframes lsLayIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes lsTabIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes lsGlow{0%,100%{opacity:1}50%{opacity:.52}}
-#menu.on .box,#pause.on .box,#read.on #paper{animation:lsLayIn .28s ease-out both}
-.tabFade{animation:lsTabIn .2s ease-out both}
-#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--c);opacity:.62;box-shadow:0 0 4px #000}
-#pr{position:absolute;left:50%;transform:translateX(-50%);top:58%;width:fit-content;max-width:min(88vw,540px);padding:6px 15px;border-radius:5px;background:rgba(7,10,8,.86);border:1px solid #d9cfae4d;box-shadow:0 4px 18px rgba(0,0,0,.66);text-align:center;font-size:calc(18.5px * var(--t));color:#f0e8ce;text-shadow:0 1px 3px #000,0 0 8px #000}#pr:empty{display:none}#pr b{background:var(--c);color:var(--k);border-radius:2px;padding:1px 8px;margin-right:8px;font-weight:700}
-#bar{position:absolute;left:50%;top:65%;width:184px;height:7px;margin-left:-92px;background:#060907d4;border:1px solid #88b87866;border-radius:3px;overflow:hidden;display:none}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7cc86c,#d4ffa8)}
-#klik{position:absolute;right:20px;top:16px;padding:4px 11px;border-radius:4px;background:rgba(7,10,8,.8);border:1px solid #d9cfae44;font-size:14.5px;color:var(--c);display:none;text-shadow:0 1px 3px #000}
-#cap,#snd{position:absolute;left:12%;right:12%;width:fit-content;max-width:calc(100% - 24px);margin-inline:auto;text-align:center;text-shadow:0 1px 3px #000,0 0 10px #000;transition:opacity .28s ease;opacity:0;border-radius:5px}
-#cap{bottom:15.5%;padding:6px 16px;background:rgba(7,10,8,.82);border:1px solid #d9cfae38;box-shadow:0 4px 16px rgba(0,0,0,.58);font-size:calc(21px * var(--t));line-height:1.42;color:#f0e8cf}
-#snd{bottom:8%;padding:5px 13px;background:rgba(6,12,8,.86);border:1px solid #6b9a6044;border-left:2px solid #9be082aa;box-shadow:0 3px 14px rgba(0,0,0,.58);font-size:calc(17px * var(--t));color:#cceab8}
-#cap:empty,#snd:empty{padding:0;border-color:transparent;background:transparent;box-shadow:none}
-#info{position:absolute;left:18px;top:14px;padding:8px 12px;border-radius:5px;background:rgba(6,12,8,.86);border:1px solid rgba(132,212,114,.38);box-shadow:0 6px 22px rgba(0,0,0,.66),inset 0 0 18px rgba(48,118,52,.14);font-size:calc(14px * var(--t));line-height:1.35;color:#c4f0ac;text-shadow:0 0 8px rgba(130,235,96,.22),0 1px 2px #000;font-variant-numeric:tabular-nums;min-width:208px;max-width:min(294px,64vw)}#info:empty{display:none}#info.crit{border-color:#e86a4ebb;background:rgba(28,8,6,.9);box-shadow:0 6px 22px rgba(0,0,0,.7),inset 0 0 18px rgba(185,48,30,.2)}
-.lsTop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-bottom:4px;margin-bottom:5px;border-bottom:1px solid rgba(132,212,114,.22)}.lsKm{font:700 calc(20px * var(--t))/1 Consolas,"Courier New",monospace;letter-spacing:.03em;color:#ccffa8;text-shadow:0 0 10px rgba(140,245,105,.32),0 1px 2px #000}.lsKm.neg{color:#ff8468;text-shadow:0 0 10px rgba(255,95,70,.35),0 1px 2px #000}
-.lsSpd{font:700 calc(12px * var(--t)) Consolas,"Courier New",monospace;letter-spacing:.05em;padding:2px 6px;border-radius:3px;background:rgba(20,38,22,.86);border:1px solid rgba(132,212,114,.36);color:#b8ee9e}.lsSpd.rev{color:#f2c97a;border-color:#e0a84c77}
-.lsPatRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;font-size:calc(12.5px * var(--t));color:#9ec98d}.lsPips{display:flex;gap:4px}.lsPip{width:13px;height:6px;border-radius:1px;background:rgba(22,36,24,.9);border:1px solid rgba(114,168,98,.42)}.lsPip.on{background:#9ae87e;border-color:#d8ffc4;box-shadow:0 0 6px rgba(135,235,102,.5)}.lsPip.near{background:#f0b84e;border-color:#ffe4a6;animation:lsGlow 1.15s ease-in-out infinite}
-.lsAirLbl{display:flex;justify-content:space-between;gap:8px;font-size:calc(12.5px * var(--t));color:#a9d498;margin-bottom:2px}.lsAirLbl.warn{color:#f0c46c}.lsAirLbl.crit{color:#ff886e;font-weight:700}
-.lsTrack{height:5px;border-radius:2px;background:rgba(16,26,18,.92);border:1px solid rgba(114,168,98,.35);overflow:hidden;margin-bottom:5px}.lsFill{height:100%;background:linear-gradient(90deg,#5db852,#b8f594);transition:width .25s ease}.lsFill.warn{background:linear-gradient(90deg,#b87424,#f0be60)}.lsFill.crit{background:linear-gradient(90deg,#a82c20,#f26c52);animation:lsGlow 1.15s ease-in-out infinite}
-.lsSonar{font:600 calc(12px * var(--t)) Consolas,"Courier New",monospace;letter-spacing:.02em;padding:3px 7px;border-radius:3px;background:rgba(12,24,14,.86);border-left:2px solid #88d874;color:#bce8a6;margin-top:3px}.lsSonar.warn{border-left-color:#f0b84e;color:#f6d994}.lsSonar.crit{border-left-color:#f06c52;color:#ffaa94}
-.lsChips{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px}.lsChip{padding:1px 6px;border-radius:2px;font-size:calc(11.5px * var(--t));background:rgba(16,28,18,.88);border:1px solid rgba(132,212,114,.3);color:#b0d89e}.lsChip.warn{background:rgba(48,30,12,.9);border-color:#e0a44888;color:#f5d088}.lsChip.crit{background:rgba(56,14,10,.92);border-color:#f06c52aa;color:#ffb4a2;font-weight:700;animation:lsGlow 1.15s ease-in-out infinite}
+@keyframes lsLayIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lsTabIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@keyframes lsGlow{0%,100%{opacity:1}50%{opacity:.46}}
+#menu.on .box,#pause.on .box,#read.on #paper{animation:lsLayIn .32s ease-out both}
+.tabFade{animation:lsTabIn .22s ease-out both}
+#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--c);opacity:.54;box-shadow:0 0 4px #000}
+
+/* --- Custom Corner-Bracketed Interaction Prompt (Panel 02) --- */
+#pr{position:absolute;left:50%;transform:translateX(-50%);top:58%;display:inline-flex;align-items:center;gap:8px;width:fit-content;max-width:min(86vw,360px);padding:7px 16px 7px 12px;border-radius:3px;background:rgba(6,10,7,.78);border:1px solid rgba(148,224,120,.24);box-shadow:0 6px 24px rgba(0,0,0,.66);font-size:calc(16px * var(--t));letter-spacing:.05em;color:#f0ead4;text-shadow:0 1px 4px #000}#pr:empty{display:none}
+#pr::before{content:"";position:absolute;inset:-5px;pointer-events:none;background:linear-gradient(var(--acc),var(--acc)) 0 0/10px 1.5px no-repeat,linear-gradient(var(--acc),var(--acc)) 0 0/1.5px 10px no-repeat,linear-gradient(var(--acc),var(--acc)) 100% 0/10px 1.5px no-repeat,linear-gradient(var(--acc),var(--acc)) 100% 0/1.5px 10px no-repeat,linear-gradient(var(--acc),var(--acc)) 0 100%/10px 1.5px no-repeat,linear-gradient(var(--acc),var(--acc)) 0 100%/1.5px 10px no-repeat,linear-gradient(var(--acc),var(--acc)) 100% 100%/10px 1.5px no-repeat,linear-gradient(var(--acc),var(--acc)) 100% 100%/1.5px 10px no-repeat;opacity:.86}
+#pr::after{content:"";position:absolute;top:-4px;right:-4px;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff6c54,#961c12);box-shadow:0 0 8px rgba(232,68,48,.85);pointer-events:none}
+#pr b{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border:1px solid rgba(148,224,120,.72);background:rgba(12,22,14,.92);border-radius:3px;font:700 .8em Consolas,"Courier New",monospace;color:#dcffc8;line-height:1}
+#bar{position:absolute;left:50%;top:calc(58% + 46px);width:136px;height:3px;margin-left:-68px;background:rgba(6,10,7,.82);border-radius:2px;overflow:hidden;display:none}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7cc86c,#d4ffa8);box-shadow:0 0 8px rgba(148,224,120,.55)}
+#klik{position:absolute;right:20px;top:16px;padding:3px 10px;border-radius:2px;background:rgba(6,10,7,.74);border-left:1.5px solid rgba(148,224,120,.5);font-size:12.5px;letter-spacing:.04em;color:#cfd8c4;display:none;text-shadow:0 1px 3px #000}
+
+/* --- Captions & Audio Cues --- */
+#cap,#snd{position:absolute;left:12%;right:12%;width:fit-content;max-width:calc(100% - 24px);margin-inline:auto;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;transition:opacity .28s ease;opacity:0;border-radius:4px}
+#cap{bottom:15%;padding:5px 15px;background:rgba(6,10,7,.72);border:1px solid rgba(217,207,174,.18);font-size:calc(19.5px * var(--t));line-height:1.42;color:#f0e8cf}
+#snd{bottom:8%;padding:4px 12px;background:rgba(6,11,7,.76);border-left:2px solid rgba(148,224,120,.7);font-size:calc(16px * var(--t));color:#cceab8}
+#cap:empty,#snd:empty{padding:0;border-color:transparent;background:transparent}
+
+/* --- Minimalist L-7 Phosphor Instrument Strip --- */
+#info{position:absolute;left:calc(20px + env(safe-area-inset-left));top:calc(15px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;font:600 calc(12.5px * var(--t))/1.2 Consolas,"Courier New",monospace;color:#b8eba2;text-shadow:0 0 8px rgba(130,235,96,.26),0 1px 3px #000;font-variant-numeric:tabular-nums}#info:empty{display:none}#info.crit .lsKm{color:#ff8468}
+.lsRow1{display:flex;align-items:baseline;gap:10px}
+.lsKm{font:700 calc(21px * var(--t))/1 Consolas,"Courier New",monospace;letter-spacing:.05em;color:#ccffa8;text-shadow:0 0 12px rgba(140,245,105,.38),0 1px 3px #000}.lsKm small{font-size:.55em;opacity:.62;margin-left:3px}.lsKm.neg{color:#ff8468;text-shadow:0 0 12px rgba(255,95,70,.42),0 1px 3px #000}
+.lsSpd{display:inline-flex;align-items:center;gap:4px;font:700 12px/1 Consolas,"Courier New",monospace;letter-spacing:.08em;color:#a8e692}.lsSpd.rev{color:#f0c26b}
+.lsWes{font-size:13px;color:#d4a75e;opacity:.9}
+.lsRow2{display:flex;align-items:center;gap:8px}
+.lsPips{display:flex;align-items:center;gap:5px}
+.lsPip{width:7px;height:7px;border-radius:50%;border:1px solid rgba(148,224,120,.4);background:rgba(10,18,12,.6)}
+.lsPip.on{background:#9ae87e;border-color:#dcffc8;box-shadow:0 0 7px rgba(148,224,120,.62)}
+.lsPip.near{background:#f0b84e;border-color:#ffe4a6;box-shadow:0 0 7px rgba(240,184,78,.68);animation:lsGlow 1.15s ease-in-out infinite}
+.lsPatN{font-size:11px;letter-spacing:.06em;color:rgba(184,235,162,.72)}
+.lsAirRow{display:flex;align-items:center;gap:7px}
+.lsTrack{width:92px;height:3px;border-radius:1px;background:rgba(12,22,14,.8);overflow:hidden}
+.lsFill{height:100%;background:linear-gradient(90deg,#5db852,#c0ff9e);transition:width .25s ease}.lsFill.warn{background:linear-gradient(90deg,#b87424,#f0be60)}.lsFill.crit{background:linear-gradient(90deg,#a82c20,#f26c52);animation:lsGlow 1.15s ease-in-out infinite}
+.lsAirN{font-size:11px;letter-spacing:.04em;color:#9cc98b}.lsAirN.warn{color:#f0c46c}.lsAirN.crit{color:#ff886e;font-weight:700}
+.lsChips{display:flex;flex-wrap:wrap;gap:5px}
+.lsChip{padding:1px 6px;border-radius:2px;background:rgba(7,13,9,.74);border-left:1.5px solid rgba(148,224,120,.5);font-size:11px;letter-spacing:.05em;color:#bce8a6}
+.lsChip.warn{border-left-color:#f0b84e;color:#f6d994}
+.lsChip.crit{border-left-color:#f06c52;background:rgba(44,10,8,.84);color:#ffb4a2;font-weight:700;animation:lsGlow 1.15s ease-in-out infinite}
+
 #vm{position:absolute;right:0;bottom:0;width:min(28vw,220px);height:min(28vw,220px);pointer-events:none;image-rendering:pixelated}
-#ob{position:absolute;left:50%;top:16px;transform:translateX(-50%);max-width:min(540px,60vw);padding:7px 14px;background:rgba(7,12,9,.88);border:1px solid #88c87655;border-left:3px solid #9be082;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.58);color:#e4eed6;font-size:calc(15.5px * var(--t));line-height:1.35;text-align:center;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .35s}
-.mutSub{display:block;font-size:13.5px;color:#4a3c2d;margin:-4px 0 8px}
+#ob{position:absolute;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(360px,78vw);padding:5px 13px;background:rgba(6,11,8,.78);border:1px solid rgba(148,224,120,.3);border-radius:3px;box-shadow:0 4px 16px rgba(0,0,0,.54);color:#e4f0d8;font:600 calc(13px * var(--t))/1.3 Consolas,"Courier New",monospace;letter-spacing:.06em;text-align:center;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .3s}#ob b{font-weight:700;border:1px solid rgba(148,224,120,.68);border-radius:2px;padding:0 5px;margin-right:4px;color:#dcffc8;background:rgba(14,24,16,.88)}
+
+/* --- Story Card --- */
 @keyframes muncul{from{opacity:0;transform:translateY(5px)}}#card{animation:muncul .45s}#card h2{animation:muncul .8s backwards}#card p{animation:muncul 1s .35s backwards}
 #card{background:radial-gradient(ellipse at 50% 45%,#101310 0%,#050605 78%);align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:28px}
-#card h2{font:700 clamp(32px,6vw,62px)/1.1 var(--s);letter-spacing:.03em;color:#ebe3c6;text-shadow:0 3px 20px rgba(0,0,0,.9),0 0 22px rgba(145,215,125,.14)}#card p{margin-top:18px;max-width:640px;font-size:calc(21px * var(--t));line-height:1.58;color:#c6bda0;white-space:pre-line;text-shadow:0 1px 4px #000}
-#menu,#pause{align-items:center;padding:3vh 5vw;background:radial-gradient(ellipse at 72% 48%,rgba(16,14,11,.1) 0%,rgba(5,6,5,.72) 60%,rgba(2,3,3,.94) 100%),linear-gradient(90deg,rgba(6,8,7,.88) 0%,rgba(6,8,7,.36) 44%,rgba(6,8,7,.1) 82%,rgba(4,5,5,.5) 100%);overflow:auto}#pause{background:radial-gradient(ellipse at 50% 50%,rgba(8,10,9,.72),rgba(3,4,4,.92))}
-/* papan enamel stasiun 1948 */
-.box{background:linear-gradient(180deg,#e0d7b8 0%,#d9cfae 62%,#cec3a0 100%);color:#1d1712;border:7px solid var(--r);outline:2px solid var(--c);outline-offset:-12px;padding:28px 34px 22px;width:min(530px,100%);max-height:100%;overflow:auto;margin:auto 0;box-shadow:0 20px 60px rgba(0,0,0,.82),inset 0 0 28px rgba(72,52,24,.16)}
-.kicker{font:700 12px/1.2 Consolas,"Courier New",monospace;letter-spacing:.16em;text-transform:uppercase;color:#5c281c;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid rgba(124,35,24,.28)}
-h1{font:700 clamp(44px,7.6vw,78px)/.94 var(--s);letter-spacing:.01em;color:var(--r);margin-bottom:12px;text-shadow:0 2px 0 rgba(255,250,235,.45)}
-.box p{line-height:1.48;font-size:16.5px;margin-bottom:12px}
-button{display:block;width:100%;text-align:left;font:600 19px var(--s);color:var(--c);background:var(--r);border:1px solid #591710;padding:10px 16px;margin:0 0 7px;cursor:pointer;transition:background .14s,color .14s}button:hover{background:#2d1a14;color:#f3ebd0}button:focus-visible{background:#1d1712;color:#f6efda;outline:2.5px solid #1d1712;outline-offset:2px}
-label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:16.5px;padding:6px 6px;border-radius:3px;transition:background .14s}label:has(:focus-visible){background:rgba(124,35,24,.12)}.rWrap{display:inline-flex;align-items:center;gap:10px;flex:none}label input[type=range]{width:150px;accent-color:var(--r);cursor:pointer}.rVal{min-width:42px;text-align:right;font:700 14px Consolas,"Courier New",monospace;color:var(--r);font-variant-numeric:tabular-nums}select{font:inherit;background:#efe7cd;color:#1d1712;border:1.5px solid var(--r);border-radius:2px;padding:4px 8px;width:210px}input[type=checkbox]{width:19px;height:19px;accent-color:var(--r);cursor:pointer}select:focus-visible,input[type=range]:focus-visible,input[type=checkbox]:focus-visible{outline:2.5px solid #1d1712;outline-offset:2px}label:last-of-type{margin-bottom:10px}
-.ctrlStrip{margin-top:12px;padding-top:9px;border-top:1px solid rgba(124,35,24,.28);display:flex;flex-wrap:wrap;gap:5px 11px;font-size:12px;line-height:1.4;color:#4a392a}.ctrlStrip span{display:inline-flex;align-items:center;gap:4px}.ctrlStrip b{color:#1d1712;font-weight:700}.ctrlStrip kbd{font-size:11px;padding:0 5px;border-radius:2px}
-.box .warn{font-size:14px;margin:10px 0 0}.box #rec:empty{display:none}kbd{font:inherit;font-weight:600;background:#1d1712;color:var(--c);padding:0 7px}.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:15.5px;margin:4px 0 12px}
-#ars{max-height:54vh;overflow:auto;margin:0 0 12px;padding-right:6px}#ars h3{font-size:19px;color:var(--r);margin:10px 0 5px;border-bottom:1px solid #7c231844;padding-bottom:2px}#ars h3:first-child{margin-top:0}#ars p{font-size:15.5px;line-height:1.45;margin-bottom:8px}#ars ul{padding-left:20px;margin-bottom:8px;font-size:15.5px}#ars li{margin-bottom:4px}
-#read{align-items:center;justify-content:center;background:rgba(4,6,5,.82);padding:14px}#paper{width:min(880px,96vw);max-height:94vh;overflow:auto;background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(78,60,36,.1) 27px 28px),linear-gradient(180deg,#ded2ac 0%,#d4c69c 100%);color:#231a11;padding:24px 30px;border:2px solid #7c6748;outline:1px solid #7c231844;outline-offset:-8px;box-shadow:0 18px 64px #000,inset 0 0 34px rgba(72,54,28,.2);font:calc(16.5px * var(--t))/1.48 var(--s)}
-#paper h3{font-size:calc(25px * var(--t));letter-spacing:.03em;text-transform:uppercase;color:var(--r);margin-bottom:10px;padding-bottom:4px;border-bottom:2px solid #7c231855}#two{display:flex;gap:26px;flex-wrap:wrap}#two>div{flex:1 1 380px}#two ol{padding-left:22px}#two li{margin-bottom:8px}#map{width:250px;height:380px;flex:none;border:2px solid #6e5c40;background:#dfd4b2;box-shadow:inset 0 0 20px rgba(70,54,30,.18)}#paper small{display:block;margin-top:12px;font-size:13.5px;color:#4f402e}
-.keys>kbd{justify-self:start}
+#card h2{font:700 clamp(32px,6vw,60px)/1.1 var(--s);letter-spacing:.06em;text-transform:uppercase;color:#ebe3c6;text-shadow:0 3px 20px rgba(0,0,0,.9),0 0 22px rgba(148,224,120,.16)}#card p{margin-top:18px;max-width:640px;font-size:calc(20px * var(--t));line-height:1.58;color:#c6bda0;white-space:pre-line;text-shadow:0 1px 4px #000}
+
+/* --- Frameless Console Title & Pause Screen --- */
+#menu,#pause{align-items:center;justify-content:flex-start;padding:6vh 7vw;background:linear-gradient(90deg,rgba(5,7,6,.92) 0%,rgba(5,7,6,.58) 36%,transparent 70%);overflow:auto}
+#pause{background:linear-gradient(90deg,rgba(4,6,5,.94) 0%,rgba(4,6,5,.68) 38%,rgba(4,6,5,.22) 72%,rgba(4,6,5,.36) 100%)}
+.box{width:min(440px,100%);max-height:100%;overflow:auto;margin:auto 0;padding:0;background:none;border:none;outline:none;box-shadow:none;color:var(--c);transition:background .25s ease,padding .25s ease}
+.box:has(#pMain[hidden]),#pause .box:has(#pPause[hidden]){width:min(510px,100%);padding:22px 26px 20px;background:rgba(7,11,8,.86);border-left:1.5px solid rgba(148,224,120,.4);border-radius:3px;box-shadow:0 18px 54px rgba(0,0,0,.76)}
+.titleRow{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.emblem{width:48px;height:48px;flex:none;filter:drop-shadow(0 2px 14px rgba(212,167,94,.26))}
+h1{font:700 clamp(44px,7.2vw,78px)/.92 var(--s);letter-spacing:.08em;text-transform:uppercase;color:#efe7cf;text-shadow:0 4px 26px rgba(0,0,0,.92),0 0 22px rgba(148,224,120,.14)}
+.tagline{font-size:15.5px;letter-spacing:.05em;color:#a8b5a2;margin-bottom:26px;text-shadow:0 1px 6px #000}
+.box:has(#pMain[hidden]) .titleRow{margin-bottom:14px}.box:has(#pMain[hidden]) h1{font-size:32px}.box:has(#pMain[hidden]) .emblem{width:32px;height:32px}
+#pause h1{font-size:clamp(34px,5vw,52px);margin-bottom:18px}
+
+/* --- Borderless Luxury Console Menu Items --- */
+.menuList{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+#pMain .mBtn,#pPause .mBtn{position:relative;display:inline-flex;align-items:center;width:auto;background:transparent;border:none;border-radius:0;padding:8px 10px 8px 0;margin:0;font:600 16px/1.2 var(--s);letter-spacing:.2em;text-transform:uppercase;color:rgba(222,216,196,.64);text-shadow:0 2px 10px rgba(0,0,0,.88);cursor:pointer;transition:color .2s ease}
+#pMain .mBtn.prim,#pPause .mBtn.prim{color:#f2ebd4}
+#pMain .mBtn::before,#pPause .mBtn::before{content:"";display:inline-block;width:0;height:1.5px;margin-right:0;background:linear-gradient(90deg,transparent,var(--acc),var(--brass));box-shadow:0 0 9px var(--accG);opacity:0;transition:width .22s cubic-bezier(.22,1,.36,1),margin-right .22s ease,opacity .18s ease}
+#pMain .mBtn:hover,#pMain .mBtn:focus-visible,#pPause .mBtn:hover,#pPause .mBtn:focus-visible{background:transparent;color:#f8f5e6;text-shadow:0 0 14px var(--accG);outline:none}
+#pMain .mBtn:hover::before,#pMain .mBtn:focus-visible::before,#pPause .mBtn:hover::before,#pPause .mBtn:focus-visible::before{width:28px;margin-right:12px;opacity:1}
+
+.microFoot{margin-top:26px;font:500 11.5px/1.4 Consolas,"Courier New",monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(176,186,170,.56);text-shadow:0 1px 4px #000}
+.microRec{margin-top:6px;font:500 11.5px/1.4 Consolas,"Courier New",monospace;letter-spacing:.05em;color:rgba(208,224,196,.74);text-shadow:0 1px 4px #000}.microRec:empty{display:none}
+
+/* --- Sub-tab controls & general buttons --- */
+.box p:not(.tagline):not(.microFoot):not(.microRec){line-height:1.5;font-size:15.5px;color:#bcc4b4;margin-bottom:12px}
+.mutSub{display:block;font-size:13px;color:#8e9b89;margin:-2px 0 9px}
+button{display:inline-block;font:600 15.5px var(--s);letter-spacing:.08em;text-transform:uppercase;color:#e8eedc;background:rgba(18,28,20,.88);border:1px solid rgba(148,224,120,.34);border-radius:3px;padding:8px 16px;margin:4px 6px 4px 0;cursor:pointer;transition:background .15s,color .15s,border-color .15s}button:hover{background:#94e078;color:#060a07;border-color:#dcffc8}button:focus-visible{background:#94e078;color:#060a07;outline:2px solid #dcffc8;outline-offset:2px}
+label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:15.5px;padding:5px 4px;border-radius:3px;transition:background .15s}label:has(:focus-visible){background:rgba(148,224,120,.12)}
+.rWrap{display:inline-flex;align-items:center;gap:10px;flex:none}label input[type=range]{width:148px;accent-color:#94e078;cursor:pointer}.rVal{min-width:42px;text-align:right;font:700 13.5px Consolas,"Courier New",monospace;color:#94e078;font-variant-numeric:tabular-nums}
+select{font:inherit;background:#0c140e;color:#e6dec4;border:1px solid rgba(148,224,120,.36);border-radius:3px;padding:5px 8px;width:200px}input[type=checkbox]{width:18px;height:18px;accent-color:#94e078;cursor:pointer}select:focus-visible,input[type=range]:focus-visible,input[type=checkbox]:focus-visible{outline:2px solid #dcffc8;outline-offset:2px}
+kbd{font:600 12.5px Consolas,monospace;border:1px solid rgba(148,224,120,.45);border-radius:2px;background:rgba(12,20,14,.86);color:#dcffc8;padding:1px 6px}.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:15px;margin:6px 0 12px;color:#b8c2b0}.keys>kbd{justify-self:start}
+#ars{max-height:54vh;overflow:auto;margin:0 0 12px;padding-right:6px}#ars h3{font-size:17px;letter-spacing:.08em;text-transform:uppercase;color:#94e078;margin:10px 0 5px;border-bottom:1px solid rgba(148,224,120,.26);padding-bottom:2px}#ars h3:first-child{margin-top:0}#ars p{font-size:15px;line-height:1.48;margin-bottom:8px;color:#c2cab8}#ars ul{padding-left:20px;margin-bottom:8px;font-size:15px;color:#c2cab8}#ars li{margin-bottom:4px}
+
+/* --- Paper / Manual --- */
+#read{align-items:center;justify-content:center;background:rgba(4,6,5,.82);padding:14px}#paper{width:min(860px,96vw);max-height:94vh;overflow:auto;background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(78,60,36,.1) 27px 28px),linear-gradient(180deg,#ded2ac 0%,#d4c69c 100%);color:#231a11;padding:24px 30px;border:2px solid #7c6748;outline:1px solid #7c231844;outline-offset:-8px;box-shadow:0 18px 64px #000,inset 0 0 34px rgba(72,54,28,.2);font:calc(16.5px * var(--t))/1.48 var(--s)}
+#paper h3{font-size:calc(24px * var(--t));letter-spacing:.04em;text-transform:uppercase;color:#7c2318;margin-bottom:10px;padding-bottom:4px;border-bottom:2px solid #7c231855}#two{display:flex;gap:26px;flex-wrap:wrap}#two>div{flex:1 1 380px}#two ol{padding-left:22px}#two li{margin-bottom:8px}#map{width:250px;height:380px;flex:none;border:2px solid #6e5c40;background:#dfd4b2;box-shadow:inset 0 0 20px rgba(70,54,30,.18)}#paper small{display:block;margin-top:12px;font-size:13.5px;color:#4f402e}
+
 /* ---------- layar sentuh: semua aturan di bawah hanya berlaku bila body berkelas "hp" ---------- */
 #tch,.hp .kb,body:not(.hp) .jr{display:none}
 .hp,.hp #cv,.hp #cvgl{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.hp{position:fixed;inset:0;height:100dvh;overscroll-behavior:none}
@@ -81,41 +127,74 @@ label{display:flex;justify-content:space-between;align-items:center;gap:14px;fon
 .hp .a1,.hp .a2{width:auto;min-width:62px;height:44px;padding:0 12px;border-radius:8px;top:calc(10px + env(safe-area-inset-top));right:var(--r)}.hp .a2{right:calc(var(--r) + 76px)}
 .hp #alas{width:120px;height:120px;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));background:#0004;opacity:.6}.hp #alas i{width:48px;height:48px;border-radius:50%;background:#d9cfae77}.hp #alas.tekan{opacity:1}.hp #alas.lari{border-color:#7c2318;border-width:3px}
 .hp .sepi>:not(.a1){opacity:0}
-.hp #pr b{display:none}.hp #pr{font-size:calc(16px * var(--t));max-width:56vw}.hp #cap{font-size:calc(16.5px * var(--t));line-height:1.35;left:25%;right:27%;bottom:13%}.hp #snd{font-size:calc(14.5px * var(--t));left:25%;right:27%;bottom:4%}.hp #info{font-size:calc(12.5px * var(--t));left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));padding:6px 9px;min-width:166px}
+.hp #pr b{display:none}.hp #pr{font-size:calc(15px * var(--t));max-width:56vw}.hp #cap{font-size:calc(16px * var(--t));line-height:1.35;left:25%;right:27%;bottom:13%}.hp #snd{font-size:calc(14px * var(--t));left:25%;right:27%;bottom:4%}.hp #info{left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top))}
 .hp #vm{width:min(22vw,146px);height:min(22vw,146px);opacity:.88}.hp.tegak #vm{width:min(34vw,152px);height:min(34vw,152px)}
-.hp #ob{top:calc(58px + env(safe-area-inset-top));max-width:86vw;font-size:calc(13.5px * var(--t));padding:5px 10px}
+.hp #ob{top:calc(58px + env(safe-area-inset-top));max-width:86vw;font-size:calc(12.5px * var(--t));padding:4px 10px}
 .hp.tegak #cv,.hp.tegak #cvgl,.hp.tegak #hud{height:62dvh;bottom:auto}.hp.tegak #hud{border-bottom:1px solid #d9cfae24}.hp.tegak #pr{max-width:88vw}.hp.tegak #cap,.hp.tegak #snd{left:5%;right:5%}
 @media (max-width:400px){.hp #alas{width:104px;height:104px;left:calc(14px + env(safe-area-inset-left))}.hp .b1{width:72px;height:72px}.hp .b2{width:64px;height:64px;right:calc(var(--r) + 82px)}.hp .b3{width:56px;height:56px;bottom:calc(var(--b) + 82px)}.hp .b4{width:56px;height:56px;right:calc(var(--r) + 78px);bottom:calc(var(--b) + 72px)}}
-.hp #read,.hp #menu,.hp #pause{touch-action:pan-y}.hp #card h2{font-size:clamp(26px,5vw,44px)}.hp #card p{font-size:calc(16px * var(--t));line-height:1.5;margin-top:12px}.hp h1{font-size:clamp(34px,6vw,60px)}.hp .box p{font-size:15.5px}.hp .box button{min-height:46px}.hp input[type=checkbox]{flex:none;width:26px;height:26px}.hp label{min-height:42px}.hp label input[type=range],.hp select{width:46%}
-.hp #menu,.hp #pause{padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}.hp .box{padding:18px 20px 16px}.hp #paper{padding:14px 18px;font-size:calc(15px * var(--t))}.hp #two>div{flex-basis:260px}.hp #paper .tutup{position:sticky;top:0;float:right;width:auto;min-height:44px;margin:0 0 6px 10px;z-index:1}.hp #paper small{display:none}
+.hp #read,.hp #menu,.hp #pause{touch-action:pan-y}.hp #card h2{font-size:clamp(26px,5vw,44px)}.hp #card p{font-size:calc(16px * var(--t));line-height:1.5;margin-top:12px}.hp h1{font-size:clamp(34px,6vw,58px)}.hp .box button:not(.mBtn){min-height:44px}.hp .mBtn{min-height:42px}.hp input[type=checkbox]{flex:none;width:24px;height:24px}.hp label{min-height:40px}.hp label input[type=range],.hp select{width:46%}
+.hp #menu,.hp #pause{background:linear-gradient(90deg,rgba(5,7,6,.95) 0%,rgba(5,7,6,.76) 58%,rgba(5,7,6,.36) 100%);padding:16px max(18px,env(safe-area-inset-right)) 14px max(18px,env(safe-area-inset-left))}.hp #paper{padding:14px 18px;font-size:calc(15px * var(--t))}.hp #two>div{flex-basis:260px}.hp #paper .tutup{position:sticky;top:0;float:right;width:auto;min-height:44px;margin:0 0 6px 10px;z-index:1}.hp #paper small{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}#veil{transition:none!important}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas><div id="veil" aria-hidden="true"></div>
-<div id="hud" class="lay"><canvas id="vm" width="220" height="220" aria-hidden="true"></canvas><div id="dot"></div><div id="klik">Klik layar untuk menoleh dengan mouse</div><div id="info"></div><div id="ob" aria-live="polite"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="hud" class="lay"><canvas id="vm" width="220" height="220" aria-hidden="true"></canvas><div id="dot"></div><div id="klik">Klik layar untuk menoleh</div><div id="info"></div><div id="ob" aria-live="polite"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
 <div id="read" class="lay"><div id="paper"></div></div>
 <div id="card" class="lay"><h2></h2><p></p></div>
-<div id="menu" class="lay on"><div class="box"><div class="kicker">Lori Baja L-7 · Terowongan Karanglayung 1948</div><h1>Langsir</h1>
- <div id="pMain"><p>Lori baja tanpa jendela, di terowongan yang ditutup tahun 1948. Yang ada di luar hanya bisa kamu dengar. Pakai headphone.</p>
-  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Permainan baru</button><button id="bHari">Tantangan Harian</button><button id="bTant">Mode Tantangan</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button>
-  <p class="warn">Berisi kejutan mendadak, bunyi keras, ruang sempit, sesak napas, dan tema kematian. Tidak ada kilatan cepat. Tempat dan semua tokohnya karangan.</p><p class="warn" id="rec"></p></div>
- <div id="pTant" hidden><p>Ubah kondisi dinas lori L-7 untuk perjalanan berikutnya. Bisa digabung sesuka hati.</p>
-  <label>Lampu Kabin Redup<input type="checkbox" id="mutGelap"></label><span class="mutSub">Bohlam gantung hampir padam; andalkan pendar fosfor meja kendali.</span>
-  <label>Satu Kesalahan<input type="checkbox" id="mutSatu"></label><span class="mutSub">Pelat baja hanya tahan satu benturan dan tidak ada kesempatan terbangun lagi.</span>
-  <label>Terowongan Lebih Bising<input type="checkbox" id="mutBising"></label><span class="mutSub">Gema lorong lebih berat dan gangguan di luar datang lebih rapat.</span>
-  <button id="bTantGo">Mulai dengan tantangan ini</button><button data-back>Kembali</button></div>
- <div id="pHow" hidden><p>Rekam enam patok di terowongan, lalu pulang. Jangan melihat keluar dan jangan buka pintu. Jalankan lori dari meja kendali, dan percayai telingamu.</p>
-  <div class="keys kb"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan di kabin</span><span>Mouse / panah</span><span>Menoleh</span><kbd>E</kbd><span>Pakai alat. Sebagian harus ditahan</span><span><kbd>E</kbd> <kbd>Q</kbd></span><span>Di tuas gas: maju dan mundur satu tingkat</span><kbd>R</kbd><span>Pukul badan lori: cek gema, balas ketukan ganjil</span><kbd>F</kbd><span>Lampu kabin</span><kbd>J</kbd><span>Instruksi kerja dan peta</span><kbd>Esc</kbd><span>Jeda</span></div><div class="keys jr"><b>Lingkaran kiri</b><span>Geser untuk berjalan di kabin</span><b>Sisi kanan</b><span>Geser jari untuk menoleh</span><b>Pakai</b><span>Pakai alat yang kamu lihat. Sebagian harus ditahan</span><b>Maju, Mundur</b><span>Muncul di tuas gas: satu tingkat tiap ketukan</span><b>Palu</b><span>Pukul badan lori: cek gema, balas ketukan ganjil</span><b>Lampu</b><span>Lampu kabin</span><b>Buku</b><span>Instruksi kerja dan peta</span></div>
-  <p>Permainan tersimpan tiap kali satu patok selesai direkam, dan dua kali di jalan pulang.</p>
-  <p class="kb">Gamepad: tongkat untuk berjalan dan menoleh, A/RT pakai atau gas maju, B/LB gas mundur, X/RB palu, Y lampu, LT/L3 perbesar, Back buku, Start jeda.</p><button data-back>Kembali</button></div>
+<div id="menu" class="lay on"><div class="box">
+ <div class="titleRow">
+  <h1>Langsir</h1>
+  <svg class="emblem" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+   <circle cx="24" cy="24" r="20" fill="#101511" stroke="#d4a75e" stroke-opacity=".7" stroke-width="1.5"/>
+   <circle cx="24" cy="24" r="14.5" stroke="#94e078" stroke-opacity=".55" stroke-width="1.1"/>
+   <path d="M24 9.5v29M9.5 24h29M13.7 13.7l20.6 20.6M34.3 13.7L13.7 34.3" stroke="#d4a75e" stroke-opacity=".34" stroke-width="1"/>
+   <circle cx="24" cy="6.5" r="1.2" fill="#d4a75e"/><circle cx="24" cy="41.5" r="1.2" fill="#d4a75e"/><circle cx="6.5" cy="24" r="1.2" fill="#d4a75e"/><circle cx="41.5" cy="24" r="1.2" fill="#d4a75e"/>
+   <rect x="14.5" y="18.5" width="19" height="11" rx="2" fill="#090d0a" stroke="#94e078" stroke-opacity=".85" stroke-width="1"/>
+   <text x="24" y="26.6" text-anchor="middle" fill="#dcffc8" font-family="Consolas,monospace" font-size="8.2" font-weight="700" letter-spacing=".8">L-7</text>
+  </svg>
+ </div>
+ <div id="pMain">
+  <p class="tagline">Tanpa jendela. Percayai gema rel.</p>
+  <div class="menuList">
+   <button id="bCont" class="mBtn prim" hidden>Lanjutkan</button>
+   <button id="bPlay" class="mBtn prim">Mulai</button>
+   <button id="bHari" class="mBtn">Harian</button>
+   <button id="bTant" class="mBtn">Tantangan</button>
+   <button id="bHow" class="mBtn">Panduan</button>
+   <button id="bSet" class="mBtn">Pengaturan</button>
+  </div>
+  <p class="microFoot">Headphone · &lt;3 Hz · Fiksi</p>
+  <p class="microRec" id="rec"></p>
+ </div>
+ <div id="pTant" hidden>
+  <label>Lampu Redup<input type="checkbox" id="mutGelap"></label><span class="mutSub">Andalkan pendar fosfor meja kendali.</span>
+  <label>Satu Kesalahan<input type="checkbox" id="mutSatu"></label><span class="mutSub">Sekali benturan langsung berakhir.</span>
+  <label>Terowongan Bising<input type="checkbox" id="mutBising"></label><span class="mutSub">Gema lebih berat, gangguan lebih rapat.</span>
+  <button id="bTantGo">Mulai Tantangan</button><button data-back>Kembali</button>
+ </div>
+ <div id="pHow" hidden>
+  <p>Rekam enam patok lalu pulang ke 0.000. Jangan mengintip dan jangan buka pintu.</p>
+  <div class="keys kb"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Jalan di kabin</span><span><kbd>E</kbd> <kbd>Q</kbd></span><span>Tuas gas maju / mundur</span><kbd>R</kbd><span>Palu · cek gema &amp; balas ketukan</span><kbd>F</kbd><span>Lampu kabin</span><kbd>J</kbd><span>Instruksi &amp; peta</span></div>
+  <div class="keys jr"><b>Lingkaran</b><span>Jalan di kabin</span><b>Pakai</b><span>Pakai / tahan alat</span><b>Maju / Mundur</b><span>Tuas gas</span><b>Palu</b><span>Cek gema &amp; balas ketukan</span><b>Lampu</b><span>Lampu kabin</span><b>Buku</b><span>Instruksi &amp; peta</span></div>
+  <button data-back>Kembali</button>
+ </div>
  <div id="pSet" hidden></div>
- <div class="ctrlStrip" aria-label="Ringkasan kendali"><span><b>Papan ketik:</b> <kbd>WASD</kbd> Jalan · <kbd>E</kbd><kbd>Q</kbd> Gas · <kbd>R</kbd> Palu · <kbd>F</kbd> Lampu · <kbd>J</kbd> Buku</span><span><b>Gamepad:</b> <kbd>A</kbd><kbd>B</kbd> Gas · <kbd>X</kbd> Palu · <kbd>Y</kbd> Lampu · <kbd>Back</kbd> Buku</span><span><b>Sentuh:</b> Lingkaran kiri · Geser kanan</span></div></div></div>
-<div id="pause" class="lay"><div class="box"><div class="kicker">Dinas L-7 Dijeda</div><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bArs">Catatan &amp; riwayat</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pArs" hidden></div><div id="pSet2" hidden></div>
- <div class="ctrlStrip" aria-label="Ringkasan kendali"><span><kbd>Esc</kbd> / <kbd>B</kbd> Lanjutkan</span><span><kbd>▲▼</kbd> Pilih</span><span><kbd>◄►</kbd> Ubah nilai</span><span><kbd>Enter</kbd> / <kbd>A</kbd> Tekan</span></div></div></div>
+</div></div>
+<div id="pause" class="lay"><div class="box">
+ <h1>Jeda</h1>
+ <div id="pPause" class="menuList">
+  <button id="bRes" class="mBtn prim">Lanjutkan</button>
+  <button id="bArs" class="mBtn">Catatan</button>
+  <button id="bSet2" class="mBtn">Pengaturan</button>
+  <button id="bQuit" class="mBtn">Menu Utama</button>
+ </div>
+ <div id="pArs" hidden></div>
+ <div id="pSet2" hidden></div>
+</div></div>
 <script>const GAME = { key: 'ls_', title: 'Langsir', away: 'Tok. Tok. Tok.', ruang: 'baja',
   tombol: [['KeyE', 'Pakai', 'b1', 1], ['KeyR', 'Palu', 'b2'], ['KeyQ', 'Mundur', 'b3'], ['KeyF', 'Lampu', 'b4'], ['KeyJ', 'Buku', 'a2']],
-  ganti: [[/maju <b>Q<\/b>mundur\. /, ''], [/ \(R\)/g, ''], [/lampu \(F\)/g, 'lampu (tombol Lampu)'], [/padam \(F\)/g, 'padam (tombol Lampu)'], [/\(Q dua kali\)/g, '(tombol Mundur dua kali)'], [/Gas: E maju satu tingkat, Q mundur/g, 'Gas: tombol Maju naik satu tingkat, tombol Mundur turun'], [/tekan E untuk melaju pelan \(Q untuk mundur\)/g, 'ketuk Maju untuk melaju pelan (Mundur untuk mundur)'], [/tekan R untuk memukul baja/g, 'ketuk tombol Palu untuk memukul baja']] };</script>
-<script src="engine.js?v=50e6c98c"></script><script src="sinar.js?v=c6baf506"></script><script src="rekaman.js?v=763412de"></script><script src="audio.js?v=373d98f8"></script><script src="shell.js?v=6cbd70f7"></script><script src="sentuh.js?v=2a6f778c"></script><script src="art.js?v=905e8f06"></script><script src="world.js?v=9a15ffdf"></script><script src="game.js?v=303e1b6f"></script>
-<script src="../warung.js?v=caa270f0" defer></script>
+  ganti: [[/Maju · <b>Q<\/b> Mundur/, 'Gas'], [/\[E\] \[Q\]/g, '[Maju/Mundur]'], [/\[R\]/g, '[Palu]'], [/\[J\]/g, '[Buku]'], [/ \(R\)/g, ''], [/lampu \(F\)/g, 'lampu (tombol Lampu)'], [/padam \(F\)/g, 'padam (tombol Lampu)'], [/\(Q dua kali\)/g, '(tombol Mundur dua kali)'], [/Gas: E maju satu tingkat, Q mundur/g, 'Gas: tombol Maju naik satu tingkat, tombol Mundur turun']] };</script>
+<script src="engine.js?v=418f8e1b"></script><script src="sinar.js?v=740f2f93"></script><script src="rekaman.js?v=763412de"></script><script src="audio.js?v=bcd2db73"></script><script src="shell.js?v=89f9ac58"></script><script src="sentuh.js?v=2a6f778c"></script><script src="art.js?v=905e8f06"></script><script src="world.js?v=9a15ffdf"></script><script src="game.js?v=31241ce8"></script>
+<script src="../warung.js?v=c8deb50a" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

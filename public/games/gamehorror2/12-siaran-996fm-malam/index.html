@@ -163,24 +163,24 @@
           </div>
         </section>
 
-        <!-- 3 Tactile Hardware Switches -->
+        <!-- 3 Heavy Mechanical Studio Switches -->
         <div class="hw-row">
           <button id="btn-spot" type="button" class="hw-btn hw-spot">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-            <span class="hw-main">SOROT KACA</span>
-            <span id="spot-sub" class="hw-sub">tahan</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span class="hw-main">SOROT</span>
+            <span id="spot-sub" class="hw-sub"></span>
           </button>
 
           <button id="btn-jam" type="button" class="hw-btn hw-jam">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
-            <span class="hw-main">BLOKIR / MUTE</span>
-            <span id="jam-sub" class="hw-sub">siap</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            <span class="hw-main">BLOKIR</span>
+            <span id="jam-sub" class="hw-sub"></span>
           </button>
 
           <button id="btn-booth-light" type="button" class="hw-btn hw-light light-on" aria-pressed="false">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-            <span id="light-btn-label" class="hw-main">LAMPU NYALA</span>
-            <span id="light-sub" class="hw-sub">matikan saat ketuk</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+            <span id="light-btn-label" class="hw-main">LAMPU</span>
+            <span id="light-sub" class="hw-sub"></span>
           </button>
         </div>
       </div>
@@ -210,20 +210,17 @@
       </div>
 
       <div class="start-bottom">
-        <button id="btn-hard-mode" type="button" class="kliwon-toggle" aria-pressed="false">
+        <button id="btn-hard-mode" type="button" class="kliwon-toggle" aria-pressed="false" hidden>
           <span class="kliwon-dot"></span>
           <span>malam jumat kliwon</span>
           <span id="kliwon-state" class="kliwon-state">normal</span>
         </button>
 
-        <p class="start-earphone">gunakan earphone • matikan lampu kamar</p>
-
         <button id="btn-start" type="button" class="btn-enter">
-          MULAI SIARAN 00:00
+          ON AIR · MULAI SIARAN
         </button>
 
-        <p class="start-hint">jaga jarum di 99.6 • pindah 104.2 atau blokir saat dibajak • matikan lampu saat kaca diketuk</p>
-        <p id="start-stats-line" class="start-stats">arsip gardu: 0 selamat • 0 gugur</p>
+        <p id="start-stats-line" class="start-stats" hidden></p>
       </div>
     </section>
 

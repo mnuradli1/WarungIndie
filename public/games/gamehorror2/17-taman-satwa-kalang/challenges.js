@@ -18,7 +18,12 @@ function penMove(initial, moves, done) {
   }
   return -1;
 }
-function challenge(id,seed=17) {
+function crossings17(a){
+  let n=0;
+  for(let i=1;i<a.length;i++)for(let j=0;j<i;j++)if(a[j]>a[i])n++;
+  return n;
+}
+function challenge(id,seed=17,originalNecks=false) {
   // Each cabinet has its own shuffle. The same daily shift always has the
   // same terminals, independent of the order in which people reach them.
   let state=(seed ^ Math.imul(id+1,2654435761))>>>0;
@@ -284,18 +289,31 @@ function challenge(id,seed=17) {
     }
     case 8: {
       let a = shuffled([5, 2, 4, 1, 3]);
-      if(a.every((v,k)=>v===k+1))a.reverse();
+      if(originalNecks){
+        if(a.every((v,k)=>v===k+1))a.reverse();
+      }else{
+        // Each inverted pair costs one adjacent swap. Rotate the same
+        // five posts instead of drawing a new seed, even on Daily.
+        for(let turn=0;turn<4;turn++){
+          const pairs=crossings17(a);
+          if(pairs>=3&&pairs<=7)break;
+          a.push(a.shift());
+        }
+      }
       gauge=()=>a;
       return make(
         "Long Necks",
         puzzleText17[7],
         4,
-        () => ["1 ↔ 2", "2 ↔ 3", "3 ↔ 4", "4 ↔ 5"],
+        () => ["A ↔ B", "B ↔ C", "C ↔ D", "D ↔ E"],
         (i) => {
           swap(a, i, i + 1);
           won = a.every((x, k) => x === k + 1);
         },
-        () => a.join("   "),
+        ()=>{
+          const n=crossings17(a);
+          return n+(n===1?" swap left":" swaps left");
+        },
         undefined,
         () => a.findIndex((x, i) => x > a[i + 1]),
       );
@@ -515,13 +533,18 @@ function adjacent(i, j, w) {
 }
 // Readings sit on the physical terminal. Color is always paired with a
 // letter, a shape, or a number. Generate only the current board's readout.
-function stationMeter17(id,data){
+function stationMeter17(id,data,hint,move){
   if(id===3)return data.map((amount,i)=>{
     const cap=i?3:5;
     return '<span>'+"AB"[i]+'</span><div class="tube17">'+
       Array.from({length:cap},(_,j)=>'<i class="'+(j<amount?"full":"")+'"></i>').join("")+"</div>";
   }).join("");
-  if(id===8)return data.map(v=>'<i class="post17" style="height:'+(v*17+12)+'%"></i>').join("");
+  if(id===8)return data.map((v,i)=>{
+    const flag=i===hint||i===hint+1&&hint>=0?" marked":"";
+    const dir=move!=null&&!reduce?i===move?1:i===move+1?-1:0:0;
+    return '<span class="post17'+flag+(dir?' moved':'')+'" data-place="'+"ABCDE"[i]+
+      '" style="--rise:'+(12+v*6)+'px;--from:calc('+dir*100+'% + '+dir*5+'px)"><i>'+v+'</i></span>';
+  }).join("");
   if(id===10)return Array.from({length:13},(_,j)=>'<i class="shoot17 '+(j>=data?"bare":"")+'"></i>').join("");
   return "";
 }
@@ -542,13 +565,17 @@ function consolePen(b) {
   const route=run.route,seed=(route.seed||17)+997*(route.wave||0);
   const rolls=(run.boardMoves17??={});
   let trail=typeof rolls[b.id]==="string" && /^[0-8]{1,8192}$/.test(rolls[b.id])?rolls[b.id]:"";
+  // An unfinished board from an older save must replay the exact shuffle
+  // its moves were made on. Adopt the new rule from the next fresh board.
+  if(b.id===8 && !trail)run.neckShuffle17=true;
+  const originalNecks=b.id===8 && !run.neckShuffle17;
   let game;
   function replay(){
-    game=b.puzzle=challenge(b.id,seed);
+    game=b.puzzle=challenge(b.id,seed,originalNecks);
     for(const key of trail){
       if(+key>=game.labels().length || game.press(+key)){
         trail="";
-        game=b.puzzle=challenge(b.id,seed);
+        game=b.puzzle=challenge(b.id,seed,originalNecks);
         break;
       }
     }
@@ -567,8 +594,17 @@ function consolePen(b) {
     ambience.paper(reset?"deny":"select");
     if(!trail||pad17.using)grid.firstChild.focus({preventScroll:true});
   }
-  const step = rollCall17.calm(b)?"NAME READY":rollCall17.tracked(b)?"NO NAME":
+  const saved=rollCall17.kept().includes(b.id);
+  const ready=!saved&&rollCall17.calm(b);
+  const targets=["daily","random","endless"].includes(route.mode)?route.targets:null;
+  const step = saved?"ID RETURNED":ready?"NAME READY":rollCall17.tracked(b)?"NO NAME":
+    route.mode==="campaign"&&route.chapter===1?"NIGHT 1 · RELAY 1/1":
+    targets?.includes(b.id)?"TARGET "+(targets.filter(id=>pens.get(id).done).length+1)+"/"+targets.length:
+    route.mode==="endless"?"OFF ROUTE":
     expedition && count() < 6 ? "RELAY " + (count() + 1) + "/6" : "CONTAINMENT";
+  const seal=saved?"":ready
+    ? '<div id="keeperSeal17" class="signed17"><b>ID READY</b> Solve the panel to return this keeper’s ID.</div>'
+    : '<div id="keeperSeal17"><b>ID LOST IF SEALED</b> Go back and listen to save the keeper’s name.</div>';
   function hint() {
     const next = game.suggest();
     draw(next);
@@ -594,7 +630,7 @@ function consolePen(b) {
       game.title +
       "</h2><p>" +
       game.description +
-      '</p><div id="switches"></div><div id="meterFace17"><div id="mechanism17" aria-hidden="true"></div><output id="readout" aria-live="polite" aria-atomic="true"></output></div></section>',
+      '</p><div id="switches"></div><div id="meterFace17"><div id="mechanism17" aria-hidden="true"></div><output id="readout" aria-live="polite" aria-atomic="true"></output></div></section>'+seal,
     [
       ["BACK", resume],
       ["UNDO", () => rewind(false)],
@@ -613,17 +649,18 @@ function consolePen(b) {
   $("card").classList.add("terminal17");
   const grid = $("switches");
   grid.style.display = "grid";
-  function draw(suggested) {
+  function draw(suggested,move) {
     const list = game.labels();
     const data=game.gauge;
-    $("mechanism17").innerHTML=stationMeter17(b.id,data);
+    $("mechanism17").innerHTML=stationMeter17(b.id,data,suggested,move);
     grid.style.gridTemplateColumns =
       "repeat(" + Math.min(game.cols, list.length) + ",1fr)";
     grid.replaceChildren();
     list.forEach((label, i) => {
       const btn = document.createElement("button");
       stationKey17(btn,b.id,label,i,data);
-      btn.setAttribute("aria-label", "Key " + (i + 1) + ", " + label);
+      const spoken=b.id===8?"Swap "+"ABCDE"[i]+" (height "+data[i]+") with "+"ABCDE"[i+1]+" (height "+data[i+1]+")":label;
+      btn.setAttribute("aria-label", "Key " + (i + 1) + ", " + spoken);
       btn.style.minWidth = "0";
       btn.setAttribute("aria-pressed", String(game.lit(i)));
       btn.onclick = () => {
@@ -636,7 +673,7 @@ function consolePen(b) {
           remember();
           const focused = document.activeElement === btn;
           ambience.paper(game.tip && !game.tip.startsWith("Panda took")?"deny":"contact");
-          draw();
+          draw(undefined,i);
           if (focused) grid.children[i]?.focus({ preventScroll: true });
         }
       };

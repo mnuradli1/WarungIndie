@@ -45,7 +45,7 @@ function updateOb() {
   if (!el || !txEl) return;
   if (!G || !G.pandu || G.pandu.done || mode !== 'play') { el.hidden = true; return; }
   const o = G.pandu;
-  const msg = (B && !o.layar) ? ONBOARD.layar : !o.media ? ONBOARD.media : !o.kontak ? ONBOARD.kontak : !o.layar ? ONBOARD.layar : '';
+  const msg = (B && !o.layar) ? 'Matikan layar sekarang' : !o.media ? 'Periksa foto & suara' : !o.kontak ? 'Cek kebiasaan di Kontak' : !o.layar ? 'Matikan layar bila berderit' : '';
   if (!msg) { o.done = true; store.set('ob', true); el.hidden = true; return; }
   txEl.textContent = msg;
   el.hidden = false;
@@ -1218,7 +1218,7 @@ function renderRec() {
     ? `<li><b>✓ ${aman(AKHIR[id][0])}</b></li>`
     : `<li><i>? ${aman(AKHIR_ISYARAT[id])}</i></li>`
   ).join('');
-  el.innerHTML = `<details><summary>Akhir malam: ${A.length} dari 7 terbuka (lihat petunjuk)</summary><ul>${list}</ul></details>`;
+  el.innerHTML = `<details><summary>Akhir: ${A.length}/7</summary><ul>${list}</ul></details>`;
 }
 
 function syncTant() {
@@ -1226,8 +1226,8 @@ function syncTant() {
   if ($('#mutBat')) $('#mutBat').checked = m.bat;
   if ($('#mutSunyi')) $('#mutSunyi').checked = m.sunyi;
   if ($('#mutSatu')) $('#mutSatu').checked = m.satu;
-  const ts = $('#tantSub');
-  if (ts) ts.textContent = mutLabel(m) || 'Normal — ketuk untuk menambahkan tantangan';
+  const ts = $('#tantSub'), n = (m.bat ? 1 : 0) + (m.sunyi ? 1 : 0) + (m.satu ? 1 : 0);
+  if (ts) ts.textContent = n ? String(n) : '';
 }
 H.syncTant = syncTant;
 
@@ -1235,13 +1235,12 @@ H.menu = () => {
   henti(); G = null; $('#dif').value = store.get('dif', 1);
   const lq = store.get('lastQuit', null), A = store.get('akhir', []);
   $('#jamb').textContent = lq && lq.jam
-    ? 'Malam keempat puluh · Terputus pukul ' + lq.jam
-    : A.length ? `Malam keempat puluh · ${A.length} dari 7 akhir` : 'Malam keempat puluh';
+    ? 'Terputus · ' + lq.jam
+    : A.length ? `Malam ke-40 · ${A.length}/7` : 'Malam keempat puluh';
   const kode = kodeHarian(), dh = store.get('harian', {})[kode];
   if ($('#hariSub')) {
-    $('#hariSub').textContent = dh
-      ? `Benih ${kode} · Selesai (${AKHIR[dh.akhir] ? AKHIR[dh.akhir][0] : dh.akhir})`
-      : `Benih ${kode} · Urutan tamu & teka-teki sama hari ini`;
+    $('#hariSub').textContent = dh ? '✓' : '';
+    $('#bHari').title = dh ? `Harian #${kode} · Selesai` : `Harian #${kode}`;
   }
   syncTant();
   kunci($('#kc').getContext('2d'));

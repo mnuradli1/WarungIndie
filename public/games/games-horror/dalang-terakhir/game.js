@@ -647,7 +647,8 @@ function tamat(id) {
 function henti0() {
   KT = kepala = wajah = null; S = null; bisu = 0; condong = diamP = salahT = 0; pulsa = []; partikel = []; nilaiFX = [];
   baraBeku = baraMerah = 0; resetKelirFX(); setOb('');
-  if ($('#pantang')) { $('#pantang').innerHTML = ''; $('#pantang').classList.remove('waspada'); }
+  if ($('#pantang')) { $('#pantang').innerHTML = ''; $('#pantang')._k = ''; $('#pantang').classList.remove('waspada'); }
+  if ($('#noda')) { $('#noda').innerHTML = ''; $('#noda')._k = ''; $('#noda').classList.remove('kritis'); }
   if ($('#minyak')) $('#minyak').classList.remove('sorot', 'terang-api');
   for (const i of ['#kartu', '#hud', '#henti', '#pilih', '#lewat', '#jd']) show(i, false);
   if (amb) for (const k in amb) amb[k].set(0, 1);
@@ -689,34 +690,47 @@ function tandai(e) {
   if (e.el) { e.el.classList.remove('ok', 'no', 'tipis'); k && e.el.classList.add(k); }
   if (e.bl && e.j === S.li) { e.bl.classList.remove('dek'); k && e.bl.classList.add(k); }
 }
-const PANTANG_RINGKAS = { v: '↓ jangan menunduk', '<': '← jangan mundur', '^': '↑ jangan menengadah', '': 'boleh semua gerak' };
+const PANTANG_RINGKAS = { v: ['↓', 'Tanpa tunduk'], '<': ['←', 'Tanpa mundur'], '^': ['↑', 'Tanpa tengadah'], '': ['✦', 'Bebas gerak'] };
 function aturPantang() {
   const el = $('#pantang');
   if (!el) return;
   if (!G || !S || S.mode === 'diam' || S.mode === 'pamit' || S.mode === 'akhir') {
-    el.innerHTML = ''; el.classList.remove('waspada'); return;
+    el.innerHTML = ''; el._k = ''; el.classList.remove('waspada'); return;
   }
   const a = LAKON[G.ad], tk = TOKOH[a.main];
+  const [sym, rule] = PANTANG_RINGKAS[tk.tabu] || ['✦', 'Bebas gerak'];
   const tm = G.tm && G.tm[G.ad] ? TAMBAH[G.ad] : null;
-  const tmTxt = tm ? ` · + ${tm[0] === '<' ? '← genap' : '↓ ganjil'}` : '';
+  const tmTxt = tm ? (tm[0] === '<' ? ' · +←' : ' · +↓') : '';
   const waspada = (a.b >= 2 && G.dif > 0) || hasMut('mutKelam');
-  el.innerHTML = `<b>${aman(tk.n)}</b> · Pantangan: <span class="pt-ico">${aman(PANTANG_RINGKAS[tk.tabu] || '')}${aman(tmTxt)}</span>`;
+  const key = `${tk.n}|${sym}|${rule}|${tmTxt}|${waspada}`;
+  if (el._k !== key) {
+    el._k = key;
+    el.innerHTML = `<span class="pt-sym" aria-hidden="true">${aman(sym)}</span><span class="pt-tok">${aman(tk.n)}</span><span class="pt-sep" aria-hidden="true">·</span><span class="pt-rule">${aman(rule + tmTxt)}</span>`;
+  }
   el.classList.toggle('waspada', !!waspada);
 }
 let hT = 0;
 function hudUI() {
   if (!G) return;
-  const pct = Math.max(0, Math.ceil(G.minyak));
-  $('#minyak u').style.transform = `scaleX(${(G.minyak / 100).toFixed(2)})`;
+  const val = clamp(G.minyak, 0, 100), pct = Math.max(0, Math.ceil(val));
+  const arc = $('#minyakArc');
+  if (arc) arc.style.strokeDashoffset = (100 - val).toFixed(1);
+  const barU = $('#minyak u');
+  if (barU) barU.style.transform = `scaleX(${(val / 100).toFixed(2)})`;
   $('#minyak').classList.toggle('rendah', G.minyak < 30);
   $('#minyak').classList.toggle('terang-api', G.minyak > 72);
   const sibuk = !!(S && S.kunci > 0);
   $('#minyak').classList.toggle('sibuk', sibuk);
-  const ms = $('#minyakLbl'); if (ms) ms.textContent = sibuk ? 'Mengisi…' : 'Minyak';
+  const ms = $('#minyakLbl'); if (ms) ms.textContent = sibuk ? 'Mengisi…' : '';
   const mp = $('#minyakPct'); if (mp) mp.textContent = pct + '%';
-  const n = batasNoda(), t = ['Tanganmu milikmu', 'Tanganmu dingin', 'Tanganmu bergerak sendiri', 'Tanganmu hampir lepas'][Math.min(3, G.noda)] + (G.noda ? ` (${G.noda} dari ${n})` : '');
-  if ($('#noda').textContent !== t) $('#noda').textContent = t;
-  $('#noda').classList.toggle('kritis', G.noda >= Math.max(1, n - 1));
+  const n = batasNoda(), lbl = ['Tangan utuh', 'Tangan dingin', 'Mulai lepas', 'Hampir lepas'][Math.min(3, G.noda)];
+  const ndEl = $('#noda'), ndKey = `${G.noda}/${n}/${lbl}`;
+  if (ndEl && ndEl._k !== ndKey) {
+    ndEl._k = ndKey;
+    const pips = Array.from({ length: n }, (_, i) => `<i class="${i < G.noda ? 'on' : ''}"></i>`).join('');
+    ndEl.innerHTML = `<span class="nd-pips" aria-hidden="true">${pips}</span><span>${aman(lbl)}</span>`;
+  }
+  if (ndEl) ndEl.classList.toggle('kritis', G.noda >= Math.max(1, n - 1));
   aturPantang();
 }
 
@@ -1425,11 +1439,10 @@ function langkahOb() {
     return;
   }
   if (OB.tahap === 0) {
-    setOb('Ketuk saat lingkar menyentuh saron');
+    setOb('Ketuk tepat di saron');
     if (OB.tepat >= 2 || OB.t >= 12) { OB.tahap = 1; OB.pantangT = 0; }
   } else if (OB.tahap === 1) {
-    const tk = TOKOH[LAKON[G.ad].main];
-    setOb(`Perhatikan pantangan tokoh — ${tk.p}`);
+    setOb('Patuhi pantangan tokoh');
     OB.pantangT += dt;
     if (OB.pantangT >= 6 || (OB.pantangT >= 3 && G.minyak < 88)) { OB.tahap = 2; }
   } else if (OB.tahap === 2) {
@@ -1437,7 +1450,7 @@ function langkahOb() {
       OB.aktif = false; store.set('ob', true); setOb('');
       if ($('#minyak')) $('#minyak').classList.remove('sorot');
     } else {
-      setOb('Isi minyak blencong sebelum redup');
+      setOb('Isi minyak blencong');
       if ($('#minyak')) $('#minyak').classList.add('sorot');
     }
   }
@@ -1760,12 +1773,12 @@ function syncMutUI() {
     if (el) el.checked = !!m[k];
     if (m[k]) n++;
   }
-  if ($('#bTant')) $('#bTant').textContent = n ? `Mode tantangan (${n} aktif)` : 'Mode tantangan';
+  if ($('#bTant')) $('#bTant').textContent = n ? `Tantangan (${n})` : 'Tantangan';
 }
 H.onTab = id => { if (id === 'pMain' || id === 'pTant') syncMutUI(); };
 
 H.menu = () => {
-  henti0(); G = null; aturRuang('pendopo', .6);
+  henti0(); G = null; document.body.classList.add('di-menu'); aturRuang('pendopo', .6);
   $('#dif').value = store.get('dif', 1);
   const A = store.get('akhir', []);
   const lq = store.get('lastQuit', null);
@@ -1779,24 +1792,25 @@ H.menu = () => {
   const hd = store.get('harian', {}), recH = hd[kh];
   if ($('#bHari')) $('#bHari').textContent = `Lakon Harian · #${kh}`;
   if ($('#hariInfo')) {
-    const info = `Kutukan hari ini: ${mh.harian.kutukNama} · Tokoh terincar: ${TOKOH[mh.harian.tokoh].n}`
-      + (recH ? ` · Terbaik hari ini: ${recH.pct}% (${AKHIR[recH.akhir] ? AKHIR[recH.akhir][0] : recH.akhir})` : '');
+    const info = `${mh.harian.kutukNama} · ${TOKOH[mh.harian.tokoh].n}`
+      + (recH ? ` · ${recH.pct}%` : '');
     $('#hariInfo').textContent = info;
     $('#hariInfo').hidden = false;
   }
   syncMutUI();
   const rec = $('#rec');
-  const ringkas = A.length ? `Akhir terbuka: ${A.length} dari ${AKHIR_URUT.length} (${A.map(a => AKHIR[a][0]).join(', ')})` : `Akhir terbuka: 0 dari ${AKHIR_URUT.length} (lihat petunjuk)`;
+  const ringkas = `Akhir: ${A.length}/${AKHIR_URUT.length}`;
   const daftar = AKHIR_URUT.map(id => A.includes(id)
     ? `<div class="rec-row"><b>${aman(AKHIR[id][0])}</b> — terbuka</div>`
     : `<div class="rec-row"><i>??? — ${aman(AKHIR_ISYARAT[id])}</i></div>`
   ).join('');
   rec.innerHTML = `<details class="rec-det"><summary>${aman(ringkas)}</summary><div class="rec-list">${daftar}</div></details>`;
   const s = store.get('save', null);
-  if (s) $('#bCont').textContent = `Lanjutkan: ${LAKON[s.ad].j}`;
+  if (s) $('#bCont').textContent = `Lanjutkan · ${LAKON[s.ad].j}`;
 };
 
 H.start = cont => {
+  document.body.classList.remove('di-menu');
   if (!amb) amb = { jangkrik: Snd.loop('crickets'), angin: Snd.loop('wind'), dengung: Snd.loop('drone'), takut: Snd.loop('fear'), bisik: Snd.loop('whisper') };
   henti0(); aturRuang('pendopo', .4); redup = 0; pukul = [0, 0, 0, 0]; menatapT = bersama = tawaT = 0; show('#jd', true);
   const isHari = cont === 'hari';

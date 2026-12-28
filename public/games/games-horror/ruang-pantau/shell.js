@@ -104,8 +104,10 @@ function daftar() {
   const el = $('#rec'); if (!el) return;
   const e = store.get('ends', []);
   if (!e.length) { el.innerHTML = ''; return; }
-  if (GAME.akhir) el.innerHTML = `Akhir yang terbuka (${e.length} dari ${GAME.akhir.length}):<br>` + GAME.akhir.map(a => e.includes(a[0]) ? `<b>${aman(a[1])}</b>` : `<i>${aman(a[2])}</i>`).join('<br>');
-  else el.textContent = `Akhir yang sudah terbuka: ${e.length} dari 4.`;
+  if (GAME.akhir) {
+    const names = GAME.akhir.filter(a => e.includes(a[0])).map(a => `<b>${aman(a[1])}</b>`).join(' · ');
+    el.innerHTML = `Akhir ${e.length}/${GAME.akhir.length}` + (names ? ` · ${names}` : '');
+  } else el.textContent = `Akhir ${e.length}/4`;
 }
 function toMenu() {
   const wasInGame = mode !== 'menu';

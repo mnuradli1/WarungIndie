@@ -24,27 +24,41 @@
 <!-- seo:end -->
 
 <style>
-:root{--t:1}
-*{box-sizing:border-box;margin:0}html,body{height:100%;background:#050403;color:#d9cfb8;overflow:hidden;font-family:"Palatino Linotype",Palatino,Georgia,serif}
+:root{--t:1;--serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;--brass:#d4b06a;--brass-dim:rgba(212,176,106,.34);--ink:#ede4d0;--lacq:#c43226}
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#050403;color:var(--ink);overflow:hidden;font-family:var(--serif)}
 #cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
 .lay{position:fixed;inset:0;display:none}.on{display:flex!important}
 #hud{pointer-events:none;display:none}#hud.show{display:block}
-#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#efe4c8;opacity:.55;border-radius:50%;box-shadow:0 0 4px #000}
-#pr{position:absolute;left:50%;top:56%;transform:translateX(-50%);max-width:88vw;text-align:center;font-size:calc(17px * var(--t));color:#f3ead4;background:rgba(7,5,4,.76);border:1px solid rgba(217,207,184,.30);padding:6px 15px;border-radius:3px;box-shadow:0 4px 18px rgba(0,0,0,.65);text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap}
+#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:rgba(240,228,200,.72);border-radius:50%;box-shadow:0 0 6px rgba(0,0,0,.95)}
+/* 02 · Brass-bracketed interaction prompt with vermilion lacquer dot */
+#pr{position:absolute;left:50%;top:56%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;max-width:88vw;padding:8px 20px 8px 13px;font-size:calc(16.5px * var(--t));letter-spacing:.06em;color:#f4ebd6;background:rgba(10,8,6,.82);border:1px solid rgba(212,176,106,.22);box-shadow:0 8px 26px rgba(0,0,0,.74),inset 0 0 18px rgba(0,0,0,.45);text-shadow:0 1px 4px #000;white-space:nowrap;backdrop-filter:blur(3px)}
 #pr:empty{display:none}
-#pr b{border:1px solid rgba(239,228,200,.72);background:rgba(122,44,34,.42);padding:1px 7px;margin-right:8px;border-radius:2px;font-weight:600;color:#fff6e2}
-#clCue{position:absolute;left:50%;top:calc(56% - calc(36px * var(--t)));transform:translateX(-50%);max-width:84vw;padding:4px 13px;background:rgba(18,7,6,.78);border:1px solid rgba(180,66,52,.45);border-radius:3px;color:#f0c6b4;font-size:calc(13.5px * var(--t));letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}
-#clCue.on{opacity:.95;animation:m7Pulse 1.6s ease-in-out infinite}
+#pr::before{content:"";position:absolute;inset:-5px;pointer-events:none;background:linear-gradient(var(--brass),var(--brass)) 0 0/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 0/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/1.5px 10px no-repeat}
+#pr::after{content:"";position:absolute;right:-5px;top:-5px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e65b48 0%,#ba2a1e 58%,#74140d 100%);box-shadow:0 0 0 1.5px rgba(10,8,6,.9),0 2px 6px rgba(0,0,0,.75);pointer-events:none}
+#pr b{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;margin:0;font-family:"Segoe UI",system-ui,sans-serif;font-size:.76em;font-weight:600;letter-spacing:.04em;color:#f7eed9;background:rgba(20,16,12,.76);border:1px solid rgba(226,204,162,.68);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,244,216,.16)}
+#clCue{position:absolute;left:50%;top:calc(56% - calc(40px * var(--t)));transform:translateX(-50%);max-width:84vw;padding:3px 12px;color:#eab9a6;font-size:calc(12.5px * var(--t));letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 6px #000,0 0 14px rgba(164,42,30,.7);opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}
+#clCue.on{opacity:.95;animation:m7Pulse 1.7s ease-in-out infinite}
 #clCue.soft{animation:none;opacity:.85}
-#air{position:absolute;left:50%;top:calc(56% + calc(38px * var(--t)));width:144px;height:5px;margin-left:-72px;background:rgba(8,6,5,.78);border:1px solid rgba(217,207,184,.32);border-radius:2px;display:none;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.65)}
-#air i{display:block;height:100%;width:100%;background:#dfd3b8;transition:width .08s linear,background-color .25s}
-#air.low i{background:#d45b43}
-#snd{position:absolute;left:0;right:0;bottom:calc(9% + calc(48px * var(--t)));width:fit-content;max-width:84vw;margin:0 auto;padding:5px 14px;background:rgba(6,5,4,.74);border:1px solid rgba(185,196,194,.22);border-radius:3px;text-align:center;font-size:calc(16px * var(--t));line-height:1.35;font-style:italic;color:#c9d6d4;text-shadow:0 1px 4px #000,0 0 8px #000;box-shadow:0 3px 14px rgba(0,0,0,.55);transition:opacity .35s;opacity:0}
-#cap{position:absolute;left:0;right:0;bottom:9%;width:fit-content;max-width:84vw;margin:0 auto;padding:6px 16px;background:rgba(6,5,4,.76);border:1px solid rgba(217,207,184,.18);border-radius:3px;text-align:center;font-size:calc(19.5px * var(--t));line-height:1.45;color:#f0e7d2;text-shadow:0 1px 4px #000,0 0 8px #000;box-shadow:0 4px 16px rgba(0,0,0,.6);transition:opacity .4s;opacity:0}
+/* 03 · Breath & Pulse Waveform Gauge */
+#air{--air:1;position:absolute;left:50%;top:calc(56% + calc(44px * var(--t)));width:164px;margin-left:-82px;display:none;pointer-events:none}
+#air .wave{display:block;width:100%;height:26px;overflow:visible;filter:drop-shadow(0 0 6px rgba(212,176,106,.45))}
+#air .wg{stroke:rgba(212,176,106,.22);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#air .wl{stroke:#e5c889;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:240;stroke-dashoffset:calc((1 - var(--air)) * 210);transition:stroke .25s,stroke-dashoffset .1s linear}
+#air.low .wave{filter:drop-shadow(0 0 7px rgba(212,68,46,.68))}
+#air.low .wg{stroke:rgba(212,68,46,.28)}
+#air.low .wl{stroke:#e4634b}
+#air .air-trk{width:112px;height:2px;margin:2px auto 0;background:rgba(212,176,106,.18);overflow:hidden}
+#air .air-trk i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#9c7b43,#eed59c);transition:width .08s linear,background .25s}
+#air.low .air-trk i{background:linear-gradient(90deg,#a62b1f,#ea664e)}
+#snd{position:absolute;left:0;right:0;bottom:calc(9% + calc(44px * var(--t)));width:fit-content;max-width:84vw;margin:0 auto;padding:3px 12px;background:linear-gradient(90deg,transparent,rgba(8,7,6,.72) 14%,rgba(8,7,6,.72) 86%,transparent);text-align:center;font-size:calc(15px * var(--t));line-height:1.35;font-style:italic;color:#c9d6d4;text-shadow:0 1px 5px #000,0 0 10px #000;transition:opacity .35s;opacity:0}
+#cap{position:absolute;left:0;right:0;bottom:9%;width:fit-content;max-width:84vw;margin:0 auto;padding:5px 16px;background:linear-gradient(90deg,transparent,rgba(8,6,5,.76) 10%,rgba(8,6,5,.76) 90%,transparent);text-align:center;font-size:calc(19px * var(--t));line-height:1.45;color:#f2e8d2;text-shadow:0 1px 5px #000,0 0 12px #000;transition:opacity .4s;opacity:0}
 #cap.s{font-style:italic;color:#b9c4c2}
-#ngt{position:absolute;left:calc(22px + env(safe-area-inset-left,0px));top:calc(18px + env(safe-area-inset-top,0px));padding:3px 10px;background:rgba(6,5,4,.58);border-left:2px solid rgba(163,58,44,.75);font-size:calc(14.5px * var(--t));letter-spacing:.04em;color:#e4d9be;opacity:.82;text-shadow:0 1px 4px #000}
+/* 04 · Minimalist Filigree Night Badge */
+#ngt{position:absolute;left:calc(24px + env(safe-area-inset-left,0px));top:calc(20px + env(safe-area-inset-top,0px));display:inline-flex;align-items:center;gap:9px;padding:2px 0 6px;font-size:calc(13.5px * var(--t));letter-spacing:.18em;text-transform:uppercase;color:#e6dac0;opacity:.88;text-shadow:0 1px 6px #000;border-bottom:1px solid rgba(212,176,106,.34)}
+#ngt::before{content:"";width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e25644,#9e2219);box-shadow:0 0 8px rgba(196,50,38,.6)}
 #ngt:empty{display:none}
-#ob{position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:min(520px,68vw);padding:5px 14px;background:rgba(7,5,4,.76);border:1px solid rgba(217,207,184,.24);border-radius:3px;text-align:center;font-size:calc(14.5px * var(--t));color:#ede2c8;letter-spacing:.02em;text-shadow:0 1px 4px #000;transition:opacity .45s;opacity:0}
+/* Minimalist 2-3 word cue */
+#ob{position:absolute;left:50%;top:calc(20px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:4px 14px;background:rgba(8,7,6,.68);border-bottom:1px solid rgba(212,176,106,.45);text-align:center;font-size:calc(13px * var(--t));letter-spacing:.14em;text-transform:uppercase;color:#efe3c6;text-shadow:0 1px 5px #000;transition:opacity .4s;opacity:0;white-space:nowrap}
 #vm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #slat{position:absolute;inset:0;display:none;background:repeating-linear-gradient(180deg,#070503 0 4.2vh,transparent 4.2vh 11vh),linear-gradient(90deg,#070503 20%,transparent 20% 80%,#070503 80%)}
 #slat::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px rgba(122,26,18,.68);transition:opacity .5s}
@@ -53,105 +67,123 @@
 #slat.soft::after{animation:none;opacity:.55}
 #card{background:radial-gradient(ellipse at center,#120d0a 0%,#040302 72%,#020101 100%);align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:28px;z-index:7}
 #card h2{font-weight:400;font-size:clamp(34px,7vw,68px);letter-spacing:.08em;color:#f2e7cc;text-shadow:0 2px 24px rgba(0,0,0,.9),0 0 28px rgba(138,52,38,.22);position:relative;padding-bottom:14px}
-#card h2:not(:empty)::after{content:"";display:block;width:96px;height:1px;margin:14px auto 0;background:linear-gradient(90deg,transparent,#9e7b56,transparent)}
+#card h2:not(:empty)::after{content:"";display:block;width:96px;height:1px;margin:14px auto 0;background:linear-gradient(90deg,transparent,var(--brass),transparent)}
 #card p{margin-top:16px;max-width:580px;font-size:calc(19px * var(--t));line-height:1.68;color:#b8ad95;white-space:pre-line;text-shadow:0 1px 8px #000}
 #card.on h2,#card.on p{animation:m7CardIn .55s cubic-bezier(.22,.61,.36,1) both}
 #card.on p{animation-delay:.12s}
+/* Frameless Console Title & Pause Screens */
 #menu>*,#pause>*{margin-top:auto;margin-bottom:auto;position:relative;z-index:1}
-#menu,#pause{align-items:flex-start;justify-content:flex-start;padding:calc(5vh + env(safe-area-inset-top,0px)) calc(7vw + env(safe-area-inset-right,0px)) calc(5vh + env(safe-area-inset-bottom,0px)) calc(7vw + env(safe-area-inset-left,0px));background:linear-gradient(90deg,rgba(5,4,3,.94) 0%,rgba(5,4,3,.74) 44%,rgba(5,4,3,.14) 88%),radial-gradient(ellipse at 72% 48%,transparent 28%,rgba(3,2,2,.86) 100%);overflow:auto;z-index:6}
-#menu::before,#pause::before{content:"";position:fixed;inset:14px;border:1px solid rgba(217,207,184,.12);pointer-events:none;z-index:0}
-#pause{background:radial-gradient(ellipse at center,rgba(7,5,4,.76) 0%,rgba(3,2,2,.92) 100%)}
-.box{max-width:510px;width:100%;padding:22px 24px 18px;background:rgba(8,6,5,.52);border-left:2px solid rgba(163,58,44,.65);box-shadow:0 16px 52px rgba(0,0,0,.62);backdrop-filter:blur(2px)}
+#menu,#pause{align-items:center;justify-content:flex-start;padding:calc(6vh + env(safe-area-inset-top,0px)) calc(7vw + env(safe-area-inset-right,0px)) calc(6vh + env(safe-area-inset-bottom,0px)) calc(7.5vw + env(safe-area-inset-left,0px));background:linear-gradient(90deg,rgba(7,6,5,.90) 0%,rgba(7,6,5,.58) 34%,transparent 68%),radial-gradient(ellipse at 70% 48%,transparent 34%,rgba(3,2,2,.72) 100%);overflow:auto;z-index:6}
+#pause{background:linear-gradient(90deg,rgba(6,5,4,.92) 0%,rgba(6,5,4,.66) 38%,rgba(6,5,4,.22) 76%),radial-gradient(ellipse at center,rgba(6,5,4,.32) 0%,rgba(3,2,2,.82) 100%)}
+.box{max-width:460px;width:100%;padding:0;background:transparent;border:0;box-shadow:none}
 #menu.on .box,#pause.on .box{animation:m7In .48s cubic-bezier(.22,.61,.36,1) both}
-.eyebrow{font-size:calc(11.5px * var(--t));letter-spacing:.26em;text-transform:uppercase;color:#a99272;margin-bottom:8px;opacity:.9}
-h1{font-weight:400;font-size:clamp(42px,8vw,84px);line-height:.94;margin-bottom:14px;color:#f3e8cc;letter-spacing:.02em;text-shadow:0 4px 26px rgba(0,0,0,.92),0 0 32px rgba(122,44,34,.28)}
-.box p{line-height:1.55;font-size:calc(16px * var(--t));color:#bfb39a;margin-bottom:14px}
-button{display:block;width:100%;font:inherit;font-size:calc(20px * var(--t));color:#f1e6ca;background:rgba(20,15,12,.28);border:0;border-left:3px solid #7a2c22;padding:9px 16px;margin:7px 0;cursor:pointer;text-align:left;transition:background .15s,border-left-width .15s,padding-left .15s,color .15s}
-button:hover,button:focus-visible{background:#7a2c2266;color:#fff7e4;border-left-width:9px;padding-left:20px}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #efe4c8;outline-offset:2px}
-label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:calc(15.5px * var(--t));padding:6px 0;color:#dfd4bc}
-.rng{display:flex;align-items:center;gap:10px}.sval{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right;font-size:calc(14px * var(--t));color:#efe4c8;opacity:.92}
-label input[type=range]{width:155px;accent-color:#a33a2c}
+.title-lockup{display:flex;align-items:flex-end;gap:14px;margin-bottom:10px}
+.emblem{width:clamp(34px,4.4vw,46px);height:clamp(34px,4.4vw,46px);flex:none;margin-bottom:4px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.85))}
+h1{font-weight:400;font-size:clamp(40px,6.8vw,74px);line-height:.94;margin:0;color:#f3ead4;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 4px 28px rgba(0,0,0,.92)}
+#pause h1{font-size:clamp(34px,5vw,52px);margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid rgba(212,176,106,.24);display:inline-block}
+.tagline{font-size:calc(14.5px * var(--t));letter-spacing:.05em;color:rgba(218,205,178,.72);margin:0 0 28px;text-shadow:0 2px 10px #000}
+.box p{line-height:1.55;font-size:calc(15.5px * var(--t));color:#c7bba2;margin-bottom:12px}
+/* Borderless Luxury Menu Navigation with Sliding Antique-Brass Hairline */
+#pMain button:not(.ico-btn),#pPause button{position:relative;display:block;width:fit-content;min-width:210px;font:400 calc(18.5px * var(--t))/1.3 var(--serif);letter-spacing:.17em;text-transform:uppercase;color:rgba(224,212,188,.70);background:transparent;border:0;padding:8px 10px 8px 0;margin:3px 0;cursor:pointer;text-align:left;transition:color .22s ease,padding-left .24s cubic-bezier(.22,.61,.36,1),text-shadow .22s ease}
+#pMain button:not(.ico-btn)::before,#pPause button::before{content:"";position:absolute;left:0;top:50%;width:0;height:1px;background:linear-gradient(90deg,rgba(212,176,106,.14),#e2bf77 74%,#fff2d2);box-shadow:0 0 8px rgba(226,191,119,.62);opacity:0;transform:translateY(-50%);transition:width .24s cubic-bezier(.22,.61,.36,1),opacity .2s ease}
+#bPlay,#bCont,#bRes{color:#f3e9d2}
+#pMain button:not(.ico-btn):hover,#pMain button:not(.ico-btn):focus-visible,#pPause button:hover,#pPause button:focus-visible{color:#fff7e4;padding-left:42px;text-shadow:0 0 18px rgba(226,191,119,.36),0 2px 8px #000;background:transparent;outline:none}
+#pMain button:not(.ico-btn):hover::before,#pMain button:not(.ico-btn):focus-visible::before,#pPause button:hover::before,#pPause button:focus-visible::before{width:32px;opacity:1}
+/* Sub-panel Reading Folio */
+#pHow,#pMod,#pCat,#pSet,#pSet2,#pArs{max-width:480px;max-height:74vh;overflow:auto;padding:18px 22px;background:rgba(8,7,6,.82);border-left:1.5px solid rgba(212,176,106,.45);box-shadow:0 18px 50px rgba(0,0,0,.72);backdrop-filter:blur(4px)}
+#pHow button,#pMod button,#pCat button,#pSet button,#pSet2 button,#pArs button{position:relative;display:block;width:100%;font:400 calc(16px * var(--t)) var(--serif);letter-spacing:.12em;text-transform:uppercase;color:#e8ddc4;background:transparent;border:0;border-bottom:1px solid rgba(212,176,106,.22);padding:9px 6px;margin:4px 0;cursor:pointer;text-align:left;transition:color .18s,padding-left .2s,border-color .18s}
+#pHow button:hover,#pHow button:focus-visible,#pMod button:hover,#pMod button:focus-visible,#pCat button:hover,#pCat button:focus-visible,#pSet button:hover,#pSet button:focus-visible,#pSet2 button:hover,#pSet2 button:focus-visible,#pArs button:hover,#pArs button:focus-visible{color:#fff8e6;padding-left:18px;border-bottom-color:var(--brass);outline:none}
+/* Minimal 1-Row Inline Meta Strip */
+.meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(212,176,106,.18);font-size:calc(12px * var(--t));letter-spacing:.1em;text-transform:uppercase;color:rgba(206,194,168,.6)}
+.meta-row label{display:inline-flex;align-items:center;gap:7px;padding:0;font-size:inherit;color:inherit;justify-content:flex-start}
+.meta-row input[type=text],.meta-row select{width:auto;min-width:74px;max-width:118px;padding:2px 4px;background:transparent;color:#efe5cc;border:0;border-bottom:1px solid rgba(212,176,106,.34);border-radius:0;font-size:calc(13px * var(--t));letter-spacing:.04em}
+.meta-row select option{background:#120f0c;color:#efe5cc}
+.meta-row .ico-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;color:rgba(218,200,164,.62);background:transparent;border:0;cursor:pointer;transition:color .2s,transform .2s}
+.meta-row .ico-btn:hover,.meta-row .ico-btn:focus-visible{color:#f8eed8;transform:scale(1.1);outline:1px solid rgba(212,176,106,.55)}
+.micro-note{margin-top:12px!important;margin-bottom:0!important;font-size:calc(11.5px * var(--t))!important;letter-spacing:.14em;text-transform:uppercase;color:rgba(196,184,160,.46)!important}
+#rec{margin-top:6px!important;margin-bottom:0!important;font-size:calc(12px * var(--t))!important;letter-spacing:.06em;color:rgba(212,176,106,.65)!important}#rec:empty{display:none}
+#mutNote{margin:2px 0 8px!important;font-size:calc(12px * var(--t))!important;letter-spacing:.08em;text-transform:uppercase;color:#df8d7a!important}
+label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:calc(15px * var(--t));padding:6px 0;color:#dfd4bc}
+.rng{display:flex;align-items:center;gap:10px}.sval{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right;font-size:calc(13.5px * var(--t));color:var(--brass)}
+label input[type=range]{width:150px;accent-color:var(--brass)}
 label.mati{opacity:.5}
-input[type=text],select{font:inherit;background:#17120d;color:#efe4c8;border:1px solid #665543;padding:6px 9px;width:180px;border-radius:2px}input[type=checkbox]{width:19px;height:19px;accent-color:#a33a2c;cursor:pointer}
-.warn{border-left:3px solid #57493a;padding-left:14px;font-size:calc(14px * var(--t))!important;color:#a59982!important}
-.ctrl-strip{margin-top:14px;padding-top:10px;border-top:1px solid rgba(217,207,184,.18);font-size:calc(12.5px * var(--t));line-height:1.6;color:#a99c84;letter-spacing:.02em}
-.ctrl-strip b{color:#efe4c8;font-weight:600;border:1px solid rgba(217,207,184,.32);padding:0 5px;border-radius:2px;margin-right:3px;font-size:.92em}
-.ctrl-strip .sep{opacity:.45;margin:0 6px}
-kbd{font:inherit;border:1px solid #665543;padding:0 6px;border-radius:2px;color:#efe4c8}.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:calc(15px * var(--t));margin:10px 0 14px;color:#b7ab92}
+input[type=text],select{font:inherit;background:#14100c;color:#efe4c8;border:1px solid rgba(212,176,106,.34);padding:5px 8px;width:170px;border-radius:2px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--brass);cursor:pointer}
+input:focus-visible,select:focus-visible{outline:1.5px solid var(--brass);outline-offset:2px}
+kbd{font:inherit;border:1px solid rgba(212,176,106,.45);padding:0 6px;border-radius:2px;color:#efe4c8}.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:calc(14.5px * var(--t));margin:10px 0 14px;color:#b7ab92}
 #read{align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(12,8,6,.76) 0%,rgba(3,2,2,.95) 100%);padding:env(safe-area-inset-top,12px) env(safe-area-inset-right,12px) env(safe-area-inset-bottom,12px) env(safe-area-inset-left,12px);z-index:8}
 #paper{width:min(560px,92vw);max-height:92vh;overflow:auto;position:relative;background:radial-gradient(circle at 82% 16%,rgba(148,116,66,.52),transparent 42%),radial-gradient(circle at 14% 86%,rgba(126,95,54,.38),transparent 44%),repeating-linear-gradient(180deg,transparent 0 29px,rgba(78,56,34,.09) 29px 30px),#cfbe93;color:#271a10;padding:32px 38px;border:1px solid rgba(92,66,38,.55);outline:6px solid rgba(207,190,147,.25);font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:calc(17px * var(--t));line-height:1.6;transform:rotate(-1deg);box-shadow:0 18px 64px rgba(0,0,0,.88),inset 0 0 42px rgba(96,68,36,.34)}
 #read.on #paper{animation:paperIn .34s cubic-bezier(.22,.61,.36,1) both}
 #paper .pmeta{font-family:Georgia,serif;font-size:calc(11.5px * var(--t));letter-spacing:.18em;text-transform:uppercase;color:#63472a;border-bottom:1px solid rgba(92,66,38,.36);padding-bottom:6px;margin-bottom:12px}
 #paper h3{font-size:calc(22px * var(--t));margin-bottom:10px;color:#20140b}#paper li{margin:8px 0}#paper .x{filter:blur(4px);opacity:.52;background:rgba(76,58,38,.22);padding:1px 6px;border-radius:3px}#paper .odd{font-family:"Palatino Linotype",serif;color:#73100a;font-size:calc(20.5px * var(--t));margin-top:16px;padding:6px 10px;border-left:3px solid #73100a;background:rgba(115,16,10,.08);transform:rotate(1.4deg)}#paper small{display:block;margin-top:14px;font-family:Georgia,serif;opacity:.75;font-size:calc(13.5px * var(--t))}
-.daftar{padding-left:26px;font-size:calc(14.5px * var(--t));line-height:1.65;color:#b7ab92;margin-bottom:12px;max-height:26vh;overflow:auto}.daftar li{margin-bottom:4px}.daftar .q{opacity:.4}
-.arsip h3{font-weight:400;font-size:calc(18px * var(--t));color:#efe4c8;margin:12px 0 6px;border-bottom:1px solid #57493a66;padding-bottom:3px}
-.arsip .log{list-style:none;padding-left:0;font-size:calc(14.5px * var(--t));line-height:1.55;color:#b9c4c2;max-height:22vh;overflow:auto;margin-bottom:10px}
+.daftar{padding-left:24px;font-size:calc(14px * var(--t));line-height:1.62;color:#b7ab92;margin-bottom:12px;max-height:24vh;overflow:auto}.daftar li{margin-bottom:4px}.daftar .q{opacity:.4}
+.arsip h3{font-weight:400;font-size:calc(16px * var(--t));letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin:12px 0 6px;border-bottom:1px solid rgba(212,176,106,.24);padding-bottom:3px}
+.arsip .log{list-style:none;padding-left:0;font-size:calc(14px * var(--t));line-height:1.55;color:#b9c4c2;max-height:22vh;overflow:auto;margin-bottom:10px}
 .arsip .log li{padding:2px 0;border-bottom:1px solid #ffffff0d}
-.mut{border-left:2px solid #7a2c2288;padding:4px 0 4px 12px;margin:10px 0 12px}
-.mut h3{font-weight:400;font-size:calc(15.5px * var(--t));color:#efe4c8;margin-bottom:4px}
-.mut label{padding:4px 0;font-size:calc(14.5px * var(--t));color:#c8bca4}
-#mutNote{font-size:calc(13.5px * var(--t));color:#d88d7a;margin-top:-6px;margin-bottom:10px}
+.mut{border-left:1.5px solid rgba(212,176,106,.45);padding:4px 0 4px 12px;margin:10px 0 12px}
+.mut h3{font-weight:400;font-size:calc(14px * var(--t));letter-spacing:.12em;text-transform:uppercase;color:var(--brass);margin-bottom:4px}
+.mut label{padding:4px 0;font-size:calc(14px * var(--t));color:#c8bca4}
 #fade{background:#020101;display:block;opacity:0;pointer-events:none;transition:opacity .42s ease;z-index:9}
 [hidden]{display:none!important}.tch,.gp{display:none}
 html[data-pad="1"] .gp{display:revert}html[data-pad="1"] .kb{display:none}
 body.hp .tch{display:revert}body.hp .kb,body.hp .gp,body.hp #pr b{display:none}
 body.hp{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body.hp input{-webkit-user-select:text;user-select:text}
-@keyframes m7In{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m7In{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes m7CardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes paperIn{from{opacity:0;transform:rotate(-2.4deg) translateY(14px) scale(.97)}to{opacity:1;transform:rotate(-1deg) translateY(0) scale(1)}}
 @keyframes m7Pulse{0%,100%{opacity:.55}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#menu.on .box,#pause.on .box,#card.on h2,#card.on p,#read.on #paper,#clCue.on,#slat.peer::after{animation:none!important}#fade,#cap,#snd,#ob{transition-duration:.01ms!important}}
 @media(orientation:landscape){.tegak{display:none!important}}
-@media(max-height:480px){body.hp h1{font-size:38px;margin-bottom:8px}body.hp h1 br{display:none}body.hp .box{max-width:600px;padding:14px 18px}body.hp .box p{font-size:calc(14.5px * var(--t));margin-bottom:8px}body.hp #pMain,body.hp #pMod{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}body.hp #pMain p,body.hp #pMod p,body.hp #pMod .mut,body.hp .ctrl-strip{grid-column:1/-1}body.hp #pMain input,body.hp #pMain select{width:150px}body.hp #menu button,body.hp #pause button{font-size:calc(17.5px * var(--t));margin:4px 0}
-body.hp #card h2{font-size:36px}body.hp #card p{font-size:calc(16.5px * var(--t));margin-top:10px}}
+@media(max-height:480px){body.hp h1{font-size:34px}body.hp h1 br{display:none}body.hp .tagline{margin-bottom:12px}body.hp #pMain button:not(.ico-btn),body.hp #pPause button{font-size:calc(15.5px * var(--t));padding:5px 8px 5px 0;margin:1px 0}body.hp .meta-row{margin-top:10px;padding-top:8px}body.hp #card h2{font-size:34px}body.hp #card p{font-size:calc(16px * var(--t));margin-top:10px}}
 body.hp #cap{font-size:calc(17.5px * var(--t));bottom:calc(7% + env(safe-area-inset-bottom,0px));max-width:min(62vw,calc(100vw - 344px))}
 body.hp #snd{font-size:calc(15px * var(--t));bottom:calc(7% + env(safe-area-inset-bottom,0px) + calc(44px * var(--t)));max-width:min(62vw,calc(100vw - 344px))}
-@media(orientation:portrait){body.hp #cap{max-width:88vw;bottom:calc(210px + env(safe-area-inset-bottom,0px))}body.hp #snd{max-width:88vw;bottom:calc(260px + env(safe-area-inset-bottom,0px))}body.hp #ob{top:calc(48px + env(safe-area-inset-top,0px));max-width:86vw}}
+@media(orientation:portrait){body.hp #cap{max-width:88vw;bottom:calc(210px + env(safe-area-inset-bottom,0px))}body.hp #snd{max-width:88vw;bottom:calc(260px + env(safe-area-inset-bottom,0px))}body.hp #ob{top:calc(52px + env(safe-area-inset-top,0px));max-width:86vw}}
 @media(max-height:480px){body.hp #paper{padding:18px 24px;font-size:calc(14.5px * var(--t));line-height:1.45}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
-<div id="hud" class="lay"><div id="slat"></div><canvas id="vm" aria-hidden="true"></canvas><div id="ngt"></div><div id="ob" aria-live="polite"></div><div id="dot"></div><div id="clCue" aria-live="polite"></div><div id="pr"></div><div id="air"><i></i></div><div id="snd" aria-live="polite"></div><div id="cap" aria-live="polite"></div></div>
+<div id="hud" class="lay"><div id="slat"></div><canvas id="vm" aria-hidden="true"></canvas><div id="ngt"></div><div id="ob" aria-live="polite"></div><div id="dot"></div><div id="clCue" aria-live="polite"></div><div id="pr"></div><div id="air" aria-hidden="true"><svg class="wave" viewBox="0 0 160 28" fill="none"><path class="wg" d="M2 15H42L50 15L56 5L63 24L70 9L76 15H96L103 7L109 22L115 15H158"/><path class="wl" d="M2 15H42L50 15L56 5L63 24L70 9L76 15H96L103 7L109 22L115 15H158"/></svg><div class="air-trk"><i></i></div></div><div id="snd" aria-live="polite"></div><div id="cap" aria-live="polite"></div></div>
 <div id="fade" class="lay"></div>
 <div id="read" class="lay"><div id="paper"></div></div>
 <div id="card" class="lay"><h2></h2><p></p></div>
 <div id="menu" class="lay on"><div class="box">
- <div class="eyebrow">Rumah Nenek · Tujuh Malam</div>
- <h1>Malam <br>Ketujuh</h1>
- <div id="pMain"><p>Nenek sudah dikubur. Seseorang harus menjaga rumahnya sampai malam ketujuh. Pakai headphone.</p>
-<p class="tch tegak">Putar HP ke posisi mendatar supaya pandanganmu lebih luas.</p>
-  <label>Namamu <input type="text" id="nm" maxlength="14" placeholder="Cucu" autocomplete="off"></label>
-  <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
-  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Masuk ke rumah</button><p id="mutNote" hidden></p><button id="bHow">Cara bermain</button><button id="bMod">Mode lain</button><button id="bCat">Surat dan kejanggalan</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
-  <p class="warn">Berisi kejutan mendadak, bunyi keras, dan tema kematian. Tidak ada kilatan cepat. Namamu hanya dipakai di perangkat ini. Pamali di sini adalah karangan untuk cerita.</p><p id="rec"></p></div>
- <div id="pHow" hidden><p>Hafalkan rumah pada malam pertama. Setiap malam sesudahnya, periksa apakah ada yang berubah.</p>
-  <p><b>Semua wajar:</b> keluar lewat pintu dapur di ujung lorong.<br><b>Ada yang janggal:</b> kembali ke pintu depan.</p>
-  <p>Baca kertas pamali di dinding ruang tamu. Salah tebak tidak mengulang dari awal, tetapi rumah akan mengingatnya.</p><p>Sosok yang muncul lalu hilang <b>bukan</b> kejanggalan. Yang dihitung hanya yang tetap berubah saat kamu lihat lagi. Surat Nenek juga bukan kejanggalan.</p><p>Tamu mengingat lemari yang sering kamu pakai. Dengarkan dulu sebelum masuk.</p>
-  <div class="tch"><p><b>Lingkaran kiri:</b> geser untuk berjalan. Dorong sampai merah untuk berlari (berisik).<br><b>Sisi kanan layar:</b> geser untuk menoleh.<br><b>Aksi:</b> buka, baca, bersembunyi (atau ketuk teks petunjuk). Menyala kuning kalau ada yang bisa dilakukan.<br><b>Napas:</b> tahan saat bersembunyi.<br><b>Senter</b> dan <b>Jeda:</b> ketuk.</p></div><div class="keys kb"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan</span><kbd>Shift</kbd><span>Berlari (berisik)</span><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Menoleh</span><kbd>F</kbd><span>Senter</span><kbd>E</kbd><span>Buka, baca, bersembunyi</span><kbd>Spasi</kbd><span>Tahan napas saat bersembunyi</span><kbd>J</kbd><span>Catatan &amp; arsip</span><kbd>Esc</kbd><span>Jeda</span></div><div class="keys gp"><span><kbd>L</kbd> / <kbd>R</kbd></span><span>Jalan / Menoleh</span><kbd>A</kbd><span>Buka, baca, bersembunyi</span><kbd>X</kbd><span>Senter</span><kbd>B</kbd><span>Tahan napas</span><kbd>Y</kbd><span>Catatan &amp; arsip</span><kbd>Start</kbd><span>Jeda</span></div><p>Tertangkap lima kali di Santai, tiga kali di Biasa dan Kelam, namamu masuk daftar. Di Kelam, Tamu datang setiap malam sejak malam kedua dan mengendus saat lewat di sampingmu: tahan napas dengan <b class="kb">Spasi</b><b class="gp">B</b><b class="tch">Napas</b>.</p><button data-back>Kembali</button></div>
- <div id="pMod" hidden><p><b>Tanpa akhir:</b> tebak malam demi malam. Salah tebak dan tertangkap sama-sama menghabiskan nyawa.<br><b>Tantangan harian:</b> tujuh putaran, rumah yang sama untuk semua orang pada tanggal yang sama.</p>
-  <div class="mut"><h3>Mutator tantangan</h3>
-   <label>Senter redup (sorot lemah) <input type="checkbox" id="mutRedup"></label>
-   <label>Satu nyawa (tanpa ampun) <input type="checkbox" id="mutSatu"></label>
+ <div class="title-lockup">
+  <h1>Malam<br>Ketujuh</h1>
+  <svg class="emblem" viewBox="0 0 44 44" aria-hidden="true"><defs><radialGradient id="m7wax" cx="34%" cy="28%" r="72%"><stop offset="0%" stop-color="#df4d3a"/><stop offset="52%" stop-color="#a8241b"/><stop offset="100%" stop-color="#5d100b"/></radialGradient></defs><path d="M22 3c3.5-.6 6.8 1.5 10 2.5 3.1 1 6.4 3.1 7.6 6.2 1.2 3.2.5 6.8 1.3 10.1.8 3.2-.5 6.8-2.6 9.5-2.1 2.6-4.7 5.2-8 6.4-3.3 1.2-7 .9-10.4 1.2-3.4.3-7-.8-9.7-2.9-2.8-2.1-5.2-5.1-6.1-8.5-.9-3.3-.2-6.9-.6-10.3-.4-3.4 1.3-7 3.8-9.3C9.8 5.6 13.4 4 16.9 3.4 18.6 3.1 20.3 3.3 22 3z" fill="url(#m7wax)" stroke="#4c0d09" stroke-width="1"/><circle cx="22" cy="22" r="13.5" fill="none" stroke="rgba(246,192,162,.34)" stroke-width="1"/><circle cx="22" cy="22" r="10.8" fill="none" stroke="rgba(68,12,8,.55)" stroke-width=".9"/><path d="M22 13.5l1.6 5.2 5.1-2-3.1 4.5 4.8 2.6-5.4.6 1.1 5.3L22 26l-4.1 3.7 1.1-5.3-5.4-.6 4.8-2.6-3.1-4.5 5.1 2z" fill="rgba(76,12,8,.58)" stroke="rgba(246,184,152,.36)" stroke-width=".6"/></svg>
+ </div>
+ <p class="tagline">Jaga rumah Nenek hingga subuh ketujuh.</p>
+ <div id="pMain">
+  <p class="tch tegak">Putar mendatar untuk pandangan luas.</p>
+  <button id="bCont" hidden>Lanjutkan</button>
+  <button id="bPlay">Mulai</button>
+  <p id="mutNote" hidden></p>
+  <button id="bMod">Mode</button>
+  <button id="bCat">Arsip</button>
+  <button id="bSet">Pengaturan</button>
+  <button id="bHow">Panduan</button>
+  <div class="meta-row">
+   <label>Nama <input type="text" id="nm" maxlength="14" placeholder="Cucu" autocomplete="off"></label>
+   <label>Tingkat <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
+   <button id="bFull" class="ico-btn" aria-label="Layar penuh" title="Layar penuh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <p id="rec"></p>
+  <p class="micro-note">Headphone · &lt;3 Hz · Fiksi</p>
+ </div>
+ <div id="pHow" hidden><p>Hafalkan rumah di malam pertama. Setiap malam berikutnya, cari apakah ada yang berubah.</p>
+  <p><b>Wajar:</b> keluar pintu dapur.<br><b>Janggal:</b> kembali ke pintu depan.</p>
+  <p>Sosok yang muncul lalu hilang <b>bukan</b> kejanggalan. Surat Nenek juga bukan. Dengarkan lemari sebelum masuk.</p>
+  <div class="tch"><p><b>Stik kiri:</b> jalan / lari. <b>Kanan:</b> toleh. <b>Aksi · Senter · Napas:</b> ketuk / tahan.</p></div><div class="keys kb"><span><kbd>WASD</kbd></span><span>Jalan (<kbd>Shift</kbd> lari)</span><kbd>F</kbd><span>Senter</span><kbd>E</kbd><span>Aksi / sembunyi</span><kbd>Spasi</kbd><span>Tahan napas</span><kbd>J</kbd><span>Arsip</span><kbd>Esc</kbd><span>Jeda</span></div><div class="keys gp"><span><kbd>L</kbd> / <kbd>R</kbd></span><span>Jalan / toleh</span><kbd>A</kbd><span>Aksi</span><kbd>X</kbd><span>Senter</span><kbd>B</kbd><span>Napas</span><kbd>Y</kbd><span>Arsip</span><kbd>Start</kbd><span>Jeda</span></div><button data-back>Kembali</button></div>
+ <div id="pMod" hidden><p><b>Tanpa akhir:</b> bertahan malam demi malam.<br><b>Harian:</b> tujuh putaran, peta harian bersama.</p>
+  <div class="mut"><h3>Mutator</h3>
+   <label>Senter redup <input type="checkbox" id="mutRedup"></label>
+   <label>Satu nyawa <input type="checkbox" id="mutSatu"></label>
    <label>Tamu lebih peka <input type="checkbox" id="mutPeka"></label>
   </div>
-  <button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><button id="bCeritaMut">Cerita dengan mutator</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
- <div id="pCat" hidden><p>Surat yang sudah kamu baca.</p><ol id="srt" class="daftar"></ol><p>Kejanggalan yang sudah kamu temukan. Lima yang terakhir hanya muncul di Kelam dan di mode tanpa akhir.</p><ol id="cat" class="daftar"></ol><button id="bCatB">Kembali</button></div>
+  <button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><button id="bCeritaMut">Cerita + mutator</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
+ <div id="pCat" hidden><p>Surat Nenek</p><ol id="srt" class="daftar"></ol><p>Kejanggalan ditemukan</p><ol id="cat" class="daftar"></ol><button id="bCatB">Kembali</button></div>
  <div id="pSet" hidden></div>
- <div class="ctrl-strip" aria-label="Ringkasan kendali">
-  <span class="kb"><b>WASD</b> Jalan<span class="sep">·</span><b>F</b> Senter<span class="sep">·</span><b>E</b> Aksi<span class="sep">·</span><b>Spasi</b> Napas<span class="sep">·</span><b>J</b> Arsip<span class="sep">·</span><b>Esc</b> Jeda</span>
-  <span class="gp"><b>L/R</b> Gerak/Toleh<span class="sep">·</span><b>A</b> Aksi<span class="sep">·</span><b>X</b> Senter<span class="sep">·</span><b>B</b> Napas<span class="sep">·</span><b>Y</b> Arsip<span class="sep">·</span><b>Start</b> Jeda</span>
-  <span class="tch"><b>Stik Kiri</b> Jalan<span class="sep">·</span><b>Geser Kanan</b> Toleh<span class="sep">·</span><b>Aksi</b> · <b>Senter</b> · <b>Napas</b></span>
- </div>
 </div></div>
-<div id="pause" class="lay"><div class="box"><div class="eyebrow">Malam Ketujuh</div><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bArs">Catatan &amp; arsip</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pArs" class="arsip" hidden></div><div id="pSet2" hidden></div>
- <div class="ctrl-strip" aria-label="Ringkasan kendali">
-  <span class="kb"><b>WASD</b> Jalan<span class="sep">·</span><b>F</b> Senter<span class="sep">·</span><b>E</b> Aksi<span class="sep">·</span><b>Spasi</b> Napas<span class="sep">·</span><b>J</b> Arsip<span class="sep">·</span><b>Esc</b> Lanjut</span>
-  <span class="gp"><b>D-Pad</b> Pilih<span class="sep">·</span><b>A</b> Konfirmasi<span class="sep">·</span><b>B</b> Kembali<span class="sep">·</span><b>Start</b> Lanjut</span>
-  <span class="tch"><b>Stik Kiri</b> Jalan<span class="sep">·</span><b>Geser Kanan</b> Toleh<span class="sep">·</span><b>Aksi</b> · <b>Senter</b> · <b>Napas</b></span>
- </div>
-</div></div>
-<script src="engine.js?v=5dd9057e"></script><script src="sinar.js?v=ca52e5e5"></script><script src="rekaman.js?v=c7743129"></script><script src="audio.js?v=de84e02b"></script><script src="art.js?v=dddc502f"></script><script src="world.js?v=cfcb8fb3"></script><script src="horror.js?v=002d2947"></script><script src="kendali.js?v=612c14ed"></script><script src="game.js?v=110be1a8"></script><script src="cerita.js?v=41abba5b"></script><script src="mulai.js?v=d4733bec"></script>
-<script src="../warung.js?v=caa270f0" defer></script>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bArs">Arsip</button><button id="bSet2">Pengaturan</button><button id="bQuit">Menu utama</button></div><div id="pArs" class="arsip" hidden></div><div id="pSet2" hidden></div></div></div>
+<script src="engine.js?v=7589b661"></script><script src="sinar.js?v=451d0a53"></script><script src="rekaman.js?v=c7743129"></script><script src="audio.js?v=31648b73"></script><script src="art.js?v=dddc502f"></script><script src="world.js?v=cfcb8fb3"></script><script src="horror.js?v=002d2947"></script><script src="kendali.js?v=612c14ed"></script><script src="game.js?v=d2e27fcb"></script><script src="cerita.js?v=41abba5b"></script><script src="mulai.js?v=d4733bec"></script>
+<script src="../warung.js?v=c8deb50a" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

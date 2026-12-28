@@ -49,6 +49,9 @@ function mass(g, m, x, y, z, w, h, d, tilt = 0) {
   return o;
 }
 function sinew(g, m, coords, radii, res = 12, sides = 8) {
+  return piece(g,m,taper17(coords,radii,res,sides));
+}
+function taper17(coords,radii,res,sides){
   const curve = new T.CatmullRomCurve3(coords.map((p) => new T.Vector3(...p)));
   // Preserve the tapered centreline even when the control points are
   // unevenly spaced. Size the lookup table for the number of actual rings.
@@ -72,7 +75,7 @@ function sinew(g, m, coords, radii, res = 12, sides = 8) {
     }
   }
   geo.computeVertexNormals();
-  return piece(g, m, geo);
+  return geo;
 }
 function profile(g, m, rows, warp, segments = 56) {
   let coords = [],
@@ -112,7 +115,7 @@ function profile(g, m, rows, warp, segments = 56) {
 // first would construct a second sphere for every toe, pupil and eyelash.
 const appendSurface17=(()=>{
   const v=new T.Vector3();
-  return function(template,part,tint,pos,nor,uv,colors,indices,start=pos.length/3){
+  return function(template,part,tint,pos,nor,uv,colors,indices,start=pos.length/3,offset=indices.length){
     part.updateMatrix();
     const normal=part.normalMatrix.getNormalMatrix(part.matrix);
     const a=template.attributes,count=a.position.count;
@@ -129,7 +132,7 @@ const appendSurface17=(()=>{
       k+=3;
     }
     const src=template.index.array;
-    for(let i=0;i<src.length;i++)indices.push(start+src[i]);
+    for(let i=0;i<src.length;i++)indices[offset++]=start+src[i];
     return start+count;
   };
 })();
@@ -144,7 +147,11 @@ function compact(g,blend=null) {
   for (const [m,parts] of groups) {
     if (parts.length < 2) continue;
     const count=parts.reduce((n,p)=>n+p.geometry.attributes.position.count,0);
-    const target=new T.BufferGeometry(),indices=[];
+    // Leave 0xffff free for primitive restart. Avoid a growing JS array
+    // and a second copy of every tooth, thread and hair at upload.
+    const target=new T.BufferGeometry();
+    const length=parts.reduce((n,p)=>n+p.geometry.index.count,0);
+    const indices=count>65535?new Uint32Array(length):new Uint16Array(length);
     function buffer(name,width){
       const attr=new T.Float32BufferAttribute(count*width,width);
       target.setAttribute(name,attr);
@@ -152,12 +159,14 @@ function compact(g,blend=null) {
     }
     const pos=buffer("position",3),nor=buffer("normal",3),uv=buffer("uv",2);
     const colors=m===blend?.material?buffer("color",3):null;
-    let at=0;
+    let at=0,offset=0;
     for(const part of parts){
-      at=appendSurface17(part.geometry,part,part.material.color,pos,nor,uv,colors,indices,at);
+      at=appendSurface17(part.geometry,part,part.material.color,pos,nor,uv,colors,indices,at,offset);
+      offset+=part.geometry.index.count;
       g.remove(part);
     }
-    target.setIndex(indices);
+    const Attribute=Object.getPrototypeOf(T.Float32BufferAttribute);
+    target.setIndex(new Attribute(indices,1));
     piece(g,m,target);
   }
 }
@@ -594,7 +603,22 @@ function skull(rig) {
   compact(jaw);
 }
 skull(beast);
-skull(ghost);
+// The vision is this animal at arm's length. The same teeth and antler
+// branches must appear in both views, with independent joints and poses.
+{
+  const joints=new Map();
+  function attach(a,b){
+    joints.set(a,b);
+    a.children.forEach((child,i)=>attach(child,b.children[i]));
+  }
+  attach(beast.body,ghost.body.clear().copy(beast.body));
+  ghost.head=joints.get(beast.head);
+  ghost.jaw=joints.get(beast.jaw);
+  for(const key of ["legs","knees","shoulders"])ghost[key]=beast[key].map(o=>joints.get(o));
+  // Keep subsequent scenery in place. Each side used two rows of nine
+  // teeth, five tines, three hanging strands and 110 tufts (three draws each).
+  for(let i=0;i<2*(18+5+3+110*3);i++)rand();
+}
 
 // The face is a continuous mesh sculpted around the orbital ridges,
 // eyelids, cheek hollows, nasal bridge, and a deep open mouth.
@@ -994,6 +1018,7 @@ function chitin(rig) {
       );
     }
   }
+  const bristle=taper17([[0,0,0],[0,.121,.03]],[.014,.001],3,4);
   for (let [i, leg] of arms.entries()) {
     let k = i % 4,
       s = i < 4 ? -1 : 1,
@@ -1027,18 +1052,8 @@ function chitin(rig) {
     );
     mass(leg, horn, x, 0.8, z, 0.102, 0.119, 0.119);
     for (let j = 0; j < 32; j++) {
-      let u = rand();
-      sinew(
-        leg,
-        horn,
-        [
-          [x * u, 0.8 * u, z * u],
-          [x * u, 0.8 * u + 0.121, z * u + 0.03],
-        ],
-        [0.014, 0.001],
-        3,
-        4,
-      );
+      const u=rand();
+      piece(leg,horn,bristle).position.set(x*u,.8*u,z*u);
     }
     compact(leg);
   }
@@ -1143,22 +1158,12 @@ function predator(head, tiger = false) {
         3,
       );
     }
-    for (let i = 0; i < 162; i++) {
-      const y = between(-0.29, 0.24),
-        x = between(0.199, 0.33),
-        z = between(0.032, 0.206);
-      sinew(
-        head,
-        tiger && Math.sin(y * 43) > 0 ? mane : i % 4 ? coat : beard,
-        [
-          [s * x, y, z],
-          [s * (x + 0.102), y - 0.04, z - 0.057],
-          [s * (x + 0.164), y - 0.141, z - 0.17],
-        ],
-        [0.025, 0.017, 0.001],
-        5,
-        4,
-      );
+    // Tufts and leg bristles differ only in their roots. Bend one copy
+    // per side, then bake every root into the original material group.
+    const tuft=taper17([[0,0,0],[s*.102,-.04,-.057],[s*.164,-.141,-.17]],[.025,.017,.001],5,4);
+    for (let i=0;i<162;i++){
+      const y=between(-.29,.24),x=between(.199,.33),z=between(.032,.206);
+      piece(head,tiger&&Math.sin(y*43)>0?mane:i%4?coat:beard,tuft).position.set(s*x,y,z);
     }
     if (tiger)
       for (let i = 0; i < 4; i++)

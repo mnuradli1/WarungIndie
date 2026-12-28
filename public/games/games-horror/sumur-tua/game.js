@@ -465,18 +465,18 @@ function spring() {
 function targets() {
   const L = [];
   for (const o of W.items) { const y = o.y + .15, b = { x: o.x, y, z: o.z, r: 1.7, o };
-    if (o.k === 'o') L.push({ ...b, t: 'Minyak lentera', f: () => { grab(o); G.oil = Math.min(100, G.oil + (G.mut.minyak ? 26 : 38)); fx.splash(.4); say(G.mut.minyak ? 'Minyaknya tinggal sedikit di kaleng.' : 'Minyak. Cukup untuk sebentar.', 2.4); } }); else if (o.k === 'k') L.push({ ...b, t: 'Korek', f: () => { grab(o); G.kor += 2; Snd.fx.click(); say('Dua batang korek kering.', 2.4); } });
+    if (o.k === 'o') L.push({ ...b, t: 'Minyak', f: () => { grab(o); G.oil = Math.min(100, G.oil + (G.mut.minyak ? 26 : 38)); fx.splash(.4); say(G.mut.minyak ? 'Minyaknya tinggal sedikit di kaleng.' : 'Minyak. Cukup untuk sebentar.', 2.4); } }); else if (o.k === 'k') L.push({ ...b, t: 'Korek', f: () => { grab(o); G.kor += 2; Snd.fx.click(); say('Dua batang korek kering.', 2.4); } });
     else if (o.k === 'n') L.push({ ...b, t: 'Kertas', f: () => { grab(o); const n = nextNote(); G.notes.push(n); if (G.notes.length === 1 && !G.mut.tanpaTali) after(6, () => { tug(3); after(2, () => say('Tiga kali. Bapak pegang.', 3.5)); }); if (G.notes.length === 1) after(1.5, () => { Snd.fx.drop(); fx.metal(src(W.S.x, .3, W.S.z, 3), .7); cue('sesuatu jatuh dari mulut sumur', W.S.x, W.S.z); }); note(n); } });
-    else if (o.k === 'c') L.push({ ...b, t: 'Linggis Bapak', f: () => { grab(o); G.linggis = true; fx.metal(null, .4); say('Linggis Bapak. Masih ada bekas tangannya.', 3); after(2.2, glimpse); } });
+    else if (o.k === 'c') L.push({ ...b, t: 'Linggis', f: () => { grab(o); G.linggis = true; fx.metal(null, .4); say('Linggis Bapak. Masih ada bekas tangannya.', 3); after(2.2, glimpse); } });
     else if (o.k === 'K') L.push({ ...b, y: .3, t: 'Kendi', f: () => { grab(o); G.ken++; saveGame(); const sk = src(o.x, 1.2, o.z, 1); if (!Snd.rekam('bisik_haus', sk, .95)) fx.whisper(pick(['haus', 'minum', 'itu punyaku']), sk, 1); say(['Kendinya penuh air, dan airnya hangat.', 'Kendi kedua. Ada yang mengetuk dari dalam.', 'Kendi ketiga. Yang ini bernapas.'][G.ken + G.alt - 1], 4); if (G.ken + G.alt === 2) { G.gut = 1.4; hurt(6); } if (!G.mon.on) G.mon.t = Math.min(G.mon.t, 10); } });
-    else if (o.k === 'v' && !o.done) L.push({ ...b, y: .95, r: 1.9, hold: 4.2, t: 'Tahan: putar pintu air', tick: () => { o.a += dt * 1.6; G.vs = (G.vs || 0) - dt; if (G.vs < 0) { G.vs = .7; fx.valve(src(o.x, 1, o.z, 2)); vmKick(-14, 18, .4, 14, -20); Kendali.rumble(0.22, 0.18, 55); const m = G.mon; if (!m.on) m.t = Math.min(m.t, 6); else if (m.st === 'cari' && pd() < 16) m.tgt = W.cell(P.x, P.z); if (did('derit')) cue('deritnya terdengar ke mana-mana'); } }, f: () => { o.done = 1; G.got.push(o.id); G.val++; saveGame(); fx.stone(null); fx.splash(2); Kendali.rumble(0.45, 0.78, 260); cue(G.val < 2 ? 'air mulai surut' : 'air surut. Jeruji besi terangkat', G.val < 2 ? null : W.D.x, G.val < 2 ? null : W.D.z, 4); if (G.val > 1) { W.open.D = true; fx.metal(src(W.D.x, 1, W.D.z, 5), 1); say('Jerujinya terbuka. Panah kapur menuju ke sana.', 4); } else say('Satu lagi. Pasti ada satu lagi.', 3); } });
+    else if (o.k === 'v' && !o.done) L.push({ ...b, y: .95, r: 1.9, hold: 4.2, t: 'Putar', tick: () => { o.a += dt * 1.6; G.vs = (G.vs || 0) - dt; if (G.vs < 0) { G.vs = .7; fx.valve(src(o.x, 1, o.z, 2)); vmKick(-14, 18, .4, 14, -20); Kendali.rumble(0.22, 0.18, 55); const m = G.mon; if (!m.on) m.t = Math.min(m.t, 6); else if (m.st === 'cari' && pd() < 16) m.tgt = W.cell(P.x, P.z); if (did('derit')) cue('deritnya terdengar ke mana-mana'); } }, f: () => { o.done = 1; G.got.push(o.id); G.val++; saveGame(); fx.stone(null); fx.splash(2); Kendali.rumble(0.45, 0.78, 260); cue(G.val < 2 ? 'air mulai surut' : 'air surut. Jeruji besi terangkat', G.val < 2 ? null : W.D.x, G.val < 2 ? null : W.D.z, 4); if (G.val > 1) { W.open.D = true; fx.metal(src(W.D.x, 1, W.D.z, 5), 1); say('Jerujinya terbuka. Panah kapur menuju ke sana.', 4); } else say('Satu lagi. Pasti ada satu lagi.', 3); } });
     else if (o.k === 'R') L.push({ ...b, y: .15, t: 'Cincin', pri: .2, f: () => { grab(o); G.ring = true; G.bt = 3; saveGame(); Snd.duck(3); say('Cincin kawin Bapak. Tulangnya sudah lama kering.', 5); after(5.2, () => { fx.splash(1.6, src(W.Y.x, .3, W.Y.z, 4)); cue('seseorang bangkit dari tepi air', W.Y.x, W.Y.z, 4); }); after(8, () => say('Lalu siapa yang duduk di sana?', 4)); after(11, () => { for (let i = 0; i < 3; i++) after(i * .9, () => fx.wet(src(W.Y.x - i * 3, .3, W.Y.z, 4), .8)); cue('telapak basah, menuju tali', W.S.x, W.S.z, 4); }); } });
   }
-  for (const o of G.hal.items) L.push({ x: o.x, y: .15, z: o.z, r: 1.5, t: o.k === 'o' ? 'Minyak lentera' : 'Korek', f: () => { G.hal.items = G.hal.items.filter(q => q !== o); say('Kosong. Dari tadi kosong.', 3); hurt(4); fx.whisper('ha', null, .6); } });
-  for (const o of W.torch) if (o.lit <= 0) L.push({ x: o.fx, y: 1.55, z: o.fz, r: 2, t: G.kor ? `Nyalakan obor (korek ${G.kor})` : 'Obor. Koreknya habis', f: () => { if (!G.kor) return Snd.fx.click(); G.kor--; o.lit = 95; G.ck = o.id; fx.match(); vmKick(-22, -52, -1.1); Kendali.rumble(0.24, 0.16, 65); W.bake(); saveGame(); cue('tersimpan', null, null, 1.6); if (did('obor')) say('Selama obor menyala, ia tidak berani mendekat. Tapi apinya tidak lama.', 5); } });
-  const E0 = W.E; if (E0) { const cl = G.l === 1 ? G.linggis ? ['Tahan: congkel papan', 2.6] : ['Papan dipaku mati', 0] : G.l === 3 && G.alt < 3 ? ['Lempeng batu. Tidak bergeser', 0] : null; L.push({ x: E0.x, y: .2, z: E0.z, r: 2, hold: cl && cl[1] || (cl ? 0 : .7), t: cl ? cl[0] : 'Tahan: turun lebih dalam', tick: cl && cl[1] ? () => { G.vs = (G.vs || 0) - dt; if (G.vs < 0) { G.vs = .6; Snd.fx.creak(src(E0.x, .2, E0.z)); Kendali.rumble(0.22, 0.25, 55); } } : null, f: () => { if (cl && !cl[1]) { Snd.fx.click(); if (G.l === 1) say('Butuh sesuatu untuk mencongkelnya.', 3); return; } fx.stone(null); Kendali.rumble(0.4, 0.72, 220); G.l++; G.ck = null; amb.fear.set(0, .3); amb.water.set(0, .5); cards([['', ['', 'Papannya patah. Dari bawah naik angin yang berbau kolam.', 'Di balik jeruji ada lubang lagi. Dindingnya bata.', 'Lempengnya bergeser sendiri. Seperti ada yang menunggu.'][G.l - 1], 3.6]], () => shaft(G.l)); } }); }
-  if (W.A && G.alt < 3) L.push({ x: W.A.x, y: .8, z: W.A.z, r: 2.4, c: .6, t: G.ken ? `Taruh kendi (${G.alt + G.ken} dari 3)` : `Altar. Kurang ${3 - G.alt} kendi`, f: () => { if (!G.ken) return Snd.fx.click(); G.alt += G.ken; G.ken = 0; saveGame(); fx.stone(src(W.A.x, .5, W.A.z, 3)); vmKick(16, 42, .6); Kendali.rumble(0.35, 0.62, 180); if (G.alt >= 3) { cue('lempeng batu bergeser', W.E.x, W.E.z, 3); say('Lantai di samping altar terbuka.', 3.5); G.ibu = 5; } else { say('Airnya langsung habis. Ada yang meminumnya.', 3.4); fx.gulp(src(W.A.x, .6, W.A.z)); } } });
-  if (G.l === 4) { const S0 = W.S; L.push({ x: S0.x, y: 1.4, z: S0.z, r: 2, hold: 1.4, t: 'Tahan: naik sekarang', f: () => climb() }); if (!G.ring) L.push({ x: W.Y.x, y: .8, z: W.Y.z, r: 1.9, hold: 3, t: 'Tahan: ikatkan talimu ke pinggang Bapak', f: () => ending('tali') }); let b = null, q = 9; for (const p of W.P) { const d = dist(p[0], p[1], P.x, P.z); if (d < q) { q = d; b = p; } } if (q < 2.3) L.push({ x: b[0], y: .1, z: b[1], r: 2.6, c: .6, hold: 2.6, t: 'Tahan: minum', f: () => ending('manis') }); }
+  for (const o of G.hal.items) L.push({ x: o.x, y: .15, z: o.z, r: 1.5, t: o.k === 'o' ? 'Minyak' : 'Korek', f: () => { G.hal.items = G.hal.items.filter(q => q !== o); say('Kosong. Dari tadi kosong.', 3); hurt(4); fx.whisper('ha', null, .6); } });
+  for (const o of W.torch) if (o.lit <= 0) L.push({ x: o.fx, y: 1.55, z: o.fz, r: 2, t: G.kor ? 'Obor' : 'Tanpa korek', f: () => { if (!G.kor) return Snd.fx.click(); G.kor--; o.lit = 95; G.ck = o.id; fx.match(); vmKick(-22, -52, -1.1); Kendali.rumble(0.24, 0.16, 65); W.bake(); saveGame(); cue('tersimpan', null, null, 1.6); if (did('obor')) say('Selama obor menyala, ia tidak berani mendekat. Tapi apinya tidak lama.', 5); } });
+  const E0 = W.E; if (E0) { const cl = G.l === 1 ? G.linggis ? ['Congkel', 2.6] : ['Terkunci', 0] : G.l === 3 && G.alt < 3 ? ['Tertutup', 0] : null; L.push({ x: E0.x, y: .2, z: E0.z, r: 2, hold: cl && cl[1] || (cl ? 0 : .7), t: cl ? cl[0] : 'Turun', tick: cl && cl[1] ? () => { G.vs = (G.vs || 0) - dt; if (G.vs < 0) { G.vs = .6; Snd.fx.creak(src(E0.x, .2, E0.z)); Kendali.rumble(0.22, 0.25, 55); } } : null, f: () => { if (cl && !cl[1]) { Snd.fx.click(); if (G.l === 1) say('Butuh sesuatu untuk mencongkelnya.', 3); return; } fx.stone(null); Kendali.rumble(0.4, 0.72, 220); G.l++; G.ck = null; amb.fear.set(0, .3); amb.water.set(0, .5); cards([['', ['', 'Papannya patah. Dari bawah naik angin yang berbau kolam.', 'Di balik jeruji ada lubang lagi. Dindingnya bata.', 'Lempengnya bergeser sendiri. Seperti ada yang menunggu.'][G.l - 1], 3.6]], () => shaft(G.l)); } }); }
+  if (W.A && G.alt < 3) L.push({ x: W.A.x, y: .8, z: W.A.z, r: 2.4, c: .6, t: G.ken ? 'Taruh kendi' : `Altar ${G.alt}/3`, f: () => { if (!G.ken) return Snd.fx.click(); G.alt += G.ken; G.ken = 0; saveGame(); fx.stone(src(W.A.x, .5, W.A.z, 3)); vmKick(16, 42, .6); Kendali.rumble(0.35, 0.62, 180); if (G.alt >= 3) { cue('lempeng batu bergeser', W.E.x, W.E.z, 3); say('Lantai di samping altar terbuka.', 3.5); G.ibu = 5; } else { say('Airnya langsung habis. Ada yang meminumnya.', 3.4); fx.gulp(src(W.A.x, .6, W.A.z)); } } });
+  if (G.l === 4) { const S0 = W.S; L.push({ x: S0.x, y: 1.4, z: S0.z, r: 2, hold: 1.4, t: 'Naik', f: () => climb() }); if (!G.ring) L.push({ x: W.Y.x, y: .8, z: W.Y.z, r: 1.9, hold: 3, t: 'Ikat tali', f: () => ending('tali') }); let b = null, q = 9; for (const p of W.P) { const d = dist(p[0], p[1], P.x, P.z); if (d < q) { q = d; b = p; } } if (q < 2.3) L.push({ x: b[0], y: .1, z: b[1], r: 2.6, c: .6, hold: 2.6, t: 'Minum', f: () => ending('manis') }); }
   return L;
 }
 const grab = o => { G.got.push(o.id); W.items = W.items.filter(q => q !== o); Snd.fx.click(); vmKick(-14, 38, .45, -10, -24); Kendali.rumble(0.16, 0.08, 36); };
@@ -516,8 +516,8 @@ function climb() {
   G.climb = { y: 0, h: -13, look: 0, ev: 5, s: 0, w: 0, t: 0, n: 0, k: 0, fk: 0, cat: 0, ccu: 0 }; G.roomTag = 'sumur';
   G.on = true; G.oil = Math.max(G.oil, 60); G.tk = 0; Object.assign(P, { yaw: 0, pitch: .3 });
   syncBtns();
-  tip('Tahan [W]: memanjat. Satu tarikan, berhenti dan berpegangan. Dua tarikan, naik');
-  after(8, () => tip(''));
+  tip('[W] Naik · 1 Diam · 2 Naik');
+  after(7, () => tip(''));
   after(4.5, () => { cue('sesuatu masuk ke lubang sumur di bawahmu'); fx.roar(src(0, -10, 0, 5), 1); });
 }
 const CALL = ['“Nak, tunggu Bapak.”', '“Lihat Bapak sebentar saja.”', '“Kamu tidak kasihan sama Bapak?”', '“Ibumu ada di sini. Lihat.”', '“LIHAT AKU.”'], TOP = 46;
@@ -657,21 +657,21 @@ function onboarding() {
     o.done = true; obTip(''); store.set('ob', true);
     return;
   }
-  if (!o.f) obTip('[F] Lentera minyak — padamkan di gelap, nyalakan untuk menenangkan napas');
-  else if (!o.q) obTip('[Q] Pasang tali penanda — tahan untuk arah pulang & menguji kenyataan');
-  else obTip('[J] Baca Buku Bapak — halaman temuan & riwayat bunyi');
+  if (!o.f) obTip('[F] · Lentera');
+  else if (!o.q) obTip('[Q] · Tali');
+  else obTip('[J] · Buku');
 }
 
 /* ---------- petunjuk sambil bermain: [nama, kapan, sudah bisa, teks]. Tiap petunjuk muncul sekali ---------- */
 const TIPS = [
-  ['endus', () => G.mon.on && G.mon.st === 'endus', () => G.mon.st !== 'endus', 'Diam. Jangan bergerak dan jangan bercahaya sampai ia lewat'],
-  ['haus', () => G.mon.on && G.mon.st === 'cari' && pd() < 13, () => !G.mon.on || G.mon.st !== 'cari' || !flameOn() && (G.tq += dt) > 3, 'Ada yang mendekat. Padamkan lentera ([F]), menjauh, dan jangan dipandang'],
-  ['jalan', () => G.l === 1 && (!G.ob || G.ob.done), () => G.tj > 3, '[W] berjalan, [M] menoleh'],
-  ['tali', () => G.l === 1 && !G.mut.tanpaTali && (!G.ob || G.ob.done) && G.tl > 9, () => G.q > .9 && (G.tq += dt) > 1.6, 'Tahan [Q]: pegang tali. Ia menunjuk jalan pulang dan tidak pernah bohong'],
-  ['gelap', () => G.l === 1 && (!G.ob || G.ob.done) && G.tl > 26 && G.on && !G.gl, () => !G.on, 'Tekan [F]: padamkan lentera. Dalam gelap kamu tidak terlihat, tetapi napasmu kacau'],
-  ['terang', () => G.l === 1 && G.did.includes('t_gelap') && !G.on, () => G.on, 'Tekan [F] lagi: nyalakan. Cahaya menenangkan napasmu'],
-  ['obor', () => G.kor > 0 && W.torch.some(o => o.lit <= 0 && dist(o.x, o.z, P.x, P.z) < 3), () => G.nt, 'Obor menyimpan permainan dan menahan makhluk itu. Arahkan pandangan ke obor, tekan [E]'],
-  ['surut', () => G.l === 2 && G.wet > .2 && G.tl > 12, () => G.tq > 6 || (G.tq += dt) > 6, 'Air memperlambatmu dan mengundang tangan. Dua pintu air bisa menyurutkannya']];
+  ['endus', () => G.mon.on && G.mon.st === 'endus', () => G.mon.st !== 'endus', 'Diam · Padamkan [F]'],
+  ['haus', () => G.mon.on && G.mon.st === 'cari' && pd() < 13, () => !G.mon.on || G.mon.st !== 'cari' || !flameOn() && (G.tq += dt) > 3, 'Padamkan [F] · Jangan pandang'],
+  ['jalan', () => G.l === 1 && (!G.ob || G.ob.done), () => G.tj > 3, '[W] Jalan · [M] Toleh'],
+  ['tali', () => G.l === 1 && !G.mut.tanpaTali && (!G.ob || G.ob.done) && G.tl > 9, () => G.q > .9 && (G.tq += dt) > 1.6, '[Q] · Tahan tali'],
+  ['gelap', () => G.l === 1 && (!G.ob || G.ob.done) && G.tl > 26 && G.on && !G.gl, () => !G.on, '[F] · Padam lentera'],
+  ['terang', () => G.l === 1 && G.did.includes('t_gelap') && !G.on, () => G.on, '[F] · Nyala lentera'],
+  ['obor', () => G.kor > 0 && W.torch.some(o => o.lit <= 0 && dist(o.x, o.z, P.x, P.z) < 3), () => G.nt, '[E] · Nyalakan obor'],
+  ['surut', () => G.l === 2 && G.wet > .2 && G.tl > 12, () => G.tq > 6 || (G.tq += dt) > 6, 'Putar dua pintu air']];
 function tips() {
   const c = G.tp; if (c) { G.tpT += dt; if (c[2]() || G.tpT > 16) { G.did.push('t_' + c[0]); G.tp = null; tip(''); } else if (!c[1]() && G.tpT > 4) { G.tp = null; tip(''); } return; }
   for (const t of TIPS) if (!G.did.includes('t_' + t[0]) && t[1]()) { G.tp = t; G.tpT = 0; G.tq = 0; tip(t[3]); return; }
@@ -692,56 +692,82 @@ function syncBtns() {
 const NAPAS = () => G.san > 66 ? 'tenang' : G.san > 42 ? 'berat' : G.san > 20 ? 'kacau' : 'bukan napasku';
 let hl = '';
 function ropeCueState() {
-  if (G.climb) return { t: 'Kode tali: 1 Berhenti · 2 Naik · 3 Pegang', cls: G.climb.s > 0 || G.climb.w > 0 ? 'warn' : '' };
+  if (G.climb) return { t: '1 Diam · 2 Naik', cls: G.climb.s > 0 || G.climb.w > 0 ? 'warn' : '' };
   if (G.mut && G.mut.tanpaTali) return null;
   if (G.q < .45 && (G.tk || 0) < .15) return null;
   const lim = [11, 8, 6][opt.dif];
-  if (G.qh > lim * .72) return { t: 'Tali: Terasa sampai ke ujung!', cls: 'crit' };
-  if (W && pitNear() < 2.4) return { t: 'Tali: Mengendur — lubang dekat', cls: 'warn' };
-  if ((G.sh || 0) >= .45) return { t: 'Tali: Bergetar hebat!', cls: 'crit' };
-  if ((G.sh || 0) > .12) return { t: 'Tali: Berdenyut pelan', cls: 'warn' };
-  return { t: 'Tali: Tenang · arah pulang', cls: '' };
+  if (G.qh > lim * .72) return { t: 'Tali · Ujung terasa', cls: 'crit' };
+  if (W && pitNear() < 2.4) return { t: 'Tali · Kendur', cls: 'warn' };
+  if ((G.sh || 0) >= .45) return { t: 'Tali · Bergetar!', cls: 'crit' };
+  if ((G.sh || 0) > .12) return { t: 'Tali · Berdenyut', cls: 'warn' };
+  return { t: 'Tali · Tenang', cls: '' };
+}
+function stArcSvg(pct, lit, low, isClimb) {
+  const p = clamp(pct, 0, 100);
+  const ang = (132 + 96 * (p / 100)) * Math.PI / 180;
+  const nx1 = (66 + 41 * Math.cos(ang)).toFixed(1), ny1 = (56 + 41 * Math.sin(ang)).toFixed(1);
+  const nx2 = (66 + 54 * Math.cos(ang)).toFixed(1), ny2 = (56 + 54 * Math.sin(ang)).toFixed(1);
+  const strokeCol = isClimb ? '#e8c682' : !lit ? '#6e6252' : low ? '#e6633c' : '#eab258';
+  const flame = isClimb
+    ? `<path class="arcFlame" d="M39 48l-4 6h2.8v8h2.4v-8H43l-4-6Z" fill="#f0d290"/>`
+    : `<path class="arcFlame" d="M39 47c2.6 3.6 4.4 6.2 4.4 9.1a4.4 4.4 0 1 1-8.8 0c0-2.9 1.8-5.5 4.4-9.1Z" fill="${lit ? (low ? '#f07448' : '#f4be62') : 'none'}" stroke="${lit ? '#fff2cc' : '#8a7c66'}" stroke-width="1"/>`;
+  return `<div class="stArcWrap${!isClimb && !lit ? ' off' : ''}${!isClimb && lit && low ? ' low' : ''}" aria-label="${isClimb ? 'Tinggi ' + p + '%' : 'Minyak ' + p + '%'}"><svg viewBox="6 12 46 88" fill="none">`
+    + `<path d="M33.9 91.7 A48 48 0 0 1 33.9 20.3" stroke="rgba(226,162,74,.22)" stroke-width="4.6" stroke-linecap="round"/>`
+    + `<path class="arcFill" d="M33.9 91.7 A48 48 0 0 1 33.9 20.3" pathLength="100" stroke="${strokeCol}" stroke-width="4.4" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="${(100 - p).toFixed(1)}"/>`
+    + `<path d="M30 95l-2 3M15 74l-3 1.5M12 56h-3.5M15 38l-3-1.5M30 17l-2-3" stroke="rgba(226,162,74,.45)" stroke-width="1"/>`
+    + `<line x1="${nx1}" y1="${ny1}" x2="${nx2}" y2="${ny2}" stroke="#fff1cc" stroke-width="1.6" stroke-linecap="round"/>`
+    + flame + `</svg></div>`;
+}
+function stPulseSvg(san) {
+  const tier = san < 34 ? 'crit' : san < 62 ? 'warn' : '';
+  const col = tier === 'crit' ? '#ea6a4a' : tier === 'warn' ? '#e8a446' : '#e4c282';
+  const d = tier === 'crit'
+    ? 'M2 11H16L20 3L24 19L29 2L34 18L39 6L44 16L49 4L55 18L60 7L65 14L70 11H86'
+    : tier === 'warn'
+    ? 'M2 11H20L25 5L30 17L35 3L41 16L46 11H56L60 6L64 15L68 11H86'
+    : 'M2 11H24L29 8L33 14L38 4L43 17L47 11H60L64 8.5L68 12.5L72 11H86';
+  return `<svg class="stPulse ${tier}" viewBox="0 0 88 22" fill="none" aria-hidden="true">`
+    + `<defs><linearGradient id="stPg" x1="0" y1="0" x2="88" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="${col}" stop-opacity="0"/><stop offset="18%" stop-color="${col}" stop-opacity=".95"/><stop offset="82%" stop-color="${col}" stop-opacity=".95"/><stop offset="100%" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`
+    + `<path d="${d}" stroke="url(#stPg)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 function hudTick(f) {
   if (G.sc) { if (hl) { hl = ''; $('#info').innerHTML = ''; } return; }
   const c = G.climb, lie = G.lie > 0;
   const oilVal = clamp(Math.round(lie ? 100 - G.oil : G.oil), 0, 100);
   const oilStep = Math.round(oilVal / 2) * 2;
-  const sanStep = Math.round(clamp(G.san, 0, 100) / 4) * 4;
+  const sanTier = G.san < 34 ? 2 : G.san < 62 ? 1 : 0;
   const airStep = Math.round(clamp(G.air, 0, 1) * 25) * 4;
   const showAir = !c && (G.und || G.air < .95);
   const rc = ropeCueState();
   const rem = c ? Math.max(0, Math.ceil(TOP - c.y)) : 0;
   const depthM = World.INFO[G.l] ? World.INFO[G.l].d : 12;
-  const lName = TITLE[G.l] ? TITLE[G.l][0] : '';
   const litNow = flameOn() && G.hal.lamp <= 0;
-  const key = [c ? 'C' + rem : G.l, oilStep, litNow ? 1 : 0, lie ? 1 : 0, G.kor, G.val, G.alt + G.ken, sanStep, NAPAS(), showAir ? airStep : -1, rc ? rc.t + rc.cls : '', G.daily ? 1 : 0].join('|');
+  const key = [c ? 'C' + rem : G.l, oilStep, litNow ? 1 : 0, lie ? 1 : 0, G.kor, G.val, G.alt + G.ken, sanTier, showAir ? airStep : -1, rc ? rc.t + rc.cls : '', G.daily ? 1 : 0].join('|');
   if (key !== hl || f) {
     hl = key;
+    const ropeIc = '<svg viewBox="0 0 16 16" fill="none"><path d="M8 1.5c2 2-2 4 0 6s-2 4 0 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     let html = '';
     if (c) {
       const pct = clamp(c.y / TOP, 0, 1) * 100;
-      html = `<div class="stHead"><b>MEMANJAT</b><span>${rem}m ke mulut sumur</span></div>`
-        + `<div class="stMet"><div class="stMetLbl"><span>Tinggi</span><span>${Math.round(pct)}%</span></div><div class="stTrack"><div class="stFill climb" style="width:${pct.toFixed(0)}%"></div></div></div>`;
-      if (rc) html += `<div class="stRope ${rc.cls}">${rc.t}</div>`;
+      html = stArcSvg(pct, true, false, true)
+        + `<div class="stCol"><span class="stDepth">↑ ${rem}m</span>`
+        + (rc ? `<span class="stRope ${rc.cls}">${ropeIc}${rc.t}</span>` : '')
+        + `</div>`;
     } else {
       const lit = flameOn() && G.hal.lamp <= 0;
-      const oilCls = !lit ? 'off' : oilVal <= 20 ? 'low' : '';
-      const oilLblCls = oilVal <= 20 && lit ? 'crit' : !lit ? 'warn' : '';
-      const sanCls = G.san < 25 ? 'crit' : G.san < 45 ? 'warn' : '';
-      const airCls = G.air < .36 ? 'crit' : '';
-      html = `<div class="stHead"><b>LAPIS ${G.l} · ${depthM}m</b><span>${aman(lName)}</span></div>`
-        + `<div class="stMet"><div class="stMetLbl ${oilLblCls}"><span>Lentera${lit ? '' : ' (Padam)'}</span><span>${oilVal}%</span></div><div class="stTrack"><div class="stFill oil ${oilCls}" style="width:${oilVal}%"></div></div></div>`
-        + `<div class="stMet"><div class="stMetLbl ${sanCls}"><span>Napas</span><span>${NAPAS()}</span></div><div class="stTrack"><div class="stFill san ${sanCls}" style="width:${sanStep}%"></div></div></div>`;
-      if (showAir) {
-        html += `<div class="stMet"><div class="stMetLbl air ${airCls}"><span>Udara</span><span>${airStep}%</span></div><div class="stTrack"><div class="stFill air ${airCls}" style="width:${airStep}%"></div></div></div>`;
-      }
-      let meta = `<span>Korek <b>${lie ? 9 : G.kor}</b></span>`;
-      if (G.l === 2) meta += `<span>Pintu air <b>${G.val}/2</b></span>`;
-      else if (G.l === 3) meta += `<span>Kendi <b>${lie ? 0 : G.alt + G.ken}/3</b></span>`;
-      if (G.daily) meta += `<span>Harian ${aman(dailyLabel(G.daily))}</span>`;
-      html += `<div class="stMeta">${meta}</div>`;
-      if (rc) html += `<div class="stRope ${rc.cls}">${rc.t}</div>`;
+      const low = oilVal <= 20;
+      const matchIc = '<svg viewBox="0 0 16 16" fill="none"><path d="M5 13l6-7" stroke="#c8a878" stroke-width="1.6" stroke-linecap="round"/><circle cx="11.5" cy="5.2" r="2.2" fill="#e6743c"/></svg>';
+      let icons = `<span class="stIc" title="Korek">${matchIc}${lie ? 9 : G.kor}</span>`;
+      if (G.l === 2) icons += `<span class="stIc" title="Pintu air"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="#d8c096" stroke-width="1.4"/><path d="M8 3v10M3 8h10" stroke="#d8c096" stroke-width="1.2"/></svg>${G.val}/2</span>`;
+      else if (G.l === 3) icons += `<span class="stIc" title="Kendi"><svg viewBox="0 0 16 16" fill="none"><path d="M6 3h4M6.5 3v2c-2 .8-3 2.5-3 4.5 0 2.5 2 4 4.5 4s4.5-1.5 4.5-4c0-2-1-3.7-3-4.5V3" stroke="#d8c096" stroke-width="1.3"/></svg>${lie ? 0 : G.alt + G.ken}/3</span>`;
+      html = stArcSvg(oilVal, lit, low, false)
+        + `<div class="stCol">`
+        + `<span class="stDepth">L${G.l} · ${depthM}m${G.daily ? ' · H' : ''}</span>`
+        + stPulseSvg(G.san)
+        + `<div class="stIcons">${icons}</div>`
+        + (showAir ? `<div class="stAir${G.air < .36 ? ' crit' : ''}"><i style="width:${airStep}%"></i></div>` : '')
+        + (rc ? `<span class="stRope ${rc.cls}">${ropeIc}${rc.t}</span>` : '')
+        + `</div>`;
     }
     $('#info').innerHTML = html;
     $('#info').classList.toggle('bad', (G.san < 42 || (G.und && G.air < .4)) && !c);
@@ -1265,10 +1291,12 @@ H.menu = () => {
   for (const a in amb) amb[a].set(a === 'wind' ? .25 : a === 'drone' ? .16 : 0, .5);
   const e = store.get('ends', []), lq = store.get('lastQuit', null), dp = store.get('deepest', 0);
   const parts = [];
-  if (e.length) parts.push(`Akhir terbuka (${e.length} dari 4):<br>` + END_LIST.map(([k, nama, hint]) => e.includes(k) ? `<b>${nama}</b>` : `<i>${hint}</i>`).join('<br>'));
-  if (lq && !e.length) parts.push(`<i>Terakhir berhenti di kedalaman ${lq.depth} meter.</i>`);
-  else if (dp >= 27 && !e.length) parts.push(`<i>Kedalaman terdalam tercatat: ${dp} meter.</i>`);
-  $('#rec').innerHTML = parts.join('<br>');
+  if (e.length) {
+    const unlocked = END_LIST.filter(([k]) => e.includes(k)).map(([, nama]) => `<b>${aman(nama)}</b>`).join(' · ');
+    parts.push(`Akhir ${e.length}/4` + (unlocked ? ` · ${unlocked}` : ''));
+  } else if (lq) parts.push(`Terakhir · ${lq.depth}m`);
+  else if (dp >= 27) parts.push(`Terdalam · ${dp}m`);
+  $('#rec').innerHTML = parts.join(' · ');
 };
 Art.make(); World.make(); E.init($('#cv')); E.setMask('lentera'); E.setAtt(1.25, .03);
 Kendali.init({ stick: true, look(x, y) { if (mode !== 'play') return; P.yaw += x * .0024 * opt.sens; P.pitch = clamp(P.pitch - y * .0024 * opt.sens, -1.3, 1.3); P.mx = clamp(P.mx - x * .0009, -.16, .16); P.my = clamp(P.my - y * .0009, -.12, .12); }, buttons: [['Pakai', 'KeyE', { right: 16, bottom: 88 }, 1, 78], ['Lentera', 'KeyF', { right: 102, bottom: 18 }, 0, 64], ['Tali', 'KeyQ', { right: 16, bottom: 176 }, 1, 66], ['Buku', 'KeyJ', { right: 76, top: 10 }, 0, 52], ['Jeda', 'Escape', { right: 12, top: 10 }, 0, 52]], pad: { 0: 'KeyE', 2: 'KeyF', 3: 'KeyJ', 4: 'KeyQ', 5: 'KeyQ', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' }, close: [] });

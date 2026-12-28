@@ -50,7 +50,17 @@ function cue(t, x, z, d) {
 function arsipBunyi() { return riwayatBunyi.slice(); }
 function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0; if (obT > 0 && (obT -= dt) <= 0) { const c = $('#ob'); if (c) c.style.opacity = 0; } }
 let pr = '', br = -1;
-function prompt(t, bar = 0, k = "E") { if (t !== pr) { pr = t; $("#pr").innerHTML = t ? `<span><b>${k}</b>` + t + '</span>' : ''; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
+function prompt(t, bar = 0, k = "E") {
+  if (t !== pr) {
+    pr = t;
+    if (!t) $("#pr").innerHTML = '';
+    else {
+      const th = /^Tahan:\s*/i.test(t), isi = th ? t.replace(/^Tahan:\s*/i, '') : t;
+      $("#pr").innerHTML = `<span><b>${k}</b>${isi}${th ? '<em>tahan</em>' : ''}</span>`;
+    }
+  }
+  const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; }
+}
 
 /* ---------- kartu cerita: [[judul, isi, detik], ...] ---------- */
 let deck = null;

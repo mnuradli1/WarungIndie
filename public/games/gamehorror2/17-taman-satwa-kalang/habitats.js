@@ -1,4 +1,5 @@
 "use strict";
+const directionPosts17=[];
 function expandPark() {
   const sites = [
     [-80, -80, "TOWER"],
@@ -128,6 +129,7 @@ function expandPark() {
     for (let z of [-60, -20, 20, 60]) {
       let X = x - 3.44,
         Z = z - 3.48;
+      directionPosts17.push({x:X,z:Z});
       box(iron, X, 1.35, Z, 0.11, 2.7, 0.11);
       for (let s of [-1, 1]) {
         let front = s === 1,

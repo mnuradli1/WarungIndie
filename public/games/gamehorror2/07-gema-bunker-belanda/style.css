@@ -1103,20 +1103,169 @@ html, body {
 #floor-reading.air-ready{color:#baf5d7;background:#16443b;font-weight:bold}
 #floor-reading.air-danger{color:#ffd9cb;background:#592621;font-weight:bold}
 
-/* Sonar hidrofon */
-:root{--dial-ink:#83ddd0}
-.start-title{font:bold 47px/1 monospace;letter-spacing:.22em;text-indent:.22em;color:#a2e0d3;text-shadow:0 -7px #74cabc35,0 7px #74cabc35,0 14px #74cabc19}
-#btn-start{border-radius:0 28px 28px 0;border:1px solid #497873;color:#ace4da;background:repeating-radial-gradient(circle at right,#63bbae55 0 1px,transparent 2px 9px) right/54px 100% no-repeat,#0c2225}
-.hud-top{border-bottom:1px solid #4a827b;background:linear-gradient(120deg,#15322f,#060d0edb)}
-.hud-bearing{color:#92dbcf;letter-spacing:.13em}
-.hud-key-pill{color:#e4cb88;border:2px double #a49467;border-radius:50%}
-.stealth-strip{background-image:repeating-linear-gradient(90deg,#85b9b047 0 1px,transparent 1px 8px)}
-.controls-deck .tac-btn{border-radius:50% 50% 8px 8px/20px 20px 8px 8px;box-shadow:inset 0 0 0 3px #020909,inset 0 0 0 4px #557674,inset 0 0 17px #6bb5ad40}
-.controls-deck .tac-clap{background-image:repeating-radial-gradient(circle at 50% 25%,#89ffdb24 0 1px,transparent 1px 8px)}
-.tac-clap:active{box-shadow:0 0 20px #7bffdc88}
+/* ==================== BESPOKE 1942 RUSTED BRASS & OLIVE-STEEL BUNKER INSTRUMENT ==================== */
+:root { --dial-ink: #d4b97a; }
 
-#hud-keys{position:relative}
-#hud-keys::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:linear-gradient(90deg,transparent 30%,#051b1c 30% 35%,transparent 35% 64%,#051b1c 64% 69%,transparent 69%),linear-gradient(90deg,#f2ce84 var(--reading,0%),#ffffff26 0)}
+.hud-top {
+  background: url("../shared/ui-textures/07-bunker-brass.webp") top center/cover no-repeat;
+  border-bottom: 1.5px solid #8a7241;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 11px 8px;
+}
+.hud-key-pill {
+  background: radial-gradient(circle at 35% 30%, #4b3e22, #1b160b);
+  color: #f0d797;
+  border: 1.5px solid #a88d50;
+  border-radius: 999px;
+  padding: 4px 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 168, 0.3), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.hud-sector {
+  color: #e9e0c7;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+.hud-bearing {
+  color: #c2b68f;
+  letter-spacing: 0.9px;
+}
+.hud-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a3525, #17150e);
+  border: 1.5px solid #7c693e;
+  color: #e2d4ae;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 190, 0.22);
+}
+
+/* 1942 Military Olive-Steel & Knurled Brass Bottom Control Plate */
+.controls-deck {
+  padding: 12px 10px calc(11px + env(safe-area-inset-bottom, 0px));
+  background: url("../shared/ui-textures/07-bunker-brass.webp") top center/cover no-repeat;
+  border-top: 2px solid #967b44;
+  box-shadow: 0 -10px 26px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 228, 158, 0.28);
+}
+.controls-deck .deck-row {
+  gap: 8px;
+  align-items: center;
+}
+.controls-deck .tac-btn {
+  min-height: 60px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(28, 30, 22, 0.94), rgba(14, 16, 11, 0.98));
+  border: 1.5px solid #6b5c39;
+  box-shadow: inset 0 1px 0 rgba(235, 212, 150, 0.18), 0 3px 0 #10120c, 0 5px 12px rgba(0, 0, 0, 0.55);
+  color: #e6dec4;
+  gap: 2px;
+}
+.controls-deck .tac-btn:active, .controls-deck .tac-btn.held {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.controls-deck .tac-clap {
+  border-radius: 50%;
+  width: 66px;
+  height: 66px;
+  min-height: 66px;
+  margin: 0 auto;
+  border: 2px solid #b89852;
+  background: radial-gradient(circle at 38% 30%, #4e4226, #1c180d 72%);
+  box-shadow: inset 0 0 0 3px rgba(20, 17, 10, 0.85), inset 0 0 0 4.5px rgba(218, 186, 112, 0.35), 0 4px 12px rgba(0, 0, 0, 0.65);
+  color: #f8e5b2;
+}
+.controls-deck .tac-clap:active {
+  box-shadow: 0 0 18px rgba(226, 194, 114, 0.55), inset 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+.controls-deck .tac-loud {
+  border-color: #9e6b36;
+  background: linear-gradient(180deg, rgba(44, 30, 16, 0.94), rgba(20, 14, 8, 0.98));
+  color: #f2cf96;
+}
+.controls-deck .tac-breath {
+  border-color: #5b7561;
+  background: linear-gradient(180deg, rgba(22, 34, 26, 0.94), rgba(11, 18, 13, 0.98));
+  color: #cde3d0;
+}
+.tac-main {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.tac-sub {
+  font-size: 9px;
+  color: #b7a97e;
+}
+.tac-sub:empty { display: none; }
+.tac-cd { background: #d4b062; height: 2.5px; }
+
+/* 1942 Brass & Olive-Steel Start Screen */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 42%, rgba(12, 16, 11, 0.25) 0%, rgba(4, 6, 4, 0.92) 78%);
+}
+.start-kicker {
+  color: #bfa568;
+  letter-spacing: 3px;
+  font-size: 10px;
+}
+.start-title {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 52px;
+  line-height: 0.96;
+  letter-spacing: 14px;
+  text-indent: 14px;
+  color: #efe2be;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.96), 0 0 18px rgba(196, 166, 94, 0.24);
+}
+.start-sub {
+  margin-top: 8px;
+  color: #a89d7a;
+  letter-spacing: 3.5px;
+  font-size: 10.5px;
+}
+#btn-start {
+  border-radius: 6px;
+  border: 1.5px solid #b89852;
+  background: url("../shared/ui-textures/07-bunker-brass.webp") center/cover no-repeat;
+  color: #f8ebc8;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2.8px;
+  min-height: 50px;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 174, 0.34), 0 8px 24px rgba(0, 0, 0, 0.72);
+  text-shadow: 0 2px 6px #000;
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 4px;
+  background: rgba(20, 22, 15, 0.78);
+  border: 1px solid rgba(180, 154, 94, 0.32);
+  color: #c7bc9b;
+}
+
+.stealth-strip {
+  background: rgba(18, 22, 15, 0.88);
+  border: 1px solid rgba(184, 152, 82, 0.45);
+  border-radius: 999px;
+}
+#hud-keys { position: relative; }
+#hud-keys::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -4px;
+  height: 2.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 30%, #16140c 30% 35%, transparent 35% 64%, #16140c 64% 69%, transparent 69%), linear-gradient(90deg, #f2ce84 var(--reading, 0%), rgba(255, 255, 255, 0.16) 0);
+}
+
+@media (max-height: 700px) {
+  .controls-deck { padding: 9px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .controls-deck .tac-btn { min-height: 52px; }
+  .controls-deck .tac-clap { width: 56px; height: 56px; min-height: 56px; }
+}
 
 /* Leave one fixed line for breathing even when a full breath hides it.
    Joining the phone or turning the pump must not move under a held thumb. */

@@ -133,7 +133,7 @@ function mutSync() {
     if (opt[k]) n++;
   }
   const bt = $('#bTant');
-  if (bt) bt.textContent = n ? `Mode Tantangan (${n} aktif)` : 'Mode Tantangan';
+  if (bt) bt.textContent = n ? `Tantangan (${n})` : 'Tantangan';
 }
 function toMenu() {
   const wasInGame = mode !== 'menu';
@@ -143,7 +143,7 @@ function toMenu() {
   const ob = $('#ob'); if (ob) { ob.textContent = ''; ob.style.opacity = 0; }
   if (document.pointerLockElement) document.exitPointerLock();
   $('#bCont').hidden = !store.get('save', null);
-  $('#bPlay').sure = false; $('#bPlay').textContent = 'Permainan baru';
+  $('#bPlay').sure = false; $('#bPlay').textContent = 'Mulai';
   mutSync();
   H.menu();
   if (wasInGame) veilFlash();
@@ -311,7 +311,7 @@ function boot() {
   $('#bCont').onclick = () => begin(true);
   $('#bPlay').onclick = e => {
     const b = e.currentTarget;
-    if (store.get('save', null) && !b.sure) { b.sure = true; b.textContent = 'Simpanan lama akan hilang. Mulai dari awal?'; return; }
+    if (store.get('save', null) && !b.sure) { b.sure = true; b.textContent = 'Hapus simpanan?'; return; }
     begin(false);
   };
   if ($('#bHari')) $('#bHari').onclick = () => begin(false, { daily: true });

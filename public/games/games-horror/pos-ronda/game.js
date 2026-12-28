@@ -86,9 +86,9 @@ function updOnboarding() {
   if (G.ob.started) G.ob.t -= dt;
   if ((G.ob.book && G.ob.ask && G.ob.pump) || (G.ob.started && G.ob.t <= 0)) { finishOb(); return; }
   let msg = '';
-  if (!G.ob.book && V && V.st === 'tunggu') msg = hp ? 'Ketuk Buku untuk mencocokkan warga' : '[B] Buka buku warga';
-  else if (!G.ob.ask && V && V.st === 'tunggu') msg = hp ? 'Ketuk pilihan 1–3 untuk bertanya & sorot mata' : '[1-3] Tanya & sorot mata';
-  else if (!G.ob.pump && (G.ob.ask || G.fuel < .93)) msg = hp ? 'Arahkan ke petromaks, tahan Aksi untuk memompa' : '[E] Tahan untuk pompa petromaks';
+  if (!G.ob.book && V && V.st === 'tunggu') msg = hp ? 'Buku · Cocokkan warga' : 'B · Buku warga';
+  else if (!G.ob.ask && V && V.st === 'tunggu') msg = hp ? '1–3 · Tanya' : '1–3 · Tanya';
+  else if (!G.ob.pump && (G.ob.ask || G.fuel < .93)) msg = hp ? 'Tahan Aksi · Pompa' : 'E · Pompa lampu';
   setObText(msg);
 }
 
@@ -159,8 +159,9 @@ function updPetroHUD() {
       const pct = clamp(Math.round((G.fuel ?? 1) * 100), 0, 100);
       if (pct !== lastFuelPct) {
         lastFuelPct = pct;
-        const bar = pEl.querySelector('.pbar i'), val = pEl.querySelector('.pval');
-        if (bar) bar.style.width = pct + '%';
+        const arc = pEl.querySelector('#petroArc'), ndl = pEl.querySelector('#petroNdl'), val = pEl.querySelector('.pval');
+        if (arc) arc.style.strokeDashoffset = (100 - pct).toFixed(1);
+        if (ndl) ndl.setAttribute('transform', `rotate(${(-48 + pct * .96).toFixed(1)} 68 53)`);
         if (val) val.textContent = pct + '%';
       }
       const low = (G.fuel ?? 1) < .3;
@@ -327,9 +328,11 @@ function consequence(c) {
   if (G.dark >= tk().padam) G.endT = 5.2;
 }
 function hud() {
-  const m = G.kent ? 0 : G.min || 0, ms = mutLabels();
+  const m = G.kent ? 0 : G.min || 0, ms = mutLabels(), lit = Math.max(0, 8 - G.dark);
   $('#jam').textContent = `0${G.hour}.${String(m).padStart(2, '0')}`;
-  $('#info').textContent = `Rumah menyala: ${8 - G.dark}` + (ms.length ? ` · ${ms.length} tantangan` : '');
+  let pips = '';
+  for (let i = 0; i < 8; i++) pips += `<i class="pip${i < lit ? ' lit' : ''}"></i>`;
+  $('#info').innerHTML = `<span class="hpips" aria-hidden="true">${pips}</span><span class="hcnt">${lit}/8${ms.length ? ` · T${ms.length}` : ''}</span>`;
 }
 
 /* ---------- makhluk di gelap ---------- */
@@ -384,8 +387,8 @@ function shriek() { G.hit = G.dt; Snd.fx.scream(opt.soft ? .35 : 1); G.tear = op
 function target() {
   if (G.jalan) return Cerita.bidik();
   const L0 = World.LAMP, a = aim(L0.x, L0.y, L0.z), b = aim(-.95, 2.06, -.85);
-  if (a > .955 && a >= b) return { k: 'pompa', t: 'Tahan untuk memompa petromaks' };
-  if (b > .95) return { k: 'kent', t: 'Pukul kentongan' };
+  if (a > .955 && a >= b) return { k: 'pompa', t: 'Pompa' };
+  if (b > .95) return { k: 'kent', t: 'Kentongan' };
   return null;
 }
 function hitKent() {
@@ -555,9 +558,9 @@ function ending(k) {
   nx();
 }
 function record() {
-  const sv = store.get('save', null); $('#bCont').hidden = !sv; if (sv) $('#bCont').textContent = `Lanjutkan jam 0${sv.hour}.00`;
+  const sv = store.get('save', null); $('#bCont').hidden = !sv; if (sv) $('#bCont').textContent = `Lanjutkan · 0${sv.hour}.00`;
   const e = store.get('ends', []).length, ms = mutLabels(activeMut('cerita'));
-  $('#rec').textContent = (e ? `Akhir yang sudah ditemukan: ${e} dari 4.` : '') + (ms.length ? `${e ? ' ' : ''}Tantangan aktif: ${ms.join(', ')}.` : '');
+  $('#rec').textContent = [e ? `Akhir ${e}/4` : '', ms.length ? `Tantangan · ${ms.join(', ')}` : ''].filter(Boolean).join(' · ');
 }
 function menu() {
   gelap(); hideViewmodel(); setObText(''); Cerita.bersih(); Hor.clear(); Snd.setRoom('pos'); G.jenis = 'cerita'; keys = {}; zoomOn = false; drag = false; Kendali.lepas();

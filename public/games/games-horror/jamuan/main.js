@@ -62,9 +62,9 @@ function teksLintasGim() {
 const MUT_NAMA = { mutKetat: 'Tanpa Jendela Intip', mutSatu: 'Satu Tatapan Berlebih', mutPeka: 'Tamu Lebih Peka' };
 const OB_TEKS = [
   '',
-  'Amati tamu di depanmu lalu tirukan gerakannya',
-  'Saat semua menunduk, kamu punya 3 detik untuk mengintip atau mencari adikmu',
-  'Jangan biarkan sepuluh kepala menoleh bersamaan',
+  'Tiru tamu depan',
+  'Tunduk · 3 dtk intip',
+  'Jaga batas tatapan',
 ];
 
 /* ---------- pemain ---------- */
@@ -242,15 +242,16 @@ const UI = {
     const main = G.mode === 'main' && !A.kelebihan; const n = A.jumlahTatap, bt = A.batas, lihat = main && (ATUR.hitung === 'selalu' || ATUR.hitung === 'otomatis' && (G.kes === 'santai' || A.skor || G.kes === 'biasa' && G.hidangan < 3)) && (n > 0 || G.kes === 'santai'); $('tatap').classList.toggle('on', lihat); if (n !== this.tatapan || bt !== this.batasTatap) { this.tatapan = n; this.batasTatap = bt; this.teks($('tN'), n); this.teks($('tB'), bt); $('tatap').classList.toggle('gawat', n >= bt * .66); }
     const c = this.cIsy; if (c) { const w = K.waktu; if (c.status !== 'tunggu' && w > c.t + .1 || w > c.t + c.lebar || c.status === 'batal') { this.cIsy = null; $('isyarat').classList.remove('on'); delete $('isyarat').dataset.hasil; const q = this.antreIsy.shift(); if (q && q.status === 'tunggu') this._tampilIsyarat(q); } else { const u = jepit((w - c.t0) / Math.max(.1, c.t - c.t0)); $('isyTitik').style.left = (u * 100).toFixed(1) + '%'; $('isyarat').classList.toggle('buka', w > c.t - .12); } }
     let pr = ''; const fa = P.jalan ? this.aksi : G.aksiAdegan || (P.bawah ? G.aksiKolong : null); let adaE = false, jndAksi = false, jndTampil = false;
-    if (fa) { const a = fa(); adaE = !!a; if (a) { pr = `<kbd>E</kbd> ${a.nama}`; if (G.tahanE) { this.uAksi += dt; this.kemajuan(this.uAksi / a.lama, a.nama); if (this.uAksi >= a.lama) { this.uAksi = 0; this.kemajuan(0); G.tahanE = false; a.f(); } } else if (this.uAksi) { this.uAksi = 0; this.kemajuan(0); } } else if (this.uAksi) { this.uAksi = 0; this.kemajuan(0); } }
+    const ringkasAksi = x => ({ buang: 'Buang nasi', pindah: 'Pindah kursi', genggam: 'Genggam', baca: 'Baca', bisik: 'Bisik' }[x.id] || x.nama);
+    if (fa) { const a = fa(); adaE = !!a; if (a) { pr = `<span><kbd>E</kbd> ${a.nama}${a.lama > .2 ? '<em>tahan</em>' : ''}</span>`; if (G.tahanE) { this.uAksi += dt; this.kemajuan(this.uAksi / a.lama, a.nama); if (this.uAksi >= a.lama) { this.uAksi = 0; this.kemajuan(0); G.tahanE = false; a.f(); } } else if (this.uAksi) { this.uAksi = 0; this.kemajuan(0); } } else if (this.uAksi) { this.uAksi = 0; this.kemajuan(0); } }
     else if (main && A.aktif && !P.transit) {
       const a = A.pilihanAksi(), b = A.pilihanPindah(); const ditunggu = (a && ['buang', 'baca', 'bisik'].includes(a.id) || b) && !A.cermin && A.nyonyaDekat(2.6);
-      if (ditunggu || A.terlarang && (a || b)) pr = '<span>Jangan sekarang. Ia di belakangmu.</span>';
-      else { if (a) pr += `<span>Tahan <kbd>E</kbd> ${a.nama}</span>`; if (b) pr += `<span>Tahan <kbd>F</kbd> ${b.nama}</span>`; }
+      if (ditunggu || A.terlarang && (a || b)) pr = '<span>Jangan sekarang</span>';
+      else { if (a) pr += `<span><kbd>E</kbd> ${ringkasAksi(a)}<em>tahan</em></span>`; if (b) pr += `<span><kbd>F</kbd> ${ringkasAksi(b)}<em>tahan</em></span>`; }
       adaE = !!a; document.body.classList.toggle('adaF', !!b);
       jndAksi = !!(A.jendelaTunduk && !ditunggu && !A.terlarang && (a || b));
       jndTampil = !!(A.jendelaTunduk && !ditunggu && !A.terlarang && (jndAksi || !G.mut.mutKetat));
-      if (!A.aksi) { const ts = P.tekanTunduk ? 0 : A.tahanSuapU; if (ts > .22) this.kemajuan(ts, 'Tahan untuk menelan — tenangkan 4 tatapan', true); else if (this._tsBar) this.kemajuan(0); this._tsBar = ts > .22; }
+      if (!A.aksi) { const ts = P.tekanTunduk ? 0 : A.tahanSuapU; if (ts > .22) this.kemajuan(ts, 'Telan · -4 tatapan', true); else if (this._tsBar) this.kemajuan(0); this._tsBar = ts > .22; }
     } else { document.body.classList.remove('adaF'); if (this._tsBar) { this._tsBar = false; this.kemajuan(0); } }
     if (jndTampil !== this._jnd) { this._jnd = jndTampil; this._jndT = 0; if (jndTampil) getar([12, 36, 16], { dur: 64, w: .30, s: .18 }); }
     const jndEl = $('jendela');
@@ -262,7 +263,7 @@ const UI = {
       const rasio = mengintip ? jepit(1 - A.tIntip / Math.max(.1, bIntip)) : jepit(1 - this._jndT / 3.0);
       jndEl.classList.toggle('intip', mengintip);
       const jt = $('jendelaTeks'), jb = $('jendelaBar');
-      if (jt) this.teks(jt, mengintip ? 'Mengintip — tunduk lagi sebelum ketahuan' : jndAksi ? 'Semua menunduk — celah aman untuk aksi' : 'Semua menunduk — celah singkat (3 dtk)');
+      if (jt) this.teks(jt, mengintip ? 'Intip · Tunduk lagi' : jndAksi ? 'Celah aksi' : 'Tunduk · 3 dtk');
       if (jb && jb.firstElementChild) jb.firstElementChild.style.transform = `scaleX(${rasio.toFixed(3)})`;
     } else {
       jndEl.classList.remove('intip');
@@ -548,7 +549,7 @@ function pasangMenu() {
   $('bBaru').addEventListener('click', () => G.baru()); $('bLanjut').addEventListener('click', () => G.lanjutkan()); if ($('bHari')) $('bHari').addEventListener('click', e => G.mulaiHarian(!!e.shiftKey)); $('bTanpa').addEventListener('click', () => G.tanpaAkhir()); $('bSurat').addEventListener('click', () => UI.suratTerbuka && UI.suratTerbuka()); $('bTerus').addEventListener('click', () => G.lanjut()); $('bMenu').addEventListener('click', () => G.keMenu()); $('bMenu2').addEventListener('click', () => G.keMenu()); $('bUlang').addEventListener('click', () => { tutup('akhir'); const apa = $('bUlang').dataset.apa; if (apa === 'tanpa') G.tanpaAkhir(); else if (apa === 'harian') G.mulaiHarian(false); else if (apa === 'harianTanpa') G.mulaiHarian(true); else G.lanjutkan(); }); $('bRingan').addEventListener('click', () => { tutup('akhir'); G.simpanan.lanjut.kes = G.simpanan.kes = 'santai'; G.lanjutkan(); });
   for (const b of document.querySelectorAll('.penuh')) b.addEventListener('click', () => LAYAR.penuh(!LAYAR.sedangPenuh)); if (!LAYAR.bisaPenuh) for (const b of document.querySelectorAll('.penuh')) b.hidden = true;
 }
-const KET_KES = { santai: 'Waktu meniru panjang, petunjuk selalu tampil, tatapan tidak menular.', biasa: 'Petunjuk hanya di awal. Tatapan yang dibiarkan akan menular.', kelam: 'Hampir tanpa petunjuk, waktunya sempit, dan tamu mudah curiga.' };
+const KET_KES = { santai: 'Petunjuk aktif · Tatapan tenang', biasa: 'Tatapan menular', kelam: 'Tanpa petunjuk · Tempo sempit' };
 function mulai() {
   document.body.dataset.alat = KENDALI.alat; const cv = $('cv'); try { R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: URL_UJI }); } catch (e) { $('muat').innerHTML = '<p>Peramban ini tidak bisa menampilkan gambar 3D (WebGL2). Coba aktifkan akselerasi perangkat keras, atau pakai Chrome, Edge, atau Firefox terbaru.</p>'; return; }
   R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFShadowMap; R3.toneMapping = THREE.NoToneMapping; ADEGAN = new THREE.Scene(); KAM = new THREE.PerspectiveCamera(62, 1.7, .03, 120); const mt = MUTU.tingkat === 'rendah' ? 0 : 1; D = new Dunia(ADEGAN, mt); K = new Kerumunan(ADEGAN, mt); N = new Nyonya(ADEGAN, D); T = new TubuhSendiri(ADEGAN); PS = new Pasca(R3); J = new Penjadwal(); JS = new Penjadwal(); A = new Aturan(); P = new Pemain();

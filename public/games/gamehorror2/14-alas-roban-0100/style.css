@@ -1283,21 +1283,190 @@ html, body {
   }
 }
 
-/* Penanda ruas jalan, tombol kemudi */
-:root{--dial-ink:#d0e5cd}
-.start-title{font:700 32px/1 Arial,sans-serif;letter-spacing:-.035em;text-shadow:1px 2px #061f15;color:#e5e9d8;background:linear-gradient(115deg,#245541,#0b3025);border:2px solid;border-radius:6px;width:max-content;max-width:98%;margin-inline:auto;padding:10px 16px;transform:perspective(290px) rotateY(-9deg)}
-.start-title::after{content:"BATANG     ↑     KM 10";font:700 12px/1.2 Arial,sans-serif;display:block;border-top:1px solid;margin-top:6px;padding-top:5px;letter-spacing:.12em}
-#btn-start{color:#f8cd78;border:2px solid #a28359;border-radius:50px;box-shadow:0 0 0 3px #090b09,inset 0 0 14px #d18c333b;background:#16140e}
-.hud-top{background:repeating-linear-gradient(42deg,#ffffff05 0 2px,transparent 2px 4px),#090b0be6;border-bottom:1px solid #726349}
-.hud-km{font:bold 16px monospace;background:#141411;color:#ffd68b;text-shadow:0 0 6px #f79d39aa;letter-spacing:.04em}
-.hud-speed{font-weight:bold;color:#eae7d5}
-.steer-btn{background-image:repeating-linear-gradient(112deg,#77756819 0 2px,transparent 2px 5px);border:2px ridge #59574f}
-#btn-steer-left{border-radius:32px 2px 2px 10px}
-#btn-steer-right{border-radius:2px 32px 10px 2px}
-.control-deck .sys-btn{border-bottom:4px solid #393a32;box-shadow:inset 0 2px #ffefcf26}
+/* ==================== BESPOKE 1994 INDONESIAN SEDAN COCKPIT DASHBOARD UI ==================== */
+:root { --dial-ink: #8ce2a4; }
 
-#hud-speed{position:relative}
-#hud-speed::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(110deg,#171816 0 1px,transparent 1px 5px),linear-gradient(90deg,#ffc570 var(--reading,0%),#ffffff26 0)}
+/* Minimal 90s Automotive Instrument Cluster Top Strip */
+.hud-top {
+  background: linear-gradient(180deg, rgba(8, 10, 11, 0.94) 0%, rgba(8, 10, 11, 0.65) 75%, transparent 100%);
+  border-bottom: 0;
+  padding: calc(7px + env(safe-area-inset-top, 0px)) 10px 6px;
+}
+.hud-km {
+  font: 700 14.5px/1 var(--mono);
+  background: #08120c;
+  color: #6df298;
+  border: 1px solid rgba(109, 242, 152, 0.35);
+  border-radius: 3px;
+  padding: 3px 7px;
+  text-shadow: 0 0 8px rgba(109, 242, 152, 0.6);
+  letter-spacing: 0.06em;
+}
+.hud-speed {
+  position: relative;
+  font-weight: 700;
+  color: #ffcf72;
+  text-shadow: 0 0 6px rgba(255, 184, 62, 0.45);
+}
+#hud-speed::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ffcf72 var(--reading, 0%), rgba(255, 255, 255, 0.14) 0);
+}
+.hud-beam {
+  background: rgba(10, 26, 18, 0.85);
+  border: 1px solid rgba(109, 242, 152, 0.45);
+  color: #82f5a8;
+  border-radius: 999px;
+}
+.hud-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(16, 18, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #dfe4e8;
+}
+
+/* Sculpted Matte-Black Pebbled 1994 Sedan Vinyl Dashboard Fascia */
+.control-deck {
+  background: url("../shared/ui-textures/14-car-dash.webp") top center/cover no-repeat;
+  border-top: 2px solid #353840;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  padding: 10px 10px calc(9px + env(safe-area-inset-bottom, 0px));
+  gap: 6px;
+}
+.dash-ticker {
+  background: #080d0b;
+  border: 1px solid #26382e;
+  border-radius: 4px;
+  color: #a9d9b8;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+#vehicle-state {
+  font-size: 10px;
+  color: #b7c2ba;
+  background: rgba(8, 10, 12, 0.62);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+
+/* Ergonomic Steering Grips + Recessed Pedal / Shifter Keys */
+.steer-btn {
+  background: linear-gradient(180deg, #2d3036, #14161a);
+  border: 1.5px solid #4d525c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #07080a;
+  color: #edf1f5;
+}
+.steer-btn:active, .steer-btn.active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+#btn-steer-left {
+  border-radius: 28px 6px 6px 14px;
+  border-left: 3px solid #68d68d;
+}
+#btn-steer-right {
+  border-radius: 6px 28px 14px 6px;
+  border-right: 3px solid #68d68d;
+}
+#btn-gear {
+  border-radius: 6px;
+  border-color: #a8874c;
+  background: linear-gradient(180deg, #332a1d, #18140e);
+  color: #ffe2a4;
+}
+#btn-brake {
+  border-radius: 6px;
+  border-color: #b5454a;
+  background: linear-gradient(180deg, #4a1c20, #220b0d);
+  color: #ffdce0;
+}
+
+/* 4 Backlit 90s Automotive Dashboard Stalk Switches */
+.control-deck .sys-btn {
+  border-radius: 8px;
+  border: 1.5px solid #3f434c;
+  border-bottom: 3px solid #16181c;
+  background: linear-gradient(180deg, #23262c, #111317);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.55);
+  color: #d6dde3;
+  min-height: 48px;
+}
+.control-deck .sys-btn[aria-pressed="true"] {
+  border-color: #66b8ff;
+  color: #c2e4ff;
+  box-shadow: 0 0 12px rgba(82, 168, 255, 0.28), inset 0 0 10px rgba(82, 168, 255, 0.16);
+}
+.sys-sub { display: none; }
+
+/* Pantura Green Highway Overhead Sign Start Screen */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 42%, rgba(8, 16, 12, 0.2) 0%, rgba(2, 4, 4, 0.94) 80%);
+}
+.start-clock {
+  color: #6df298;
+  letter-spacing: 3px;
+  text-shadow: 0 0 10px rgba(109, 242, 152, 0.5);
+}
+.start-title {
+  font: 800 32px/1 var(--sans);
+  letter-spacing: 2px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  color: #f4f7ec;
+  background: linear-gradient(145deg, #1b5c42, #0d3827);
+  border: 2.5px solid #eef2e4;
+  border-radius: 8px;
+  width: max-content;
+  max-width: 96%;
+  margin: 8px auto 0;
+  padding: 12px 20px;
+  transform: none;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78);
+}
+.start-title::after {
+  content: "BATANG   ↑   KM 10";
+  font: 700 11px/1.2 var(--sans);
+  display: block;
+  border-top: 1.5px solid rgba(244, 247, 236, 0.55);
+  margin-top: 7px;
+  padding-top: 6px;
+  letter-spacing: 3px;
+  color: #ffe28a;
+}
+.start-sub {
+  margin-top: 10px;
+  color: #a6b4aa;
+  letter-spacing: 2px;
+}
+#btn-start {
+  border-radius: 999px;
+  min-height: 52px;
+  background: linear-gradient(180deg, #272a30, #121418);
+  color: #ffd680;
+  border: 2px solid #c99748;
+  box-shadow: 0 0 0 4px rgba(201, 151, 72, 0.14), 0 10px 26px rgba(0, 0, 0, 0.78);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2.6px;
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(12, 16, 15, 0.78);
+  border: 1px solid rgba(130, 186, 148, 0.28);
+  color: #c6d8cb;
+}
+
+@media (max-height: 700px) {
+  .control-deck { padding: 7px 8px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+  .control-deck .sys-btn { min-height: 42px; }
+}
 
 .brake-touch { display:none }
 @media (pointer:coarse) {

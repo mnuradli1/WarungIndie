@@ -481,7 +481,7 @@ const Engine = (() => {
 
   /* resolusi menyesuaikan kemampuan komputer */
   const TIERS = [180, 240, 320, 400, 480, 640];
-  const quality = { mode: 'auto', tier: 2, ceil: 5, awal: 2, simpan: null };
+  /* DESKTOP_480_TIER */ const quality = { mode: 'auto', tier: (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 2 : 4), ceil: 5, awal: 2, simpan: null };
   function fit() {
     if (!canvas) return;
     const w = TIERS[quality.tier], cw = canvas.clientWidth || innerWidth, ch = Math.max(1, canvas.clientHeight || innerHeight);

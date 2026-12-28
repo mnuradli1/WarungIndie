@@ -524,10 +524,11 @@ function act() {
     fright(0, 0.8);
     stun = 4;
     cool = 0;
-    notify(
-      "Card acquired. Leave at the south gate or follow a mission in your log.",
-      5,
-    );
+    const job=run.route?.mode==="campaign" && ["main","route"].includes(run.pin)
+      ? campaignSteps().find(step=>!step.done) : null;
+    notify(job?"Card acquired. "+job.text+".":
+      run.route?.mode==="campaign"?"Card acquired. Follow your ticket.":
+      "Card acquired. Leave at the south gate or follow a mission in your log.",5);
     return;
   }
   if (distance(p, exit) < 3.4) {
@@ -604,7 +605,7 @@ function beamSight17(){
     if(rollCall17.threat(enclosure))contact17(enclosure.mob,"pen",.55,16,true);
     return s;
   }
-  if(dogTimer>0)contact17(dog.body.position,"dog",.55,15,true);
+  if(blackDog17.threat)contact17(dog.body.position,"dog",.55,15,true);
   if(active&&stun<=0)contact17(hunter,"hunter",.68,15,false);
   const spirit=dread.aim();
   if(spirit)contact17(spirit,"haunt",-2,15.01,true);
@@ -911,10 +912,8 @@ function visitorCanWalk(x, z, r = 0.36) {
       Math.abs(z + 80) < 3 &&
       Math.abs(z + 80) > 1.39
     ) &&
-    ![-60, 20, 60].some(
-      (u) =>
-        Math.abs(x - u + 3.44) < 0.29 &&
-        [-60, -20, 20, 60].some((v) => Math.abs(z - v + 3.48) < 0.29),
+    !directionPosts17.some(post =>
+      Math.abs(x-post.x)<.29 && Math.abs(z-post.z)<.29
     ) &&
     !lamps.some((l) => (x - l.x) ** 2 + (z - l.z) ** 2 < r * r) &&
     !benchSolid17(x,z,r) &&
@@ -1116,7 +1115,7 @@ function update(dt) {
         ? "UV READY"
         : "["+control17("Space")+"] UV");
   const statusLine = hasPass
-    ? "SOUTH GATE"
+    ? run.route?.mode==="campaign" && run.route.chapter<7 ? "CARD IN HAND" : "SOUTH GATE"
     : count() === 6
       ? "QUARANTINE CARD"
       : expedition ? "PENS SECURED" : "RELAYS ONLINE";
@@ -1212,9 +1211,10 @@ function update(dt) {
         }
       }
       $("hint").classList.toggle("storyAction17",!!nearbyStory);
-      const tell=stalk17.prompt();
-      if (tell && (!readout17.hint || stalk17.state==="brace")) readout17.hint=tell;
+      const bite=blackDog17.prompt(),tell=bite||stalk17.prompt();
+      if (tell && (bite || !readout17.hint || stalk17.state==="brace")) readout17.hint=tell;
       $("hint").classList.toggle("counter17",!!tell && readout17.hint===tell);
+      $("hint").classList.toggle("hound17",!!bite);
       borrowed17.hud();
       classLine17.hud();
       senses17.hud();

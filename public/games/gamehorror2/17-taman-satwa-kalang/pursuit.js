@@ -153,7 +153,7 @@ const senses17 = (() => {
     if (active && !enclosure && stun <= 0) consider(hunter);
     if (rollCall17.threat(enclosure))
       consider(enclosure.mob);
-    if (dogTimer > 0) consider(dog.body.position);
+    if (blackDog17.threat) consider(dog.body.position);
     consider(dreadTarget());
     if (doorway?.seen) consider(lurker.position);
     consider(roadPredators.nearby());
@@ -640,6 +640,7 @@ const borrowed17=(()=>{
     }
   }
   return {reset,plant,tick,render,hud,cast,
+    get lastPrint(){return trace},
     get target(){return species===2?null:trace},
     get count(){return n}};
 })();

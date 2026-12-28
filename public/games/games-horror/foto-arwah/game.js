@@ -335,7 +335,7 @@ H.galeri = () => {
     clr.onclick = () => {
       if (!ok) { ok = true; clr.textContent = 'Ketuk lagi untuk menghapus semua'; return; }
       store.set('galeri', []); H.galeri();
-      const bg = $('#bGal'); if (bg) bg.textContent = 'Galeri Polaroid';
+      const bg = $('#bGal'); if (bg) bg.textContent = 'Galeri';
     };
   }
 };
@@ -401,15 +401,15 @@ function ending(k) {
 /* ---------- interaksi ---------- */
 const LOCK = { rias: 'Pintu ruang rias terkunci. Ada bau bedak.', anak: 'Terkunci. Dari dalam ada yang berbisik “sst”.', dapur: 'Gembok di pintu dapur panas kalau disentuh.', belakang: 'Terkunci. Lubang kuncinya ditutup lilin.', gelap: 'Kamar gelap. Terkunci, tapi lampu merahnya menyala.' };
 function targets() {
-  const L = []; if (!G.has) L.push({ x: -1.6, y: .9, z: 8.8, r: 2.2, c: .72, t: 'Raba meja', f: takeCam }); else L.push({ x: -1.6, y: 1, z: 8.7, r: 1.9, c: .8, t: 'Simpan, periksa laci film', f: desk });
-  L.push({ x: -2.2, y: 1.6, z: 5.1, r: 1.9, c: .86, t: 'Lihat foto keluarga', f: () => say(G.deaths ? 'Tujuh orang. Yang paling kanan makin mirip aku.' : 'Tujuh orang. Yang paling kanan wajahnya masih buram.') });
-  if (!G.has) return L; for (const i of ITEMS) if (!G.took.includes(i.id)) L.push({ x: i.x, y: i.y + .1, z: i.z, r: 1.7, c: .84, pri: .05, t: i.k === 'film' ? `Ambil film (${Math.ceil(i.n * dif().box)})` : i.k === 'perak' ? `Ambil film perak (${i.n})` : 'Hirup bunga tabur', f: () => pickUp(i) });
-  for (const k of ORDER) { const p = World.KLISE[k]; if (!G.klise.includes(k) && ready(k)) L.push({ x: p[0], y: p[1] + .15, z: p[2], r: 1.9, c: .8, pri: .12, hold: 1.4, t: 'Tahan: ambil klise', f: () => takeKlise(k) }); }
-  for (const d of W.doors) if (d.lock && d.id !== 'arsip') L.push({ x: d.x, y: 1.2, z: d.z, r: 1.7, c: .8, t: d.chain ? 'Pintu depan' : 'Buka pintu', f: () => { Snd.fx.click(); say(d.chain ? 'Rantainya tidak ada waktu aku masuk.' : LOCK[d.id]); } }); else if (d.id === 'arsip' && d.lock) L.push({ x: d.x, y: 1.2, z: d.z, r: 1.7, c: .8, t: G.cam > .9 ? 'Buka: gagangnya terlihat di sini' : 'Raba pintu', f: () => { if (G.cam > .9) { unlock('arsip'); say('Lewat kamera, pintu ini punya gagang.', 4); saveGame(); } else say('Tidak ada gagangnya. Setidaknya, tidak terasa.'); } });
-  L.push({ x: -7.1, y: .9, z: 8.3, r: 1.8, c: .85, t: 'Raba buku pesanan', f: pesanan });
-  if (G.open.includes('gelap')) L.push({ x: -5.1, y: 1.05, z: -13.4, r: 1.9, c: .82, t: 'Baca catatan kamar gelap', f: bukuGelap });
-  if (G.final === 1 && !G.g) L.push({ x: -7.4, y: .7, z: 1, r: 1.9, c: .75, pri: .2, hold: 1.2, t: 'Tahan: duduk di kursi studio', f: duduk }); if (G.open.includes('belakang')) L.push({ x: 7.3, y: .9, z: -13.1, r: 1.8, c: .9, t: 'Baca buku harian Darsa', f: () => { G.seen = 1; say('“Kalau modelnya tidak melihat ke lensa, tidak ada yang tertangkap. Jadi kupasang sesuatu yang membuat mereka menoleh.”', 7); } });
-  if (G.laid.length === 5 && G.final > 1) { L.push({ x: -4, y: .6, z: -8.6, r: 2, c: .8, hold: 2.5, t: 'Tahan: bakar semua klise', f: () => ending('bakar') }); L.push({ x: -9.2, y: 1.3, z: -10.6, r: 2, c: .8, hold: 2.5, t: 'Tahan: cetak klise matamu sendiri', f: () => ending('cetak') }); L.push({ x: -6.4, y: 1.1, z: -13.3, r: 2, c: .8, hold: G.jejak.length > 5 ? 2.5 : 0, t: G.jejak.length > 5 ? 'Tahan: lepas lensa, sebut nama mereka' : 'Lihat klise keenam', f: () => { if (G.jejak.length > 5) return ending('nama'); say('Anak kecil di kursi studio. Aku. Di baliknya tulisan Ibu: “Jangan dicetak. Tolong.” Api di bak dekat pintu. Alat cetak di dinding. Atau enam nama, kalau aku tahu semuanya.', 9); } }); }
+  const L = []; if (!G.has) L.push({ x: -1.6, y: .9, z: 8.8, r: 2.2, c: .72, t: 'Ambil kamera', f: takeCam }); else L.push({ x: -1.6, y: 1, z: 8.7, r: 1.9, c: .8, t: 'Simpan', f: desk });
+  L.push({ x: -2.2, y: 1.6, z: 5.1, r: 1.9, c: .86, t: 'Periksa', f: () => say(G.deaths ? 'Tujuh orang. Yang paling kanan makin mirip aku.' : 'Tujuh orang. Yang paling kanan wajahnya masih buram.') });
+  if (!G.has) return L; for (const i of ITEMS) if (!G.took.includes(i.id)) L.push({ x: i.x, y: i.y + .1, z: i.z, r: 1.7, c: .84, pri: .05, t: i.k === 'film' ? `Film +${Math.ceil(i.n * dif().box)}` : i.k === 'perak' ? `Perak +${i.n}` : 'Bunga', f: () => pickUp(i) });
+  for (const k of ORDER) { const p = World.KLISE[k]; if (!G.klise.includes(k) && ready(k)) L.push({ x: p[0], y: p[1] + .15, z: p[2], r: 1.9, c: .8, pri: .12, hold: 1.4, t: 'Ambil klise', f: () => takeKlise(k) }); }
+  for (const d of W.doors) if (d.lock && d.id !== 'arsip') L.push({ x: d.x, y: 1.2, z: d.z, r: 1.7, c: .8, t: d.chain ? 'Pintu depan' : 'Buka', f: () => { Snd.fx.click(); say(d.chain ? 'Rantainya tidak ada waktu aku masuk.' : LOCK[d.id]); } }); else if (d.id === 'arsip' && d.lock) L.push({ x: d.x, y: 1.2, z: d.z, r: 1.7, c: .8, t: G.cam > .9 ? 'Buka' : 'Periksa', f: () => { if (G.cam > .9) { unlock('arsip'); say('Lewat kamera, pintu ini punya gagang.', 4); saveGame(); } else say('Tidak ada gagangnya. Setidaknya, tidak terasa.'); } });
+  L.push({ x: -7.1, y: .9, z: 8.3, r: 1.8, c: .85, t: 'Baca', f: pesanan });
+  if (G.open.includes('gelap')) L.push({ x: -5.1, y: 1.05, z: -13.4, r: 1.9, c: .82, t: 'Baca', f: bukuGelap });
+  if (G.final === 1 && !G.g) L.push({ x: -7.4, y: .7, z: 1, r: 1.9, c: .75, pri: .2, hold: 1.2, t: 'Duduk', f: duduk }); if (G.open.includes('belakang')) L.push({ x: 7.3, y: .9, z: -13.1, r: 1.8, c: .9, t: 'Baca', f: () => { G.seen = 1; say('“Kalau modelnya tidak melihat ke lensa, tidak ada yang tertangkap. Jadi kupasang sesuatu yang membuat mereka menoleh.”', 7); } });
+  if (G.laid.length === 5 && G.final > 1) { L.push({ x: -4, y: .6, z: -8.6, r: 2, c: .8, hold: 2.5, t: 'Bakar klise', f: () => ending('bakar') }); L.push({ x: -9.2, y: 1.3, z: -10.6, r: 2, c: .8, hold: 2.5, t: 'Cetak klise', f: () => ending('cetak') }); L.push({ x: -6.4, y: 1.1, z: -13.3, r: 2, c: .8, hold: G.jejak.length > 5 ? 2.5 : 0, t: G.jejak.length > 5 ? 'Sebut nama' : 'Periksa', f: () => { if (G.jejak.length > 5) return ending('nama'); say('Anak kecil di kursi studio. Aku. Di baliknya tulisan Ibu: “Jangan dicetak. Tolong.” Api di bak dekat pintu. Alat cetak di dinding. Atau enam nama, kalau aku tahu semuanya.', 9); } }); }
   return L;
 }
 const ready = k => k === 'ratih' || (k === 'kembar' || k === 'lastri') && laid('ratih') || k === 'sum' && laid('kembar') && laid('lastri') || k === 'darsa' && laid('sum');
@@ -546,11 +546,23 @@ function updFeel(run = false) {
 }
 let mk = null; function setMode(force) { const m = G.dead ? 2 : G.cam > .5 ? 1 : 0; if (m === mk && !force) return; mk = m; if (m === 1) { setCamFov(46, true); E.setAtt(1.5, .045); } else if (m === 2) { setCamFov(64, true); E.setAtt(1.2, .08); } else { setCamFov(74, true); E.setAtt(1, .27); } }
 function vf() { const c = G && G.cam || 0; $('#lid').style.opacity = c <= 0 || c >= 1 ? 0 : 1 - Math.abs(c * 2 - 1); $('#vf').style.display = c > .5 ? 'block' : 'none'; $('#scot').style.opacity = c > .5 || !G || G.dead || G.end || mode === 'menu' ? 0 : 1; }
-let hudS = ''; function hud() {
+let hudS = '', flmS = ''; function hud() {
   vf(); $('#white').style.opacity = G.white < .02 ? 0 : G.white; const g = G.g, akar = document.documentElement;
-  const tag = G.harian ? ' · Harian' : (G.mut && (G.mut.lambat || G.mut.gelap || G.mut.satu) ? ' · Tantangan' : '');
-  const n = `${G.has ? '●'.repeat(Math.max(0, G.nap)) + '○'.repeat(Math.max(0, maxNap() - G.nap)) + ' napas' : ''}${tag}`;
-  if (n !== hudS) { hudS = n; $('#info').textContent = n; }
+  const tag = G.harian ? 'Harian' : (G.mut && (G.mut.lambat || G.mut.gelap || G.mut.satu) ? 'Tantangan' : '');
+  const mx = maxNap(), cur = clamp(G.nap, 0, mx);
+  const key = `${G.has ? cur + '/' + mx : ''}|${G.laid.length}|${tag}`;
+  if (key !== hudS) {
+    hudS = key;
+    if (!G.has && !tag) $('#info').innerHTML = '';
+    else {
+      let pips = '';
+      if (G.has) { for (let i = 0; i < mx; i++) pips += `<i class="npip${i < cur ? ' on' : ''}"></i>`; }
+      const wav = G.has ? '<svg class="nwav" viewBox="0 0 36 14" aria-hidden="true"><path d="M1 8H9L12 3L16 12L20 5L23 8H35"/></svg>' : '';
+      const kl = G.has ? `<span class="ntag">${G.laid.length}/5</span>` : '';
+      const tg = tag ? `<span class="ntag">· ${tag}</span>` : '';
+      $('#info').innerHTML = `${wav}${G.has ? `<span class="npips" aria-label="Napas ${cur} dari ${mx}">${pips}</span>` : ''}${kl}${tg}`;
+    }
+  }
   const open = !!(G.cam > .5 && g && g.open && inRing(g) && G.rl <= 0);
   akar.classList.toggle('kamera', !!(G.up && G.cam > .5));
   akar.classList.toggle('maut', open);
@@ -564,7 +576,10 @@ let hudS = ''; function hud() {
   if (rlb) rlb.classList.toggle('ok', ready);
   if (flm) flm.classList.toggle('ok', ready);
   if (led) led.className = open ? 'm' : ready ? (opt.soft ? 'ok soft' : 'ok') : '';
-  $('#ndl').style.transform = `rotate(${(-58 + G.needle * 116).toFixed(0)}deg)`; $('#flm').textContent = (G.ft === 'film' ? 'BIASA ' : 'PERAK ') + G[G.ft]; $('#rl').style.width = (G.rl > 0 ? 100 - G.rl / G.rlm * 100 : 100).toFixed(0) + '%';
+  $('#ndl').style.transform = `rotate(${(-58 + G.needle * 116).toFixed(0)}deg)`;
+  const fs = (G.ft === 'film' ? 'BIASA · ' : 'PERAK · ') + G[G.ft];
+  if (fs !== flmS) { flmS = fs; $('#flm').innerHTML = '<svg width="14" height="12" viewBox="0 0 14 12" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true"><rect x="1" y="1" width="12" height="10" rx="1"/><line x1="4" y1="1" x2="4" y2="11"/><line x1="10" y1="1" x2="10" y2="11"/></svg>' + fs; }
+  $('#rl').style.width = (G.rl > 0 ? 100 - G.rl / G.rlm * 100 : 100).toFixed(0) + '%';
 }
 /* bayangan: samar di kaki, dan memanjang ke dinding saat kilat menyala (di GPU sudah dihitung langsung oleh peta bayangan) */
 function bayangan(x, z, h, r) { E.shadow({ x, y: 3, z }, x, z, .42, h, .5, .45); if (G.jp && !(typeof Sinar !== 'undefined' && Sinar.hidup)) E.shadow({ x: P.x - Math.cos(P.yaw) * .4, y: 1.95, z: P.z - Math.sin(P.yaw) * .4 }, x, z, r + .06, h + .15, .75, 11); }
@@ -762,9 +777,9 @@ function updOb() {
     o.done = true; store.set('ob', true); el.style.opacity = 0; return;
   }
   let txt = '';
-  if (!o.senter) txt = alat === 'sentuh' ? '[Senter] Nyalakan atau padamkan senter' : '[F] Senter';
-  else if (G.has && !o.kamera) txt = alat === 'sentuh' ? '[Kamera] Angkat kamera untuk melihat arwah' : '[Klik Kanan / Kamera] Angkat kamera untuk melihat arwah';
-  else if (G.has && !o.potret) txt = alat === 'sentuh' ? '[Foto] Bidik saat lampu siap' : '[Klik Kiri / Potret] Bidik saat lampu siap';
+  if (!o.senter) txt = alat === 'sentuh' ? 'Senter' : 'F · Senter';
+  else if (G.has && !o.kamera) txt = alat === 'sentuh' ? 'Kamera · Bidik' : 'Klik Kanan · Kamera';
+  else if (G.has && !o.potret) txt = alat === 'sentuh' ? 'Foto · Potret' : 'Klik Kiri · Potret';
   if (txt !== o.last) { o.last = txt; el.textContent = txt; }
   el.style.opacity = txt ? 1 : 0;
 }
@@ -850,11 +865,11 @@ H.menu = () => {
   opt.dif = +$('#dif').value; G = fresh(); acak(0); G.did = ['kaca'];
   if (!amb.drone) { const n = { set() { } }; for (const k of ['drone', 'wind', 'fear', 'rain', 'static']) amb[k] = n; reset(); amb = {}; }
   else { reset(); for (const a in amb) amb[a].set(a === 'rain' ? .2 : a === 'drone' ? .12 : 0, .5); }
-  P.x = -3.4; P.z = 2.6; P.pitch = -.04; G.cam = 1; hudS = ''; $('#info').textContent = ''; vf(); $('#vf').style.display = 'none'; $('#white').style.opacity = 0;
+  P.x = -3.4; P.z = 2.6; P.pitch = -.04; G.cam = 1; hudS = ''; flmS = ''; $('#info').innerHTML = ''; vf(); $('#vf').style.display = 'none'; $('#white').style.opacity = 0;
   const bh = $('#bHari'), kode = kodeHarian(), doneH = (store.get('harianDone', []) || []).includes(kode);
-  if (bh) bh.textContent = `Tantangan Harian · ${kode}${doneH ? ' ✓' : ''}`;
+  if (bh) bh.textContent = doneH ? 'Harian ✓' : 'Harian';
   const bg = $('#bGal'), gal = store.get('galeri', []);
-  if (bg) bg.textContent = Array.isArray(gal) && gal.length ? `Galeri Polaroid (${gal.length})` : 'Galeri Polaroid';
+  if (bg) bg.textContent = Array.isArray(gal) && gal.length ? `Galeri (${gal.length})` : 'Galeri';
   const mm = $('#mem');
   if (mm) {
     const lq = store.get('lastQuit', null), ends = store.get('ends', []);

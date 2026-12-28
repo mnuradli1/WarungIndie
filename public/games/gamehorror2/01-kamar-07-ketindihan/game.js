@@ -2363,27 +2363,32 @@
     readout(elSignalStat, sigDead ? 'Sinyal hilang' : 'Sinyal 1 bar');
     elViewHp.classList.toggle('panic-high', bpmInt >= 112);
 
+    var flashWarn = state.threat?.kind === 'ceiling';
+    btnFlash.classList.toggle('is-cd', state.flashCd > 0);
+    btnFlash.classList.toggle('is-warn', flashWarn);
     if (state.flashCd > 0) {
       var maxCd = state.waking?.active ? .85 : state.battery <= 5 ? 3.8 : 2.6;
-      readout(elFlashSub, state.flashCd.toFixed(1) + 'd');
+      readout(elFlashSub, flashWarn ? 'jangan!' : state.flashCd.toFixed(1) + 's');
       elFlashCd.style.width = (clamp(1 - state.flashCd / maxCd, 0, 1) * 100).toFixed(0) + '%';
     } else {
-      readout(elFlashSub, state.threat?.kind==='ceiling' ? 'jangan!' :
-        state.waking?.active ? (state.waking.locked?'terkunci':'siap') : state.battery <= 5 ? 'lemah' : 'siap');
+      readout(elFlashSub, flashWarn ? 'jangan!' :
+        state.waking?.active ? (state.waking.locked ? 'TERKUNCI' : 'SIAP') : state.battery <= 5 ? 'LEMAH' : 'SIAP');
       elFlashCd.style.width = '0%';
     }
 
     var showBolt = (z === 'door' && state.view === 'room' && !state.waking?.active);
     if (!showBolt && state.holdingBolt) stopBoltHold();
     btnBolt.toggleAttribute('hidden', !showBolt);
+    var doorThreat = !!(state.threat && state.threat.kind === 'door');
+    btnBolt.classList.toggle('urgent', doorThreat && !state.holdingBolt);
     if (showBolt) {
       elBoltBar.style.width = Math.round(state.boltProgress * 100) + '%';
-      if (state.holdingBolt && state.threat && state.threat.kind === 'door') {
-        readout(elBoltSub, state.threat.kick>0?'TAHAN!':Math.round(state.boltProgress * 100) + '%');
-      } else if (state.threat && state.threat.kind === 'door') {
-        readout(elBoltSub, 'TAHAN SEKARANG');
+      if (state.holdingBolt && doorThreat) {
+        readout(elBoltSub, state.threat.kick > 0 ? 'TAHAN!' : Math.round(state.boltProgress * 100) + '%');
+      } else if (doorThreat) {
+        readout(elBoltSub, 'TAHAN!');
       } else {
-        readout(elBoltSub, 'tahan pintu');
+        readout(elBoltSub, 'TAHAN');
       }
     }
 
@@ -2395,7 +2400,7 @@
     btnEyes.classList.toggle('focused', state.focused);
     // Resolve higher-priority actions before touching the live caption.
     var progress=ceilingActive?eyesPct:state.focused?100:Math.round(state.quietTime*50);
-    var prompt=state.focused?'fokus':state.eyesClosed?'terpejam':ceilingActive?'pejamkan':'tahan';
+    var prompt=state.focused?'FOKUS':state.eyesClosed?(state.quietTime>0?Math.round(state.quietTime*50)+'%':'PEJAM'):ceilingActive?'TAHAN!':'TAHAN 2 Dtk';
     var message=state.threat?'ada sesuatu di kamar. buka mata!'
       :state.focused?'fokus • waktu reaksi +2,5 dtk'
       :'dengarkan hujan... '+Math.floor(state.quietTime*50)+'%';
@@ -2407,9 +2412,9 @@
       progress=Math.min(100,Math.floor(state.threat.latchTime*80));
       prompt=progress+'%';
       message='tahan sampai terdengar klik… '+prompt;
-    }else if(state.threat?.latchWindow>0&&!state.threat.triedLatch)prompt='tahan!';
+    }else if(state.threat?.latchWindow>0&&!state.threat.triedLatch)prompt='TAHAN!';
     if(state.fold.active){
-      prompt='BUKA MATA';
+      prompt='BUKA';
       elEyesCaption.toggleAttribute('hidden', true);
       elRoomCaption.toggleAttribute('hidden', false);
       readout(elRoomCaption, 'FLASH • '+zoneLabel(state.fold.target)+' • '+Math.ceil(state.fold.wait)+' dtk — kembalikan lantai ke bawah');
@@ -3478,7 +3483,7 @@
       micSensor.disable();
       btnMicToggle.classList.remove('active', 'denied');
       btnMicToggle.setAttribute('aria-pressed', 'false');
-      elMicLbl.textContent = 'Mic: Mati';
+      elMicLbl.textContent = 'MIC';
       elMicDot.hidden = true;
     } else {
       micSensor.enable().then(function (res) {
@@ -3486,11 +3491,11 @@
           btnMicToggle.classList.remove('denied');
           btnMicToggle.classList.add('active');
           btnMicToggle.setAttribute('aria-pressed', 'true');
-          elMicLbl.textContent = 'Mic: Aktif';
+          elMicLbl.textContent = 'MIC • ON';
         } else {
           btnMicToggle.classList.add('denied');
           btnMicToggle.setAttribute('aria-pressed', 'false');
-          elMicLbl.textContent = res.status === 'unsupported' ? 'Mic: Tak Ada' : 'Mic: Ditolak';
+          elMicLbl.textContent = 'MIC • X';
         }
       });
     }
@@ -3502,7 +3507,7 @@
       gyroSensor.disable();
       btnGyroToggle.classList.remove('active', 'denied');
       btnGyroToggle.setAttribute('aria-pressed', 'false');
-      elGyroLbl.textContent = 'Gyro: Mati';
+      elGyroLbl.textContent = 'GYRO';
       btnGyroCenter.hidden = true;
     } else {
       gyroSensor.enable().then(function (res) {
@@ -3510,12 +3515,12 @@
           btnGyroToggle.classList.remove('denied');
           btnGyroToggle.classList.add('active');
           btnGyroToggle.setAttribute('aria-pressed', 'true');
-          elGyroLbl.textContent = 'Gyro: Aktif';
+          elGyroLbl.textContent = 'GYRO • ON';
           btnGyroCenter.hidden = false;
         } else {
           btnGyroToggle.classList.add('denied');
           btnGyroToggle.setAttribute('aria-pressed', 'false');
-          elGyroLbl.textContent = res.status === 'unsupported' ? 'Gyro: Tak Ada' : 'Gyro: Ditolak';
+          elGyroLbl.textContent = 'GYRO • X';
         }
       });
     }
@@ -3568,8 +3573,9 @@
     elBadgeRules.hidden = true;
     elBadgeCalls.hidden = true;
 
-    btnBolt.classList.remove('held');
-    btnEyes.classList.remove('held', 'urgent');
+    btnFlash.classList.remove('is-cd', 'is-warn');
+    btnBolt.classList.remove('held', 'urgent');
+    btnEyes.classList.remove('held', 'urgent', 'focused');
     if (elEyesBar) elEyesBar.style.width = '0%';
     elBoltBar.style.width = '0%';
     elFlashCd.style.width = '0%';

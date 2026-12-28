@@ -22,7 +22,7 @@
       <div id="edge-right" class="edge-cue edge-right" aria-hidden="true"></div>
       <div id="edge-top" class="edge-cue edge-top" aria-hidden="true"></div>
 
-      <!-- Subtle minimal top HUD (only shown during gameplay) -->
+      <!-- Minimal floating nocturnal HUD (zero solid bar) -->
       <header id="hud-top" class="hud-top" hidden>
         <div class="hud-left">
           <span id="game-clock" class="hud-clock">02:00</span>
@@ -33,11 +33,11 @@
           <span id="hud-bpm" class="hud-bpm">68</span>
           <span id="hud-bat" class="hud-bat">88%</span>
           <button id="btn-mute" class="hud-icon" type="button" aria-label="Suara">
-            <svg id="ico-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
-            <svg id="ico-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+            <svg id="ico-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"/></svg>
+            <svg id="ico-sound-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
           </button>
           <button id="btn-note-quick" class="hud-icon" type="button" aria-label="Catatan Kamar" title="Sobekan Catatan">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
           </button>
         </div>
       </header>
@@ -79,36 +79,50 @@
       <!-- Ketindihan closed-eyelids subtle text -->
       <div id="eyes-caption" class="eyes-caption" hidden>jangan buka dulu...</div>
 
-      <!-- Bottom Room Tactile Deck (only shown in gameplay when phone is lowered) -->
+      <!-- Floating Matte-Slate Tactile Pills + Peeking Smartphone Edge -->
       <div id="room-deck" class="room-deck" hidden>
         <div class="room-actions-row">
           <button id="btn-flash" class="tac-btn tac-flash" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span class="tac-main">FLASH</span>
-            <span id="flash-sub" class="tac-sub">siap</span>
+            <span class="tac-row">
+              <span class="tac-led" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span class="tac-main">FLASH</span>
+            </span>
+            <span id="flash-sub" class="tac-sub"></span>
             <span id="flash-cd-bar" class="tac-cd"></span>
           </button>
 
           <button id="btn-bolt" class="tac-btn tac-bolt" type="button" hidden>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span class="tac-main">TAHAN GRENDEL</span>
-            <span id="bolt-sub" class="tac-sub">tahan pintu</span>
+            <span class="tac-row">
+              <span class="tac-led" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span class="tac-main">GRENDEL</span>
+            </span>
+            <span id="bolt-sub" class="tac-sub"></span>
             <span id="bolt-bar" class="tac-bolt-bar"></span>
           </button>
 
           <button id="btn-eyes" class="tac-btn tac-eyes" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-            <span class="tac-main">PEJAMKAN</span>
-            <span id="eyes-sub" class="tac-sub">tahan</span>
+            <span class="tac-row">
+              <span class="tac-led" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              <span class="tac-main">PEJAM</span>
+            </span>
+            <span id="eyes-sub" class="tac-sub"></span>
             <span id="eyes-bar" class="tac-eyes-bar"></span>
           </button>
         </div>
 
-        <!-- Diegetic Phone Bezel Grab Bar (raises phone smoothly from bottom!) -->
+        <!-- Realistic Black Anodized Smartphone Top-Edge Peeking from Bottom -->
         <button id="switch-hp" class="phone-grab-bar" type="button">
-          <span class="grab-pill"></span>
-          <span class="grab-label">ANGKAT HP</span>
-          <span id="dot-hp" class="grab-unread" hidden></span>
+          <span class="phone-edge-hw" aria-hidden="true">
+            <span class="grab-pill"></span>
+            <span class="phone-cam"></span>
+          </span>
+          <span class="phone-edge-row">
+            <span class="grab-label">ANGKAT HP</span>
+            <span id="dot-hp" class="grab-unread" hidden></span>
+          </span>
         </button>
       </div>
     </div>
@@ -116,7 +130,10 @@
     <!-- ==================== DIEGETIC RAISED SMARTPHONE OVERLAY ==================== -->
     <section id="view-hp" class="raised-phone" aria-label="Layar HP" hidden>
       <div class="rp-bezel-top">
-        <div class="rp-speaker"></div>
+        <div class="rp-hw">
+          <div class="rp-speaker"></div>
+          <span class="rp-cam" aria-hidden="true"></span>
+        </div>
         <div class="rp-status">
           <span id="rp-clock">02:00</span>
           <span class="rp-net" id="rp-carrier">4G • Lemah</span>
@@ -185,9 +202,9 @@
         <div id="call-log-list" class="call-log-list"></div>
       </div>
 
-      <!-- Lower Phone Back to Dark Bedroom -->
+      <!-- Physical Android Home-Pill to Lower Phone -->
       <button id="switch-kamar" class="phone-lower-bar" type="button">
-        <span class="grab-label">TURUNKAN HP — LIHAT KAMAR</span>
+        <span class="grab-label">TURUNKAN HP</span>
         <span id="dot-kamar" class="grab-danger" hidden></span>
         <span class="grab-pill"></span>
       </button>
@@ -198,13 +215,13 @@
       <div class="start-top-row">
         <a href="../index.html" class="minimal-link">← Antologi</a>
         <div class="sensor-icons">
-          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mode Mikrofon (Opsional)">
+          <button id="btn-mic-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Mikrofon">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-            <span id="mic-chip-lbl">Mic: Mati</span>
+            <span id="mic-chip-lbl">MIC</span>
           </button>
-          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope (Opsional)">
+          <button id="btn-gyro-toggle" class="sensor-chip" type="button" aria-pressed="false" title="Gyroscope">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-            <span id="gyro-chip-lbl">Gyro: Mati</span>
+            <span id="gyro-chip-lbl">GYRO</span>
           </button>
         </div>
       </div>
@@ -212,16 +229,14 @@
       <div class="start-center">
         <p id="real-clock-label" class="start-clock">02:00 WIB</p>
         <h1 class="start-title">KAMAR 07</h1>
-        <p class="start-sub">Kosan Bu Ratna • Lantai 2</p>
+        <p class="start-sub">02:00 — 04:30</p>
         <p id="returning-memory" class="start-memory" hidden></p>
       </div>
 
       <div class="start-bottom">
-        <p class="start-earphone">Gunakan earphone. Matikan lampu kamar.</p>
         <button id="btn-start" class="btn-enter" type="button">
-          TERBANGUN DI 02:00
+          MASUK KAMAR
         </button>
-        <p class="start-hint">Geser layar untuk menoleh • Saat aman, pejam 2 detik untuk fokus • Bertahan sampai 04:30</p>
       </div>
     </section>
 
@@ -258,14 +273,13 @@
     <div id="modal-note" class="modal-veil" hidden>
       <div class="modal-sheet">
         <div class="modal-head">
-          <span>SOBEKAN CATATAN • JEDA</span>
-          <button id="btn-close-note" class="modal-x" type="button">Lanjutkan</button>
+          <span>CATATAN • JEDA</span>
+          <button id="btn-close-note" class="modal-x" type="button">Lanjut</button>
         </div>
         <div class="crumpled-note compact">
           <ul id="pause-rules-list" class="cn-list"></ul>
           <p class="cn-sign">— laras, kamar 07</p>
         </div>
-        <p class="modal-foot">Permainan dijeda saat catatan ini terbuka.</p>
       </div>
     </div>
 
@@ -285,7 +299,7 @@
         <p id="gameover-cause" class="end-cause"></p>
         <p id="gameover-tip" class="end-tip"></p>
         <p id="gameover-stats" class="end-stats"></p>
-        <button id="btn-retry" class="btn-enter" type="button">ULANGI DARI 02:00</button>
+        <button id="btn-retry" class="btn-enter" type="button">ULANGI</button>
         <a href="../index.html" class="minimal-link center">← Kembali ke Antologi</a>
       </div>
     </section>

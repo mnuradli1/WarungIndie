@@ -419,7 +419,7 @@
     var now = new Date();
     var hh = String(now.getHours()).padStart(2, '0');
     var mm = String(now.getMinutes()).padStart(2, '0');
-    elRealClock.textContent = hh + ':' + mm + ' WIB • LORONG LT. 2';
+    elRealClock.textContent = hh + ':' + mm + ' WIB • LT. 2';
 
     if (meta.deaths > 0 || meta.wins > 0) {
       elRetMemory.hidden = false;
@@ -663,27 +663,27 @@
     elMeterNum.classList.toggle('ok', restored);
 
     if (restored) {
-      elMeterStatus.textContent = 'TOKEN TERISI';
-      elMeterHint.textContent = 'listrik kembali stabil. segera kembali ke kamar 04.';
+      elMeterStatus.textContent = 'TOKEN OK';
+      elMeterHint.textContent = 'PULANG KE KM 04';
       btnTokenHold.disabled = true;
-      elTokenHoldLbl.textContent = 'TOKEN SUDAH TERISI';
+      elTokenHoldLbl.textContent = 'TERISI';
     } else if (!allMain) {
       elMeterStatus.textContent = state.time < state.breakerErrorUntil ? 'SALAH URUTAN'
         : state.powerOut ? 'PADAM TOTAL' : 'MCB TURUN';
-      elMeterHint.textContent = state.tripStage === 1 ? 'naikkan sakelar yang turun. km 05 menyedot arus.'
-        : state.tripStage === 2 ? 'urutan • utama → lorong → km 04'
-        : 'tulisan terbalik • utama → km 04 → lorong';
-      if(state.pursuit?.plus)elMeterHint.textContent='nota baru • '+state.pursuit.sequence
-        .filter(function(id){return !state.mcb[id];}).map(function(id){return ['utama','lorong','km 04'][id];}).join(' → ');
+      elMeterHint.textContent = state.tripStage === 1 ? 'MCB → TOKEN'
+        : state.tripStage === 2 ? 'UTAMA → LORONG → KM 04'
+        : 'UTAMA → KM 04 → LORONG';
+      if(state.pursuit?.plus)elMeterHint.textContent=state.pursuit.sequence
+        .filter(function(id){return !state.mcb[id];}).map(function(id){return ['UTAMA','LORONG','KM 04'][id];}).join(' → ');
       btnTokenHold.disabled = true;
-      elTokenHoldLbl.textContent = 'NAIKKAN MCB DULU';
+      elTokenHoldLbl.textContent = 'NAIKKAN MCB';
     } else {
-      elMeterStatus.textContent = state.powerOut ? 'DARURAT 0 kWh' : 'KREDIT KRITIS';
+      elMeterStatus.textContent = state.powerOut ? '0.0 kWh' : 'KREDIT KRITIS';
       elMeterHint.textContent = !state.mcb[3]
-        ? 'km 05 terputus • pengisian lebih cepat 35%'
-        : 'tahan tombol token sambil dengarkan suara di belakangmu.';
+        ? 'KM 05 PUTUS • +35%'
+        : 'MCB → TOKEN';
       btnTokenHold.disabled = false;
-      elTokenHoldLbl.textContent = 'TAHAN UNTUK ISI TOKEN [T]';
+      elTokenHoldLbl.textContent = 'TAHAN UNTUK ISI TOKEN';
     }
 
     elPanelMeter.classList.toggle('overload',!!state.theft?.active);
@@ -714,11 +714,11 @@
     if(state.theft?.active){
       const f=state.theft;
       elMeterNum.textContent='API '+Math.floor(f.heat)+'%';
-      elMeterStatus.textContent=f.last!=null?(f.correct?'TERSEGEL • PANAS TURUN':'SALAH • PANAS +22%'):f.heat>=75?'BAHAYA • HAMPIR TERBAKAR':'ARUS CURIAN';
-      elMeterHint.textContent='Ketuk angka terbesar. Arus pindah tiap kali disentuh.';
+      elMeterStatus.textContent=f.last!=null?(f.correct?'TERSEGEL':'SALAH +22%'):f.heat>=75?'BAHAYA API':'ARUS CURIAN';
+      elMeterHint.textContent='KETUK AMPERE TERBESAR';
       elTokenHoldFill.style.width=Math.floor(f.heat)+'%';
       btnTokenHold.disabled=true;
-      elTokenHoldLbl.textContent='SEGEL • '+state.theft.round+' / '+(state.pursuit.plus?4:3);
+      elTokenHoldLbl.textContent='SEGEL '+state.theft.round+'/'+(state.pursuit.plus?4:3);
     }
     if(btnTokenHold.disabled)cancelTokenInput();
   }
@@ -953,8 +953,9 @@
     state.turnAnim = 1.0;
     Audio.playTurnRustle();
     btnTurn.classList.toggle('back', state.facing === -1);
-    elStepMain.textContent = state.facing === 1 ? 'MAJU' : 'PULANG';
-    elTurnSub.textContent = state.facing === 1 ? 'cek belakang' : 'hadap pln';
+    elStepMain.textContent = 'JALAN';
+    elStepSub.textContent = state.facing === 1 ? 'TAHAN' : 'PULANG';
+    elTurnSub.textContent = state.facing === 1 ? '' : 'PLN';
   }
 
   function toggleTorch() {
@@ -972,7 +973,7 @@
 
   function syncTorchUI() {
     btnTorch.classList.toggle('active', state.torchOn);
-    elTorchSub.textContent = state.torchOn ? 'nyala' : 'mati';
+    elTorchSub.textContent = state.torchOn ? 'NYALA' : 'MATI';
   }
 
   function setStepHeld(down, e) {
@@ -1078,7 +1079,7 @@
     // 1. At PLN Meter Panel (depth >= 4.45 & facing forward)
     if (state.depth >= 4.42 && state.facing === 1) {
       activeContext = { kind: 'meter' };
-      readout(elCtxLabel, state.tripNeedReturn ? 'CEK PANEL METERAN PLN' : 'BUKA PANEL METERAN PLN');
+      readout(elCtxLabel, state.tripNeedReturn ? 'CEK PANEL PLN' : 'BUKA PANEL PLN');
       setClass(btnContext, 'context-bar' + (!state.tripNeedReturn ? ' urgent' : ''));
       btnContext.toggleAttribute('hidden', false);
       return;
@@ -1087,7 +1088,7 @@
     // 2. Back at Kamar 04 after repairing panel (depth <= 0.55)
     if (state.depth <= 0.55 && state.tripNeedReturn) {
       activeContext = { kind: 'room04' };
-      readout(elCtxLabel, state.tripStage >= 3 ? 'MASUK KAMAR 04 — KUNCI PINTU' : 'MASUK KAMAR 04 & ISTIRAHAT');
+      readout(elCtxLabel, state.tripStage >= 3 ? 'KUNCI KM 04' : 'MASUK KM 04');
       setClass(btnContext, 'context-bar safe');
       btnContext.toggleAttribute('hidden', false);
       return;
@@ -1095,7 +1096,7 @@
 
     if(!state.pursuit.rack && Math.abs(state.depth-2.85)<.38){
       activeContext={kind:'rack'};
-      readout(elCtxLabel, 'GESER JEMURAN • HADANG LORONG');
+      readout(elCtxLabel, 'GESER JEMURAN');
       setClass(btnContext, 'context-bar');
       btnContext.toggleAttribute('hidden', false);
       return;
@@ -1106,7 +1107,7 @@
         var sc = LORE_SCRAPS[i];
         if (!state.loreFound[sc.id] && Math.abs(state.depth - sc.z) < 0.42) {
           activeContext = { kind: 'lore', scrap: sc };
-          readout(elCtxLabel, 'AMBIL SOBEKAN CATATAN (' + (loreCount() + 1) + '/3)');
+          readout(elCtxLabel, 'AMBIL CATATAN (' + (loreCount() + 1) + '/3)');
           setClass(btnContext, 'context-bar');
           btnContext.toggleAttribute('hidden', false);
           return;
@@ -1154,8 +1155,9 @@
     checkTokenKeeper(previousTime);
     state.facing = 1;
     btnTurn.classList.remove('back');
-    elStepMain.textContent = 'MAJU';
-    elTurnSub.textContent = 'cek belakang';
+    elStepMain.textContent = 'JALAN';
+    elStepSub.textContent = 'TAHAN';
+    elTurnSub.textContent = '';
 
     setupTrip(nextStage);
 
@@ -1512,15 +1514,17 @@
     btnGyroCenter.hidden = !(gyroSensor && gyroSensor.isEnabled());
 
     btnTurn.classList.remove('back');
-    elStepMain.textContent = 'MAJU';
-    elTurnSub.textContent = 'cek belakang';
+    elStepMain.textContent = 'JALAN';
+    elStepSub.textContent = 'TAHAN';
+    elTurnSub.textContent = '';
+    elCrouchSub.textContent = '';
     syncTorchUI();
 
     showCaption(
       state.nightmare
-        ? '02:00. malam kedua. lampu lorong mati total dan meteran sudah menjerit di ujung.'
-        : '02:00. meteran pln di ujung lorong bunyi tit.. tit.. aku harus keluar memeriksa panelnya.',
-      4.6,
+        ? '02:00. lampu lorong mati total. meteran menjerit di ujung.'
+        : '02:00. meteran di ujung lorong berbunyi tit.. tit..',
+      4.2,
       state.nightmare
     );
   }
@@ -1652,6 +1656,7 @@
     }
     // Visual weight shift only. Stealth still takes effect on the input frame.
     state.crouchAmt = lerp(state.crouchAmt, state.crouched ? 1 : 0,1-Math.exp(-dt*(state.crouched?11:7.8)));
+    readout(elCrouchSub, state.crouched ? 'DIAM' : '');
     elCrouchCaption.toggleAttribute('hidden', !state.crouched);
     elBreathStrip.toggleAttribute('hidden', !state.crouched && state.breath > 96);
     elBreathFill.style.width = Math.round(state.breath) + '%';
@@ -1816,12 +1821,12 @@
     readout(elHudBpm, String(state.bpm));
     elHudBpm.classList.toggle('high', state.bpm > 116);
 
-    readout(elStripDir, state.facing === 1 ? 'ARAH: PANEL PLN' : 'ARAH: KAMAR 04');
+    readout(elStripDir, state.facing === 1 ? 'PLN ▸' : '◂ KM 04');
     elStripDir.classList.toggle('back', state.facing === -1);
     elStripPos.style.left = Math.round((state.depth / 5.0) * 100) + '%';
     readout(elStripTrip, state.tripNeedReturn
-      ? 'KEMBALI KE KM 04'
-      : 'PADAM ' + state.tripStage + '/3');
+      ? 'PULANG'
+      : state.tripStage + '/3');
 
     if (state.captionTimer > 0) {
       state.captionTimer -= dt;

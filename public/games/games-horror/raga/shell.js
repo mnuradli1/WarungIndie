@@ -61,7 +61,17 @@ function cue(t, x, z, d) {
 }
 function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0; }
 let pr = '', br = -1;
-function prompt(t, bar = 0) { if (t !== pr) { pr = t; $('#pr').innerHTML = t ? (Kendali.cara === 'tc' ? '' : '<b>' + Kendali.nama('E') + '</b>') + t : ''; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
+function prompt(t, bar = 0) {
+  if (t !== pr) {
+    pr = t;
+    if (!t) $('#pr').innerHTML = '';
+    else {
+      const th = /^<i>Tahan<\/i>\s*/i.test(t), isi = th ? t.replace(/^<i>Tahan<\/i>\s*/i, '') : t;
+      $('#pr').innerHTML = (Kendali.cara === 'tc' ? '' : '<b>' + Kendali.nama('E') + '</b>') + isi + (th ? '<em>tahan</em>' : '');
+    }
+  }
+  const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; }
+}
 
 function tutupOverlay() {
   const vm = $('#vm'), ob = $('#ob');

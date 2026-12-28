@@ -49,6 +49,7 @@
     { match: 'gameshorror3/hitung', id: 'hitung', storage: 'hitung.v1' },
     { match: 'gameshorror3/genggam', id: 'genggam' },
     { match: 'gameshorror3/8-detik', id: '8-detik', storage: '8detik.v1' },
+    { match: 'senjustudio/sky-train-nomad', id: 'sky-train-nomad', storage: 'stn_save_v1' },
     { match: 'senjustudio/archipelago-wild-gp', id: 'archipelago-wild-gp', storage: 'archipelago_wild_gp_save_v1' },
     { match: 'senjustudio/age-of-war-chronicles-2d', id: 'age-of-war-chronicles-2d', storage: 'aow_chronicles_record_v1' },
     { match: 'senjustudio/age-of-war-chronicles', id: 'age-of-war-chronicles', storage: 'aow_chronicles_record_v1' }
@@ -942,6 +943,30 @@
       if (Number(aowRec.insaneWins || 0) >= 1) {
         unlock(is2d ? 'aow2d-insane-clear' : 'aow-insane-victory');
       }
+    } else if (gameId === 'sky-train-nomad') {
+      var stnDbg = window.__STN_DEBUG__ && window.__STN_DEBUG__.world ? window.__STN_DEBUG__.world.state : null;
+      var stnPayload = stnDbg || (save && save.payload && typeof save.payload === 'object' ? save.payload : null);
+      var stnStarted = Boolean(stnPayload && stnPayload.started);
+      var stnVictory = Boolean(stnPayload && stnPayload.victory);
+      var stnGameOver = Boolean(stnPayload && stnPayload.gameOver);
+      var stnAlt = stnPayload ? Math.round(Number(stnPayload.altitudeM || 500)) : 500;
+      var stnCars = stnPayload && Array.isArray(stnPayload.cars) ? stnPayload.cars.length : 0;
+      var stnCrowns = stnPayload ? Math.floor(Number(stnPayload.brassCrowns || 0)) : 0;
+      var stnTier = stnPayload ? Number(stnPayload.biomeTier || 1) : 1;
+      var stnBosses = stnPayload && Array.isArray(stnPayload.defeatedBossIds) ? stnPayload.defeatedBossIds.length : 0;
+      clock = stnStarted ? (String(stnAlt) + 'm') : '2D';
+      primaryLabel = 'Gerbong';
+      primaryValue = stnCars > 0 ? (String(stnCars) + ' Car') : 'Siap';
+      secondaryLabel = 'Crowns';
+      secondaryValue = stnStarted ? String(stnCrowns) : 'Aether';
+      if (stnVictory) status = 'victory';
+      else if (stnGameOver) status = 'gameover';
+      else if (stnStarted) status = 'playing';
+
+      if (stnStarted) unlock('stn-maiden-voyage');
+      if (stnCars >= 4) unlock('stn-modular-architect');
+      if (stnTier >= 2 || stnBosses >= 1) unlock('stn-sky-strata');
+      if (stnVictory || stnBosses >= 3) unlock('stn-apex-slayer');
     }
 
     post({

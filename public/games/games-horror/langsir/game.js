@@ -850,26 +850,26 @@ function gas(d) {
 }
 function targets() {
   const L = [], c = G.call, r = near();
-  L.push({ x: 0, y: 1.2, z: -1.6, r: 1.9, c: .9, gas: 1, t: `maju <b>Q</b>mundur. Gas: ${G.gas < 0 && G.gas2 ? 'mundur cepat' : GASN[G.gas + 1]}`, f: () => gas(1) });
-  L.push({ x: -.68, y: 1.15, z: -1.6, r: 1.9, c: .92, t: 'Wesel: ' + G.wes, f: () => { G.wes = G.wes === 'kiri' ? 'kanan' : 'kiri'; arrow(); vmKick(.85); fx.click(); fx.squeal(); Sentuh.rumble(0.28, 0.22, 65); cue('wesel: ' + G.wes, null, null, 1.6); } });
-  L.push({ x: .62, y: 1.35, z: -1.8, r: 2, c: .92, t: 'Pukul (R): cek gema', f: hammer });
+  L.push({ x: 0, y: 1.2, z: -1.6, r: 1.9, c: .9, gas: 1, t: 'Maju · <b>Q</b> Mundur', f: () => gas(1) });
+  L.push({ x: -.68, y: 1.15, z: -1.6, r: 1.9, c: .92, t: 'Wesel · ' + (G.wes === 'kiri' ? 'Kiri' : 'Kanan'), f: () => { G.wes = G.wes === 'kiri' ? 'kanan' : 'kiri'; arrow(); vmKick(.85); fx.click(); fx.squeal(); Sentuh.rumble(0.28, 0.22, 65); cue('wesel: ' + G.wes, null, null, 1.6); } });
+  L.push({ x: .62, y: 1.35, z: -1.8, r: 2, c: .92, t: 'Palu', f: hammer });
   /* saat lubang intip terbuka, sudut bidik tutup lebih lebar supaya bisa ditutup sambil memandang agak ke samping */
-  L.push({ x: 0, y: 1.66, z: -1.85, r: G.slit ? 2.1 : 1.6, c: G.slit ? .84 : .955, pri: G.slit ? .08 : 0, t: G.slit ? 'Tutup lubang intip' : 'Buka lubang intip', f: slitUse });
-  L.push({ x: -1.1, y: 1.42, z: -.85, r: 1.8, c: .9, pri: c ? .06 : 0, hold: c && c.up ? 1 : 0, t: c ? c.up ? 'Tahan: tutup telepon' : 'Angkat telepon' : 'Telepon', f: pick_up });
-  L.push({ x: -1.16, y: 1.46, z: 0, r: 1.9, c: .9, t: 'Baca instruksi dan peta (J)', f: book });
-  L.push({ x: 1.02, y: 1, z: -.3, r: 1.8, c: .86, hold: r >= 0 && !G.v ? 6 : 0, t: r < 0 ? 'Alat rekam: tidak ada patok di sini' : G.v ? 'Alat rekam: berhenti dulu' : 'Tahan: rekam patok', f: r >= 0 && !G.v ? () => record(r) : () => { vmKick(.4); fx.click(); }, rec: r });
-  L.push({ x: 1.05, y: .8, z: .72, r: 1.7, c: .88, hold: 1.5, t: `Tahan: pompa udara (${Math.max(0, Math.round(G.air))}%)`, pump: 1, f: () => { G.air = Math.min(100, G.air + 9); vmKick(.7); fx.pump(); Sentuh.rumble(0.22, 0.14, 50); } });
-  L.push({ x: 1.16, y: 1.42, z: .72, r: 1.6, c: .95, t: `Udara ${Math.round(G.air)}%`, f: () => { } });
+  L.push({ x: 0, y: 1.66, z: -1.85, r: G.slit ? 2.1 : 1.6, c: G.slit ? .84 : .955, pri: G.slit ? .08 : 0, t: G.slit ? 'Tutup' : 'Intip', f: slitUse });
+  L.push({ x: -1.1, y: 1.42, z: -.85, r: 1.8, c: .9, pri: c ? .06 : 0, hold: c && c.up ? 1 : 0, t: c ? (c.up ? 'Tutup telepon' : 'Angkat') : 'Telepon', f: pick_up });
+  L.push({ x: -1.16, y: 1.46, z: 0, r: 1.9, c: .9, t: 'Buku', f: book });
+  L.push({ x: 1.02, y: 1, z: -.3, r: 1.8, c: .86, hold: r >= 0 && !G.v ? 6 : 0, t: r < 0 ? 'Rekam · —' : G.v ? 'Berhenti' : 'Rekam', f: r >= 0 && !G.v ? () => record(r) : () => { vmKick(.4); fx.click(); }, rec: r });
+  L.push({ x: 1.05, y: .8, z: .72, r: 1.7, c: .88, hold: 1.5, t: 'Pompa', pump: 1, f: () => { G.air = Math.min(100, G.air + 9); vmKick(.7); fx.pump(); Sentuh.rumble(0.22, 0.14, 50); } });
+  L.push({ x: 1.16, y: 1.42, z: .72, r: 1.6, c: .95, t: `O₂ ${Math.round(G.air)}%`, f: () => { } });
   if (G.leak >= 0) {
     const v = VALVE[G.leak];
-    L.push({ x: v[0], y: v[1], z: v[2], r: 2.1, c: .84, pri: .1, hold: 1.3, t: 'Tahan: tutup katup', f: () => { G.leak = -1; amb.leak.set(0, .1); vmKick(.85); fx.squeal(); Sentuh.rumble(0.3, 0.25, 75); cue('desisnya berhenti'); G.gapT = Math.max(G.gapT, 16); updRoom(); } });
+    L.push({ x: v[0], y: v[1], z: v[2], r: 2.1, c: .84, pri: .1, hold: 1.3, t: 'Tutup katup', f: () => { G.leak = -1; amb.leak.set(0, .1); vmKick(.85); fx.squeal(); Sentuh.rumble(0.3, 0.25, 75); cue('desisnya berhenti'); G.gapT = Math.max(G.gapT, 16); updRoom(); } });
   }
   L.push(G.dv || G.door > 0
-    ? { x: 0, y: 1.15, z: 1.85, r: 2.1, c: .8, pri: .1, wheel: 1, hold: 2.2, t: 'Tahan: putar balik roda pintu', f: () => { G.dv = 0; G.door = 0; vmKick(.9); fx.thump(); Sentuh.rumble(0.32, 0.42, 95); cue('pintu terkunci'); G.gapT = Math.max(G.gapT, 16); updRoom(); } }
-    : { x: 0, y: 1.15, z: 1.85, r: 1.8, c: .9, hold: 3, t: 'Tahan: BUKA pintu luar', f: openDoor });
-  L.push({ x: 1.17, y: 1.42, z: -1.12, r: 1.7, c: .95, t: 'Lihat foto', f: () => say(G.rec.length < 3 ? 'Foto peresmian kereta, 1948. Di belakangnya tertulis: 43 penumpang, 1 masinis. Wajah masinisnya digosok sampai hilang.' : G.rec.length < 5 ? 'Sekarang masinisnya menoleh ke arah telepon.' : 'Yang di tengah belakang itu memakai bajuku.', 5.5) });
+    ? { x: 0, y: 1.15, z: 1.85, r: 2.1, c: .8, pri: .1, wheel: 1, hold: 2.2, t: 'Kunci pintu', f: () => { G.dv = 0; G.door = 0; vmKick(.9); fx.thump(); Sentuh.rumble(0.32, 0.42, 95); cue('pintu terkunci'); G.gapT = Math.max(G.gapT, 16); updRoom(); } }
+    : { x: 0, y: 1.15, z: 1.85, r: 1.8, c: .9, hold: 3, t: 'Buka pintu', f: openDoor });
+  L.push({ x: 1.17, y: 1.42, z: -1.12, r: 1.7, c: .95, t: 'Foto', f: () => say(G.rec.length < 3 ? 'Foto peresmian kereta, 1948. Di belakangnya tertulis: 43 penumpang, 1 masinis. Wajah masinisnya digosok sampai hilang.' : G.rec.length < 5 ? 'Sekarang masinisnya menoleh ke arah telepon.' : 'Yang di tengah belakang itu memakai bajuku.', 5.5) });
   for (const [k, x, y, z] of [['kiri', -1.18, 1.3, 1.3], ['kanan', 1.18, 1.35, 1.2], ['belakang', .82, 1.35, 1.88]]) {
-    L.push({ x, y, z, r: 1.8, c: .93, t: 'Periksa karbon ' + k, f: () => say(W.sheets[k].tulis ? 'Tulisan terbalik. Yang menulis ada di luar.' : G.back ? 'Wajah. Menempel dari luar.' : G.rec.length > 2 ? 'Bekas telapak. Jarinya terlalu panjang.' : G.rec.length > 1 ? 'Bekas ujung jari.' : 'Kertas karbon. Apa pun yang menyentuh dinding luar akan membekas di sini.') });
+    L.push({ x, y, z, r: 1.8, c: .93, t: 'Karbon', f: () => say(W.sheets[k].tulis ? 'Tulisan terbalik. Yang menulis ada di luar.' : G.back ? 'Wajah. Menempel dari luar.' : G.rec.length > 2 ? 'Bekas telapak. Jarinya terlalu panjang.' : G.rec.length > 1 ? 'Bekas ujung jari.' : 'Kertas karbon. Apa pun yang menyentuh dinding luar akan membekas di sini.') });
   }
   return L;
 }
@@ -1190,20 +1190,21 @@ function updOnboard() {
   if (G.time < 3.2 && !G.known) return;
   let txt = '';
   if (G.obStep === 0) {
-    txt = 'Tuas GAS di meja depan: tekan E untuk melaju pelan (Q untuk mundur).';
+    txt = '[E] [Q] · Tuas Gas';
     if (G.gas !== 0) { G.obStep = 1; G.obT = 0; }
   } else if (G.obStep === 1) {
-    txt = 'Pantau angka KM & layar GEMA; tekan R untuk memukul baja dan mendengar pantulan rel.';
+    txt = '[R] · Palu Gema';
     if ((G.ham && G.ham > 0) || G.k > 48) { G.obStep = 2; G.obT = 0; }
   } else if (G.obStep === 2) {
     G.obT = (G.obT || 0) + dt;
-    txt = 'Dengarkan gema rel & telepon dulu sebelum tergoda membuka lubang intip di atas meja.';
-    if (G.obT > 9.5 || G.slit || G.k > 116) { G.obStep = 3; store.set('ob', true); txt = ''; }
+    txt = '[J] · Buku & Peta';
+    if (G.obT > 8.5 || G.slit || G.k > 116) { G.obStep = 3; store.set('ob', true); txt = ''; }
   }
   if (txt !== G.obMsg) {
     G.obMsg = txt;
-    el.textContent = txt ? Sentuh.teks(txt) : '';
-    el.style.opacity = txt ? 1 : 0;
+    const s = txt ? Sentuh.teks(txt) : '';
+    el.innerHTML = s ? s.replace(/\[([^\]]+)\]/g, (a, k) => '<b>' + aman(k) + '</b>') : '';
+    el.style.opacity = s ? 1 : 0;
   }
 }
 
@@ -1497,13 +1498,13 @@ H.frame = () => {
   }
   if (mode !== 'play') return;
   prompt(tg ? tg.t : '', bar);
-  const tag = [G.daily ? 'Harian ' + G.daily : '', mutLabel(G.mut)].filter(Boolean).join(' · ');
+  const tag = [G.daily ? 'H' : '', mutLabel(G.mut)].filter(Boolean).join('·');
   const airPct = clamp(Math.max(0, Math.ceil(G.air / 2) * 2), 0, 100);
   const nearIdx = near();
-  const spdLbl = G.gas === 0 ? 'NETRAL' : G.gas === 1 ? 'PELAN +1' : G.gas === 2 ? 'CEPAT +2' : G.gas2 ? 'MUNDUR -2' : 'MUNDUR -1';
+  const spdLbl = G.gas === 0 ? '● 0' : G.gas === 1 ? '▸ +1' : G.gas === 2 ? '▸▸ +2' : G.gas2 ? '◂◂ -2' : '◂ -1';
   const eh = G.echoHud || { f: '', b: '', warn: '' };
   const freshEcho = now - (G.trace ? G.trace.t : -99) < 16 && (eh.f || eh.b);
-  const sonarTxt = freshEcho ? `DPN: ${eh.f || '-'} · BLK: ${eh.b || '-'}` : 'GEMA [R]: SIAP';
+  const sonarTxt = freshEcho ? `▲ ${eh.f || '—'} · ▼ ${eh.b || '—'}` : '';
   const sonarCls = freshEcho ? (eh.warn || '') : '';
   const airCrit = G.air < 25 || G.leak >= 0;
   const infKey = [kmTxt(), spdLbl, G.wes, G.rec.length, nearIdx, G.back ? 1 : 0, airPct, G.leak >= 0 ? 1 : 0, G.dv > 0 ? 1 : 0, G.call && !G.call.up ? 1 : 0, G.lamp ? 1 : 0, sonarTxt, sonarCls, tag].join('|');
@@ -1515,20 +1516,20 @@ H.frame = () => {
       pips += `<span class="lsPip${done ? ' on' : cur ? ' near' : ''}"></span>`;
     }
     const airCls = airCrit ? 'crit' : G.air < 42 ? 'warn' : '';
-    let chips = `<span class="lsChip">WESEL ${G.wes.toUpperCase()}</span>`;
-    if (nearIdx >= 0) chips += `<span class="lsChip warn">${G.v ? 'BERHENTI · REKAM PATOK' : 'PATOK SIAP REKAM'}</span>`;
-    else if (G.back) chips += `<span class="lsChip">PULANG → 0.000</span>`;
-    if (G.leak >= 0) chips += `<span class="lsChip crit">PIPA BOCOR!</span>`;
-    if (G.dv > 0) chips += `<span class="lsChip crit">PINTU BERPUTAR!</span>`;
-    if (G.call && !G.call.up) chips += `<span class="lsChip warn">TELEPON BERDERING</span>`;
-    if (!G.lamp) chips += `<span class="lsChip">LAMPU PADAM</span>`;
+    const wesIc = G.wes === 'kiri' ? '↰' : '↱';
+    let chips = '';
+    if (sonarTxt) chips += `<span class="lsChip ${sonarCls}">${sonarTxt}</span>`;
+    if (nearIdx >= 0) chips += `<span class="lsChip warn">${G.v ? '◈ REM' : '◈ REKAM'}</span>`;
+    else if (G.back) chips += `<span class="lsChip">← 0.000</span>`;
+    if (G.leak >= 0) chips += `<span class="lsChip crit">! BOCOR</span>`;
+    if (G.dv > 0) chips += `<span class="lsChip crit">! PINTU</span>`;
+    if (G.call && !G.call.up) chips += `<span class="lsChip warn">☎</span>`;
+    if (!G.lamp) chips += `<span class="lsChip">○</span>`;
     if (tag) chips += `<span class="lsChip">${aman(tag)}</span>`;
-    const html = `<div class="lsTop"><span class="lsKm${G.k < -.5 ? ' neg' : ''}">KM ${kmTxt()}</span><span class="lsSpd${G.gas < 0 ? ' rev' : ''}">${spdLbl}</span></div>`
-      + `<div class="lsPatRow"><span>PATOK ${G.rec.length}/6</span><span class="lsPips" aria-hidden="true">${pips}</span></div>`
-      + `<div class="lsAirLbl ${airCls}"><span>UDARA KABIN</span><span>${airPct}%</span></div>`
-      + `<div class="lsTrack"><div class="lsFill ${airCls}" style="width:${airPct}%"></div></div>`
-      + `<div class="lsSonar ${sonarCls}">${sonarTxt}</div>`
-      + `<div class="lsChips">${chips}</div>`;
+    let html = `<div class="lsRow1"><span class="lsKm${G.k < -.5 ? ' neg' : ''}">${kmTxt()}<small>KM</small></span><span class="lsSpd${G.gas < 0 ? ' rev' : ''}">${spdLbl}</span><span class="lsWes" title="Wesel ${G.wes}">${wesIc}</span></div>`
+      + `<div class="lsRow2"><span class="lsPips" aria-label="Patok ${G.rec.length} dari 6">${pips}</span><span class="lsPatN">${G.rec.length}/6</span></div>`
+      + `<div class="lsAirRow"><div class="lsTrack" aria-label="Udara ${airPct}%"><div class="lsFill ${airCls}" style="width:${airPct}%"></div></div><span class="lsAirN ${airCls}">${airPct}%</span></div>`;
+    if (chips) html += `<div class="lsChips">${chips}</div>`;
     $('#info').innerHTML = html;
     $('#info').classList.toggle('crit', airCrit || G.dv > 0 || G.fin);
   }
@@ -1538,8 +1539,9 @@ H.frame = () => {
 };
 H.tampil = () => {
   if (G.dead || G.scene || G.end) return null;
-  const g = /^maju/.test(pr);
-  return { KeyQ: g ? 'Mundur' : false, KeyE: g ? 'Maju' : /^Tahan/.test(pr) ? 'Tahan' : 'Pakai' };
+  const g = /^Maju/i.test(pr);
+  const hold = /^(Rekam$|Pompa|Tutup katup|Kunci pintu|Buka pintu|Tutup telepon)/.test(pr);
+  return { KeyQ: g ? 'Mundur' : false, KeyE: g ? 'Maju' : hold ? 'Tahan' : 'Pakai' };
 };
 H.menu = () => {
   G = fresh();
@@ -1550,9 +1552,9 @@ H.menu = () => {
   const bh = $('#bHari');
   if (bh) {
     const kd = kodeHari(), recD = store.get('daily_' + kd, null);
-    bh.textContent = recD ? `Tantangan Harian · ${kd} (${END_NAME[recD.end] || recD.end})` : `Tantangan Harian · ${kd}`;
+    bh.textContent = recD ? 'Harian ✓' : 'Harian';
   }
   const e = store.get('ends', []);
-  $('#rec').textContent = e.length ? `Akhir yang sudah terbuka (${e.length}/4): ${e.map(k => END_NAME[k] || k).join(', ')}.` : '';
+  $('#rec').textContent = e.length ? `Akhir ${e.length}/4 · ${e.map(k => END_NAME[k] || k).join(' · ')}` : '';
 };
 Art.make(); W = World.build(); D = W.d; E.setFov(74); boot();

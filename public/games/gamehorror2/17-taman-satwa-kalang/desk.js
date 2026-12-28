@@ -204,6 +204,7 @@ const desk17 = (() => {
     const b = run.bag;
     const low = b.hp <= 40;
     vitals.classList.toggle("low", low);
+    $("bag").classList.toggle("triage17",low&&b.bandages>0);
     set("health17", String(Math.ceil(b.hp)));
     set(
       "cell17",

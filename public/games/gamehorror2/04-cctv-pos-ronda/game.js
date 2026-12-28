@@ -29,11 +29,11 @@
   ];
 
   var HOUR_LABELS = [
-    'POS 04 • AWAL PIKET',
-    'POS 04 • LEWAT TENGAH MALAM',
-    'POS 04 • JAM RAWAN',
-    'POS 04 • PUNCAK KABUT',
-    'POS 04 • MENJELANG SUBUH'
+    'POS 04 • AWAL',
+    'POS 04 • DINI HARI',
+    'POS 04 • RAWAN',
+    'POS 04 • KABUT',
+    'POS 04 • SUBUH'
   ];
 
   // Grounded lowercase Indonesian HT walkie-talkie transmissions
@@ -1019,7 +1019,7 @@
   function refreshMetaStartScreen() {
     var now = new Date();
     var timeStr = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
-    dom.metaClockNote.textContent = 'KOMPLEKS GRIYA MELATI • ' + timeStr + ' WIB';
+    dom.metaClockNote.textContent = 'POS 04 • ' + timeStr + ' WIB';
 
     var save = loadSave();
     var hasAny = save.deaths > 0 || save.wins > 0 || save.deathsExtreme > 0 || save.winsExtreme > 0;
@@ -1048,7 +1048,7 @@
     dom.btnModeToggle.setAttribute('aria-pressed', selectedExtreme ? 'true' : 'false');
     dom.modeToggleLbl.textContent = selectedExtreme ? 'JUMAT KLIWON' : 'SHIFT BIASA';
     dom.btnStart.classList.toggle('extreme', selectedExtreme);
-    dom.btnStart.textContent = selectedExtreme ? 'MULAI JUMAT KLIWON (00:00)' : 'MULAI SHIFT (00:00)';
+    dom.btnStart.textContent = selectedExtreme ? 'MULAI KLIWON' : 'MULAI PIKET';
   }
 
   // --- PLAYER ACTIONS ---
@@ -1188,8 +1188,8 @@
   }
 
   function spoolKeys(on){
-    const labels=on?[['−5 MENIT','F • masa lalu'],['+5 MENIT','K • masa depan'],['POTONG','R • kunci CAM']]:
-      [['SOROT','usir putih'],['KENTONGAN','usir bayangan'],['RESET RF','anomali']];
+    const labels=on?[['−5 MNT','LALU'],['+5 MNT','NANTI'],['POTONG','CAM']]:
+      [['SOROT','10%'],['KENTONGAN',''],['RESET','']];
     [dom.btnFlood,dom.btnKentongan,dom.btnReset].forEach((b,i)=>{
       b.querySelector('.act-title').textContent=labels[i][0];
       b.querySelector('.act-sub').textContent=labels[i][1];
@@ -1227,8 +1227,8 @@
       dom.btnFlood.classList.toggle('tape-read',!!(s.seen&1));
       dom.btnKentongan.classList.toggle('tape-read',!!(s.seen&2));
       dom.btnReset.classList.toggle('tape-ready',s.seen===3);
-      dom.btnFlood.querySelector('.act-sub').textContent=(s.seen&1)?'F • ditonton':'F • masa lalu';
-      dom.btnKentongan.querySelector('.act-sub').textContent=(s.seen&2)?'K • ditonton':'K • masa depan';
+      dom.btnFlood.querySelector('.act-sub').textContent=(s.seen&1)?'OK':'LALU';
+      dom.btnKentongan.querySelector('.act-sub').textContent=(s.seen&2)?'OK':'NANTI';
       setTicker(s.seen===3?'Pilih CAM di kedua rekaman, lalu POTONG.':'Tandai CAM dulu. Tebakan tepat +5 daya.','warn');
     }
     return true;
@@ -2120,18 +2120,18 @@
   function syncDecoy() {
     var button=dom.vhsDecoy;
     var cam=state.currentCam, v=state.vhs;
-    var label='REKAM KOSONG';
+    var label='REKAM VHS';
     var blocked=false;
-    if(v.playUntil>state.elapsed){label='MEMUTAR VHS';blocked=true;}
+    if(v.playUntil>state.elapsed){label='PLAY VHS';blocked=true;}
     else if(v.clip){
-      var tag=CAMERAS[v.clip.source].id;
+      var tag='0'+(v.clip.source+1);
       if(!occupied(cam)) label='LEPAS '+tag;
       else if(!state.stalker.active || state.stalker.cam!==cam) {label='KHUSUS PUTIH';blocked=true;}
-      else if(v.clip.source===cam || occupied(v.clip.source)) {label=tag+' TERISI';blocked=true;}
+      else if(v.clip.source===cam || occupied(v.clip.source)) {label='CAM '+tag+' ISI';blocked=true;}
       else label='PUTAR → '+tag;
-    } else if(v.used & (1<<cam)) {label='UMPAN HABIS';blocked=true;}
+    } else if(v.used & (1<<cam)) {label='VHS HABIS';blocked=true;}
     else if(occupied(cam)) {label='ADA GERAK';blocked=true;}
-    else if(v.source!==cam || v.clean<1) {label='REKAM • '+Math.floor((v.source===cam?v.clean:0)*100)+'%';blocked=true;}
+    else if(v.source!==cam || v.clean<1) {label='VHS '+Math.floor((v.source===cam?v.clean:0)*100)+'%';blocked=true;}
     button.toggleAttribute('hidden', state.gamelan.phase!=='idle'||state.windowThreat.active);
     button.toggleAttribute('disabled', blocked || state.switchStaticTimer>0 || state.resettingTimer>0);
     // Retain the button's text node while its one-second counter changes.
@@ -2475,11 +2475,11 @@
     dom.windowHud.toggleAttribute('hidden', !inWindow);
 
     if (showPowerOff && !recall) {
-      readout(dom.poweroffText, state.blackout ? 'AKI POS HABIS • BLACKOUT' : 'MONITOR PADAM • POS GELAP');
+      readout(dom.poweroffText, state.blackout ? 'BLACKOUT • AKI HABIS' : 'CRT PADAM • STANDBY');
       readout(dom.poweroffSub, state.gamelan.phase !== 'idle'
-        ? 'tetap gelap dan diam... suara masih berputar di luar.'
-        : radioReport ? radioReport+' · isi aki '+p+'%'
-        : 'mengisi aki pos (' + p + '%)... dengarkan kaca jendela.');
+        ? 'tetap gelap • jangan nyalakan CRT'
+        : radioReport ? radioReport+' · aki '+p+'%'
+        : 'isi aki ' + p + '%');
     }
 
     // Directional edge threat cues
@@ -2496,7 +2496,7 @@
       readout(dom.osdCamId, cam.id);
       readout(dom.osdCamName, cam.name);
       var fakeSec = pad2(Math.floor(state.animTime * 2.5) % 60);
-      readout(dom.osdTime, '2005-11-07 ' + clockStr + ':' + fakeSec);
+      readout(dom.osdTime, clockStr + ':' + fakeSec);
 
       var onAnomaly = state.anomaly.active && state.anomaly.cam === state.currentCam;
       var onEntity = (state.stalker.active && state.stalker.cam === state.currentCam) ||
@@ -2609,7 +2609,7 @@
     if(!state.spool?.active){
       var floodLabel=dom.btnFlood.querySelector('.act-sub');
       var tight=state.stalker.active&&state.currentCam===state.stalker.cam&&state.monitorOn;
-      var hint=narrow?'sempit • 6%':tight&&state.pursuit.fixed<1?'fokus 1 dtk':'usir putih • 10%';
+      var hint=narrow?'6%':tight&&state.pursuit.fixed<1?'FOKUS':'10%';
       if(floodLabel.textContent!==hint)floodLabel.textContent=hint;
     }
     dom.btnFlood.classList.toggle(
@@ -2622,7 +2622,7 @@
     if(!state.spool?.active){
       readout(dom.kentonganHint,
         state.gamelan.phase!=='idle'?'jangan balas':state.kentonganCooldown>0?
-        'tunggu '+Math.ceil(state.kentonganCooldown)+' dtk':'usir bayangan');
+        Math.ceil(state.kentonganCooldown)+'s':'');
     }
     dom.btnKentongan.toggleAttribute('disabled', state.kentonganCooldown > 0);
     dom.btnKentongan.classList.toggle(
@@ -2634,29 +2634,33 @@
     var highlightReset = !chair && !tape && !inWindow && state.monitorOn && state.anomaly.active && state.anomaly.cam === state.currentCam;
     dom.btnReset.toggleAttribute('disabled', inWindow || !state.monitorOn || state.resettingTimer > 0 || state.power < 6);
     dom.btnReset.classList.toggle('highlight', highlightReset);
+    if(!state.spool?.active){
+      readout(dom.btnReset.querySelector('.act-sub'),
+        state.resettingTimer > 0 ? 'SYNC' : highlightReset ? 'RF!' : '');
+    }
 
     dom.btnWindow.classList.toggle('active-mode', inWindow);
     dom.btnWindow.classList.toggle('knock-alert', knockWarn);
-    readout(dom.btnWindowTitle, inWindow ? 'KEMBALI CCTV' : 'JENDELA POS');
-    readout(dom.btnWindowSub, chair||tape?'sinyal terkunci':knockWarn ? 'ketukan kaca!' : (inWindow ? 'pantau 6 cam' : 'cek kaca'));
+    readout(dom.btnWindowTitle, inWindow ? 'CCTV' : 'JENDELA');
+    readout(dom.btnWindowSub, chair||tape?'KUNCI':knockWarn ? 'KETUKAN!' : '');
 
     dom.btnPower.classList.toggle('power-is-off', !state.monitorOn);
     dom.btnPower.classList.toggle('gamelan-alert', gamelanWarn);
-    readout(dom.btnPowerTitle, recall?'PILIH CAM':state.monitorOn ? 'PADAMKAN CRT' : 'NYALAKAN CRT');
-    readout(dom.btnPowerSub, recall?'sesuai angka':chair?'ingat nomor kursi':state.monitorOn
-      ? (gamelanWarn ? 'gelapkan pos!' : 'gelap & isi aki')
-      : (state.blackout ? 'isi darurat...' : 'kembali pantau'));
+    readout(dom.btnPowerTitle, recall?'PILIH CAM':'CRT');
+    readout(dom.btnPowerSub, recall?'ANGKA':chair?'KURSI':state.monitorOn
+      ? (gamelanWarn ? 'PADAM!' : 'PADAMKAN')
+      : (state.blackout ? p + '%' : 'NYALAKAN'));
 
     if (inWindow) {
       dom.btnCurtain.classList.toggle('held', state.curtainClosed);
       dom.btnCurtain.classList.toggle('urgent', knockWarn);
       var latched=curtainPointerId===null||curtainHoldStart===-1;
       readout(dom.btnCurtainLbl, state.curtainClosed
-        ? (latched?'GORDEN TERKUNCI':'MENAHAN GORDEN & KUNCI POS')
-        : 'TAHAN GORDEN & KUNCI POS');
+        ? (latched?'TIRAI TERKUNCI':'MENAHAN TIRAI')
+        : 'TAHAN TIRAI');
       readout(dom.btnCurtainSub, state.curtainClosed
-        ? (state.windowThreat.active ? (latched?'jangan ketuk dulu':'jangan lepas sampai langkah menjauh') : (latched?'ketuk untuk buka':'lepas untuk buka'))
-        : 'tahan tombol atau ketuk untuk menutup kaca');
+        ? (state.windowThreat.active ? 'DIAM' : 'BUKA')
+        : 'TAHAN');
       var holdPct = state.windowThreat.active && state.curtainClosed
         ? Math.min(100, (state.windowThreat.waitClosedTime / state.windowThreat.requiredWait) * 100)
         : (state.curtainClosed ? 100 : 0);
@@ -2681,7 +2685,7 @@
       dom.radarPill.hidden=true;
       readout(dom.osdCamId, 'CAM-07');
       readout(dom.osdCamName, 'KURSI PIKET');
-      readout(dom.osdTime,'2005-11-07 '+clockStr+':'+pad2(Math.floor(state.animTime*2.5)%60));
+      readout(dom.osdTime, clockStr + ':' + pad2(Math.floor(state.animTime * 2.5) % 60));
       readout(dom.osdSignal, 'LIVE '+left+'s');
       dom.osdWarning.hidden=dom.osdStareWrap.hidden=dom.vhsDecoy.hidden=true;
       dom.watch.toggleAttribute('hidden', true);
@@ -3708,7 +3712,7 @@
     dom.endPostscript.textContent = 'penyebab: ' + causeLabel.toLowerCase() + ' — ' + (tips[causeKey] || 'pantau led kamera & dengarkan ht.');
     appendShiftRecord(true);
     dom.btnRestart.className = 'btn-enter' + (state.extreme ? ' extreme' : '');
-    dom.btnRestart.textContent = state.extreme ? 'ULANGI JUMAT KLIWON' : 'ULANGI SHIFT (00:00)';
+    dom.btnRestart.textContent = state.extreme ? 'ULANGI KLIWON' : 'ULANGI PIKET';
     dom.endScreen.hidden = false;
     refreshMetaStartScreen();
   }
@@ -3847,7 +3851,7 @@
       Audio.playRadioSquelch(true);
       setTicker('pak rt: "malam jumat kliwon, pos 04. jangan lengah sampai subuh."', 'radio-eerie', 'HT PAK RT');
     } else {
-      setTicker('Pantau tiap kamera 1 detik. Rekam yang kosong buat umpan.', '', 'POS-04');
+      setTicker('Shift 00:00 dimulai. Pantau 6 kamera.', '', 'HT-04');
     }
     syncUI();
     renderFrame();

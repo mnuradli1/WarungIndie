@@ -1210,26 +1210,297 @@ html, body {
   }
 }
 
-/* Marka gang dan viewfinder */
-:root{--dial-ink:#f3cd6d}
-.start-title{font:1000 italic 43px/.9 Arial,sans-serif;letter-spacing:-.055em;color:#f4d173;text-shadow:2px 3px #251a0a;transform:rotate(-4deg);max-width:5em;margin-inline:auto;border-block:3px solid;padding-block:5px}
-#btn-start{clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%,5% 50%);color:#181611;background:#e6c36b;border:0}
-.hud-top{background:linear-gradient(180deg,#03070bed,transparent)}
-.hud-left,.hud-vitals{border-top:2px solid #dddaca;border-inline-start:2px solid #dddaca;padding:3px 0 0 5px}
-.hud-vitals{border-inline-start:0;border-inline-end:2px solid #dddaca;padding:3px 5px 0 0}
-.hud-tag{background:#d6caa9;color:#171813;font-weight:bold}
-.hud-dist{color:#f1cd6c}
-.view-badge{border-radius:0;letter-spacing:.12em}
-.control-deck .tac-btn{border-radius:0;border-top:2px solid #b7ad8e;background-image:linear-gradient(115deg,#8c87752a,transparent)}
-.deck-primary .tac-btn{clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
-.deck-primary .tac-main{font:italic 900 14px Arial,sans-serif}
+/* ==================== BESPOKE RAW BODYCAM NIGHT-WALK UI ==================== */
+:root { --dial-ink: #e2dfd6; }
 
-#hud-dist{position:relative}
-#hud-dist::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 6px,#191611 6px 9px),linear-gradient(90deg,#ffe194 var(--reading,0%),#ffffff26 0)}
+#stage-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: url("../shared/ui-textures/05-rain-lens.webp") center/100% 100% no-repeat;
+  opacity: 0.72;
+}
 
-#route-fork #route-hint.ticket-stub{
-  display:block;padding:5px 7px;background:#e3ce9c;color:#38281a;
-  border-inline:2px dashed #3d291a;font:700 11px/1.25 monospace
+/* Raw Bodycam Minimal Corner HUD */
+.hud-top {
+  padding: calc(11px + env(safe-area-inset-top, 0px)) 14px 8px;
+  background: linear-gradient(180deg, rgba(2, 4, 7, 0.72) 0%, transparent 100%);
+  align-items: flex-start;
+}
+.hud-left {
+  position: relative;
+  padding: 4px 0 0 8px;
+  border: 0;
+  gap: 3px;
+}
+.hud-left::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: 11px; height: 11px;
+  border-top: 1.5px solid rgba(235, 240, 244, 0.55);
+  border-left: 1.5px solid rgba(235, 240, 244, 0.55);
+}
+.hud-rec { font-size: 11px; letter-spacing: 1.4px; color: #f0f3f5; }
+.rec-dot { width: 7px; height: 7px; background: #ff3140; box-shadow: 0 0 9px #ff3140; }
+.hud-clock { font-size: 13px; letter-spacing: 1.2px; text-shadow: 0 1px 6px #000; }
+.hud-meta-row { gap: 8px; }
+.hud-tag {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: rgba(215, 224, 228, 0.7);
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  font-weight: 600;
+}
+.hud-dist {
+  position: relative;
+  color: #f3d792;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  text-shadow: 0 1px 6px #000;
+}
+#hud-dist::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #f3d792 var(--reading, 0%), rgba(255, 255, 255, 0.16) 0);
+}
+.hud-vitals {
+  position: relative;
+  border: 0;
+  padding: 4px 8px 0 0;
+  gap: 4px;
+}
+.hud-vitals::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0;
+  width: 11px; height: 11px;
+  border-top: 1.5px solid rgba(235, 240, 244, 0.55);
+  border-right: 1.5px solid rgba(235, 240, 244, 0.55);
+}
+.hud-bpm { font-size: 10px; color: rgba(235, 165, 170, 0.88); }
+.nyali-pips .pip { width: 6px; height: 6px; border-radius: 50%; border-color: rgba(255,255,255,0.28); }
+.nyali-pips .pip.on { background: #a8e6c1; border-color: #d0f8e0; box-shadow: 0 0 6px rgba(132, 214, 166, 0.55); }
+.breath-track { width: 72px; height: 2px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
+.breath-fill { background: #dce8e2; }
+.hud-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(6, 9, 13, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  color: #e4e8ec;
+}
+
+/* Floating Ghost-Glass Circular Bodycam Thumb Rings (NO Opaque Bottom Tray!) */
+.control-deck {
+  padding: 0 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  background: none;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.deck-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+.deck-secondary {
+  flex-direction: row;
+}
+.deck-primary {
+  flex-direction: row;
+  align-items: flex-end;
+}
+.control-deck .tac-btn {
+  width: 60px;
+  height: 60px;
+  min-height: 60px;
+  padding: 0;
+  border-radius: 50%;
+  clip-path: none;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.08), rgba(4, 7, 11, 0.56));
+  border: 1.5px solid rgba(232, 238, 244, 0.28);
+  backdrop-filter: blur(5px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: rgba(242, 246, 250, 0.92);
+  gap: 3px;
+}
+.control-deck .tac-main {
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.control-deck .tac-sub {
+  display: none;
+}
+.tac-torch.active {
+  border-color: rgba(245, 198, 108, 0.78);
+  background: radial-gradient(circle at 35% 30%, rgba(245, 198, 108, 0.24), rgba(16, 12, 6, 0.68));
+  color: #ffebc2;
+  box-shadow: 0 0 18px rgba(245, 198, 108, 0.25), inset 0 1px 0 rgba(255, 242, 210, 0.3);
+}
+.tac-look.held {
+  border-color: #f0be6a;
+  background: rgba(64, 42, 16, 0.78);
+}
+.tac-hold.held {
+  border-color: #ff5864;
+  background: rgba(74, 14, 20, 0.8);
+}
+.control-deck .tac-walk {
+  width: 78px;
+  height: 78px;
+  min-height: 78px;
+  border-width: 2px;
+  border-color: rgba(154, 226, 182, 0.65);
+  background: radial-gradient(circle at 35% 28%, rgba(124, 208, 158, 0.22), rgba(7, 18, 13, 0.68));
+  box-shadow: 0 0 0 4px rgba(124, 208, 158, 0.09), 0 8px 24px rgba(0, 0, 0, 0.68);
+  color: #ecfff3;
+}
+.control-deck .tac-walk .tac-main {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+.control-deck .tac-walk.held {
+  transform: scale(0.93);
+  border-color: #a9f4c6;
+  background: radial-gradient(circle at 50% 45%, rgba(124, 224, 164, 0.38), rgba(12, 34, 23, 0.86));
+  box-shadow: 0 0 0 6px rgba(124, 224, 164, 0.16), 0 0 22px rgba(124, 224, 164, 0.35);
+}
+.alley-caption {
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+.view-badge {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 90, 102, 0.52);
+  background: rgba(12, 4, 6, 0.64);
+  backdrop-filter: blur(4px);
+  letter-spacing: 2px;
+}
+
+/* Bodycam Start Screen — Clean, Stark, Uncluttered */
+.start-veil {
+  background: linear-gradient(180deg, rgba(2, 4, 7, 0.72) 0%, rgba(2, 4, 7, 0.14) 42%, rgba(2, 4, 7, 0.88) 100%);
+}
+.start-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(4, 7, 11, 0.56);
+  color: #f0f4f7;
+  font-size: 10.5px;
+  letter-spacing: 2.2px;
+}
+.start-clock::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff3140;
+  box-shadow: 0 0 8px #ff3140;
+  animation: recBlink 1.3s steps(2, start) infinite;
+}
+.start-title {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 38px;
+  line-height: 0.96;
+  letter-spacing: 5px;
+  padding-left: 5px;
+  color: #f4f7f9;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.96);
+  transform: none;
+  max-width: none;
+  border: 0;
+  padding-block: 0;
+}
+.start-sub {
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: rgba(212, 224, 228, 0.72);
+}
+#btn-start {
+  clip-path: none;
+  border-radius: 999px;
+  min-height: 50px;
+  background: rgba(18, 24, 28, 0.72);
+  border: 1.5px solid rgba(242, 248, 252, 0.56);
+  backdrop-filter: blur(8px);
+  color: #f7fafc;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 3px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
+}
+#btn-start:active {
+  background: rgba(176, 30, 42, 0.85);
+  border-color: #ff6b76;
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(5, 8, 12, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(5px);
+  padding: 6px 10px;
+}
+.minimal-btn {
+  min-height: 38px;
+  border-radius: 999px;
+  background: rgba(6, 9, 13, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(4px);
+}
+
+#route-fork {
+  border-radius: 10px;
+  background: rgba(8, 14, 16, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(214, 232, 226, 0.24);
+}
+#route-fork #route-hint.ticket-stub {
+  display: block;
+  padding: 5px 7px;
+  background: #e3ce9c;
+  color: #38281a;
+  border-inline: 2px dashed #3d291a;
+  font: 700 11px/1.25 monospace;
+}
+#alley-resident {
+  border-radius: 8px;
+  background: rgba(8, 10, 12, 0.86);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 2.5px solid #e5b869;
+}
+
+@media (max-height: 700px) {
+  .control-deck { padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); gap: 8px; }
+  .control-deck .tac-btn { width: 52px; height: 52px; min-height: 52px; }
+  .control-deck .tac-walk { width: 68px; height: 68px; min-height: 68px; }
+  .alley-caption { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Landscape handset */
@@ -1257,9 +1528,10 @@ html, body {
   .end-veil .end-title{font-size:clamp(18px,4.8dvh,24px)}
   .end-veil :is(.end-cause,.end-postscript,.end-desc,.epi-body){font-size:clamp(12px,3.5dvh,15px);line-height:1.32}
 
-  #control-deck{left:var(--land-scene);padding:7px 10px max(8px,env(safe-area-inset-bottom));gap:6px}
-  #control-deck .tac-btn{height:clamp(48px,15dvh,77px);padding:4px;min-height:0}
-  #alley-caption{left:var(--desk);right:11px;bottom:calc(clamp(96px,30dvh,154px) + 29px + env(safe-area-inset-bottom));font-size:clamp(12px,3.65dvh,15px);line-height:1.3}
+  #control-deck{left:var(--land-scene);padding:7px 10px max(8px,env(safe-area-inset-bottom));gap:6px;flex-wrap:wrap;justify-content:center}
+  #control-deck .tac-btn{width:56px;height:56px;min-height:56px}
+  #control-deck .tac-walk{width:68px;height:68px;min-height:68px}
+  #alley-caption{left:var(--desk);right:11px;bottom:calc(84px + 16px + env(safe-area-inset-bottom));font-size:clamp(12px,3.65dvh,15px);line-height:1.3}
   #view-badge{top:10px;left:calc(var(--land-scene)/2);max-width:var(--land-scene);white-space:nowrap}
   #gang-flash{left:0;right:auto;width:var(--land-scene)}
   #route-fork,#alley-resident{left:calc(var(--land-scene)/2);width:calc(var(--land-scene) - 16px);top:50%;transform:translate(-50%,-50%);padding:9px;font-size:12px}

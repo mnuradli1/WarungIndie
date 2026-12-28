@@ -430,7 +430,7 @@ const Engine = (() => {
 
   /* resolusi menyesuaikan kemampuan komputer */
   const TIERS = [180, 240, 320, 400, 480, 640];
-  const quality = { mode: 'auto', tier: 2, ceil: 5, acc: 0, ms: 0, n: 0 };
+  /* DESKTOP_480_TIER */ const quality = { mode: 'auto', tier: (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 2 : 4), ceil: 5, acc: 0, ms: 0, n: 0 };
   function fit() {
     if (!canvas) return;
     const w = TIERS[quality.tier], asp = Math.max(.42, Math.min(2.4, innerWidth / Math.max(1, innerHeight)));
@@ -459,7 +459,7 @@ const Engine = (() => {
   function setQuality(q) {
     quality.mode = q; quality.ceil = 5; il = q === 'darurat' ? 1 : 0; tenang = 0; sejakNaik = 99; tunggu = 8;
     if (typeof Sinar !== 'undefined' && Sinar.resetMutu) Sinar.resetMutu();
-    quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : 2; fit();
+    quality.tier = q === 'kentang' || q === 'darurat' ? 0 : q === 'ringan' ? 1 : q === 'sedang' ? 3 : q === 'tinggi' ? 5 : (typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 2 : 4); fit();
   }
   return { set paksaCPU(v) { paksaCPU = v; }, get il() { return il; }, get ph() { return ph; }, get zb() { return zb; }, get foc() { return FOC; }, proj, zAt, init, resize, setFov, setTone, setAtt, tex, Builder, begin, draw, resolve, bake, lampAt, cam, stats, quality, fit, tune, setQuality, get W() { return W; }, get H() { return H; } };
 })();

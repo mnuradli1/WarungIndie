@@ -24,8 +24,8 @@
 <!-- seo:end -->
 
 <style>
-:root{--t:1}
-*{box-sizing:border-box;margin:0}html,body{height:100%;background:#04070a;color:#cdd6d3;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif}
+:root{--t:1;--serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;--sans:"Trebuchet MS","Segoe UI",Verdana,sans-serif;--brass:#d9b060;--ink:#ede6d4;--lacq:#c43226}
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#04070a;color:var(--ink);overflow:hidden;font-family:var(--sans)}
 #cv{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}
 #vm{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;image-rendering:pixelated;display:none}
 .lay{position:fixed;inset:0;display:none;z-index:3}.on{display:flex!important}
@@ -34,59 +34,88 @@
 #tense.rain{opacity:.55;box-shadow:inset 0 0 110px rgba(26,48,62,.52)}
 #tense.warn{opacity:.88;box-shadow:inset 0 0 140px rgba(132,32,20,.62)}
 #tense.warn.pulse{animation:prPulse 1.7s ease-in-out infinite}
-#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#f0d998;opacity:.65;border-radius:50%;box-shadow:0 0 4px #000}
-#pr{position:absolute;left:50%;top:57%;transform:translateX(-50%);max-width:88vw;text-align:center;font-size:calc(17px * var(--t));color:#eef4f1;background:rgba(5,10,13,.80);border:1px solid rgba(240,182,74,.38);padding:6px 15px;border-radius:3px;box-shadow:0 4px 18px rgba(0,0,0,.68);text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap}
+#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:rgba(244,218,158,.78);border-radius:50%;box-shadow:0 0 6px #000}
+/* 02 · Brass-bracketed interaction prompt with vermilion lacquer dot */
+#pr{position:absolute;left:50%;top:57%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;max-width:88vw;padding:8px 20px 8px 13px;font-family:var(--serif);font-size:calc(16.5px * var(--t));letter-spacing:.06em;color:#f4ebd6;background:rgba(9,8,6,.82);border:1px solid rgba(217,176,96,.24);box-shadow:0 8px 26px rgba(0,0,0,.74),inset 0 0 18px rgba(0,0,0,.45);text-shadow:0 1px 4px #000;white-space:nowrap;backdrop-filter:blur(3px)}
 #pr:empty{display:none}
-#pr b{border:1px solid rgba(240,182,74,.78);background:rgba(240,182,74,.20);color:#ffe4a6;padding:1px 7px;margin-right:8px;border-radius:2px;font-weight:700}
-#bar{position:absolute;left:50%;top:63.5%;width:184px;height:8px;margin-left:-92px;background:rgba(4,8,11,.85);border:1px solid rgba(240,182,74,.45);border-radius:2px;display:none;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.72)}
-#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#d97b29,#f4c45c);box-shadow:0 0 8px rgba(240,182,74,.65);transition:width .06s linear}
-#bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(4,8,11,.45) 22px 23px);pointer-events:none}
-#snd{position:absolute;left:50%;top:18px;transform:translateX(-50%);max-width:min(84vw,560px);padding:6px 15px;background:rgba(4,10,13,.84);border:1px solid rgba(98,136,140,.46);border-radius:3px;color:#d6e6e1;font-style:italic;font-size:calc(15.5px * var(--t));line-height:1.35;text-align:center;text-shadow:0 1px 4px #000,0 0 8px #000;box-shadow:0 4px 16px rgba(0,0,0,.6);transition:opacity .3s;opacity:0;pointer-events:none}
-#cap{position:absolute;left:0;right:0;bottom:24%;width:fit-content;max-width:82vw;margin:0 auto;padding:6px 16px;background:rgba(4,8,11,.78);border:1px solid rgba(205,214,211,.18);border-radius:3px;text-align:center;font-size:calc(19.5px * var(--t));line-height:1.45;color:#eef3f0;text-shadow:0 1px 4px #000,0 0 8px #000;box-shadow:0 4px 18px rgba(0,0,0,.62);transition:opacity .35s;opacity:0}#cap.s{font-style:italic;color:#9fb1ae}
-#jam{position:absolute;left:20px;top:14px;font-size:32px;font-weight:700;color:#f4be55;font-variant-numeric:tabular-nums;padding:2px 10px 3px;background:rgba(4,8,11,.66);border-left:3px solid #f0b64a;border-radius:2px;text-shadow:0 1px 6px #000,0 0 14px rgba(240,182,74,.25)}
+#pr::before{content:"";position:absolute;inset:-5px;pointer-events:none;background:linear-gradient(var(--brass),var(--brass)) 0 0/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 0/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/1.5px 10px no-repeat}
+#pr::after{content:"";position:absolute;right:-5px;top:-5px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e65b48 0%,#ba2a1e 58%,#74140d 100%);box-shadow:0 0 0 1.5px rgba(9,8,6,.9),0 2px 6px rgba(0,0,0,.75);pointer-events:none}
+#pr b{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;margin:0;font-family:"Segoe UI",system-ui,sans-serif;font-size:.76em;font-weight:600;letter-spacing:.04em;color:#f7eed9;background:rgba(20,16,12,.76);border:1px solid rgba(232,204,148,.7);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,244,216,.16)}
+#bar{position:absolute;left:50%;top:64%;width:168px;height:3px;margin-left:-84px;background:rgba(217,176,96,.18);display:none;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.75)}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c98632,#fae098);box-shadow:0 0 10px rgba(244,196,92,.75);transition:width .06s linear}
+#snd{position:absolute;left:50%;top:20px;transform:translateX(-50%);max-width:min(84vw,560px);padding:4px 16px;background:linear-gradient(90deg,transparent,rgba(6,10,12,.78) 12%,rgba(6,10,12,.78) 88%,transparent);color:#d6e6e1;font-style:italic;font-size:calc(15px * var(--t));line-height:1.35;text-align:center;text-shadow:0 1px 5px #000,0 0 10px #000;transition:opacity .3s;opacity:0;pointer-events:none}
+#cap{position:absolute;left:0;right:0;bottom:23%;width:fit-content;max-width:82vw;margin:0 auto;padding:5px 18px;background:linear-gradient(90deg,transparent,rgba(6,8,10,.78) 10%,rgba(6,8,10,.78) 90%,transparent);text-align:center;font-family:var(--serif);font-size:calc(19px * var(--t));line-height:1.45;color:#f2ebd8;text-shadow:0 1px 5px #000,0 0 12px #000;transition:opacity .35s;opacity:0}#cap.s{font-style:italic;color:#9fb1ae}
+/* 04 · Minimalist Clock & Village Lantern Pips */
+#jam{position:absolute;left:calc(22px + env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));font-family:var(--serif);font-size:clamp(26px,3.2vw,34px);font-weight:400;letter-spacing:.08em;color:#f3d284;font-variant-numeric:tabular-nums;padding:0 2px 4px;border-bottom:1px solid rgba(217,176,96,.36);text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 18px rgba(240,182,74,.22)}
 #jam:empty{display:none}
-#info{position:absolute;left:20px;top:60px;font-size:calc(14.5px * var(--t));color:#d8e2de;padding:3px 10px;background:rgba(4,8,11,.62);border-radius:2px;text-shadow:0 1px 4px #000;line-height:1.4}
+#info{position:absolute;left:calc(22px + env(safe-area-inset-left,0px));top:calc(62px + env(safe-area-inset-top,0px));display:inline-flex;align-items:center;gap:4px;font-size:calc(12.5px * var(--t));letter-spacing:.08em;color:rgba(232,222,202,.84);text-shadow:0 1px 6px #000}
 #info:empty{display:none}
-#petro{position:absolute;left:20px;top:88px;display:none;align-items:center;gap:8px;padding:4px 10px;background:rgba(4,8,11,.70);border:1px solid rgba(240,182,74,.24);border-radius:2px;font-size:calc(12.5px * var(--t));color:#cfd9d5;text-shadow:0 1px 3px #000}
+#info .hpips{display:inline-flex;gap:3px;margin-right:5px}
+#info .pip{width:6px;height:6px;transform:rotate(45deg);border:1px solid rgba(217,176,96,.48);background:rgba(217,176,96,.08);transition:background .3s,box-shadow .3s}
+#info .pip.lit{background:#f2c362;border-color:#ffe5a0;box-shadow:0 0 6px rgba(242,195,98,.75)}
+#info .hcnt{font-variant-numeric:tabular-nums;color:rgba(232,212,168,.78)}
+/* 01 · Lantern-Oil Arc Gauge */
+#petro{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(88px + env(safe-area-inset-top,0px));display:none;flex-direction:column;align-items:center;pointer-events:none}
 #petro.show{display:flex}
-#petro .pbar{width:68px;height:5px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
-#petro .pbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d4812a,#f4c45c);transition:width .12s linear,background .3s}
-#petro .pval{font-variant-numeric:tabular-nums;color:#f4be55;min-width:2.8em;text-align:right}
-#petro.low{border-color:rgba(224,90,58,.65);color:#ffd2c4}
-#petro.low .pbar i{background:#e05a3a}
+#petro .arc-svg{width:64px;height:98px;overflow:visible;filter:drop-shadow(0 2px 8px rgba(0,0,0,.85))}
+#petro .arc-bg{fill:none;stroke:rgba(217,176,96,.22);stroke-width:4;stroke-linecap:butt}
+#petro .arc-ticks{fill:none;stroke:rgba(217,176,96,.42);stroke-width:1}
+#petro .arc-fill{fill:none;stroke:url(#prFlameGrad);stroke-width:4.2;stroke-linecap:butt;transition:stroke-dashoffset .14s linear}
+#petro .arc-ndl{stroke:#f7e2ad;stroke-width:1.4;stroke-linecap:round;transition:transform .14s linear}
+#petro .arc-flame{fill:url(#prDropGrad);filter:drop-shadow(0 0 5px rgba(244,196,92,.65));transition:fill .25s}
+#petro .pval{margin-top:-6px;font-family:var(--serif);font-size:calc(11.5px * var(--t));font-weight:400;letter-spacing:.1em;font-variant-numeric:tabular-nums;color:#f2cb72;text-shadow:0 1px 6px #000}
+#petro.low .arc-fill{stroke:#e05438}
+#petro.low .arc-flame{fill:#eb5b3d;filter:drop-shadow(0 0 7px rgba(235,91,61,.8))}
 #petro.low .pval{color:#ff8a6b}
 #petro.low.pulse{animation:prPulse 1.5s ease-in-out infinite}
-#ob{position:absolute;left:20px;top:120px;max-width:min(78vw,360px);padding:6px 12px;background:rgba(5,11,14,.84);border-left:3px solid #f0b64a;border-radius:2px;color:#e6efea;font-size:calc(14px * var(--t));line-height:1.35;text-shadow:0 1px 3px #000;box-shadow:0 4px 14px rgba(0,0,0,.55);opacity:0;transition:opacity .35s;pointer-events:none}
+#ob{position:absolute;left:50%;top:calc(20px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:4px 14px;background:rgba(8,9,10,.72);border-bottom:1px solid rgba(217,176,96,.48);color:#efe4c8;font-family:var(--serif);font-size:calc(13px * var(--t));letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 5px #000;opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}
+/* Minimalist Brass-Trimmed Dialogue Strip */
 #dlg{position:absolute;left:0;right:0;bottom:22px;display:none;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 16px}#dlg.v{display:flex;pointer-events:auto}
-#dlg span{background:rgba(10,17,20,.90);border:1px solid rgba(90,118,122,.35);border-bottom:3px solid #486064;border-radius:2px;padding:8px 13px;font-size:calc(16px * var(--t));color:#eef4f1;cursor:pointer;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.55);transition:background .14s,transform .12s,border-color .14s}
-#dlg span:hover,#dlg span:focus-visible{background:#1c3133;transform:translateY(-1px);outline:2px solid #f0b64a;outline-offset:1px}
-#dlg span b{color:#f4be55;margin-right:8px}#dlg .y{border-bottom-color:#68a359}#dlg .n{border-bottom-color:#c64f36}
+#dlg span{background:rgba(9,11,12,.84);border:1px solid rgba(217,176,96,.24);border-bottom:2px solid rgba(217,176,96,.48);padding:7px 14px;font-family:var(--serif);font-size:calc(15px * var(--t));letter-spacing:.04em;color:#f0e8d6;cursor:pointer;user-select:none;box-shadow:0 6px 20px rgba(0,0,0,.62);backdrop-filter:blur(3px);transition:background .16s,transform .14s,border-color .16s,color .16s}
+#dlg span:hover,#dlg span:focus-visible{background:rgba(28,24,18,.94);color:#fff9e8;border-color:rgba(217,176,96,.68);transform:translateY(-1px);outline:none}
+#dlg span b{color:var(--brass);font-family:var(--sans);font-size:.86em;margin-right:8px}#dlg .y{border-bottom-color:#6da85e}#dlg .n{border-bottom-color:#c64832}
 #card{background:radial-gradient(ellipse at center,#0a1318 0%,#030608 72%,#010203 100%);align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:28px;z-index:7}
-#card h2{font-weight:700;font-size:clamp(36px,8vw,78px);color:#f4be55;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-shadow:0 4px 28px rgba(0,0,0,.9),0 0 26px rgba(240,182,74,.25);padding-bottom:12px}
-#card h2:not(:empty)::after{content:"";display:block;width:96px;height:2px;margin:12px auto 0;background:linear-gradient(90deg,transparent,#f0b64a,transparent)}
-#card p{margin-top:16px;max-width:620px;font-size:calc(19px * var(--t));line-height:1.65;color:#b8c6c3;white-space:pre-line;text-shadow:0 1px 8px #000}
+#card h2{font-family:var(--serif);font-weight:400;font-size:clamp(36px,8vw,74px);color:#f4d082;font-variant-numeric:tabular-nums;letter-spacing:.08em;text-shadow:0 4px 28px rgba(0,0,0,.9),0 0 26px rgba(240,182,74,.22);padding-bottom:12px}
+#card h2:not(:empty)::after{content:"";display:block;width:96px;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,var(--brass),transparent)}
+#card p{margin-top:16px;max-width:620px;font-family:var(--serif);font-size:calc(19px * var(--t));line-height:1.65;color:#c2cac6;white-space:pre-line;text-shadow:0 1px 8px #000}
 #card.on h2,#card.on p{animation:prCardIn .52s cubic-bezier(.22,.61,.36,1) both}#card.on p{animation-delay:.11s}
+/* Frameless Console Title & Pause Screens */
 #menu>*,#pause>*{margin-top:auto;margin-bottom:auto;position:relative;z-index:1}
-#menu,#pause{align-items:flex-start;justify-content:flex-end;padding:5vh 6vw;background:linear-gradient(270deg,rgba(4,7,10,.94) 0%,rgba(4,7,10,.76) 40%,rgba(4,7,10,.12) 84%),radial-gradient(ellipse at 26% 50%,transparent 28%,rgba(2,4,6,.86) 100%);overflow:auto;z-index:6}
-#menu::before,#pause::before{content:"";position:fixed;inset:14px;border:1px solid rgba(240,182,74,.14);pointer-events:none;z-index:0}
-#pause{background:radial-gradient(ellipse at center,rgba(4,8,11,.76) 0%,rgba(2,4,6,.92) 100%)}
-.box{max-width:475px;width:100%;padding:22px 24px 18px;background:rgba(7,13,16,.62);border-top:2px solid rgba(240,182,74,.65);border-left:1px solid rgba(205,214,211,.12);box-shadow:0 18px 56px rgba(0,0,0,.68);backdrop-filter:blur(2px)}
+#menu,#pause{align-items:center;justify-content:flex-start;padding:calc(6vh + env(safe-area-inset-top,0px)) calc(7vw + env(safe-area-inset-right,0px)) calc(6vh + env(safe-area-inset-bottom,0px)) calc(7.5vw + env(safe-area-inset-left,0px));background:linear-gradient(90deg,rgba(7,6,5,.90) 0%,rgba(7,6,5,.58) 34%,transparent 68%),radial-gradient(ellipse at 70% 50%,transparent 34%,rgba(2,4,6,.72) 100%);overflow:auto;z-index:6}
+#pause{background:linear-gradient(90deg,rgba(5,7,8,.92) 0%,rgba(5,7,8,.66) 38%,rgba(5,7,8,.22) 76%),radial-gradient(ellipse at center,rgba(4,7,9,.32) 0%,rgba(2,4,6,.82) 100%)}
+.box{max-width:460px;width:100%;padding:0;background:transparent;border:0;box-shadow:none}
 #menu.on .box,#pause.on .box{animation:prIn .46s cubic-bezier(.22,.61,.36,1) both}
-.eyebrow{font-size:calc(11.5px * var(--t));letter-spacing:.24em;text-transform:uppercase;color:#a8beb9;margin-bottom:6px;opacity:.88}
-h1{font-weight:700;font-size:clamp(48px,9vw,90px);line-height:.9;letter-spacing:-.02em;margin-bottom:16px;color:#f4be55;text-shadow:0 4px 26px rgba(0,0,0,.92),0 0 30px rgba(240,182,74,.22)}
-.box p{line-height:1.55;font-size:calc(16px * var(--t));color:#b3c2be;margin-bottom:13px}
-button{display:block;width:100%;font:inherit;font-size:19px;color:#eef4f1;background:rgba(19,32,31,.82);border:0;border-left:3px solid rgba(240,182,74,.55);padding:11px 16px;margin:7px 0;cursor:pointer;text-align:left;transition:background .14s,color .14s,padding-left .14s,border-left-width .14s}
-button:hover,button:focus-visible{background:#f0b64a;color:#0a0d0c;border-left-width:8px;padding-left:20px}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffe4a6;outline-offset:2px}
-label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:16px;padding:6px 0;color:#d6e0dd}
-.rng{display:flex;align-items:center;gap:10px}.sval{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right;font-size:14.5px;color:#f4be55}
-label input[type=range]{width:148px;accent-color:#f0b64a}input[type=text],select{font:inherit;background:#0d1617;color:#eef4f1;border:1px solid #486064;padding:6px 9px;width:170px;border-radius:2px}input[type=checkbox]{width:19px;height:19px;accent-color:#f0b64a;cursor:pointer}
-.warn{font-size:14px!important;color:#93a5a1!important;border-left:2px solid rgba(98,136,140,.45);padding-left:12px}
-.ctrl-strip{margin-top:14px;padding-top:10px;border-top:1px solid rgba(205,214,211,.16);font-size:calc(12.5px * var(--t));line-height:1.6;color:#9eb2ad}
-.ctrl-strip b{color:#f4be55;font-weight:700;border:1px solid rgba(240,182,74,.38);padding:0 5px;border-radius:2px;margin-right:3px;font-size:.92em}
-.ctrl-strip .sep{opacity:.45;margin:0 5px}
-kbd{font:inherit;border:1px solid #486064;padding:0 6px;border-radius:2px;color:#eef4f1}.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:15px;margin:10px 0 14px;color:#b3c2be}
-#logList{max-height:48vh;overflow:auto;background:#0a1114d9;border-left:3px solid #f0b64a;padding:12px 14px;margin:8px 0 12px;font-size:calc(15px * var(--t));line-height:1.55;color:#cbd4d0}#logList div{padding:4px 0;border-bottom:1px solid #ffffff12}#logList div:last-child{border-bottom:0}#logList .cs{font-style:italic;color:#93aba7}
+.title-lockup{display:flex;align-items:flex-end;gap:14px;margin-bottom:10px}
+.emblem{width:clamp(34px,4.5vw,46px);height:clamp(38px,5vw,52px);flex:none;margin-bottom:2px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.85))}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(42px,7.2vw,76px);line-height:.92;letter-spacing:.06em;text-transform:uppercase;margin:0;color:#f3ead4;text-shadow:0 4px 28px rgba(0,0,0,.92)}
+#pause h1{font-size:clamp(34px,5vw,52px);margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid rgba(217,176,96,.26);display:inline-block}
+.tagline{font-family:var(--serif);font-size:calc(14.5px * var(--t));letter-spacing:.05em;color:rgba(218,208,184,.72);margin:0 0 28px;text-shadow:0 2px 10px #000}
+.box p{line-height:1.55;font-size:calc(15.5px * var(--t));color:#bfc8c4;margin-bottom:12px}
+/* Borderless Luxury Menu Navigation with Sliding Antique-Brass Hairline */
+#pMain button:not(.ico-btn),#pPause button{position:relative;display:block;width:fit-content;min-width:210px;font:400 calc(18.5px * var(--t))/1.3 var(--serif);letter-spacing:.17em;text-transform:uppercase;color:rgba(224,214,192,.70);background:transparent;border:0;padding:8px 10px 8px 0;margin:3px 0;cursor:pointer;text-align:left;transition:color .22s ease,padding-left .24s cubic-bezier(.22,.61,.36,1),text-shadow .22s ease}
+#pMain button:not(.ico-btn)::before,#pPause button::before{content:"";position:absolute;left:0;top:50%;width:0;height:1px;background:linear-gradient(90deg,rgba(217,176,96,.14),#e5c174 74%,#fff2d2);box-shadow:0 0 8px rgba(229,193,116,.65);opacity:0;transform:translateY(-50%);transition:width .24s cubic-bezier(.22,.61,.36,1),opacity .2s ease}
+#bPlay,#bCont,#bRes{color:#f4ead2}
+#pMain button:not(.ico-btn):hover,#pMain button:not(.ico-btn):focus-visible,#pPause button:hover,#pPause button:focus-visible{color:#fff7e4;padding-left:42px;text-shadow:0 0 18px rgba(229,193,116,.38),0 2px 8px #000;background:transparent;outline:none}
+#pMain button:not(.ico-btn):hover::before,#pMain button:not(.ico-btn):focus-visible::before,#pPause button:hover::before,#pPause button:focus-visible::before{width:32px;opacity:1}
+/* Sub-panel Reading Folio */
+#pHow,#pMod,#pSet,#pSet2,#pLog{max-width:480px;max-height:74vh;overflow:auto;padding:18px 22px;background:rgba(7,10,12,.84);border-left:1.5px solid rgba(217,176,96,.48);box-shadow:0 18px 50px rgba(0,0,0,.72);backdrop-filter:blur(4px)}
+#pHow button,#pMod button,#pSet button,#pSet2 button,#pLog button{position:relative;display:block;width:100%;font:400 calc(16px * var(--t)) var(--serif);letter-spacing:.12em;text-transform:uppercase;color:#eae0c8;background:transparent;border:0;border-bottom:1px solid rgba(217,176,96,.22);padding:9px 6px;margin:4px 0;cursor:pointer;text-align:left;transition:color .18s,padding-left .2s,border-color .18s}
+#pHow button:hover,#pHow button:focus-visible,#pMod button:hover,#pMod button:focus-visible,#pSet button:hover,#pSet button:focus-visible,#pSet2 button:hover,#pSet2 button:focus-visible,#pLog button:hover,#pLog button:focus-visible{color:#fff8e6;padding-left:18px;border-bottom-color:var(--brass);outline:none}
+/* Minimal 1-Row Inline Meta Strip */
+.meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:22px;padding-top:14px;border-top:1px solid rgba(217,176,96,.20);font-family:var(--serif);font-size:calc(12px * var(--t));letter-spacing:.1em;text-transform:uppercase;color:rgba(208,198,174,.62)}
+.meta-row label{display:inline-flex;align-items:center;gap:7px;padding:0;font-size:inherit;color:inherit;justify-content:flex-start}
+.meta-row input[type=text],.meta-row select{width:auto;min-width:74px;max-width:118px;padding:2px 4px;background:transparent;color:#efe5cc;border:0;border-bottom:1px solid rgba(217,176,96,.36);border-radius:0;font-size:calc(13px * var(--t));letter-spacing:.04em}
+.meta-row select option{background:#0b1114;color:#efe5cc}
+.meta-row .ico-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;color:rgba(220,204,168,.62);background:transparent;border:0;cursor:pointer;transition:color .2s,transform .2s}
+.meta-row .ico-btn:hover,.meta-row .ico-btn:focus-visible{color:#f8eed8;transform:scale(1.1);outline:1px solid rgba(217,176,96,.55)}
+.micro-note{margin-top:12px!important;margin-bottom:0!important;font-family:var(--serif);font-size:calc(11.5px * var(--t))!important;letter-spacing:.14em;text-transform:uppercase;color:rgba(196,188,168,.46)!important}
+#rec{margin-top:6px!important;margin-bottom:0!important;font-family:var(--serif);font-size:calc(12px * var(--t))!important;letter-spacing:.06em;color:rgba(217,176,96,.68)!important}#rec:empty{display:none}
+label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:15.5px;padding:6px 0;color:#dce4e0}
+.rng{display:flex;align-items:center;gap:10px}.sval{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right;font-size:14px;color:var(--brass)}
+label input[type=range]{width:148px;accent-color:var(--brass)}input[type=text],select{font:inherit;background:#0c1417;color:#eef4f1;border:1px solid rgba(217,176,96,.34);padding:5px 8px;width:168px;border-radius:2px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--brass);cursor:pointer}
+input:focus-visible,select:focus-visible{outline:1.5px solid var(--brass);outline-offset:2px}
+kbd{font:inherit;border:1px solid rgba(217,176,96,.45);padding:0 6px;border-radius:2px;color:#eef4f1}.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:14.5px;margin:10px 0 14px;color:#b8c6c2}
+#logList{max-height:46vh;overflow:auto;background:rgba(6,10,12,.72);border-left:1.5px solid rgba(217,176,96,.48);padding:10px 14px;margin:8px 0 12px;font-size:calc(14.5px * var(--t));line-height:1.55;color:#cbd4d0}#logList div{padding:4px 0;border-bottom:1px solid #ffffff12}#logList div:last-child{border-bottom:0}#logList .cs{font-style:italic;color:#93aba7}
 #book{align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(6,10,12,.76) 0%,rgba(2,4,6,.95) 100%);z-index:8;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #pg{width:min(1060px,96vw);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;background:radial-gradient(circle at 86% 12%,rgba(140,114,72,.35),transparent 36%),repeating-linear-gradient(180deg,transparent 0 27px,rgba(91,42,32,.07) 27px 28px),#cdc09b;color:#201911;padding:0 24px 24px;box-shadow:0 20px 68px rgba(0,0,0,.92),inset 10px 0 24px rgba(72,34,24,.22);border-left:15px solid #5b2a20;border-right:1px solid rgba(91,42,32,.42);font-size:calc(14.5px * var(--t))}
 #book.on #pg{animation:bookIn .32s cubic-bezier(.22,.61,.36,1) both}
@@ -94,7 +123,7 @@ kbd{font:inherit;border:1px solid #486064;padding:0 6px;border-radius:2px;color:
 .pgTitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pgHead h3{font-family:"Segoe Print","Bradley Hand",cursive;font-size:calc(21px * var(--t));margin:0;color:#1d140c}
 .pgStamp{font-size:calc(10.5px * var(--t));font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6d1c16;border:1.5px solid rgba(109,28,22,.65);padding:2px 8px;border-radius:2px;transform:rotate(-1.5deg);background:rgba(142,21,16,.06)}
-#bTutupBuku{width:auto;min-width:110px;margin:0;padding:9px 16px;font-size:16px;text-align:center;background:#5b2a20;color:#f5ebd2;border:0;border-radius:3px;flex:none}#bTutupBuku:hover,#bTutupBuku:focus-visible{background:#8e1510;color:#fff;padding-left:16px}
+#bTutupBuku{width:auto;min-width:110px;margin:0;padding:9px 16px;font-size:16px;text-align:center;background:#5b2a20;color:#f5ebd2;border:0;border-radius:3px;cursor:pointer;flex:none}#bTutupBuku:hover,#bTutupBuku:focus-visible{background:#8e1510;color:#fff}
 #ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:8px}
 .pp{display:flex;gap:9px;background:#dcd2b1;border:1px solid rgba(91,42,32,.26);box-shadow:0 1px 4px rgba(48,30,16,.14);padding:6px;font-size:calc(13px * var(--t));line-height:1.34;position:relative;border-radius:2px}
 .pp canvas{width:58px;height:66px;flex:none;image-rendering:pixelated;background:#7b7763;border:1px solid rgba(40,28,18,.48)}
@@ -104,9 +133,9 @@ kbd{font:inherit;border:1px solid #486064;padding:0 6px;border-radius:2px;color:
 .pp .memo{display:block;margin-top:3px;color:#8e1510;font-style:italic;font-size:calc(11.5px * var(--t))}
 .pp.d{background:#b4a786;border-color:rgba(142,21,16,.48)}.pp.d:after{content:"";position:absolute;left:4px;right:122px;top:50%;border-top:3.5px solid rgba(142,21,16,.85);transform:rotate(-36deg)}
 #nt{display:grid;grid-template-columns:1.45fr 1fr;gap:20px;margin-top:14px;font-family:"Segoe Print","Bradley Hand",cursive;font-size:calc(14.5px * var(--t));line-height:1.55}#nt li{margin-bottom:4px}#nt .new{color:#8e1510;font-weight:600}#nt .miniLog{margin-top:10px;padding-top:8px;border-top:1px dashed #5b2a2055;font-family:"Trebuchet MS","Segoe UI",sans-serif;font-size:calc(13px * var(--t));line-height:1.45}#nt .memoNote{margin-top:8px;color:#8e1510;font-style:italic;font-size:calc(13.5px * var(--t))}#nt .arsip{margin-top:10px;padding-top:8px;border-top:1px dashed #5b2a2066;font-family:"Trebuchet MS","Segoe UI",sans-serif;font-size:calc(12.5px * var(--t));color:#3d2f1e;line-height:1.45}
-.mutBox{margin:10px 0 8px;padding:10px 12px;background:#0a1114c4;border-left:3px solid #f0b64a}.mutBox b{display:block;color:#f0b64a;font-size:15px;margin-bottom:4px}.mutBox label{font-size:14.5px;padding:4px 0;color:#cbd4d0}.mutBox small{display:block;font-size:12.5px;color:#8fa19e;margin-top:4px}
+.mutBox{margin:10px 0 8px;padding:6px 0 6px 12px;border-left:1.5px solid rgba(217,176,96,.48)}.mutBox b{display:block;font-family:var(--serif);font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);font-size:13.5px;margin-bottom:4px}.mutBox label{font-size:14.5px;padding:4px 0;color:#cbd4d0}.mutBox small{display:block;font-size:12px;color:#8fa19e;margin-top:4px}
 #fade{background:#020406;display:block;opacity:0;pointer-events:none;transition:opacity .42s ease;z-index:9}
-@keyframes prIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes prIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes prCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes bookIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes prPulse{0%,100%{opacity:.58}50%{opacity:1}}
@@ -118,44 +147,46 @@ html[data-pad="1"] .gp{display:revert}html[data-pad="1"] .kb{display:none}
 body.hp .tch{display:revert}body.hp .kb,body.hp .gp,body.hp #pr b{display:none}
 body.hp{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body.hp input{-webkit-user-select:text;user-select:text}
 @media(orientation:landscape){.tegak{display:none!important}}
-@media(max-height:480px){body.hp h1{font-size:40px;margin-bottom:8px}body.hp h1 br{display:none}body.hp .box{max-width:600px;padding:14px 18px}body.hp .box p{font-size:15px;margin-bottom:8px}body.hp #pMain,body.hp #pMod{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}body.hp #pMain p,body.hp #pMod p,body.hp #pMod .mutBox,body.hp .ctrl-strip{grid-column:1/-1}body.hp #pMain input,body.hp #pMain select{width:150px}body.hp #menu button,body.hp #pause button{font-size:18px;margin:4px 0}
-body.hp #card h2{font-size:38px}body.hp #card p{font-size:17px;margin-top:10px}body.hp #jam{font-size:24px}body.hp #info{top:48px}body.hp #petro{top:74px}body.hp #ob{top:104px;font-size:13px}}
-body.hp #dlg{left:94px;right:94px;bottom:10px;padding:0}body.hp #dlg span{padding:10px 12px;font-size:calc(15px * var(--t))}body.hp #cap{font-size:calc(18px * var(--t));bottom:116px;max-width:min(76vw,calc(100vw - 200px))}
-@media(orientation:portrait){body.hp #snd{top:118px;max-width:90vw}body.hp #ob{top:156px;left:12px;max-width:86vw}body.hp #dlg{left:10px;right:10px;bottom:10px;display:none;grid-template-columns:1fr 1fr;gap:6px}body.hp #dlg.v{display:grid}body.hp #dlg span:first-child{grid-column:1/-1}body.hp #dlg span{padding:12px 10px;font-size:calc(14.5px * var(--t));text-align:center}body.hp #cap{max-width:88vw;bottom:336px}body.hp #tc [aria-label=Senter],body.hp #tc [aria-label=Buku]{bottom:186px!important}body.hp #tc [aria-label=Aksi],body.hp #tc [aria-label=Dekat]{bottom:262px!important}}
+@media(max-height:480px){body.hp h1{font-size:34px}body.hp h1 br{display:none}body.hp .tagline{margin-bottom:12px}body.hp #pMain button:not(.ico-btn),body.hp #pPause button{font-size:calc(15.5px * var(--t));padding:5px 8px 5px 0;margin:1px 0}body.hp .meta-row{margin-top:10px;padding-top:8px}body.hp #card h2{font-size:36px}body.hp #card p{font-size:17px;margin-top:10px}body.hp #jam{font-size:22px}body.hp #info{top:46px}body.hp #petro{top:68px}body.hp #petro .arc-svg{width:50px;height:76px}body.hp #ob{top:14px;font-size:12px}}
+body.hp #dlg{left:94px;right:94px;bottom:10px;padding:0}body.hp #dlg span{padding:9px 12px;font-size:calc(14.5px * var(--t))}body.hp #cap{font-size:calc(18px * var(--t));bottom:116px;max-width:min(76vw,calc(100vw - 200px))}
+@media(orientation:portrait){body.hp #snd{top:118px;max-width:90vw}body.hp #ob{top:52px;max-width:86vw}body.hp #dlg{left:10px;right:10px;bottom:10px;display:none;grid-template-columns:1fr 1fr;gap:6px}body.hp #dlg.v{display:grid}body.hp #dlg span:first-child{grid-column:1/-1}body.hp #dlg span{padding:11px 10px;font-size:calc(14px * var(--t));text-align:center}body.hp #cap{max-width:88vw;bottom:336px}body.hp #tc [aria-label=Senter],body.hp #tc [aria-label=Buku]{bottom:186px!important}body.hp #tc [aria-label=Aksi],body.hp #tc [aria-label=Dekat]{bottom:262px!important}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
 <canvas id="vm" aria-hidden="true"></canvas>
-<div id="hud" class="lay"><div id="tense"></div><div id="jam"></div><div id="info"></div><div id="petro" aria-label="Tekanan petromaks"><span>Petromaks</span><div class="pbar"><i></i></div><b class="pval">100%</b></div><div id="ob" aria-live="polite"></div><div id="snd" aria-live="polite"></div><div id="dot"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div>
-<div id="dlg"><span><b>1</b>Siapa, rumah nomor berapa?</span><span><b>2</b>Kerja apa?</span><span><b>3</b>Tatap senter saya</span><span class="y"><b>4</b>Buka portal</span><span class="n"><b>5</b>Suruh pergi</span></div></div>
+<div id="hud" class="lay"><div id="tense"></div><div id="jam"></div><div id="info"></div><div id="petro" aria-label="Tekanan petromaks"><svg class="arc-svg" viewBox="0 0 66 106" aria-hidden="true"><defs><linearGradient id="prFlameGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#c47428"/><stop offset="65%" stop-color="#eab854"/><stop offset="100%" stop-color="#fff0bc"/></linearGradient><radialGradient id="prDropGrad" cx="45%" cy="62%" r="60%"><stop offset="0%" stop-color="#fff7d4"/><stop offset="55%" stop-color="#f2b84b"/><stop offset="100%" stop-color="#b9621e"/></radialGradient></defs><path class="arc-bg" d="M37.2 87.2A46 46 0 0 1 37.2 18.8"/><g class="arc-ticks"><line x1="34" y1="89.5" x2="40.5" y2="84.5"/><line x1="21" y1="73.5" x2="27" y2="70.5"/><line x1="16" y1="53" x2="22" y2="53"/><line x1="21" y1="32.5" x2="27" y2="35.5"/><line x1="34" y1="16.5" x2="40.5" y2="21.5"/></g><path id="petroArc" class="arc-fill" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" d="M37.2 87.2A46 46 0 0 1 37.2 18.8"/><line id="petroNdl" class="arc-ndl" x1="14" y1="53" x2="29" y2="53" transform="rotate(48 68 53)"/><path class="arc-flame" d="M44 43.5C44 43.5 50.5 50.5 50.5 55.2A6.5 6.5 0 0 1 37.5 55.2C37.5 50.5 44 43.5 44 43.5Z"/><circle cx="44" cy="56.4" r="2.2" fill="#fffbe8" opacity=".82"/></svg><b class="pval">100%</b></div><div id="ob" aria-live="polite"></div><div id="snd" aria-live="polite"></div><div id="dot"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div>
+<div id="dlg"><span><b>1</b>Nama &amp; nomor?</span><span><b>2</b>Pekerjaan?</span><span><b>3</b>Tatap senter</span><span class="y"><b>4</b>Buka portal</span><span class="n"><b>5</b>Tolak</span></div></div>
 <div id="fade" class="lay"></div>
 <div id="book" class="lay"><div id="pg"></div></div>
 <div id="card" class="lay"><h2></h2><p></p></div>
-<div id="menu" class="lay on"><div class="box"><div class="eyebrow">Pos Kampung · 00.00–05.00</div><h1>Pos <br>Ronda</h1>
- <div id="pMain"><p>Malam ini giliranmu jaga portal kampung. Tidak semua yang minta lewat masih hidup. Pakai headphone.</p>
-<p class="tch tegak">Putar HP ke posisi mendatar supaya pandanganmu lebih luas.</p>
-  <label>Namamu <input type="text" id="nm" maxlength="14" placeholder="Penjaga" autocomplete="off"></label>
-  <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
-  <button id="bCont" hidden>Lanjutkan</button><button id="bPlay">Mulai jaga</button><button id="bMod">Mode lain</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
-  <p class="warn">Berisi kejutan mendadak, bunyi keras, dan tema kematian. Tidak ada kilatan cepat. Semua warga di sini tokoh karangan.</p><p id="rec"></p></div>
- <div id="pHow" hidden><p>Cocokkan setiap orang dengan <b>buku warga</b>. Bukakan yang hidup, suruh pergi yang bukan. Salah pilih, satu rumah padam. Terlalu banyak rumah padam, kampung habis: enam di Santai, lima di Biasa, empat di Kelam.</p><p>Ada yang mendekat dari kebun bambu setiap kali kamu tidak melihat. Kadang ia lewat kuburan di belakang atau atap di atasmu. Dengarkan arahnya (atau ikuti petunjuk arah bunyi di atas layar), lalu <b>sorot dengan senter</b> sampai ia mundur. Yang menggantung di atap tidak berhenti walau ditatap, jadi harus disorot. Di Kelam, setiap kali kamu diterkam satu rumah ikut padam. Pompa petromaks sebelum padam.</p><p>Pukul 03.00 kamu harus turun dari pos. Yang mengikutimu hanya bergerak saat tidak kamu lihat: tengok, lalu sorot.</p>
-  <div class="tch"><p><b>Geser layar:</b> menoleh ke segala arah.<br><b>Senter</b> dan <b>Buku:</b> ketuk. Waktu tetap berjalan saat buku terbuka.<br><b>Dekat:</b> tahan untuk melihat dekat.<br><b>Aksi:</b> tahan untuk memompa lampu, ketuk untuk kentongan. Menyala kuning kalau ada yang bisa dilakukan.<br><b>Pertanyaan dan keputusan:</b> ketuk pilihannya di bawah layar.<br><b>Di luar pos:</b> lingkaran di kiri untuk berjalan, dorong sampai merah untuk berlari.</p></div><div class="keys kb"><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Menoleh ke segala arah</span><kbd>F</kbd><span>Senter</span><span><kbd>Spasi</kbd> / klik kanan</span><span>Tahan untuk melihat dekat</span><kbd>B</kbd><span>Buku warga (waktu tetap berjalan)</span><kbd>E</kbd><span>Tahan: pompa lampu. Tekan: kentongan</span><span><kbd>1</kbd> sampai <kbd>5</kbd></span><span>Bertanya dan memutuskan</span><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan, hanya di luar pos</span><kbd>Esc</kbd><span>Jeda</span></div><div class="keys gp"><span><kbd>R</kbd></span><span>Menoleh ke segala arah</span><kbd>X</kbd><span>Senter</span><kbd>RT</kbd><span>Tahan untuk melihat dekat</span><kbd>Y</kbd><span>Buku warga</span><kbd>A</kbd><span>Tahan: pompa lampu. Tekan: kentongan</span><span><kbd>D-Pad</kbd> / <kbd>LB</kbd> / <kbd>RB</kbd></span><span>Bertanya &amp; buka/tolak portal</span><kbd>L</kbd><span>Berjalan (di luar pos)</span><kbd>Start</kbd><span>Jeda</span></div><button data-back>Kembali</button></div>
- <div id="pMod" hidden><p><b>Tanpa akhir:</b> jaga malam demi malam sampai rumah terakhir padam. Setiap kali kamu diterkam, satu rumah ikut padam.<br><b>Tantangan harian:</b> sepuluh orang, sama untuk semua penjaga pada tanggal yang sama.</p><div class="mutBox"><b>Mode Tantangan (Mutator)</b><label>Petromaks Boros <input type="checkbox" id="mutBoros"></label><label>Ketat (1 salah habis, tanpa buku 02+) <input type="checkbox" id="mutKetat"></label><label>Kebun Lebih Liar <input type="checkbox" id="mutLiar"></label><small>Berlaku untuk Mulai jaga &amp; Tanpa akhir. Tercatat di ringkasan akhir.</small></div><button id="bMutPlay">Mulai jaga (Mode Tantangan)</button><button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
+<div id="menu" class="lay on"><div class="box">
+ <div class="title-lockup">
+  <h1>Pos<br>Ronda</h1>
+  <svg class="emblem" viewBox="0 0 44 50" aria-hidden="true"><defs><radialGradient id="prLanGlow" cx="50%" cy="56%" r="50%"><stop offset="0%" stop-color="#fff4c4" stop-opacity=".95"/><stop offset="48%" stop-color="#e5a93e" stop-opacity=".42"/><stop offset="100%" stop-color="#e5a93e" stop-opacity="0"/></radialGradient></defs><circle cx="22" cy="27" r="18" fill="url(#prLanGlow)"/><path d="M16 11a6 6 0 0 1 12 0" fill="none" stroke="#cfa256" stroke-width="1.3"/><path d="M13 14h18l-2 4H15z" fill="#2c2214" stroke="#cfa256" stroke-width="1.2"/><rect x="13" y="18" width="18" height="17" rx="3" fill="rgba(34,24,12,.55)" stroke="#d8ae62" stroke-width="1.2"/><line x1="17" y1="18" x2="17" y2="35" stroke="#cfa256" stroke-width=".85" opacity=".7"/><line x1="27" y1="18" x2="27" y2="35" stroke="#cfa256" stroke-width=".85" opacity=".7"/><path d="M22 21c0 0 4 4.2 4 7.2a4 4 0 0 1-8 0c0-3 4-7.2 4-7.2z" fill="#f7c85c"/><circle cx="22" cy="28.6" r="1.7" fill="#fffbe8"/><path d="M12 35h20l2 5H10z" fill="#261d12" stroke="#cfa256" stroke-width="1.2"/><line x1="11" y1="42" x2="33" y2="42" stroke="#cfa256" stroke-width="1.2"/></svg>
+ </div>
+ <p class="tagline">Buka portal hanya bagi yang bernyawa.</p>
+ <div id="pMain">
+  <p class="tch tegak">Putar mendatar untuk pandangan luas.</p>
+  <button id="bCont" hidden>Lanjutkan</button>
+  <button id="bPlay">Mulai</button>
+  <button id="bMod">Mode</button>
+  <button id="bSet">Pengaturan</button>
+  <button id="bHow">Panduan</button>
+  <div class="meta-row">
+   <label>Nama <input type="text" id="nm" maxlength="14" placeholder="Penjaga" autocomplete="off"></label>
+   <label>Tingkat <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
+   <button id="bFull" class="ico-btn" aria-label="Layar penuh" title="Layar penuh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <p id="rec"></p>
+  <p class="micro-note">Headphone · &lt;3 Hz · Fiksi</p>
+ </div>
+ <div id="pHow" hidden><p>Cocokkan setiap pejalan dengan <b>buku warga</b>. Bukakan yang hidup, tolak yang bukan. Pompa petromaks sebelum padam, dan sorot yang mendekat dari kebun bambu atau atap.</p><p>Pukul 03.00 kamu turun pos. Yang mengikutimu bergerak saat tak dilihat—tengok dan sorot.</p>
+  <div class="tch"><p><b>Geser:</b> toleh. <b>Senter · Buku · Dekat · Aksi:</b> ketuk / tahan. <b>1–5:</b> ketuk di bawah.</p></div><div class="keys kb"><span>Mouse / <kbd>←</kbd> <kbd>→</kbd></span><span>Toleh</span><kbd>F</kbd><span>Senter</span><span><kbd>Spasi</kbd> / Klik Kanan</span><span>Dekat</span><kbd>B</kbd><span>Buku warga</span><kbd>E</kbd><span>Pompa / kentongan</span><span><kbd>1</kbd>–<kbd>5</kbd></span><span>Dialog &amp; portal</span><span><kbd>WASD</kbd></span><span>Jalan (luar pos)</span><kbd>Esc</kbd><span>Jeda</span></div><div class="keys gp"><span><kbd>R</kbd></span><span>Toleh</span><kbd>X</kbd><span>Senter</span><kbd>RT</kbd><span>Dekat</span><kbd>Y</kbd><span>Buku</span><kbd>A</kbd><span>Pompa / kentongan</span><span><kbd>D-Pad</kbd> / <kbd>LB</kbd> / <kbd>RB</kbd></span><span>Dialog</span><kbd>L</kbd><span>Jalan</span><kbd>Start</kbd><span>Jeda</span></div><button data-back>Kembali</button></div>
+ <div id="pMod" hidden><p><b>Tanpa akhir:</b> jaga sampai rumah terakhir padam.<br><b>Harian:</b> sepuluh pejalan, urutan harian bersama.</p><div class="mutBox"><b>Mutator</b><label>Petromaks Boros <input type="checkbox" id="mutBoros"></label><label>Ketat (1 salah habis, tanpa buku 02+) <input type="checkbox" id="mutKetat"></label><label>Kebun Lebih Liar <input type="checkbox" id="mutLiar"></label><small>Berlaku untuk cerita &amp; tanpa akhir.</small></div><button id="bMutPlay">Mulai + mutator</button><button id="bTanpa">Tanpa akhir</button><button id="bHari">Tantangan harian</button><p id="mrec"></p><button id="bModB">Kembali</button></div>
  <div id="pSet" hidden></div>
- <div class="ctrl-strip" aria-label="Ringkasan kendali">
-  <span class="kb"><b>Mouse</b> Toleh<span class="sep">·</span><b>F</b> Senter<span class="sep">·</span><b>B</b> Buku<span class="sep">·</span><b>E</b> Pompa/Kentongan<span class="sep">·</span><b>1-5</b> Dialog<span class="sep">·</span><b>Spasi</b> Dekat</span>
-  <span class="gp"><b>R</b> Toleh<span class="sep">·</span><b>X</b> Senter<span class="sep">·</span><b>Y</b> Buku<span class="sep">·</span><b>A</b> Aksi<span class="sep">·</span><b>RT</b> Dekat<span class="sep">·</span><b>D-Pad/LB/RB</b> Dialog</span>
-  <span class="tch"><b>Geser</b> Toleh<span class="sep">·</span><b>Senter</b> · <b>Buku</b> · <b>Dekat</b> · <b>Aksi</b> · <b>Ketuk Dialog</b></span>
- </div>
 </div></div>
-<div id="pause" class="lay"><div class="box"><div class="eyebrow">Pos Ronda</div><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bLog">Catatan malam</button><button id="bSet2">Pengaturan</button><button id="bQuit">Kembali ke menu</button></div><div id="pLog" hidden><p>Percakapan, keputusan, dan bunyi yang baru terdengar malam ini:</p><div id="logList"></div><button id="bLogB">Kembali</button></div><div id="pSet2" hidden></div>
- <div class="ctrl-strip" aria-label="Ringkasan kendali">
-  <span class="kb"><b>F</b> Senter<span class="sep">·</span><b>B</b> Buku<span class="sep">·</span><b>E</b> Pompa/Kentongan<span class="sep">·</span><b>1-5</b> Dialog<span class="sep">·</span><b>Esc</b> Lanjut</span>
-  <span class="gp"><b>D-Pad</b> Pilih<span class="sep">·</span><b>A</b> Konfirmasi<span class="sep">·</span><b>B</b> Kembali<span class="sep">·</span><b>Start</b> Lanjut</span>
-  <span class="tch"><b>Geser</b> Toleh<span class="sep">·</span><b>Senter</b> · <b>Buku</b> · <b>Dekat</b> · <b>Aksi</b></span>
- </div>
-</div></div>
-<script src="engine.js?v=23e9acf2"></script><script src="sinar.js?v=542ce347"></script><script src="rekaman.js?v=d03b1897"></script><script src="audio.js?v=a9b368b5"></script><script src="art.js?v=db79eae0"></script><script src="people.js?v=ddb529f2"></script><script src="world.js?v=f9d8a75d"></script><script src="horror.js?v=5a34e5ee"></script><script src="kendali.js?v=fc9f031d"></script><script src="game.js?v=473c16a8"></script><script src="cerita.js?v=d7a0a498"></script><script src="mulai.js?v=c08cdf1c"></script>
-<script src="../warung.js?v=caa270f0" defer></script>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bLog">Catatan malam</button><button id="bSet2">Pengaturan</button><button id="bQuit">Menu utama</button></div><div id="pLog" hidden><p>Catatan malam ini:</p><div id="logList"></div><button id="bLogB">Kembali</button></div><div id="pSet2" hidden></div></div></div>
+<script src="engine.js?v=f5bfd9bc"></script><script src="sinar.js?v=5f080264"></script><script src="rekaman.js?v=d03b1897"></script><script src="audio.js?v=5cb653eb"></script><script src="art.js?v=db79eae0"></script><script src="people.js?v=ddb529f2"></script><script src="world.js?v=f9d8a75d"></script><script src="horror.js?v=5a34e5ee"></script><script src="kendali.js?v=fc9f031d"></script><script src="game.js?v=b39d66cf"></script><script src="cerita.js?v=d7a0a498"></script><script src="mulai.js?v=c08cdf1c"></script>
+<script src="../warung.js?v=c8deb50a" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

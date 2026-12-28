@@ -1836,6 +1836,20 @@ body:has(#intake17) #sound { display:none }
 #screen.panel .terminal17>button:first-of-type{background:linear-gradient(#953d2b,#65281b)}
 #screen.panel .terminal17>button:disabled{color:#b7b2a7;opacity:.55}
 #screen.panel .terminal17>button:not(:disabled):is(:hover,:focus-visible){background:#7f4d25;color:white}
+
+#keeperSeal17{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin:0 auto 10px;padding:5px 7px;text-align:left;
+  font:italic 15px/1.15 Georgia,serif;color:#ffead1;background:#120f0bc4;
+  border-left:3px solid #e69557
+}
+#keeperSeal17 b{color:#ffc07e;max-width:11ch;flex-shrink:0;text-align:center;font:bold 12px/1.15 monospace;letter-spacing:.035em}
+#keeperSeal17.signed17{border-color:#5cdbb7;color:#e9f3d2}
+#keeperSeal17.signed17 b{color:#95f2c9}
+@media(orientation:landscape) and (max-height:520px){
+  #keeperSeal17{font-size:14px;gap:12px;padding:4px 6px;margin-bottom:7px}
+  #keeperSeal17 b{max-width:none}
+}
 #mechanism17{width:92%;display:flex;justify-content:center;align-items:center;color:#a2ebd7;gap:5px}
 #mechanism17:empty{display:none}
 #mechanism17 .tube17{height:17px;display:flex;gap:3px;padding:2px;border:1px solid #588676;border-radius:3px}
@@ -1843,8 +1857,20 @@ body:has(#intake17) #sound { display:none }
 #mechanism17 .tube17:last-of-type{width:27%}
 .tube17 i{flex:1;background:#385252}
 .tube17 .full{background:linear-gradient(#cef9fd,#49caca);box-shadow:0 0 8px #5bfffb85}
-#board[data-station="8"] #mechanism17{height:32px;align-items:flex-end}
-.post17{width:12%;background:#93db95}
+#board[data-station="8"] #mechanism17{
+  height:58px;align-items:flex-end;padding-bottom:16px;
+  background:repeating-linear-gradient(0deg,transparent 0 5px,#9cf7ca1c 5px 6px)
+}
+.post17{position:relative;width:15%;max-width:52px;
+  height:var(--rise);font:700 12px/15px monospace;color:#081b15}
+.post17 i{display:grid;place-items:start center;height:100%;font:inherit;
+  background:linear-gradient(90deg,#a2ffd2,#61bd91);box-shadow:inset 0 1px #eeffdc,inset 0 -2px #21513e}
+.post17::after{inset-inline:0;text-align:center;content:attr(data-place);position:absolute;top:100%;color:#ceeedb}
+.post17.marked i{background:#ffcd81;box-shadow:inset 0 2px #fffbdf,inset 0 -2px #8c5616}
+.post17.marked::after{color:#ffdb9c}
+@keyframes slotSwap17{from{transform:translateX(var(--from))}to{transform:none}}
+.post17.moved i{animation:slotSwap17 .18s ease-out}
+@media(prefers-reduced-motion:reduce){.post17.moved i{animation:none}}
 .shoot17{width:5%;height:21px;background:linear-gradient(#6ea461 39%,#376646 40% 45%,#c8e176 46%);border:1px solid #7cb371;border-radius:3px}
 .shoot17.bare{background:none;border-color:#405846}
 .peg17{position:relative;display:flex;flex-direction:column-reverse;gap:2px;align-items:center;justify-content:flex-start;height:52px;padding-bottom:2px;background:linear-gradient(90deg,transparent 46%,#584536 47%,#987555 53%,transparent 54%)}
@@ -2270,3 +2296,29 @@ body.padFocus17 #screen.panel .terminal17 > button[data-pad]::before{
   #hud.radioOn17 #note:not(:empty){padding:2px 8px;margin-bottom:3px}
   #hud.radioOn17 #radio17{padding:4px 7px;line-height:1.14}
 }
+
+#hud #rack17 #bag.triage17{background-color:#105243;color:#c8ffdf}
+#hud #rack17 #bag.triage17::after{
+  content:"+";position:absolute;left:1px;top:1px;display:grid;place-items:center;
+  width:12px;height:12px;font:900 13px/12px monospace;background:#abeac2;color:#0d2c23
+}
+#card.tools #firstAid17.triage17{background:#afdaba;color:#102820;box-shadow:inset 0 -3px #71987f}
+#card.tools #firstAid17:disabled{cursor:default;opacity:.56}
+
+/* Keep the stamped choice and every action reachable on a short screen. */
+@media(max-height:568px) and (orientation:portrait){
+  #screen.panel .terminal17 #board{row-gap:8px}
+}
+@media(orientation:landscape) and (min-height:521px) and (max-height:574px){
+  #screen.panel .terminal17 #board{row-gap:7px}
+  #screen.panel #card.terminal17{padding-block:16px 14px}
+}
+@media(orientation:landscape) and (max-height:354px){
+  #screen.panel .terminal17 #board{grid-template-columns:minmax(0,48fr) minmax(0,52fr);row-gap:3px;column-gap:10px;margin-bottom:6px}
+  #screen.panel #card.terminal17{padding:12px 16px 10px}
+  #screen.panel .terminal17 #board small{letter-spacing:0;padding:2px 3px;word-spacing:-.2em}
+  #screen.panel .terminal17 #readout em{margin-top:2px;font-size:12px}
+  #screen.panel .terminal17 #meterFace17{gap:2px;padding:4px}
+  #keeperSeal17{margin-bottom:6px}
+}
+#hud #hint.counter17.hound17:not(:empty):not(.trialPrompt){top:32%}

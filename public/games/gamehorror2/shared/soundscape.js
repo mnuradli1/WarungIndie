@@ -316,8 +316,8 @@
       const ambient=outcome>=2;
       if(ambient && (quiet || listening || waiting || ctx.state!=='running' || ctx.currentTime<silenceUntil))return;
       if(speech && speech.ambient && !ambient)stopSpeech();
-      // A message from the other location supersedes a late local decode.
-      if(speech?.opening && outcome==='recording')stopSpeech();
+      // A local line that has actually started owns the channel until it
+      // finishes. The scene checks this before cueing the other location.
       if(speech)return;
       var relay=Number.isInteger(outcome),opening=outcome==='opening';
       var buffer=relay?echoes[outcome]:opening?bufferOpen:bufferVO;
@@ -365,6 +365,7 @@
       };
       update();
       source.start();
+      if(opening)global.dispatchEvent(new CustomEvent('malam:opening',{detail:buffer.duration}));
       return true;
     }
 
@@ -428,6 +429,7 @@
     }
     if(gameplay && recording && entry){
       var owner={start:startSpeech,stop:stopSpeech,
+        get openingActive(){return !!speech?.opening&&ctx.state!=='closed'},
         get voiceless(){return muted||!dialogue},
         listening(value){listening=value;makeSpace()}
       };
@@ -670,6 +672,7 @@
   }
   global.AntologiMix = {create,impactBus,impactLevel,stage,narrate,cut,dialogueBed,
     relay:(i,pan)=>narrator?.start(i,pan),
+    get openingActive(){return !!narrator?.openingActive},
     get voiceless(){return narrator?.voiceless},
     listening:value=>narrator?.listening(value)
   };

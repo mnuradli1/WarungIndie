@@ -1,0 +1,17 @@
+{
+  "name": "Sky-Train Nomad: Iron & Aether",
+  "short_name": "Sky-Train Nomad",
+  "description": "Extensive 2D Action-Survival & Moving Sky-Train Base Builder",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#141824",
+  "theme_color": "#141824",
+  "icons": [
+    {
+      "src": "./assets/game-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

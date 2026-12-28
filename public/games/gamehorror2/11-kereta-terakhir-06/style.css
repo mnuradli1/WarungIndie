@@ -1327,20 +1327,181 @@ html, body {
   }
 }
 
-/* Karcis kelas ekonomi */
-:root{--dial-ink:#ecd4a2}
-.start-title,#btn-start{background:radial-gradient(circle at 0 50%,#161516 0 7px,transparent 8px),radial-gradient(circle at 100% 50%,#161516 0 7px,transparent 8px),linear-gradient(105deg,#d0b585,#f2e2be 55%,#b49b76);color:#142534;text-shadow:none;border-radius:0;border:0}
-.start-title{font:900 29px/1.1 "Courier New",monospace;letter-spacing:-.02em;width:max-content;max-width:100%;margin-inline:auto;padding:11px 18px;transform:rotate(2deg)}
-.start-title::before{content:"EKONOMI     •     SEKALI JALAN";display:block;font:700 10px/1 monospace;letter-spacing:.12em;border-bottom:1px dashed;padding-bottom:6px;margin-bottom:6px}
-.hud-top{border-bottom:2px solid #bf7042;background:linear-gradient(#142236,#10171de8)}
-.hud-carriage{background:#ecc998;color:#182432;padding:3px 5px;font-weight:bold}
-.carriage-pips .pip{border-radius:1px;box-shadow:0 2px #aebfc056}
-.hud-clock{font-weight:bold;color:#ffd194}
-.deck-status{border-block:1px dashed #aa9474}
-.deck-grid .tac-btn{border-radius:1px 1px 9px 9px;border-top:3px solid #a07856;background-image:linear-gradient(105deg,#42688e36,transparent)}
-.tac-main{font-weight:800;letter-spacing:.06em}
+/* ==================== BESPOKE INDONESIAN KRL/KAI COMMUTER TRANSIT HARDWARE ==================== */
+:root { --dial-ink: #f5c351; }
 
-.hud-vitals .vital-fill{background-image:repeating-linear-gradient(90deg,transparent 0 11px,#0e151aab 11px 13px)}
+/* Overhead KRL Amber LED Dot-Matrix Header Bar */
+.hud-top {
+  background: linear-gradient(180deg, #0b0e10 0%, #121719 100%);
+  border-bottom: 2px solid #c9931c;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78);
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 7px;
+}
+.hud-carriage {
+  background: #0a0a07;
+  color: #ffb830;
+  border: 1px solid #c9931c;
+  border-radius: 3px;
+  padding: 3px 7px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 8px rgba(255, 184, 48, 0.72);
+}
+.carriage-pips {
+  background: #090c0d;
+  border: 1px solid rgba(201, 147, 28, 0.34);
+  border-radius: 3px;
+  padding: 3px 5px;
+}
+.carriage-pips .pip {
+  border-radius: 1px;
+  background: rgba(255, 184, 48, 0.16);
+}
+.carriage-pips .pip.active {
+  background: #ffb830;
+  box-shadow: 0 0 7px #ffb830;
+}
+.hud-clock {
+  font-weight: 700;
+  color: #ffca57;
+  text-shadow: 0 0 8px rgba(255, 184, 48, 0.45);
+}
+.hud-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #2d3436, #181d1f);
+  border: 1px solid rgba(201, 147, 28, 0.38);
+  color: #e6ebe9;
+}
+.hud-vitals .vital-fill {
+  background-image: repeating-linear-gradient(90deg, transparent 0 8px, rgba(8, 12, 14, 0.6) 8px 10px);
+}
+
+/* Brushed Aluminum KRL Commuter Control Bulkhead + Yellow-Black Hazard Rim */
+.control-deck {
+  background: url("../shared/ui-textures/11-krl-transit.webp") top center/cover no-repeat;
+  border-top: 1px solid #2b2618;
+  box-shadow: 0 -10px 26px rgba(0, 0, 0, 0.84);
+  padding: 13px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 6px;
+}
+.deck-status {
+  border: 0;
+  background: rgba(6, 9, 10, 0.74);
+  border-left: 3px solid #d99b1e;
+  border-radius: 2px;
+  padding: 4px 8px;
+}
+.status-whisper {
+  color: #ffda8a;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.4px;
+}
+.deck-grid {
+  gap: 7px;
+}
+.deck-grid .tac-btn {
+  border-radius: 5px;
+  border: 1.5px solid #59676b;
+  background: linear-gradient(180deg, rgba(56, 65, 68, 0.94), rgba(22, 27, 29, 0.98));
+  box-shadow: inset 0 1px 0 rgba(224, 240, 244, 0.25), 0 3px 0 #0c1012, 0 5px 12px rgba(0, 0, 0, 0.55);
+  color: #edf4f6;
+  min-height: 54px;
+}
+.deck-grid .tac-btn:active, .deck-grid .tac-btn.active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+.deck-grid .tac-reflect.active {
+  border-color: #6ce8c8;
+  background: linear-gradient(180deg, #1b4d44, #0d2a25);
+}
+.deck-grid .tac-station {
+  border-color: #c9931c;
+  background: linear-gradient(180deg, rgba(68, 52, 18, 0.94), rgba(30, 22, 8, 0.98));
+  color: #ffeaad;
+}
+/* Unmistakable Industrial Crimson KRL Emergency Pull / Advance Handle */
+.deck-grid .tac-advance {
+  border: 2px solid #e84c52;
+  background: linear-gradient(180deg, #b8232a, #691116);
+  box-shadow: inset 0 1px 0 rgba(255, 198, 200, 0.35), 0 3px 0 #340709, 0 0 14px rgba(212, 42, 50, 0.3);
+  color: #fff3f3;
+}
+.tac-main {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 1px;
+}
+.tac-sub { font-size: 9px; color: rgba(228, 234, 236, 0.7); }
+.tac-sub:empty { display: none; }
+
+/* Authentic KRL Overhead Amber Dot-Matrix Start Screen */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 42%, rgba(8, 14, 15, 0.24) 0%, rgba(3, 6, 7, 0.94) 80%);
+}
+.start-clock {
+  color: #e4b448;
+  letter-spacing: 2.8px;
+}
+.start-title {
+  font: 700 32px/1 var(--mono);
+  letter-spacing: 4px;
+  padding-left: 4px;
+  background: #090c0d;
+  color: #ffbc36;
+  text-shadow: 0 0 14px rgba(255, 184, 48, 0.72);
+  border: 2px solid #c9931c;
+  border-radius: 4px;
+  width: max-content;
+  max-width: 100%;
+  margin: 10px auto 0;
+  padding: 12px 20px;
+  transform: none;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9), 0 10px 28px rgba(0, 0, 0, 0.78);
+}
+.start-title::before {
+  content: "▸ KRL MALAM  ·  TUJUAN AKHIR";
+  display: block;
+  font: 700 9.5px/1 var(--mono);
+  letter-spacing: 2px;
+  color: rgba(255, 200, 92, 0.72);
+  border-bottom: 1px solid rgba(201, 147, 28, 0.34);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.start-sub {
+  margin-top: 10px;
+  color: #aeb8b6;
+  letter-spacing: 2.5px;
+}
+#btn-start {
+  border-radius: 5px;
+  min-height: 50px;
+  background: linear-gradient(180deg, #b8232a, #721318);
+  color: #fff5f5;
+  border: 1.5px solid #eb5e64;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  box-shadow: inset 0 1px 0 rgba(255, 210, 210, 0.32), 0 8px 24px rgba(0, 0, 0, 0.72);
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 4px;
+  background: rgba(12, 16, 18, 0.78);
+  border: 1px solid rgba(201, 147, 28, 0.34);
+  color: #e6d6aa;
+}
+
+@media (max-height: 700px) {
+  .control-deck { padding: 10px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .deck-grid .tac-btn { min-height: 46px; }
+}
 
 /* Landscape station */
 @media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {

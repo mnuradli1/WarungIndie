@@ -312,34 +312,157 @@ const dog = hound(),
   snarl = dog.body.clone();
 scene.add(dog.body);
 visions.add(snarl);
-shadow(0, 0, 3, 4, dog.body);
-let dogTimer = 0,
-  dogNext = 0;
+dog.contact=shadow(0,0,3,4,dog.body);
+let dogTimer=0,dogNext=0;
+// Track until the hind feet plant. From then on both the pose and the
+// bite use a fixed line. A flash, a corner or one sidestep can save you.
+const blackDog17=(()=>{
+  const a=dog.body.position;
+  const hocks=dog.legs.map(leg=>leg.getObjectByName("hock"));
+  let state="track",age=0,travel=0,paw=0,plant=0,reach=0,speed=0;
+  let ux=0,uz=1,tx=0,tz=0,lastX=0,lastZ=0,flight=0;
+  let bait=false;
+  function face(target){
+    const d=distance(a,target);
+    if(d<.001)return;
+    ux=(target.x-a.x)/d;uz=(target.z-a.z)/d;
+    dog.body.rotation.y=Math.atan2(ux,uz);
+  }
+  function start(at){
+    a.set(at.x,0,at.z);
+    face(p);bait=false;
+    state="track";age=travel=paw=flight=0;
+    plant=run.difficulty==="easy" ? .52:run.difficulty==="hard" ? .29 : .41;
+    speed=run.difficulty==="easy" ? 11.9:run.difficulty==="hard" ? 14.6:13.4;
+    dogTimer=3.6;
+    dogNext=time+35+Math.random()*20;
+    nextEvent=Math.max(nextEvent,time+9);
+    ambience.sound("sniff",.71,a,.74);
+    cue(5,1.27);
+  }
+  function step(n){
+    const x=a.x+ux*n,z=a.z+uz*n;
+    if(blocked(x,z,.29))return false;
+    a.x=x;a.z=z;
+    travel+=n;
+    return true;
+  }
+  function land(clean){
+    state="land";age=0;
+    dogTimer=.54;
+    ambience.sound("hoof",.44,a,1.14);
+    if(!clean)return;
+    if(bait){
+      run.stats.dogLures=(run.stats.dogLures||0)+1;
+      if(time>messageUntil)notify("It took the bait. Move!",1.6);
+      return;
+    }
+    const across=Math.abs((p.x-tx)*uz-(p.z-tz)*ux);
+    if(across>=1.25 && distance(p,a)<8){
+      stamina=Math.min(100,stamina+8);
+      if(stamina>23)winded=false;
+      run.stats.dogSlips=(run.stats.dogSlips||0)+1;
+      earn("looseLead17");
+      rumble17(54,.085,.14);
+      if(time>messageUntil)notify("Clear of its teeth. Keep moving.",1.8);
+    }
+  }
+  function tick(dt){
+    age+=dt;
+    dogTimer=Math.max(0,dogTimer-dt);
+    if(!dogTimer || state==="land")return;
+    if(state==="track"){
+      const sound=flareActive()?flare:survivalLure()||borrowed17.lastPrint;
+      bait=!!sound&&distance(p,a)>3.5&&distance(sound,a)<18&&
+        !blocked(sound.x,sound.z,.22)&&clear(a,sound);
+      const target=bait?sound:p;
+      if(!bait&&!clear(a,target)){dogTimer=0;return}
+      const d=distance(a,target);
+      face(target);
+      const length=Math.min(Math.max(0,d-6.35),dt*8.7);
+      if(!step(length)){dogTimer=0;return}
+      if(travel>=paw){
+        const near=Math.floor(travel/1.42)%2;
+        ambience.sound(near?"sole1":"sole3",.34,a,near?1.24:1.11,false,false,{offset:.03,duration:.18});
+        paw+=1.42;
+      }
+      if(d-length<=6.351){
+        state="set";age=0;
+        tx=target.x;tz=target.z;lastX=p.x;lastZ=p.z;
+        reach=T.MathUtils.clamp(d-length+2.15,4,8.5);
+        dogTimer=Math.max(dogTimer,2.1);
+        ambience.sound("rattle",.62,a,1.28);
+        rumble17(90,.18,.34);
+      }
+      return;
+    }
+    let left=dt;
+    if(state==="set"){
+      if(age<plant){lastX=p.x;lastZ=p.z;return}
+      left=age-plant;
+      state="leap";age=0;
+      ambience.sound("snap",.67,a,.93);
+    }
+    const n=Math.min(reach-flight,speed*left);
+    // Sweep the leading edge against the actual player step. Low frame
+    // rates must neither skip an impact nor extend it behind a wall.
+    const x=a.x+ux*1.04-lastX,z=a.z+uz*1.04-lastZ;
+    const dx=ux*n+lastX-p.x,dz=uz*n+lastZ-p.z;
+    const k=T.MathUtils.clamp(-(x*dx+z*dz)/(dx*dx+dz*dz||1),0,1);
+    lastX=p.x;lastZ=p.z;
+    if(!step(n)){land(false);return}
+    flight+=n;
+    if((x+k*dx)**2+(z+k*dz)**2<1.14**2 && clear(a,p)){
+      dogTimer=0;
+      fright(9,.79);
+      stamina=Math.max(0,stamina-22);
+      hurt(18,"Black Dog Bite");
+      return;
+    }
+    if(flight>=reach-.001)land(true);
+  }
+  function prompt(){
+    if(dogTimer<=0||state==="land"||death||hidden||enclosure||inRide()||bossActive())return "";
+    const angle=bearing(a);
+    if(bait)return angle+" DOG · CLEAR ITS PATH";
+    if(state==="track" && fieldHands.reading)return "";
+    if(state==="track")return angle+" BLACK DOG · "+(cool<=0?"AIM UV":"GET READY");
+    const ahead=Math.abs(ux*Math.sin(yaw)+uz*Math.cos(yaw))>.68;
+    return angle+" DOG · "+(ahead?"STEP SIDEWAYS":"MOVE FORWARD");
+  }
+  function render(t,menu){
+    dog.body.visible=!menu && dogTimer>0;
+    if(!dog.body.visible)return;
+    const running=state==="track";
+    const jump=state==="leap"?Math.min(1,flight/reach):0;
+    const arc=4*jump*(1-jump);
+    const load=state==="set"?Math.min(1,age/plant*1.5)
+      :state==="land"?1-T.MathUtils.smoothstep(age,.09,.48):state==="leap"?1-arc:0;
+    const cycle=travel*2.21;
+    const y=(running ? .058*Math.abs(Math.sin(cycle)):0)+arc*.39-.163*load;
+    a.y=y;
+    dog.contact.position.y=.018-y;
+    dog.contact.material.opacity=.97-.55*arc;
+    dog.head.position.y=1.22-load*.127+arc*.04;
+    dog.head.rotation.x=load*.24+arc*(jump-.49)*.9;
+    dog.head.rotation.z=Math.sin(t*12)*(running ? .108:.018);
+    for(let i=0;i<4;i++){
+      const side=i%2?1:-1;
+      const phase=cycle+(i%2?pi:0)+.57*Math.floor(i/2);
+      const bend=running?side*Math.max(0,Math.cos(phase))*.91:side*(load*.76+arc*.13);
+      dog.legs[i].rotation.x=running ? .51*Math.sin(phase)-bend*.48:-side*(load*.38+arc*.77);
+      hocks[i].rotation.x=bend;
+    }
+  }
+  return {start,tick,render,prompt,get state(){return state},get threat(){return dogTimer>0&&state!=="land"}};
+})();
 function dogEvent(dt, dist) {
   if (hidden || !active || dist < 7) {
     dogTimer = 0;
     return;
   }
   if (dogTimer > 0) {
-    dogTimer -= dt;
-    let a = dog.body.position,
-      d = distance(a, p);
-    if (!clear(a, p)) {
-      dogTimer = 0;
-      return;
-    }
-    if (d < 1.85) {
-      dogTimer = 0;
-      fright(9, 0.79);
-      stamina = Math.max(0, stamina - 22);
-      hurt(18, "Black Dog Bite");
-      notify("Black dog! You’re losing your breath.", 2);
-      return;
-    }
-    let v = (dt * 9.4) / d;
-    a.x += (p.x - a.x) * v;
-    a.z += (p.z - a.z) * v;
-    dog.body.rotation.y = Math.atan2(p.x - a.x, p.z - a.z);
+    blackDog17.tick(dt);
     return;
   }
   if (senses17.goal || time < dogNext || scare > 0 || dist < 15 || grace > 0 || ambush > 0)
@@ -357,28 +480,12 @@ function dogEvent(dt, dist) {
       z: p.z - 13 * Math.cos(yaw + offset),
     };
     if (blocked(a.x, a.z) || !clear(a, p)) continue;
-    dog.body.position.set(a.x, 0, a.z);
-    dogTimer = 3;
-    dogNext = time + 35 + Math.random() * 20;
-    nextEvent = Math.max(nextEvent, time + 9);
-    cue(5, 1.27);
-    notify("Black dog approaching. Shine UV on it!", 2);
+    blackDog17.start(a);
     return;
   }
   dogNext = time + 2;
 }
-function renderDog(t, menu) {
-  dog.body.visible = !menu && dogTimer > 0;
-  if (!dog.body.visible) return;
-  dog.body.position.y = -0.04 + 0.05 * Math.sin(t * 24);
-  dog.legs.forEach((leg, i) => {
-    const phase = t * 12 + (i % 2 ? pi : 0) + 0.57 * Math.floor(i / 2);
-    const bend = (i % 2 ? 1 : -1) * Math.max(0, Math.cos(phase)) * 0.91;
-    leg.rotation.x = 0.51 * Math.sin(phase) - bend * 0.48;
-    leg.getObjectByName("hock").rotation.x = bend;
-  });
-  dog.head.rotation.z = Math.sin(t * 12) * 0.13;
-}
+function renderDog(t,menu){blackDog17.render(t,menu)}
 
 // A decoy bars the exit the player actually chooses. A UV hit dispels it.
 let doorway = null;

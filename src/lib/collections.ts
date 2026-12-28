@@ -151,11 +151,11 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
   {
     slug: 'balap-dan-strategi-3d',
     filter: '3d',
-    title: 'Game Balap & Strategi 3D Gratis di Browser (Senju Studio)',
-    heading: 'Balap & strategi 3D di browser',
+    title: 'Game Aksi 2D, Balap & Strategi Gratis di Browser (Senju Studio)',
+    heading: 'Aksi, balap & strategi di browser',
     description:
-      'Mainkan game 3D non-horor karya Senju Studio langsung di browser: pacu satwa Nusantara di Archipelago Wild GP hingga perang lintas 6 zaman di Age of War: Chronicles.',
-    shortLabel: 'Balap & Strategi 3D',
+      'Mainkan game non-horor karya Senju Studio langsung di browser: bangun kereta langit di Sky-Train Nomad, pacu satwa Nusantara di Archipelago Wild GP, hingga perang lintas 6 zaman di Age of War: Chronicles.',
+    shortLabel: 'Balap & Strategi',
     customMatch: (g) => g.genres.some((gn) => /Balap|Strategi|Pertahanan Menara/i.test(gn)),
   },
   {
@@ -164,7 +164,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Best Free Indonesian Indie Browser Games (No Download)',
     heading: 'Free Indonesian Indie Games in Your Browser',
     description:
-      'Play 43 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 3D WebGL2 horror, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
+      'Play 44 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 2D sky-train action-survival, 3D WebGL2 horror, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
     shortLabel: 'English Catalog',
     lang: 'en',
     customMatch: () => true,

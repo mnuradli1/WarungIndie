@@ -182,8 +182,33 @@ const BUNYI = (() => {
     const naik = () => { try { const t = C.currentTime; induk.gain.cancelScheduledValues(t); induk.gain.setValueAtTime(Math.max(.0001, induk.gain.value), t); induk.gain.linearRampToValueAtTime(volume, t + .055); } catch (e) { /* */ } };
     if (C.state !== 'running' && C.state !== 'closed') C.resume().then(naik).catch(() => { }); else naik();
   }
+  /* STUDIO_ADAPTIVE_MUSIC_V1 */
+  const musikAdaptif = (() => {
+    let mode = 'off', timer = 0, step = 0, lvl = 0;
+    const NOTES = [220, 246.9, 293.7, 329.6, 392.0];
+    function tick() {
+      if (mode === 'off' || !siap || !C) return;
+      if (C.state === 'running') {
+        const t = C.currentTime, f = NOTES[step % NOTES.length] * (mode === 'tense' ? 0.985 : 1);
+        const g = keluar({ keras: mode === 'title' ? 0.055 : 0.032 + lvl * 0.03, gema: 0.7 }, musik);
+        nada(f, t, 2.8, { jenis: 'triangle', k: 0.55, ke2: g, masuk: 0.08 });
+        nada(f * 2.006, t, 1.9, { jenis: 'sine', k: 0.14, ke2: g, masuk: 0.08 });
+        step++;
+      }
+      timer = setTimeout(tick, Math.round((mode === 'tense' ? 2100 : 3200)));
+    }
+    return {
+      set(m = 'title', k = 0.4) {
+        lvl = Math.max(0, Math.min(1, k));
+        if (m === mode) return;
+        mode = m; clearTimeout(timer);
+        if (m !== 'off') tick();
+      },
+      get mode() { return mode; }
+    };
+  })();
   function ui(kind = 'click') { if (!siap || !C || C.state !== 'running') return; const t = C.currentTime, hov = kind === 'hover', back = kind === 'back'; const k = hov ? .04 : back ? .07 : .09; const g = keluar({ keras: k, gema: .15 }, efek); nada(hov ? 1850 : back ? 1050 : 1420, t, hov ? .024 : .042, { ke: hov ? 1500 : 760, k: .5, ke2: g, masuk: .002 }); desis(t, .022, { f: hov ? 3800 : 2400, q: 2.5, k: .35, ke2: g, masuk: .002 }); }
-  Object.assign(B, { ui,  mulai, siapkan, main, putar, hentiSemua, lagu, pendengar, lamaKlip, aturRuang, aturVolume(v) { volume = v; if (C && !sedangJeda) induk.gain.setTargetAtTime(v, C.currentTime, .05); }, aturTigaD(v) { tigaD = v; }, aturLembut(v) { lembut = v; }, telinga(u) { if (!C) return; const t = C.currentTime; alam._f.frequency.setTargetAtTime(20000 * Math.pow(.034, u), t, .09); suaraOrang._f.frequency.setTargetAtTime(20000 * Math.pow(.15, u), t, .09); }, jeda, lanjut, bisu(v, d = .05) { if (!C) return; for (const b of [alam]) b.gain.setTargetAtTime(v ? 0 : 1, C.currentTime, d); }, punya: k => !!buf[k] });
+  Object.assign(B, { ui, musikAdaptif,  mulai, siapkan, main, putar, hentiSemua, lagu, pendengar, lamaKlip, aturRuang, aturVolume(v) { volume = v; if (C && !sedangJeda) induk.gain.setTargetAtTime(v, C.currentTime, .05); }, aturTigaD(v) { tigaD = v; }, aturLembut(v) { lembut = v; }, telinga(u) { if (!C) return; const t = C.currentTime; alam._f.frequency.setTargetAtTime(20000 * Math.pow(.034, u), t, .09); suaraOrang._f.frequency.setTargetAtTime(20000 * Math.pow(.15, u), t, .09); }, jeda, lanjut, bisu(v, d = .05) { if (!C) return; for (const b of [alam]) b.gain.setTargetAtTime(v ? 0 : 1, C.currentTime, d); }, punya: k => !!buf[k] });
   /* dipasang terpisah: Object.assign akan membekukan nilainya */
   Object.defineProperties(B, { siap: { get: () => siap }, lembut: { get: () => lembut }, ctx: { get: () => C }, ujung: { get: () => ujung }, ruangKini: { get: () => ruangKini } }); return B;
 })();

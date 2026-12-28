@@ -324,11 +324,12 @@ html, body {
 /* Environmental Whisper Over Glass (sits cleanly below ON AIR sign) */
 .booth-whisper {
   position: absolute;
-  top: calc(116px + env(safe-area-inset-top, 0px));
+  top: var(--booth-alert-y);
   left: 16px;
   right: 16px;
   z-index: 15;
   text-align: center;
+  text-wrap: balance;
   font-family: var(--serif);
   font-style: italic;
   font-size: 12.2px;
@@ -337,18 +338,20 @@ html, body {
   text-shadow: 0 2px 10px #000, 0 0 4px #000;
   pointer-events: none;
   padding: 5px 9px;
-  background: rgba(10, 6, 6, 0.68);
+  background: rgba(10, 6, 6, 0.86);
   border-left: 2px solid var(--amber);
 }
 .booth-whisper.danger {
   color: #ffd0d2;
   border-left-color: var(--blood-hi);
-  background: rgba(34, 6, 8, 0.72);
+  background: rgba(45, 6, 8, 0.9);
 }
 
 .gyro-recenter {
   position: absolute;
-  top: calc(64px + env(safe-area-inset-top, 0px));
+  top: var(--booth-alert-y);
+  min-height: 36px;
+  min-width: 68px;
   right: 11px;
   z-index: 17;
   background: rgba(10, 10, 12, 0.72);
@@ -1208,15 +1211,10 @@ html, body {
   .tele-cell { font-size: 9px; gap: 5px; }
 
   .booth-whisper {
-    top: calc(88px + env(safe-area-inset-top, 0px));
     left: 12px;
     right: 12px;
     font-size: 11px;
     padding: 3px 8px;
-  }
-
-  .gyro-recenter {
-    top: calc(54px + env(safe-area-inset-top, 0px));
   }
 
   .console-deck {
@@ -1322,19 +1320,171 @@ html, body {
   .sensor-chip { font-size: 9.2px; padding: 4px 6px; }
 }
 
-/* Tuner analog */
-:root{--dial-ink:#ffbb6f}
-.start-title{font:italic 900 51px/1 Arial,sans-serif;letter-spacing:-.07em;color:#ffb75f;text-shadow:0 4px #762b10,0 0 23px #e9591480}
-.start-title::after{content:"";display:block;width:76%;height:16px;margin:10px auto 0;background:linear-gradient(#ff5029 0 0) 48% 0/3px 100% no-repeat,repeating-linear-gradient(90deg,#f4c289 0 1px,transparent 1px 20px),repeating-linear-gradient(90deg,#e0ad6e 0 1px,transparent 1px 4px) bottom/100% 40% no-repeat}
-#btn-start{background:#a92b0c;color:#ffedcb;border:2px solid #ec7845;box-shadow:inset 0 -6px #5d1607,0 0 14px #ce3c1644}
-.hud-top{background:linear-gradient(#37271f,#100d09e8);border-bottom:2px solid #60442d}
-.status-pill.on-air{border-radius:2px;box-shadow:inset 0 0 5px #ff5628,0 0 10px #fa481344}
-.tele-track{outline:1px solid #846447}
-.tuner-bar{border:2px groove #886648;background-image:linear-gradient(#bf93652a,transparent)}
-.console-deck .hw-btn{border-radius:4px;box-shadow:inset 0 3px #f8ceb842,inset 0 -6px #040201,0 0 0 2px #070504;background-image:linear-gradient(#493b3077,#110d0b55)}
-.console-deck .hw-btn:active{box-shadow:inset 0 3px #000a;transform:translateY(2px)}
+/* ==================== BESPOKE 1980s WALNUT WOOD & BRUSHED ALUMINUM FM BROADCAST DESK ==================== */
+:root { --dial-ink: #f5b96a; }
 
-.tele-fill{background-image:repeating-linear-gradient(90deg,#130b0777 0 1px,transparent 1px 4px)}
+.hud-top {
+  background: url("../shared/ui-textures/12-radio-walnut.webp") top center/cover no-repeat;
+  border-bottom: 1.5px solid #8c6844;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 224, 172, 0.2);
+  padding: calc(7px + env(safe-area-inset-top, 0px)) 16px 6px;
+}
+/* Iconic Backlit Red Studio Glass ON AIR Box */
+.status-pill.on-air {
+  border-radius: 3px;
+  background: linear-gradient(180deg, #b81f14, #6e0e08);
+  border: 1.5px solid #ff7256;
+  color: #fff2ec;
+  font-weight: 800;
+  letter-spacing: 2px;
+  padding: 3px 9px;
+  box-shadow: inset 0 0 10px rgba(255, 120, 74, 0.55), 0 0 16px rgba(235, 58, 28, 0.52);
+  text-shadow: 0 0 6px rgba(255, 200, 180, 0.85);
+}
+.hud-clock {
+  color: #ffca72;
+  text-shadow: 0 0 8px rgba(255, 174, 68, 0.45);
+}
+.hud-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #4b4640, #1f1c19);
+  border: 1px solid #967c5e;
+  color: #f4e2c6;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 205, 0.25);
+}
+.tele-track {
+  background: #140e09;
+  border: 1px solid #75583c;
+  outline: 0;
+  border-radius: 2px;
+}
+.tele-fill {
+  background-image: repeating-linear-gradient(90deg, rgba(19, 11, 7, 0.55) 0 1px, transparent 1px 5px);
+}
+
+/* 1980s Walnut Side-Cheeks + Brushed Aluminum Studio Console Deck */
+.console-deck {
+  background: url("../shared/ui-textures/12-radio-walnut.webp") top center/cover no-repeat;
+  border-top: 2px solid #9e7850;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 224, 172, 0.28);
+  padding: 8px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.caller-panel {
+  background: linear-gradient(180deg, rgba(16, 12, 9, 0.92), rgba(10, 8, 6, 0.96));
+  border: 1px solid #6e553b;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.78);
+}
+/* Warm Backlit Analog Glass FM Dial Scale */
+.tuner-bar {
+  border-radius: 4px;
+  border: 1.5px solid #8a6c4c;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 198, 112, 0.2) 0 1px, transparent 1px 16px),
+    linear-gradient(180deg, #1b1209 0%, #2a1a0b 55%, #160e07 100%);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85), inset 0 0 16px rgba(242, 152, 46, 0.16);
+}
+.freq-readout {
+  color: #ffc56c;
+  text-shadow: 0 0 10px rgba(255, 168, 56, 0.6);
+}
+/* Heavy Brushed-Aluminum Hardware Studio Toggle Switches */
+.console-deck .hw-btn {
+  border-radius: 5px;
+  border: 1.5px solid #8f7e6c;
+  background: linear-gradient(180deg, #4b453e 0%, #26221e 55%, #171412 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 218, 0.34), 0 4px 0 #0a0807, 0 6px 12px rgba(0, 0, 0, 0.65);
+  color: #f6ead6;
+  min-height: 52px;
+}
+.console-deck .hw-btn:active, .console-deck .hw-btn.active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.82);
+}
+.console-deck .hw-light.light-on {
+  border-color: #e6a84c;
+  box-shadow: inset 0 0 12px rgba(245, 174, 68, 0.24), 0 4px 0 #0a0807;
+}
+.hw-sub:empty { display: none; }
+
+/* 1980s FM Dial Start Screen */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 42%, rgba(28, 16, 7, 0.24) 0%, rgba(7, 4, 3, 0.94) 80%);
+}
+.start-clock {
+  color: #e2a85c;
+  letter-spacing: 3px;
+}
+.start-title {
+  font-family: var(--mono);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 48px;
+  line-height: 1;
+  letter-spacing: 3px;
+  color: #ffc66d;
+  text-shadow: 0 0 22px rgba(245, 148, 42, 0.56), 0 4px 14px rgba(0, 0, 0, 0.96);
+}
+.start-title::after {
+  content: "";
+  display: block;
+  width: 220px;
+  height: 16px;
+  margin: 12px auto 0;
+  background:
+    linear-gradient(#ff4824 0 0) 58% 0/3px 100% no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 206, 134, 0.65) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(90deg, rgba(255, 206, 134, 0.35) 0 1px, transparent 1px 4px) bottom/100% 40% no-repeat;
+}
+.start-sub {
+  margin-top: 10px;
+  color: #c2aa8b;
+  letter-spacing: 3px;
+}
+#btn-start {
+  border-radius: 4px;
+  min-height: 50px;
+  background: linear-gradient(180deg, #b82314, #6e1008);
+  color: #fff3e6;
+  border: 1.5px solid #ff7a52;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2.4px;
+  box-shadow: inset 0 0 14px rgba(255, 128, 72, 0.34), 0 8px 24px rgba(0, 0, 0, 0.78);
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 4px;
+  background: rgba(24, 16, 11, 0.78);
+  border: 1px solid rgba(214, 166, 108, 0.32);
+  color: #e2caa6;
+}
+
+@media (max-height: 700px) {
+  .console-deck { padding: 6px 14px calc(7px + env(safe-area-inset-bottom, 0px)); }
+  .console-deck .hw-btn { min-height: 44px; }
+}
+
+/* Keep urgent actions under the meters. The tape and the spoken line
+   share a second row when the glass or the gyro needs the first one. */
+body { --booth-alert-y:calc(78px + env(safe-area-inset-top,0px)) }
+@media (max-height:700px) {
+  body { --booth-alert-y:calc(62px + env(safe-area-inset-top,0px)) }
+}
+.stage-wrap:has(#btn-gyro-recenter:not([hidden])) .booth-whisper { right:86px }
+@media (max-width:1039px) {
+  body:has(:is(#booth-whisper,#btn-gyro-recenter):not([hidden])) :is(#malam-note,#malam-dialogue) {
+    top:calc(var(--booth-alert-y) + 51px);
+  }
+}
+@media (min-width:420px) and (max-width:1039px) {
+  body:has(#booth-whisper:not([hidden]) + #btn-gyro-recenter[hidden]) :is(#malam-note,#malam-dialogue) {
+    top:calc(var(--booth-alert-y) + 35px);
+  }
+}
 
 /* Landscape station */
 @media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
@@ -1367,6 +1517,7 @@ html, body {
   #stage-wrap { --panel:repeating-radial-gradient(circle at 94% 16%,#ecac6108 1px,transparent 2px 6px) }
   #stage-wrap :is(.edge-top,.edge-bottom,.edge-right,.edge-all) { right:calc(100% - var(--land-scene)) }
   #booth-whisper { inset:6px auto auto 6px; width:calc(var(--land-scene) - 12px) }
+  #btn-gyro-recenter { inset:64px auto auto 7px }
   #console-deck :is(#spill,#spectrum,#dispatch,#chorus) { max-height:calc(100dvh - 70px) }
   #caller-transcript { min-height:32px; max-height:58px }
   #caller-panel:has(#tape:not([hidden])) { gap:2px }

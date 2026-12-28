@@ -81,12 +81,12 @@ function updClosetCue() {
     slat.classList.toggle('peer', peer);
     slat.classList.toggle('near', !peer && near);
     slat.classList.toggle('soft', !!opt.soft);
-    if (peer) { txt = P.holding ? 'Di luar celah — terus tahan napas' : 'Napas tepat di luar celah!'; cls = 'on'; }
-    else if (near) { txt = 'Ada langkah di depan lemari'; cls = 'on'; }
+    if (peer) { txt = P.holding ? 'Tahan napas' : 'Di luar celah'; cls = 'on'; }
+    else if (near) { txt = 'Langkah dekat'; cls = 'on'; }
   } else {
     slat.classList.remove('peer', 'near', 'soft');
-    if (G.mode === 'play' && ev && ev.knock) { txt = 'Pintu sedang diketuk — jangan dibuka'; cls = 'on'; }
-    else if (G.mode === 'play' && tamu && tamu.st === 'tanda' && tamu.jbk !== null && W && W.hides && W.hides[tamu.jbk] && dist(P.x, P.z, W.hides[tamu.jbk].x, W.hides[tamu.jbk].z) < 4.2) { txt = 'Suara napas dari dalam lemari'; cls = 'on'; }
+    if (G.mode === 'play' && ev && ev.knock) { txt = 'Ketukan pintu'; cls = 'on'; }
+    else if (G.mode === 'play' && tamu && tamu.st === 'tanda' && tamu.jbk !== null && W && W.hides && W.hides[tamu.jbk] && dist(P.x, P.z, W.hides[tamu.jbk].x, W.hides[tamu.jbk].z) < 4.2) { txt = 'Napas di lemari'; cls = 'on'; }
   }
   if (cueEl.textContent !== txt) cueEl.textContent = txt;
   cueEl.className = cls ? (opt.soft ? 'on soft' : 'on') : '';
@@ -122,7 +122,7 @@ function syncMutUI() {
   if (s) s.checked = !!opt.mutSatu;
   if (p) p.checked = !!opt.mutPeka;
   const ml = mutLabel(mutDipilih()), note = $('#mutNote');
-  if (note) { note.hidden = !ml; note.textContent = ml ? 'Mutator aktif: ' + ml : ''; }
+  if (note) { note.hidden = !ml; note.textContent = ml ? 'Tantangan · ' + ml : ''; }
 }
 function syncRoom() {
   const k = G.mode === 'menu' || !P ? 'hall' : P.hide ? 'closet' : (G.rite && P.x < -1.12 && P.z < -11.1) ? 'locked' : 'hall';
@@ -134,9 +134,9 @@ function updOb() {
   G.obT = (G.obT || 0) + dt;
   if (G.ob === 2 && G.obT > 24) { el.style.opacity = 0; return; }
   const hp = Kendali.hp();
-  const teks = G.ob === 0 ? (hp ? 'Ketuk Senter untuk mematikan atau menyalakan' : '[F] Senter')
-    : G.ob === 1 ? (hp ? 'Ketuk Aksi untuk membaca kertas pamali di dinding' : '[E] Baca kertas pamali di dinding')
-      : 'Periksa lorong, lalu keluar pintu dapur bila semua wajar';
+  const teks = G.ob === 0 ? (hp ? 'Ketuk · Senter' : 'F · Senter')
+    : G.ob === 1 ? (hp ? 'Aksi · Baca pamali' : 'E · Baca pamali')
+      : 'Periksa lorong';
   if (el.textContent !== teks) el.textContent = teks;
   el.style.opacity = G.obT < .35 ? .2 : .84;
 }
@@ -281,7 +281,12 @@ function updBreath(holdReq) {
     if (G.hbAir < 0) { G.hbAir = .55 + P.air * .8; Snd.fx.heart(.28 + (1 - P.air) * .35); Kendali.rumble(.14, .22 + (1 - P.air) * .18, 70); }
   }
   const bar = $('#air');
-  if (holdReq || P.air < .98) { bar.style.display = 'block'; bar.firstChild.style.width = Math.round(P.air * 100) + '%'; }
+  if (holdReq || P.air < .98) {
+    bar.style.display = 'block';
+    bar.style.setProperty('--air', clamp(P.air, 0, 1).toFixed(3));
+    const fill = bar.querySelector('i');
+    if (fill) fill.style.width = Math.round(P.air * 100) + '%';
+  }
   else bar.style.display = 'none';
   if (amb.breath) {
     if (P.hide && !hold) {
@@ -634,9 +639,9 @@ function target() {
   L.push({ x: -1.5, z: -4.5, y: 1.55, r: 2, t: 'Baca pamali', f: readPaper });
   if (G.surat >= 0) { const s = SURAT[G.surat]; L.push({ x: s.x, y: s.y, z: s.z, r: 1.9, t: 'Baca surat', f: () => Cerita.baca(G.surat) }); }
   L.push({ x: -1, z: -11.7, y: 1.1, r: 1.5, t: 'Buka', f: () => { Snd.fx.creak(); say(G.night < 3 ? 'Terkunci. Kata Paman, jangan pernah dibuka.' : G.night < 6 ? 'Terkunci. Dari sela bawahnya keluar bau kapur barus.' : G.kafan ? 'Terkunci. Di dalam sunyi.' : 'Terkunci. Ada yang mengetuk balik, pelan.'); } });
-  if (G.night === 7) L.push({ x: -1.15, z: -.16, y: 1.02, r: 1.7, t: Cerita.lengkap() ? 'Coret namamu, tulis “Sari”' : 'Lihat buku tamu', f: Cerita.bukuTamu });
+  if (G.night === 7) L.push({ x: -1.15, z: -.16, y: 1.02, r: 1.7, t: Cerita.lengkap() ? 'Tulis Sari' : 'Buku tamu', f: Cerita.bukuTamu });
   for (const h of W.hides) L.push({
-    x: h.x, z: h.z + (h.ry ? -.3 : .3), y: 1.55, r: 1.6, t: 'Bersembunyi',
+    x: h.x, z: h.z + (h.ry ? -.3 : .3), y: 1.55, r: 1.6, t: 'Sembunyi',
     f: () => {
       const ih = W.hides.indexOf(h);
       if (tamu.st === 'tanda' && tamu.jbk === ih) { G.ajar = 1; return caught(); }
@@ -647,7 +652,7 @@ function target() {
     }
   });
   L.push({ x: 2.7, z: -15, y: 1.4, r: 1.8, t: 'Lihat', f: () => say(G.an === 'terbalik' ? 'Nenek. Siapa yang membalik fotonya?' : 'Foto Nenek. Wajahnya tenang.') });
-  if (G.lintas) L.push({ x: 2.96, z: -14.76, y: .84, r: 1.8, t: 'Lihat catatan meja', f: () => { Snd.fx.paper(); say(G.lintas, false, 5.2); } });
+  if (G.lintas) L.push({ x: 2.96, z: -14.76, y: .84, r: 1.8, t: 'Catatan', f: () => { Snd.fx.paper(); say(G.lintas, false, 5.2); } });
   L.push({ x: 1.5, z: -4.5, y: 1.6, r: 1.8, t: 'Lihat', f: () => { if (G.habit) G.habit.inspected = 1; say(G.an === 'lukisan' ? 'Orang itu tadinya kecil sekali.' : 'Gunung, sawah, dan satu orang kecil di jalan.'); } });
   L.push({ x: 1.28, z: -.5, y: .05, r: 1.9, t: 'Lihat', f: () => { if (G.habit) G.habit.inspected = 1; say(G.an === 'sandal' ? 'Empat pasang. Yang satu masih basah.' : 'Tiga pasang sandal.'); } });
   L.push({
@@ -740,9 +745,9 @@ function menu() {
   syncRoom(); syncMutUI(); record(); menuScene();
 }
 function record() {
-  const sv = store.get('save', null); $('#bCont').hidden = !sv; if (sv) $('#bCont').textContent = 'Lanjutkan malam ' + sv.night;
+  const sv = store.get('save', null); $('#bCont').hidden = !sv; if (sv) $('#bCont').textContent = 'Lanjutkan · M' + sv.night;
   const s = store.get('seen', []).length, e = store.get('ends', []).length, g = store.get('guest', null);
-  $('#rec').textContent = e ? `Akhir: ${e} dari 4. Surat: ${Cerita.punya().length} dari ${SURAT.length}. Kejanggalan: ${s} dari ${World.ANOM.length}.${g ? ' Tamu terakhir: ' + g + '.' : ''}` : '';
+  $('#rec').textContent = e ? `Akhir ${e}/4 · Surat ${Cerita.punya().length}/${SURAT.length} · Janggal ${s}/${World.ANOM.length}${g ? ' · ' + g : ''}` : '';
 }
 function menuScene() {
   W = World.build(null, 1, 0, false);
@@ -1210,7 +1215,7 @@ function frame(d) {
   const tg = G.door ? null : target(); G.tg = tg;
   const s = tamu.peer > 0 || tamu.cium > 0 ? '~' : tg ? tg.t : '';
   const isPad = document.documentElement.dataset.pad === '1';
-  if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s === '~' ? `<b class="n">${isPad ? 'B' : 'Spasi'}</b>Tahan napas` : s ? `<b class="e">${isPad ? 'A' : 'E'}</b>` + s : ''; }
+  if (s !== G.ps) { G.ps = s; $('#pr').innerHTML = s === '~' ? `<b class="n">${isPad ? 'B' : 'Spasi'}</b>Napas` : s ? `<b class="e">${isPad ? 'A' : 'E'}</b>` + s : ''; }
   render();
 }
 let last = 0;

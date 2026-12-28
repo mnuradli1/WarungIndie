@@ -294,8 +294,14 @@ function guardEarlyFit(gamesDir) {
 }
 guardEarlyFit(gh1Target);
 
-// 2b. Sync game standalone di folder D:\SENJUSTUDIO (Archipelago Wild GP, Age of War 3D & 2D HD, dll.)
+// 2b. Sync game standalone di folder D:\SENJUSTUDIO (Sky-Train Nomad, Archipelago Wild GP, Age of War 3D & 2D HD, dll.)
 const SENJU_STANDALONE_GAMES = [
+  {
+    id: 'sky-train-nomad',
+    sourceDir: '2D New Games',
+    distSubdir: 'dist',
+    rewriteRootPaths: false,
+  },
   {
     id: 'archipelago-wild-gp',
     sourceDir: 'Animal Racing Game',
@@ -367,7 +373,7 @@ for (const entry of SENJU_STANDALONE_GAMES) {
   senjuSynced++;
 }
 if (senjuSynced > 0) {
-  console.log(`[sync-games] Synced Senju Studio standalone 3D (${senjuSynced} games) -> ${senjuTargetRoot}`);
+  console.log(`[sync-games] Synced Senju Studio standalone (${senjuSynced} games) -> ${senjuTargetRoot}`);
 }
 
 // 3. Sync GamesHorror3 (dijalankan manual: npm run sync-gh3)

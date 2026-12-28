@@ -89,43 +89,43 @@
 
         <!-- Standard Tactical Deck (hidden during emergency hold) -->
         <div id="tactical-wrap" class="tactical-wrap">
-          <p id="salt-price" role="status" hidden>Garam mengikat tanganmu. Korbankan satu barang di bawah untuk merebut giliran ini.</p>
+          <p id="salt-price" role="status" hidden>Korbankan 1 barang atau relakan giliran.</p>
             <div class="wager" id="wager">
-              <span id="wager-label" role="status">Taruhan 2 bilah</span>
+              <span id="wager-label" role="status">Taruhan</span>
               <button id="wager-same" type="button">SAMA</button>
               <button id="wager-different" type="button">BEDA</button>
             </div>
           <div id="player-items" class="item-grid" role="group" aria-label="Barang Ritual"></div>
           <button id="salt-yield" type="button" class="tac-btn" hidden>
-            <span class="tac-main">RELAKAN GILIRAN</span>
-            <span class="tac-sub">Simpan barang. Lawan menarik lagi.</span>
+            <span class="tac-main">RELAKAN</span>
+            <span class="tac-sub"></span>
           </button>
           <button id="snatch-slip" type="button" class="tac-btn" aria-keyshortcuts="F" hidden>
-            <span class="tac-main">REBUT BILAH <kbd>F</kbd></span>
-            <span class="tac-sub">Tarik untukmu. Suci dapat giliran, kutukan −1 lilin.</span>
+            <span class="tac-main">REBUT BILAH</span>
+            <span class="tac-sub"></span>
           </button>
           <button id="quicken" type="button" class="tac-btn" aria-keyshortcuts="G" aria-pressed="false" hidden>
-            <span class="tac-main">PERCEPAT LAWAN <kbd>G</kbd></span>
-            <span class="tac-sub">2× sampai ada pilihan baru.</span>
+            <span class="tac-main">2× CEPAT</span>
+            <span class="tac-sub"></span>
           </button>
 
           <div class="action-row">
             <button id="btn-draw-self" class="tac-btn btn-self" type="button">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><polyline points="17 14 12 19 7 14"/></svg>
-              <span class="tac-main">TARIK SENDIRI</span>
-              <span class="tac-sub">suci = bonus giliran</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><polyline points="17 14 12 19 7 14"/></svg>
+              <span class="tac-main">TARIK</span>
+              <span class="tac-sub"></span>
             </button>
 
             <button id="btn-ask-doll" class="tac-btn btn-ask" type="button" title="Tanya Jelangkung">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.2"/><line x1="12" y1="10.2" x2="12" y2="20"/><line x1="7" y1="13.5" x2="17" y2="13.5"/></svg>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.2"/><line x1="12" y1="10.2" x2="12" y2="20"/><line x1="7" y1="13.5" x2="17" y2="13.5"/></svg>
               <span class="tac-main">TANYA</span>
-              <span id="ask-sub" class="tac-sub">jelangkung</span>
+              <span id="ask-sub" class="tac-sub"></span>
             </button>
 
             <button id="btn-draw-entity" class="tac-btn btn-entity" type="button">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="7 10 12 5 17 10"/></svg>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><polyline points="7 10 12 5 17 10"/></svg>
               <span class="tac-main">SODORKAN</span>
-              <span class="tac-sub">padamkan lilinnya</span>
+              <span class="tac-sub"></span>
             </button>
           </div>
         </div>
@@ -156,19 +156,18 @@
       </div>
 
       <div class="start-bottom">
-        <button id="btn-hard-mode" class="mode-strip" type="button" aria-pressed="false">
+        <button id="btn-hard-mode" class="mode-strip" type="button" aria-pressed="false" hidden>
           <span class="mode-dot" aria-hidden="true"></span>
           <span class="mode-copy">
             <strong>malam jumat kliwon</strong>
-            <small id="hard-mode-desc">standar • 3 babak ritual</small>
+            <small id="hard-mode-desc">3 babak ritual</small>
           </span>
         </button>
 
         <button id="btn-start" class="btn-enter" type="button">
-          NYALAKAN LILIN &amp; DUDUK
+          DUDUK DI MEJA
         </button>
 
-        <p class="start-hint">Tarik bilah <strong>suci</strong> untuk main lagi. Sodorkan <strong>kutukan</strong> untuk memadamkan lilin lawan.</p>
         <p id="start-stats" class="start-stats" hidden></p>
       </div>
     </section>

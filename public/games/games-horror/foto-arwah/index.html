@@ -24,7 +24,7 @@
 <!-- seo:end -->
 
 <style>
-:root{--c:#ddd2b6;--r:#8e2417;--k:#0a0807;--s:"Hoefler Text",Garamond,"Book Antiqua",Georgia,serif}
+:root{--c:#ede4d0;--r:#b82e20;--k:#080706;--brass:#d4b06a;--s:"Palatino Linotype","Book Antiqua",Garamond,Georgia,serif}
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}html,body{height:100%;background:var(--k);color:var(--c);overflow:hidden;font-family:var(--s)}
 #cv,#cvgl{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;background:#000}#cvgl{pointer-events:none;display:none}
 .lay{position:fixed;inset:0;display:none}.on{display:flex!important}
@@ -33,23 +33,28 @@
 #scot{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 44vmin 38vmin at 50% 48%,#0b0b0df5 0 38%,#0c0c0ed0 58%,#0c0c0e00 100%)}
 #vm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #lid,#white{position:absolute;inset:0;opacity:0;background:#000}#white{background:#fff4dc}
-#ob{position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 15px;background:rgba(10,8,7,.82);border:1px solid rgba(221,210,182,.34);border-radius:3px;color:#f2e8cc;font-size:calc(15.5px*var(--t,1));letter-spacing:.03em;text-shadow:0 1px 4px #000;box-shadow:0 4px 16px rgba(0,0,0,.6);opacity:0;transition:opacity .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.sentuh.main #ob{top:calc(62px + env(safe-area-inset-top,0px));font-size:calc(14px*var(--t,1))}
+#ob{position:absolute;left:50%;top:calc(20px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:4px 14px;background:rgba(8,7,6,.72);border-bottom:1px solid rgba(212,176,106,.48);color:#f2e8cc;font-size:calc(13px*var(--t,1));letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 5px #000;opacity:0;transition:opacity .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.sentuh.main #ob{top:calc(62px + env(safe-area-inset-top,0px));font-size:calc(12.5px*var(--t,1))}
 .senter #tc button[data-k=KeyF]{background:#f2c97630;border-color:#f2c976aa}
+/* Antique Brass Viewfinder */
 #vf{position:absolute;inset:0;display:none}
-#vf>i{position:absolute;width:9vmin;height:9vmin;border:2px solid #ddd2b699;transition:border-color .22s,box-shadow .22s}
-#vf>i:nth-of-type(1){left:9%;top:9%;border-width:2px 0 0 2px}#vf>i:nth-of-type(2){right:9%;top:9%;border-width:2px 2px 0 0}#vf>i:nth-of-type(3){left:9%;bottom:9%;border-width:0 0 2px 2px}#vf>i:nth-of-type(4){right:9%;bottom:9%;border-width:0 2px 2px 0}
-#vf.ready>i{border-color:rgba(242,201,118,.82);box-shadow:0 0 10px rgba(242,201,118,.24)}
+#vf>i{position:absolute;width:8.5vmin;height:8.5vmin;border:1.5px solid rgba(212,176,106,.56);transition:border-color .22s,box-shadow .22s}
+#vf>i:nth-of-type(1){left:9%;top:9%;border-width:1.5px 0 0 1.5px}#vf>i:nth-of-type(2){right:9%;top:9%;border-width:1.5px 1.5px 0 0}#vf>i:nth-of-type(3){left:9%;bottom:9%;border-width:0 0 1.5px 1.5px}#vf>i:nth-of-type(4){right:9%;bottom:9%;border-width:0 1.5px 1.5px 0}
+#vf.ready>i{border-color:rgba(242,204,122,.88);box-shadow:0 0 12px rgba(242,204,122,.24)}
 #vf.maut>i{border-color:#ef3a22;box-shadow:0 0 16px rgba(239,58,34,.55)}
-#ring{position:absolute;left:50%;top:50%;width:38vmin;height:38vmin;margin:-19vmin;border:2px solid #ddd2b688;border-radius:50%;transition:border-color .14s,box-shadow .18s}#ring:before,#ring:after{content:"";position:absolute;background:#ddd2b666}#ring:before{left:-10px;right:-10px;top:50%;height:1px;mask:linear-gradient(90deg,#000 0 12px,#0000 12px calc(100% - 12px),#000 calc(100% - 12px))}#ring:after{top:-10px;bottom:-10px;left:50%;width:1px;mask:linear-gradient(180deg,#000 0 12px,#0000 12px calc(100% - 12px),#000 calc(100% - 12px))}#ring.f{border-color:#fff5d8;border-width:3px;box-shadow:0 0 18px rgba(255,245,216,.38)}#ring.m{border:8px solid #d5301c;box-shadow:0 0 26px rgba(213,48,28,.65)}
-#gauge{position:absolute;left:50%;bottom:5%;width:120px;height:52px;margin-left:-60px;overflow:hidden;border-bottom:2px solid #ddd2b688}#gauge:before{content:"";position:absolute;left:4px;top:4px;width:112px;height:112px;border:2px dashed #ddd2b688;border-radius:50%}#ndl{position:absolute;left:59px;bottom:0;width:2px;height:46px;background:#d5301c;transform-origin:50% 100%}
-#flm{position:absolute;right:11%;bottom:11.5%;font-size:20px;letter-spacing:.06em;text-shadow:0 1px 4px #000,0 0 6px #000;transition:color .2s,text-shadow .2s}
-#flm.ok{color:#f8e6be;text-shadow:0 1px 4px #000,0 0 10px rgba(242,201,118,.48)}
-#rlb{position:absolute;right:11%;bottom:10%;width:112px;height:5px;background:#000b;border:1px solid rgba(221,210,182,.26);border-radius:2px;overflow:hidden;transition:border-color .22s,box-shadow .22s}
-#rlb.ok{border-color:rgba(242,201,118,.68);box-shadow:0 0 10px rgba(242,201,118,.42)}
-#rl{height:100%;width:100%;background:linear-gradient(90deg,#9b865d,#e8d9b4);transition:background .2s}
+#ring{position:absolute;left:50%;top:50%;width:38vmin;height:38vmin;margin:-19vmin;border:1.5px solid rgba(224,202,158,.58);border-radius:50%;transition:border-color .14s,box-shadow .18s}#ring:before,#ring:after{content:"";position:absolute;background:rgba(212,176,106,.55)}#ring:before{left:-12px;right:-12px;top:50%;height:1px;mask:linear-gradient(90deg,#000 0 14px,#0000 14px calc(100% - 14px),#000 calc(100% - 14px))}#ring:after{top:-12px;bottom:-12px;left:50%;width:1px;mask:linear-gradient(180deg,#000 0 14px,#0000 14px calc(100% - 14px),#000 calc(100% - 14px))}#ring.f{border-color:#fff5d8;border-width:2.5px;box-shadow:0 0 18px rgba(255,245,216,.38)}#ring.m{border:6px solid #d5301c;box-shadow:0 0 26px rgba(213,48,28,.65)}
+/* 01 · Custom Engraved Brass Semi-Arc Exposure Meter */
+#gauge{position:absolute;left:50%;bottom:5%;width:136px;height:62px;margin-left:-68px;overflow:visible;filter:drop-shadow(0 2px 8px rgba(0,0,0,.85))}
+#gauge svg{display:block;width:100%;height:100%;overflow:visible}
+#ndl{position:absolute;left:67px;bottom:6px;width:1.6px;height:46px;background:linear-gradient(180deg,#f0533c,#c42818);box-shadow:0 0 6px rgba(235,70,48,.65);transform-origin:50% 100%}
+#ndl::after{content:"";position:absolute;left:-2.7px;bottom:-3px;width:7px;height:7px;border-radius:50%;background:var(--brass);box-shadow:0 0 4px #000}
+#flm{position:absolute;right:11%;bottom:12%;display:inline-flex;align-items:center;gap:6px;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:rgba(232,216,184,.82);text-shadow:0 1px 6px #000;transition:color .2s,text-shadow .2s}
+#flm.ok{color:#f9e8c2;text-shadow:0 1px 6px #000,0 0 12px rgba(242,201,118,.48)}
+#rlb{position:absolute;right:11%;bottom:10%;width:116px;height:3px;background:rgba(212,176,106,.18);overflow:hidden;transition:box-shadow .22s}
+#rlb.ok{box-shadow:0 0 10px rgba(242,201,118,.45)}
+#rl{height:100%;width:100%;background:linear-gradient(90deg,#9c7c44,#edd498);transition:background .2s}
 #rlb.ok #rl{background:linear-gradient(90deg,#dfab4c,#fff0c6)}
-#led{position:absolute;right:calc(11% + 120px);bottom:calc(10% - 2px);width:9px;height:9px;border-radius:50%;background:#4a3d2d;box-shadow:0 0 0 1px #000c;transition:background .15s,box-shadow .18s}
+#led{position:absolute;right:calc(11% + 124px);bottom:calc(10% - 3px);width:8px;height:8px;border-radius:50%;background:#463929;box-shadow:0 0 0 1px rgba(212,176,106,.35),0 0 6px #000;transition:background .15s,box-shadow .18s}
 #led.ok{background:#f5cf7c;box-shadow:0 0 10px rgba(242,201,118,.95),0 0 18px rgba(242,201,118,.45);animation:faReady 1.8s ease-in-out infinite}
 #led.soft{animation:none}
 #led.m{background:#ef3a22;box-shadow:0 0 14px #ef3a22,0 0 24px rgba(239,58,34,.65);animation:none}
@@ -68,105 +73,142 @@
 @keyframes devImg{0%{filter:brightness(.16) contrast(1.55) sepia(1) blur(1.8px)}32%{filter:brightness(.42) contrast(1.32) sepia(.72) blur(.9px)}68%{filter:brightness(.82) contrast(1.12) sepia(.32) blur(.2px)}100%{filter:brightness(1) contrast(1.04) sepia(.12) blur(0)}}
 @keyframes devChem{0%{opacity:.95}25%{opacity:.82}62%{opacity:.32}100%{opacity:0}}
 @keyframes devCap{0%,35%{opacity:.18}100%{opacity:1}}
-#dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:var(--c);opacity:.55;box-shadow:0 0 4px #000}
-#pr{position:absolute;left:50%;top:64%;transform:translateX(-50%);max-width:88vw;text-align:center;font-size:calc(19px*var(--t,1));color:#f3ead4;background:rgba(10,8,7,.80);border:1px solid rgba(221,210,182,.34);padding:6px 15px;border-radius:3px;box-shadow:0 4px 18px rgba(0,0,0,.68);text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap}
+#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:rgba(240,228,200,.72);border-radius:50%;box-shadow:0 0 6px #000}
+/* 02 · Brass-bracketed interaction prompt with vermilion lacquer dot */
+#pr{position:absolute;left:50%;top:64%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;max-width:88vw;padding:8px 20px 8px 13px;font-size:calc(16.5px*var(--t,1));letter-spacing:.06em;color:#f4ebd6;background:rgba(10,8,6,.82);border:1px solid rgba(212,176,106,.24);box-shadow:0 8px 26px rgba(0,0,0,.74),inset 0 0 18px rgba(0,0,0,.45);text-shadow:0 1px 4px #000;white-space:nowrap;backdrop-filter:blur(3px)}
 #pr:empty{display:none}
-#pr b{border:1px solid rgba(239,232,210,.76);background:rgba(142,36,23,.42);color:#fff6e2;padding:1px 8px;margin-right:8px;border-radius:2px;font-weight:600}
-#bar{position:absolute;left:50%;top:70.5%;width:184px;height:7px;margin-left:-92px;background:rgba(8,6,5,.84);border:1px solid rgba(221,210,182,.34);border-radius:2px;display:none;overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#bfa77a,#f4e8ca)}
-#cap,#snd{position:absolute;left:0;right:0;width:fit-content;max-width:82vw;margin:0 auto;padding:5px 16px;background:rgba(10,8,7,.78);border:1px solid rgba(221,210,182,.18);border-radius:3px;text-align:center;text-shadow:0 1px 4px #000,0 0 8px #000;box-shadow:0 4px 16px rgba(0,0,0,.6);transition:opacity .3s;opacity:0}
-#cap{bottom:19%;font-size:calc(21px*var(--t,1));line-height:1.4;color:#f2ead6}#snd{bottom:12.5%;font-size:calc(17.5px*var(--t,1));font-style:italic;color:#c8d2c4;border-color:rgba(184,194,180,.24)}
-#info{position:absolute;left:calc(22px + env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));padding:4px 11px;background:rgba(10,8,7,.64);border-left:2px solid rgba(221,210,182,.45);border-radius:2px;font-size:17.5px;letter-spacing:.04em;color:#efe5cc;text-shadow:0 1px 4px #000}
+#pr::before{content:"";position:absolute;inset:-5px;pointer-events:none;background:linear-gradient(var(--brass),var(--brass)) 0 0/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 0/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 0/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 0 100%/1.5px 10px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/10px 1.5px no-repeat,linear-gradient(var(--brass),var(--brass)) 100% 100%/1.5px 10px no-repeat}
+#pr::after{content:"";position:absolute;right:-5px;top:-5px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e65b48 0%,#ba2a1e 58%,#74140d 100%);box-shadow:0 0 0 1.5px rgba(10,8,6,.9),0 2px 6px rgba(0,0,0,.75);pointer-events:none}
+#pr b{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;margin:0;font-family:"Segoe UI",system-ui,sans-serif;font-size:.76em;font-weight:600;letter-spacing:.04em;color:#f7eed9;background:rgba(20,16,12,.76);border:1px solid rgba(226,204,162,.68);border-radius:3px;box-shadow:inset 0 1px 0 rgba(255,244,216,.16)}
+#bar{position:absolute;left:50%;top:71%;width:168px;height:3px;margin-left:-84px;background:rgba(212,176,106,.18);display:none;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.75)}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#bfa05a,#fae6b0);box-shadow:0 0 10px rgba(242,204,122,.7)}
+#cap,#snd{position:absolute;left:0;right:0;width:fit-content;max-width:82vw;margin:0 auto;padding:5px 18px;background:linear-gradient(90deg,transparent,rgba(8,7,6,.76) 10%,rgba(8,7,6,.76) 90%,transparent);text-align:center;text-shadow:0 1px 5px #000,0 0 12px #000;transition:opacity .3s;opacity:0}
+#cap{bottom:19%;font-size:calc(20px*var(--t,1));line-height:1.4;color:#f3ebd6}#snd{bottom:12.5%;font-size:calc(16px*var(--t,1));font-style:italic;color:#c8d2c4}
+/* 03/04 · Diegetic Breath Orbs & Pulse Hairline */
+#info{position:absolute;left:calc(24px + env(safe-area-inset-left,0px));top:calc(20px + env(safe-area-inset-top,0px));display:inline-flex;align-items:center;gap:9px;padding:2px 0 6px;border-bottom:1px solid rgba(212,176,106,.32);font-size:calc(13px*var(--t,1));letter-spacing:.14em;text-transform:uppercase;color:rgba(236,224,196,.88);text-shadow:0 1px 6px #000}
 #info:empty{display:none}
+#info .npips{display:inline-flex;align-items:center;gap:5px}
+#info .npip{width:7px;height:7px;border-radius:50%;border:1px solid rgba(212,176,106,.55);background:transparent;transition:background .3s,box-shadow .3s}
+#info .npip.on{background:#e8c780;border-color:#fff2cc;box-shadow:0 0 8px rgba(232,199,128,.75)}
+#info .nwav{width:34px;height:14px;stroke:rgba(212,176,106,.75);stroke-width:1.25;fill:none;filter:drop-shadow(0 0 4px rgba(212,176,106,.45))}
+#info .ntag{color:rgba(212,176,106,.78);font-size:.88em}
 #card{background:radial-gradient(ellipse at center,#14100d 0%,#060504 72%,#020101 100%);align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:28px;z-index:7}
-#card h2{font:400 clamp(32px,6vw,60px)/1.1 var(--s);color:#f3e9cf;letter-spacing:.05em;text-shadow:0 3px 24px rgba(0,0,0,.9),0 0 26px rgba(142,36,23,.24);padding-bottom:12px}
-#card h2:not(:empty)::after{content:"";display:block;width:90px;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,#a99a74,transparent)}
-#card p{margin-top:16px;max-width:640px;font-size:calc(21px*var(--t,1));line-height:1.62;color:#c2b69a;white-space:pre-line;text-shadow:0 1px 8px #000}#card small{margin-top:26px;font-size:16px;opacity:.72;min-height:20px;letter-spacing:.04em}
+#card h2{font:400 clamp(32px,6vw,60px)/1.1 var(--s);color:#f3e9cf;letter-spacing:.06em;text-shadow:0 3px 24px rgba(0,0,0,.9),0 0 26px rgba(142,36,23,.24);padding-bottom:12px}
+#card h2:not(:empty)::after{content:"";display:block;width:90px;height:1px;margin:12px auto 0;background:linear-gradient(90deg,transparent,var(--brass),transparent)}
+#card p{margin-top:16px;max-width:640px;font-size:calc(20px*var(--t,1));line-height:1.62;color:#c2b69a;white-space:pre-line;text-shadow:0 1px 8px #000}#card small{margin-top:26px;font-size:15px;opacity:.72;min-height:20px;letter-spacing:.06em}
 #card.on h2,#card.on p{animation:faCardIn .52s cubic-bezier(.22,.61,.36,1) both}#card.on p{animation-delay:.12s}
-#ars{columns:2;column-gap:30px}#ars p{margin-bottom:10px;break-inside:avoid}#ars h3{break-after:avoid}@media(max-width:640px){#ars{columns:1}}label input[type=text]{font:inherit;width:200px;padding:4px 8px;border:1px solid #8a7a58;background:#efe8d266;color:inherit;border-radius:2px}#rec{line-height:1.55}
-#menu,#pause{align-items:center;justify-content:flex-end;padding:3vh 6vw;overflow:auto;background:radial-gradient(ellipse at 26% 50%,rgba(10,8,7,.16) 0%,rgba(8,6,5,.78) 62%,rgba(4,3,3,.94) 100%);z-index:6}
-#menu::before,#pause::before{content:"";position:fixed;inset:14px;border:1px solid rgba(221,210,182,.14);pointer-events:none;z-index:0}
-#pause{background:radial-gradient(ellipse at center,rgba(10,8,7,.76) 0%,rgba(4,3,3,.94) 100%)}
-/* kartu foto studio */
-.box{position:relative;z-index:1;background:linear-gradient(168deg,#e6ddc4 0%,#dcd1b3 100%);color:#2b2017;padding:24px 28px 20px;width:min(490px,100%);max-height:100%;overflow:auto;margin:auto 0;border:10px solid #f2ebd6;outline:1px solid #a99a74;box-shadow:0 22px 68px rgba(0,0,0,.85),inset 0 0 28px rgba(102,82,48,.16)}
+#ars{columns:2;column-gap:30px}#ars p{margin-bottom:10px;break-inside:avoid}#ars h3{break-after:avoid}@media(max-width:640px){#ars{columns:1}}
+/* Frameless Console Title & Pause Screens */
+#menu>*,#pause>*{margin-top:auto;margin-bottom:auto;position:relative;z-index:1}
+#menu,#pause{align-items:center;justify-content:flex-start;padding:calc(6vh + env(safe-area-inset-top,0px)) calc(7vw + env(safe-area-inset-right,0px)) calc(6vh + env(safe-area-inset-bottom,0px)) calc(7.5vw + env(safe-area-inset-left,0px));overflow:auto;background:linear-gradient(90deg,rgba(7,6,5,.90) 0%,rgba(7,6,5,.58) 34%,transparent 68%),radial-gradient(ellipse at 70% 50%,transparent 34%,rgba(4,3,3,.72) 100%);z-index:6}
+#pause{background:linear-gradient(90deg,rgba(7,6,5,.92) 0%,rgba(7,6,5,.66) 38%,rgba(7,6,5,.24) 76%),radial-gradient(ellipse at center,rgba(8,6,5,.32) 0%,rgba(4,3,3,.82) 100%)}
+.box{position:relative;z-index:1;background:transparent;color:var(--c);padding:0;width:min(460px,100%);border:0;box-shadow:none}
 #menu.on .box,#pause.on .box{animation:faIn .48s cubic-bezier(.22,.61,.36,1) both}
-.eyebrow{font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;color:#6c563c;margin-bottom:6px;border-bottom:1px solid rgba(108,86,60,.28);padding-bottom:5px}
-h1{font:400 clamp(46px,7vw,74px)/.95 var(--s);margin-bottom:12px;color:#231810;text-shadow:0 1px 0 rgba(255,250,238,.65)}
-.box p{line-height:1.45;font-size:17px;margin-bottom:12px}
-button{display:block;width:100%;text-align:left;font:20px var(--s);color:#2b2017;background:none;border:0;border-bottom:1px solid #a99a74;padding:9px 6px;cursor:pointer;transition:background .14s,color .14s,padding-left .14s}button:hover,button:focus-visible{background:#2b2017;color:#efe8d2;padding-left:16px}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--r);outline-offset:2px}
-label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:17px;padding:5px 0}
-.rng{display:flex;align-items:center;gap:10px}.sval{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right;font-size:14.5px;font-weight:600;color:#5a241a}
-label input[type=range]{width:146px;accent-color:var(--r)}select{font:inherit;background:#efe8d2;color:#2b2017;border:1px solid #8a7a58;padding:4px 8px;width:200px;border-radius:2px}input[type=checkbox]{width:19px;height:19px;accent-color:var(--r);cursor:pointer}label:last-of-type{margin-bottom:10px}
-.box .warn{font-size:14.5px;margin:12px 0 0;color:#4a3b2c}.box #rec:empty,.box #mem:empty{display:none}.mem{font-style:italic;opacity:.9}
-.ctrl-strip{margin-top:12px;padding-top:9px;border-top:1px solid rgba(109,93,64,.38);font-size:12.5px;line-height:1.58;color:#4f3e2c}
-.ctrl-strip b{color:#231810;font-weight:700;border:1px solid rgba(109,93,64,.55);background:rgba(242,235,214,.65);padding:0 5px;border-radius:2px;margin-right:3px;font-size:.92em}
-.ctrl-strip .sep{opacity:.48;margin:0 5px}
-.mut{margin:6px 0 10px;border:1px solid #a99a74;padding:6px 10px;background:#efe8d270}.mut summary{cursor:pointer;font-size:17px;user-select:none;padding:2px 0}.mut label{font-size:15.5px;padding:4px 0}.mut label:last-of-type{margin-bottom:2px}
-#galGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0 12px}.pol{background:#efe8d2;color:#2b2017;padding:7px 7px 6px;box-shadow:0 3px 10px #0003;border:1px solid #b8aa84;display:flex;flex-direction:column;gap:4px}.pol img{width:100%;aspect-ratio:192/116;object-fit:cover;display:block;background:#0a0807;cursor:pointer}.pol b{font-size:13px;font-weight:600;line-height:1.25}.pol small{font-size:11.5px;opacity:.75;line-height:1.2}.pol .dl{font-size:13px;padding:4px 6px;margin-top:2px;border:1px solid #a99a74;text-align:center}.pol.besar{grid-column:1 / -1}.pol.besar img{max-height:240px;object-fit:contain}
-kbd{font:inherit;border:1px solid #6d5d40;padding:0 6px;border-radius:2px}.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:15.5px;margin:4px 0 12px}
+.title-lockup{display:flex;align-items:flex-end;gap:14px;margin-bottom:10px}
+.emblem{width:clamp(34px,4.4vw,46px);height:clamp(34px,4.4vw,46px);flex:none;margin-bottom:3px;filter:drop-shadow(0 4px 14px rgba(0,0,0,.85))}
+h1{font:400 clamp(40px,6.8vw,74px)/.94 var(--s);margin:0;color:#f3ead4;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 4px 28px rgba(0,0,0,.92)}
+#pause h1{font-size:clamp(34px,5vw,52px);margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid rgba(212,176,106,.24);display:inline-block}
+.tagline{font-size:calc(14.5px*var(--t,1));letter-spacing:.05em;color:rgba(218,205,178,.72);margin:0 0 26px;text-shadow:0 2px 10px #000}
+.box p{line-height:1.5;font-size:calc(15.5px*var(--t,1));color:#c8bca4;margin-bottom:12px}
+/* Borderless Luxury Menu Navigation with Sliding Antique-Brass Hairline */
+#pMain button:not(.ico-btn),#pPause button:not(.ico-btn){position:relative;display:block;width:fit-content;min-width:210px;font:400 calc(18.5px*var(--t,1))/1.3 var(--s);letter-spacing:.17em;text-transform:uppercase;color:rgba(224,212,188,.70);background:transparent;border:0;padding:7px 10px 7px 0;margin:2px 0;cursor:pointer;text-align:left;transition:color .22s ease,padding-left .24s cubic-bezier(.22,.61,.36,1),text-shadow .22s ease}
+#pMain button:not(.ico-btn)::before,#pPause button:not(.ico-btn)::before{content:"";position:absolute;left:0;top:50%;width:0;height:1px;background:linear-gradient(90deg,rgba(212,176,106,.14),#e2bf77 74%,#fff2d2);box-shadow:0 0 8px rgba(226,191,119,.62);opacity:0;transform:translateY(-50%);transition:width .24s cubic-bezier(.22,.61,.36,1),opacity .2s ease}
+#bPlay,#bCont,#bRes{color:#f4ead2}
+#pMain button:not(.ico-btn):hover,#pMain button:not(.ico-btn):focus-visible,#pPause button:not(.ico-btn):hover,#pPause button:not(.ico-btn):focus-visible{color:#fff7e4;padding-left:42px;text-shadow:0 0 18px rgba(226,191,119,.36),0 2px 8px #000;background:transparent;outline:none}
+#pMain button:not(.ico-btn):hover::before,#pMain button:not(.ico-btn):focus-visible::before,#pPause button:not(.ico-btn):hover::before,#pPause button:not(.ico-btn):focus-visible::before{width:32px;opacity:1}
+/* Sub-panel Reading Folio */
+#pGal,#pHow,#pSet,#pSet2{max-width:500px;max-height:74vh;overflow:auto;padding:18px 22px;background:rgba(9,8,7,.84);border-left:1.5px solid rgba(212,176,106,.45);box-shadow:0 18px 50px rgba(0,0,0,.74);backdrop-filter:blur(4px)}
+#pGal button,#pHow button,#pSet button,#pSet2 button{position:relative;display:block;width:100%;font:400 calc(16px*var(--t,1)) var(--s);letter-spacing:.12em;text-transform:uppercase;color:#e8ddc4;background:transparent;border:0;border-bottom:1px solid rgba(212,176,106,.22);padding:9px 6px;margin:4px 0;cursor:pointer;text-align:left;transition:color .18s,padding-left .2s,border-color .18s}
+#pGal button:hover,#pGal button:focus-visible,#pHow button:hover,#pHow button:focus-visible,#pSet button:hover,#pSet button:focus-visible,#pSet2 button:hover,#pSet2 button:focus-visible{color:#fff8e6;padding-left:18px;border-bottom-color:var(--brass);outline:none}
+/* Minimal 1-Row Inline Meta Strip & Borderless Mutators */
+.meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 14px;margin-top:18px;padding-top:12px;border-top:1px solid rgba(212,176,106,.18);font-size:calc(12px*var(--t,1));letter-spacing:.1em;text-transform:uppercase;color:rgba(206,194,168,.62)}
+.meta-row label{display:inline-flex;align-items:center;gap:6px;padding:0;margin:0!important;font-size:inherit;color:inherit;justify-content:flex-start}
+.meta-row input[type=text],.meta-row select{width:auto;min-width:68px;max-width:116px;padding:2px 4px;background:transparent;color:#efe5cc;border:0;border-bottom:1px solid rgba(212,176,106,.34);border-radius:0;font-size:calc(13px*var(--t,1));letter-spacing:.04em}
+.meta-row select option{background:#120f0c;color:#efe5cc}
+.ico-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;color:rgba(218,200,164,.62);background:transparent;border:0;cursor:pointer;transition:color .2s,transform .2s}
+.ico-btn:hover,.ico-btn:focus-visible{color:#f8eed8;transform:scale(1.1);outline:1px solid rgba(212,176,106,.55)}
+.mut{margin:10px 0 4px;border:0;padding:0;background:transparent}
+.mut summary{cursor:pointer;font-size:calc(12px*var(--t,1));letter-spacing:.14em;text-transform:uppercase;color:rgba(212,176,106,.72);user-select:none;padding:3px 0;list-style:none}
+.mut summary::before{content:"+ ";color:var(--brass)}
+.mut[open] summary::before{content:"− "}
+.mut[open]{padding:6px 0 4px 12px;border-left:1px solid rgba(212,176,106,.34);background:rgba(8,7,6,.55)}
+.mut label{font-size:calc(13.5px*var(--t,1));padding:3px 0;margin:0!important;color:#cfc3aa}
+.micro-note{margin-top:10px!important;margin-bottom:0!important;font-size:calc(11.5px*var(--t,1))!important;letter-spacing:.14em;text-transform:uppercase;color:rgba(196,184,160,.46)!important}
+#rec,#mem{margin-top:6px!important;margin-bottom:0!important;font-size:calc(12px*var(--t,1))!important;letter-spacing:.04em;color:rgba(212,176,106,.66)!important;line-height:1.45}#rec:empty,#mem:empty{display:none}.mem{font-style:italic;color:rgba(208,196,172,.64)!important}
+label{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:15.5px;padding:5px 0;color:#dfd4bc}
+.rng{display:flex;align-items:center;gap:10px}.sval{font-variant-numeric:tabular-nums;min-width:3.4em;text-align:right;font-size:14px;color:var(--brass)}
+label input[type=range]{width:146px;accent-color:var(--brass)}select{font:inherit;background:#14100c;color:#efe5cc;border:1px solid rgba(212,176,106,.34);padding:4px 8px;width:180px;border-radius:2px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--brass);cursor:pointer}
+input:focus-visible,select:focus-visible,summary:focus-visible{outline:1.5px solid var(--brass);outline-offset:2px}
+#galGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0 12px}.pol{background:#efe8d2;color:#2b2017;padding:7px 7px 6px;box-shadow:0 4px 16px rgba(0,0,0,.55);border:1px solid #b8aa84;display:flex;flex-direction:column;gap:4px}.pol img{width:100%;aspect-ratio:192/116;object-fit:cover;display:block;background:#0a0807;cursor:pointer}.pol b{font-size:13px;font-weight:600;line-height:1.25}.pol small{font-size:11.5px;opacity:.75;line-height:1.2}.pol .dl{font-size:12.5px!important;padding:4px 6px!important;margin-top:2px!important;border:1px solid #8a7a58!important;color:#2b2017!important;text-align:center!important;letter-spacing:.04em!important}.pol .dl:hover{background:#2b2017!important;color:#efe8d2!important;padding-left:6px!important}.pol.besar{grid-column:1 / -1}.pol.besar img{max-height:240px;object-fit:contain}
+kbd{font:inherit;border:1px solid rgba(212,176,106,.45);padding:0 6px;border-radius:2px;color:#efe5cc}.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14.5px;margin:6px 0 12px;color:#bdb098}
 #read{align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(12,9,7,.76) 0%,rgba(4,3,2,.94) 100%);padding:14px;z-index:8}#paper{width:min(900px,96vw);max-height:94vh;overflow:auto;background:radial-gradient(circle at 84% 16%,rgba(148,120,76,.34),transparent 38%),#d6c7a0;color:#2c2015;padding:24px 30px;border:1px solid rgba(98,74,46,.42);box-shadow:0 18px 60px rgba(0,0,0,.85);font:calc(17px*var(--t,1))/1.45 var(--s)}
 #paper h3{font-size:25px;font-weight:400;margin-bottom:8px}#two{display:flex;gap:26px;flex-wrap:wrap}#two>div{flex:1 1 380px}#two ul{padding-left:20px;margin-top:10px}#two li{margin-bottom:6px}#map{width:300px;height:360px;flex:none}#paper small{display:block;margin-top:12px;font-size:14px}#alb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}figure{width:104px;background:#efe8d2;padding:5px;font-size:12px;text-align:center;line-height:1.2;cursor:pointer;box-shadow:0 2px 6px #0003;transition:transform .15s}figure:hover{transform:scale(1.04)}figure.besar{width:min(280px,100%);font-size:15px;padding:9px;box-shadow:0 6px 20px #0005}figure img{width:100%;display:block;margin-bottom:3px}
 #fade{background:#060504;display:block;opacity:0;pointer-events:none;transition:opacity .42s ease;z-index:9}
-.ctrl-strip .tch,.ctrl-strip .gp,.keys.gp{display:none}
-html[data-pad="1"] .ctrl-strip .gp,html[data-pad="1"] .keys.gp{display:revert}
-html[data-pad="1"] .ctrl-strip .kb,html[data-pad="1"] .keys.kb{display:none}
-.sentuh .ctrl-strip .tch,body.hp .ctrl-strip .tch{display:revert}
-.sentuh .ctrl-strip .kb,.sentuh .ctrl-strip .gp,body.hp .ctrl-strip .kb,body.hp .ctrl-strip .gp{display:none}
-@keyframes faIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.keys.gp{display:none}
+html[data-pad="1"] .keys.gp{display:grid}
+html[data-pad="1"] .keys.kb{display:none}
+@keyframes faIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes faCardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes faReady{0%,100%{box-shadow:0 0 8px rgba(242,201,118,.8)}50%{box-shadow:0 0 15px rgba(255,224,142,1),0 0 26px rgba(242,201,118,.55)}}
 @media(prefers-reduced-motion:reduce){#menu.on .box,#pause.on .box,#card.on h2,#card.on p,#led.ok{animation:none!important}#foto.v canvas{animation:none!important;filter:none!important}#foto.v .chem{animation:none!important;opacity:0!important}#foto.v span{animation:none!important;opacity:1!important}#fade,#cap,#snd,#ob{transition-duration:.01ms!important}}
-/* HP dan tablet (kelas dipasang kendali.js saat ada sentuhan): teks naik agar tidak tertindih tombol */
+/* HP dan tablet (kelas dipasang kendali.js saat ada sentuhan) */
 .keys.hp,.tegak{display:none}.sentuh .keys{display:none}.sentuh .keys.hp{display:grid}.keys.hp b{font-weight:600}
-.sentuh #cap{bottom:auto;top:19%;max-width:58vw;font-size:calc(18px*var(--t,1))}.sentuh #snd{bottom:auto;top:38%;max-width:58vw;font-size:calc(15px*var(--t,1))}.sentuh #pr{font-size:calc(17px*var(--t,1));max-width:58vw}
+.sentuh #cap{bottom:auto;top:19%;max-width:58vw;font-size:calc(18px*var(--t,1))}.sentuh #snd{bottom:auto;top:38%;max-width:58vw;font-size:calc(15px*var(--t,1))}.sentuh #pr{font-size:calc(16px*var(--t,1));max-width:58vw}
 .sentuh #paper:has(.lj) small:not(.lj){display:none}.sentuh #paper{-webkit-overflow-scrolling:touch}
-.sentuh.main #rlb{right:auto;left:50%;margin-left:-56px;bottom:auto;top:calc(40px + env(safe-area-inset-top,0px))}.sentuh.main #led{right:auto;bottom:auto;left:50%;margin-left:-72px;top:calc(38px + env(safe-area-inset-top,0px))}.sentuh.main #flm{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));text-align:center}
-.sentuh #menu,.sentuh #pause{padding:10px calc(12px + env(safe-area-inset-right,0px)) 10px calc(12px + env(safe-area-inset-left,0px))}
-@media (max-height:480px){.sentuh .box{padding:14px 20px;width:min(560px,100%)}.sentuh h1{font-size:38px;margin-bottom:8px}.sentuh .box p{font-size:15.5px;margin-bottom:8px}.sentuh #card p{margin-top:10px;font-size:calc(18px*var(--t,1));line-height:1.45}.sentuh #card h2{font-size:34px}.sentuh #paper{padding:14px 20px;font-size:calc(15.5px*var(--t,1))}}
+.sentuh.main #rlb{right:auto;left:50%;margin-left:-58px;bottom:auto;top:calc(40px + env(safe-area-inset-top,0px))}.sentuh.main #led{right:auto;bottom:auto;left:50%;margin-left:-74px;top:calc(37px + env(safe-area-inset-top,0px))}.sentuh.main #flm{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(14px + env(safe-area-inset-top,0px));text-align:center}
+.sentuh #menu,.sentuh #pause{padding:14px calc(16px + env(safe-area-inset-right,0px)) 14px calc(20px + env(safe-area-inset-left,0px))}
+@media (max-height:480px){.sentuh h1{font-size:34px}.sentuh .tagline{margin-bottom:10px}.sentuh #pMain button:not(.ico-btn),.sentuh #pPause button:not(.ico-btn){font-size:calc(15px*var(--t,1));padding:4px 8px 4px 0;margin:1px 0}.sentuh .meta-row{margin-top:8px;padding-top:6px}.sentuh #card p{margin-top:10px;font-size:calc(18px*var(--t,1));line-height:1.45}.sentuh #card h2{font-size:34px}.sentuh #paper{padding:14px 20px;font-size:calc(15.5px*var(--t,1))}}
 @media (orientation:portrait){.sentuh #cv,.sentuh #cvgl,.sentuh.main #hud{bottom:auto;height:min(58%,100vw)}.sentuh .tegak{display:block}.sentuh #cap,.sentuh #snd,.sentuh #pr{max-width:90vw}.sentuh #cap{top:34%}.sentuh #snd{top:50%}.sentuh #pr{top:66%}.sentuh #bar{top:76%}}
 </style>  <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head><body>
 <canvas id="cv" aria-label="Tampilan permainan"></canvas>
-<div id="hud" class="lay"><div id="scot"></div><canvas id="vm" aria-hidden="true"></canvas><div id="vf"><i></i><i></i><i></i><i></i><div id="ring"></div><div id="gauge"><div id="ndl"></div></div><div id="flm"></div><div id="rlb"><div id="rl"></div></div><span id="led" aria-hidden="true"></span></div><div id="lid"></div><div id="white"></div><div id="foto"><div class="pol-frame"><canvas width="192" height="116"></canvas><i class="chem" aria-hidden="true"></i></div><span></span></div><div id="dot"></div><div id="info"></div><div id="ob" aria-live="polite"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
+<div id="hud" class="lay"><div id="scot"></div><canvas id="vm" aria-hidden="true"></canvas><div id="vf"><i></i><i></i><i></i><i></i><div id="ring"></div><div id="gauge"><svg viewBox="0 0 136 62" aria-hidden="true"><path d="M12 56A56 56 0 0 1 124 56" fill="none" stroke="rgba(212,176,106,.34)" stroke-width="1.5"/><path d="M98 11A56 56 0 0 1 124 56" fill="none" stroke="rgba(213,48,28,.62)" stroke-width="2"/><g stroke="rgba(212,176,106,.55)" stroke-width="1"><line x1="12" y1="56" x2="18" y2="56"/><line x1="20" y1="29" x2="25" y2="32"/><line x1="40" y1="10" x2="43" y2="15"/><line x1="68" y1="2" x2="68" y2="9"/><line x1="96" y1="10" x2="93" y2="15"/><line x1="116" y1="29" x2="111" y2="32"/><line x1="124" y1="56" x2="118" y2="56"/></g><line x1="8" y1="56" x2="128" y2="56" stroke="rgba(212,176,106,.24)" stroke-width="1"/></svg><div id="ndl"></div></div><div id="flm"></div><div id="rlb"><div id="rl"></div></div><span id="led" aria-hidden="true"></span></div><div id="lid"></div><div id="white"></div><div id="foto"><div class="pol-frame"><canvas width="192" height="116"></canvas><i class="chem" aria-hidden="true"></i></div><span></span></div><div id="dot"></div><div id="info"></div><div id="ob" aria-live="polite"></div><div id="pr"></div><div id="bar"><i></i></div><div id="cap" aria-live="polite"></div><div id="snd" aria-live="polite"></div></div>
 <div id="fade" class="lay"></div>
 <div id="read" class="lay"><div id="paper"></div></div>
 <div id="card" class="lay"><h2></h2><p></p><small></small></div>
-<div id="menu" class="lay on"><div class="box"><div class="eyebrow">Studio Sinar Baka · 1974</div><h1>Foto Arwah</h1>
- <div id="pMain"><p class="tegak">Lebih lega kalau HP diputar mendatar.</p><p>Matamu hampir tidak berfungsi. Kamera tua ini melihat lebih banyak daripada yang kamu mau. Pakai headphone.</p>
-  <label>Kesulitan <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
-  <label>Namamu <input type="text" id="nama" maxlength="14" value="Sekar" autocomplete="off" spellcheck="false"></label><label id="rVar" hidden>Varian <select id="vari"><option value="0">Biasa</option><option value="1">Lampu mati: ruang tunggu tidak aman</option><option value="2">Rol tunggal: laci film kosong</option></select></label>
-  <details id="mutBox" class="mut"><summary id="mutSum">Mode Tantangan</summary>
+<div id="menu" class="lay on"><div class="box">
+ <div class="title-lockup">
+  <h1>Foto<br>Arwah</h1>
+  <svg class="emblem" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20" fill="rgba(16,13,10,.72)" stroke="#cfa358" stroke-width="1.3"/><circle cx="23" cy="23" r="16.2" fill="none" stroke="rgba(212,176,106,.38)" stroke-width=".8" stroke-dasharray="2 2.2"/><g stroke="#d9b46c" stroke-width="1.05" fill="none" opacity=".88"><line x1="23" y1="7" x2="31" y2="21"/><line x1="36.8" y1="15" x2="27" y2="29"/><line x1="36.8" y1="31" x2="19" y2="29"/><line x1="23" y1="39" x2="15" y2="25"/><line x1="9.2" y1="31" x2="19" y2="17"/><line x1="9.2" y1="15" x2="27" y2="17"/></g><circle cx="23" cy="23" r="4.6" fill="#090706" stroke="#e4c37d" stroke-width="1"/><circle cx="23" cy="4.4" r="1.8" fill="#c63226"/></svg>
+ </div>
+ <p class="tagline">Lensa tua melihat yang tak kasatmata.</p>
+ <div id="pMain">
+  <p class="tegak">Putar mendatar untuk pandangan luas.</p>
+  <button id="bCont" hidden>Lanjutkan</button>
+  <button id="bPil" hidden>Sebelum memilih</button>
+  <button id="bPlay">Mulai</button>
+  <button id="bHari">Harian</button>
+  <button id="bGal">Galeri</button>
+  <button id="bSet">Pengaturan</button>
+  <button id="bHow">Panduan</button>
+  <div class="meta-row">
+   <label>Nama <input type="text" id="nama" maxlength="14" value="Sekar" autocomplete="off" spellcheck="false"></label>
+   <label>Tingkat <select id="dif"><option value="0">Santai</option><option value="1">Biasa</option><option value="2">Kelam</option></select></label>
+   <label id="rVar" hidden>Varian <select id="vari"><option value="0">Biasa</option><option value="1">Lampu mati</option><option value="2">Rol tunggal</option></select></label>
+   <button id="bFull" class="ico-btn" aria-label="Layar penuh" title="Layar penuh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <details id="mutBox" class="mut"><summary id="mutSum">Tantangan</summary>
    <label>Kapasitor lambat <input type="checkbox" id="mutLambat"></label>
    <label>Tanpa senter <input type="checkbox" id="mutGelap"></label>
    <label>Satu kesalahan <input type="checkbox" id="mutSatu"></label>
   </details>
-  <button id="bCont" hidden>Lanjutkan</button><button id="bPil" hidden>Sebelum memilih</button><button id="bPlay">Permainan baru</button><button id="bHari">Tantangan Harian</button><button id="bGal">Galeri Polaroid</button><button id="bHow">Cara bermain</button><button id="bSet">Pengaturan</button><button id="bFull">Layar penuh</button>
-  <p class="warn">Berisi kejutan mendadak, bunyi keras, kilat kamera (paling banyak dua kali per detik), dan tema kematian, termasuk kematian anak. Kilat dan kejutan bisa dilembutkan di Pengaturan. Tempat dan semua tokohnya karangan.</p><p class="warn mem" id="mem"></p><p class="warn" id="rec"></p></div>
- <div id="pGal" hidden><p>Arsip Polaroid di laci kamar gelap. Maksimal 6 cetakan terbaik tersimpan di perangkat ini.</p><div id="galGrid"></div><button id="bGalClear" hidden>Hapus semua foto</button><button data-back>Kembali</button></div>
- <div id="pHow" hidden><p>Kumpulkan lima klise dan hadapi arwah di dalamnya. Kalau tulisannya di dinding sudah kamu potret, bidikan maut terakhir membuatnya tenang, bukan sekadar terusir. Arwah hanya terlihat, dan hanya bisa diusir, lewat kamera. Bidikan paling kuat datang tepat sebelum ia menyentuhmu, jadi kamu harus menunggu.</p>
-  <div class="keys hp"><b>Stik kiri</b><span>Berjalan. Dorong sampai pinggir untuk berlari</span><b>Geser di kanan</b><span>Menoleh. Boleh sambil menekan tombol</span><b>Kamera</b><span>Angkat atau turunkan kamera</span><b>Foto</b><span>Memotret</span><b>Senter</b><span>Nyalakan atau padamkan senter</span><b>Film</b><span>Ganti film biasa atau perak</span><b>Aksi</b><span>Ambil, buka, simpan. Tombolnya menyala saat ada yang bisa dipakai</span><b>Catatan</b><span>Catatan, album, denah. Ketuk kertasnya untuk halaman berikutnya</span></div>
-  <div class="keys kb"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Berjalan, <kbd>Shift</kbd> berlari</span><span>Mouse / panah</span><span>Menoleh</span><span>Klik kanan / <kbd>Q</kbd></span><span>Angkat kamera (tahan / tekan sekali)</span><span>Klik kiri / <kbd>Spasi</kbd></span><span>Memotret</span><kbd>F</kbd><span>Nyalakan atau padamkan senter</span><kbd>R</kbd><span>Ganti film biasa atau perak</span><kbd>E</kbd><span>Ambil, buka, simpan</span><kbd>J</kbd><span>Catatan, album, denah. Sekali lagi untuk cerita dan teks terakhir</span><kbd>Esc</kbd><span>Jeda</span></div>
-  <div class="keys gp"><span><kbd>L</kbd> / <kbd>R</kbd></span><span>Jalan / Menoleh</span><kbd>LB</kbd><span>Angkat atau turunkan kamera</span><span><kbd>RB</kbd> / <kbd>RT</kbd></span><span>Memotret</span><kbd>X</kbd><span>Senter</span><kbd>B</kbd><span>Ganti film biasa atau perak</span><kbd>A</kbd><span>Ambil, buka, simpan</span><kbd>Y</kbd><span>Catatan, album, denah</span><kbd>Start</kbd><span>Jeda</span></div>
-  <p>Ruang tunggu aman selama lampunya menyala. Di mejanya kamu bisa menyimpan. Film diisi ulang sekali tiap arwah pergi, atau saat kamu benar-benar kehabisan.</p><button data-back>Kembali</button></div>
+  <p class="mem" id="mem"></p>
+  <p id="rec"></p>
+  <p class="micro-note">Headphone · &lt;3 Hz · Fiksi</p>
+ </div>
+ <div id="pGal" hidden><p>Arsip Polaroid kamar gelap (maks. 6).</p><div id="galGrid"></div><button id="bGalClear" hidden>Hapus semua foto</button><button data-back>Kembali</button></div>
+ <div id="pHow" hidden><p>Kumpulkan lima klise dan hadapi arwah lewat kamera. Bidikan terkuat muncul tepat sebelum ia menyentuhmu. Ruang tunggu aman selama lampunya menyala.</p>
+  <div class="keys hp"><b>Stik kiri</b><span>Jalan / lari</span><b>Kanan</b><span>Toleh</span><b>Kamera · Foto</b><span>Bidik &amp; potret</span><b>Senter · Film · Aksi</b><span>Alat &amp; interaksi</span><b>Catatan</b><span>Album &amp; denah</span></div>
+  <div class="keys kb"><span><kbd>WASD</kbd></span><span>Jalan (<kbd>Shift</kbd> lari)</span><span>Klik Kanan / <kbd>Q</kbd></span><span>Kamera</span><span>Klik Kiri / <kbd>Spasi</kbd></span><span>Potret</span><kbd>F</kbd><span>Senter</span><kbd>R</kbd><span>Ganti film</span><kbd>E</kbd><span>Aksi</span><kbd>J</kbd><span>Album &amp; denah</span><kbd>Esc</kbd><span>Jeda</span></div>
+  <div class="keys gp"><span><kbd>L</kbd> / <kbd>R</kbd></span><span>Jalan / toleh</span><kbd>LB</kbd><span>Kamera</span><span><kbd>RB</kbd> / <kbd>RT</kbd></span><span>Potret</span><kbd>X</kbd><span>Senter</span><kbd>B</kbd><span>Ganti film</span><kbd>A</kbd><span>Aksi</span><kbd>Y</kbd><span>Denah</span><kbd>Start</kbd><span>Jeda</span></div>
+  <button data-back>Kembali</button></div>
  <div id="pSet" hidden></div>
- <div class="ctrl-strip" aria-label="Ringkasan kendali">
-  <span class="kb"><b>WASD</b> Jalan<span class="sep">·</span><b>Klik Kanan/Q</b> Kamera<span class="sep">·</span><b>Klik Kiri/Spasi</b> Potret<span class="sep">·</span><b>F</b> Senter<span class="sep">·</span><b>R</b> Film<span class="sep">·</span><b>E</b> Aksi<span class="sep">·</span><b>J</b> Denah</span>
-  <span class="gp"><b>L/R</b> Gerak/Toleh<span class="sep">·</span><b>LB</b> Kamera<span class="sep">·</span><b>RB/RT</b> Potret<span class="sep">·</span><b>X</b> Senter<span class="sep">·</span><b>B</b> Film<span class="sep">·</span><b>A</b> Aksi<span class="sep">·</span><b>Y</b> Denah</span>
-  <span class="tch"><b>Stik Kiri</b> Jalan<span class="sep">·</span><b>Geser Kanan</b> Toleh<span class="sep">·</span><b>Kamera</b> · <b>Foto</b> · <b>Senter</b> · <b>Aksi</b></span>
- </div>
 </div></div>
-<div id="pause" class="lay"><div class="box"><div class="eyebrow">Foto Arwah</div><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bFull2">Layar penuh</button><button id="bQuit">Kembali ke menu</button></div><div id="pSet2" hidden></div>
- <div class="ctrl-strip" aria-label="Ringkasan kendali">
-  <span class="kb"><b>Klik Kanan/Q</b> Kamera<span class="sep">·</span><b>Spasi</b> Potret<span class="sep">·</span><b>R</b> Film<span class="sep">·</span><b>J</b> Denah<span class="sep">·</span><b>Esc</b> Lanjut</span>
-  <span class="gp"><b>D-Pad</b> Pilih<span class="sep">·</span><b>A</b> Konfirmasi<span class="sep">·</span><b>B</b> Kembali<span class="sep">·</span><b>Start</b> Lanjut</span>
-  <span class="tch"><b>Stik Kiri</b> Jalan<span class="sep">·</span><b>Kamera</b> · <b>Foto</b> · <b>Senter</b> · <b>Catatan</b></span>
- </div>
-</div></div>
+<div id="pause" class="lay"><div class="box"><h1>Jeda</h1><div id="pPause"><button id="bRes">Lanjutkan</button><button id="bSet2">Pengaturan</button><button id="bQuit">Menu utama</button><div class="meta-row"><button id="bFull2" class="ico-btn" aria-label="Layar penuh" title="Layar penuh"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button></div></div><div id="pSet2" hidden></div></div></div>
 <script>const GAME = { key: 'fa_', title: 'Foto Arwah', away: 'Sudah siap? Senyum.', jalur: false,
  akhir: [['bakar', 'Gelap yang tenang', 'Ada bak dekat pintu kamar gelap. Api mengakhiri semuanya.'], ['cetak', 'Penerus studio', 'Alat cetak di dinding masih bisa mengembalikan matamu.'], ['nama', 'Yang disebut namanya', 'Tulisan di dinding hanya terbaca lewat kamera. Ada enam.'], ['terbingkai', 'Terbingkai', 'Foto keluarga itu masih kurang satu wajah.']],
  touch: [['Aksi', 'KeyE', 'right:20px;bottom:110px', 1], ['Kamera', 'KeyQ', 'right:98px;bottom:70px'], ['Foto', 'Space', 'right:20px;bottom:30px'], ['Film', 'KeyR', 'right:176px;bottom:24px'], ['Senter', 'KeyF', 'right:176px;bottom:102px'], ['Catatan', 'KeyJ', 'left:72px;top:48px'], ['II', 'Escape', 'left:14px;top:48px']],
  pad: { 0: 'KeyE', 1: 'KeyR', 2: 'KeyF', 3: 'KeyJ', 4: 'KeyQ', 5: 'Space', 7: 'Space', 9: 'Escape' } };</script>
-<script src="engine.js?v=b7a10d09"></script><script src="sinar.js?v=d0d69817"></script><script src="rekaman.js?v=5c4ccc00"></script><script src="audio.js?v=ef065792"></script><script src="kendali.js?v=d3405953"></script><script src="shell.js?v=f57862a5"></script><script src="geo.js?v=924b8e96"></script><script src="art.js?v=f85aa997"></script><script src="world.js?v=7aaa3770"></script><script src="game.js?v=3d4f5154"></script>
-<script src="../warung.js?v=caa270f0" defer></script>
+<script src="engine.js?v=65750471"></script><script src="sinar.js?v=a8181c2c"></script><script src="rekaman.js?v=5c4ccc00"></script><script src="audio.js?v=4563e0e8"></script><script src="kendali.js?v=d3405953"></script><script src="shell.js?v=8bd171a0"></script><script src="geo.js?v=924b8e96"></script><script src="art.js?v=f85aa997"></script><script src="world.js?v=7aaa3770"></script><script src="game.js?v=64d719ad"></script>
+<script src="../warung.js?v=c8deb50a" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body></html>

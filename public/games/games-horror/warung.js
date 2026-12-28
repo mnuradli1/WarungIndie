@@ -1,11 +1,11 @@
 'use strict';
-/* WarungIndie companion layer:
-   1. Navigasi balik halus ke portal Arsip (mode web/folder, disembunyikan di bundel 1-berkas)
-   2. Generator kartu hasil bagikan (PNG 1080x1350 & teks bebas spoiler WA/X) untuk 14 gim
-   3. Galeri Akhir universal (daftar akhir terbuka + isyarat terkunci + pratinjau koleksi)
-   4. Mode Streamer (samarkan nama pribadi + lencana tahap & seed harian yang rapi untuk rekaman)
-   5. Toggle Bahasa ID / EN (kamus warung-en.js dimuat malas hanya saat EN aktif; nol beban bagi ID)
-   6. Telemetri drop-off lokal tanpa PII + registrasi PWA Service Worker */
+/* WarungIndie Studio Companion Layer v2 (Console Minimalist Edition):
+   1. Ikon Dock sudut minimalis (gaya Silent Hill / Resident Evil — nol tombol teks numpuk di menu)
+   2. Perekam Klip Viral 10 Detik Terakhir (MediaRecorder lokal WebM + watermark warungindie.com)
+   3. Generator Kartu Hasil PNG 1080x1350 & Galeri Akhir + Statistik Komunitas (Cloudflare Worker /api/stats dengan fallback luring)
+   4. Sistem 12 Medali Antologi (Perunggu/Perak/Emas/Platina) + Toast Trofi + Haptik Dual-Rumble + Deteksi Stik
+   5. Otomatisasi Musik Tema Judul/Akhir (Snd.musik / BUNYI.musikAdaptif) + Foley UI Taktil
+   6. Mode Streamer + Bilingual ID/EN (warung-en.js dimuat malas) + PWA Service Worker */
 (() => {
   if (window.__WARUNG_INIT__) return;
   window.__WARUNG_INIT__ = true;
@@ -54,6 +54,7 @@
   const CFG = GAME_ID ? CATALOG[GAME_ID] : null;
   const IS_MONOLITH = /-hp\.html$|satu-berkas\.html$/i.test(location.pathname || '');
   const TODAY_STR = new Date().toISOString().slice(0, 10);
+  const API_BASE = window.WARUNG_API || (/^https?:/i.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname) ? '/api' : '');
 
   function readJSON(k, fb = null) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } }
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } }
@@ -86,9 +87,10 @@
     /* SW dinonaktifkan di dalam host WarungIndie */
   }
 
-  /* ================= 2. TELEMETRI DROP-OFF LOKAL (TANPA PII) ================= */
+  /* ================= 2. TELEMETRI LOKAL + MUSIK ADAPTIF + VISIBILITAS DOCK ================= */
   const STAT_KEY = 'wi_stats';
-  const session = { started: false, t0: Date.now(), playT0: 0, maxStage: '', prevEnds: CFG ? getProgress(CFG).count : 0, completed: false };
+  const session = { started: false, t0: Date.now(), playT0: 0, maxStage: '', prevEnds: CFG ? getProgress(CFG).count : 0, prevUnlocked: CFG ? getProgress(CFG).unlocked.slice() : [], completed: false };
+  let dockEl = null, lastUiState = '';
 
   function updateStats(fn) {
     if (!GAME_ID) return;
@@ -102,8 +104,72 @@
     try { navigator.sendBeacon(url, new Blob([JSON.stringify({ g: GAME_ID, e: eventName, m: matchMedia('(pointer:coarse)').matches ? 1 : 0, ...extra })], { type: 'application/json' })); } catch (e) { }
   }
 
+  /* Statistik Komunitas (Cloudflare Worker /api/stats dengan fallback senyap luring) */
+  let communityCache = null;
+  async function fetchCommunityStats(gameId = GAME_ID) {
+    if (!API_BASE || !gameId) return null;
+    try {
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), 2200);
+      const r = await fetch(`${API_BASE}/stats?g=${encodeURIComponent(gameId)}&d=${TODAY_STR.replace(/-/g, '')}`, { signal: ctrl.signal });
+      clearTimeout(tm);
+      if (!r.ok) return null;
+      const data = await r.json();
+      if (gameId === GAME_ID) communityCache = data;
+      return data;
+    } catch (e) { return null; }
+  }
+  function reportCommunityEnding(endingId) {
+    if (!API_BASE || !GAME_ID || !endingId) return;
+    try {
+      fetch(`${API_BASE}/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ g: GAME_ID, ending: String(endingId).slice(0, 24), day: TODAY_STR.replace(/-/g, '') }),
+        keepalive: true
+      }).catch(() => { });
+    } catch (e) { }
+  }
+
+  function getMusikApi() {
+    try {
+      if (typeof Snd !== 'undefined' && Snd && Snd.musik && typeof Snd.musik.set === 'function') return Snd.musik;
+    } catch (e) { }
+    try {
+      if (typeof window.Snd === 'object' && window.Snd && window.Snd.musik && typeof window.Snd.musik.set === 'function') return window.Snd.musik;
+    } catch (e) { }
+    try {
+      if (typeof BUNYI !== 'undefined' && BUNYI && BUNYI.musikAdaptif && typeof BUNYI.musikAdaptif.set === 'function') return BUNYI.musikAdaptif;
+    } catch (e) { }
+    try {
+      if (typeof window.BUNYI === 'object' && window.BUNYI && window.BUNYI.musikAdaptif && typeof window.BUNYI.musikAdaptif.set === 'function') return window.BUNYI.musikAdaptif;
+    } catch (e) { }
+    return null;
+  }
+
+  function setGameMusic(state) {
+    try { const m = getMusikApi(); if (m) m.set(state); } catch (e) { }
+  }
+
+  function detectOverlayState() {
+    const isVis = sel => {
+      const els = document.querySelectorAll(sel);
+      for (const el of els) {
+        if (el.hidden) continue;
+        const st = getComputedStyle(el);
+        if (st.display !== 'none' && st.visibility !== 'hidden' && parseFloat(st.opacity) > 0.1) return true;
+      }
+      return false;
+    };
+    if (isVis('#akhir.on, #akhir.show, #layarAkhir.on, #pEnd.on')) return 'end';
+    if (isVis('#menu.on, #menu.show, #layarMenu.on, #layarMenu.aktif')) return 'menu';
+    if (isVis('#pause.on, #pause.show, #jeda.on, #layarJeda.on')) return 'pause';
+    if (isVis('#menu, #layarMenu')) return 'menu';
+    return 'play';
+  }
+
   if (GAME_ID) {
-    const isMob = matchMedia('(pointer:coarse)').matches;
+    const isMob = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
     updateStats(g => {
       g.opens++; if (isMob) g.mobile++; else g.desktop++;
       if (document.getElementById('cvgl') || GAME_ID === 'jamuan') g.webgl2++; else g.cpu++;
@@ -117,12 +183,16 @@
       updateStreamerHUD();
     };
 
-    const pollSession = () => {
-      const hud = document.getElementById('hud');
-      const menu = document.getElementById('menu') || document.getElementById('layarMenu') || document.getElementById('m');
-      const inPlay = (hud && (hud.classList.contains('on') || hud.classList.contains('show'))) ||
-        (menu && !menu.classList.contains('on') && !menu.classList.contains('aktif') && getComputedStyle(menu).display === 'none');
-      if (inPlay && !session.started) {
+    const syncState = () => {
+      const st = detectOverlayState();
+      if (dockEl) dockEl.classList.toggle('in-play', st === 'play');
+      if (st !== lastUiState) {
+        lastUiState = st;
+        if (st === 'menu' || st === 'pause') setGameMusic('title');
+        else if (st === 'end') setGameMusic('end');
+        else setGameMusic('off');
+      }
+      if (st === 'play' && !session.started) {
         session.started = true; session.playT0 = Date.now();
         updateStats(g => { g.starts++; });
         sendOptionalBeacon('start');
@@ -136,16 +206,24 @@
             if (firstLine && /\d|malam|hari|hidangan|babak|lapis|jam|night|day|dish/i.test(firstLine)) { recordStage(firstLine); break; }
           }
         }
-        const curEnds = getProgress(CFG).count;
-        if (curEnds > session.prevEnds && !session.completed) {
-          session.completed = true; session.prevEnds = curEnds;
-          updateStats(g => { g.completions++; });
-          sendOptionalBeacon('end', { ends: curEnds });
+        const prog = getProgress(CFG);
+        if (prog.count > session.prevEnds) {
+          const newEnd = prog.unlocked.find(id => !session.prevUnlocked.includes(id)) || prog.unlocked[prog.unlocked.length - 1];
+          session.prevEnds = prog.count;
+          session.prevUnlocked = prog.unlocked.slice();
+          if (!session.completed) {
+            session.completed = true;
+            updateStats(g => { g.completions++; });
+            sendOptionalBeacon('end', { ends: prog.count });
+          }
+          if (newEnd) reportCommunityEnding(newEnd);
           checkNewMedals(false);
         }
       }
     };
-    setInterval(pollSession, 2200);
+    setInterval(syncState, 450);
+    document.addEventListener('click', () => setTimeout(syncState, 120), true);
+    setTimeout(() => { fetchCommunityStats(); syncState(); }, 450);
 
     const flush = () => {
       if (!session.started) return;
@@ -158,18 +236,124 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   }
 
-  /* ================= 3. MODE STREAMER (PRIVASI NAMA + LENCANA HUD) ================= */
+  /* ================= 3. PEREKAM KLIP VIRAL 10 DETIK TERAKHIR (LOKAL WEBM) ================= */
+  const Clip = (() => {
+    let active = false, rec = null, compCv = null, compG = null, rafId = 0, chunks = [], mime = '';
+    const MAX_CHUNKS = 10; // ~10 detik (1 dtk/chunk)
+
+    function pickCanvas() {
+      const gl = document.getElementById('cvgl');
+      if (gl && getComputedStyle(gl).display !== 'none' && gl.width > 16) return gl;
+      const cv = document.getElementById('cv');
+      if (cv && cv.width > 16) return cv;
+      return document.querySelector('canvas');
+    }
+
+    function drawFrame() {
+      if (!active || !compCv || !compG) return;
+      rafId = requestAnimationFrame(drawFrame);
+      const src = pickCanvas();
+      if (!src || !src.width || !src.height) return;
+      try {
+        compG.fillStyle = '#070605';
+        compG.fillRect(0, 0, compCv.width, compCv.height);
+        compG.drawImage(src, 0, 0, compCv.width, compCv.height);
+        const vm = document.getElementById('vm');
+        if (vm && vm !== src && vm.width > 0 && getComputedStyle(vm).display !== 'none') {
+          compG.drawImage(vm, 0, 0, compCv.width, compCv.height);
+        }
+        // Subtle cinema watermark
+        compG.fillStyle = 'rgba(235,222,196,0.58)';
+        compG.font = '600 13px system-ui, sans-serif';
+        compG.textAlign = 'right';
+        compG.fillText(`warungindie.com · ${CFG ? CFG.title : ''}`, compCv.width - 14, compCv.height - 12);
+      } catch (e) { /* canvas tainted or mid-resize */ }
+    }
+
+    function supported() {
+      return typeof MediaRecorder !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream;
+    }
+
+    function start() {
+      if (active) return true;
+      if (!supported()) {
+        showLoadProgress(getLang() === 'en' ? 'Clip recording not supported in this browser' : 'Rekam klip belum didukung peramban ini', false);
+        setTimeout(() => showLoadProgress('', true), 2200);
+        return false;
+      }
+      const src = pickCanvas();
+      if (!src) {
+        showLoadProgress(getLang() === 'en' ? 'No game canvas to record yet' : 'Belum ada layar gim untuk direkam', false);
+        setTimeout(() => showLoadProgress('', true), 2000);
+        return false;
+      }
+      compCv = document.createElement('canvas');
+      compCv.width = 720; compCv.height = 450;
+      compG = compCv.getContext('2d');
+      chunks = [];
+      mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+      try {
+        const stream = compCv.captureStream(24);
+        rec = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1800000 }) : new MediaRecorder(stream);
+        rec.ondataavailable = e => {
+          if (e.data && e.data.size > 0) {
+            chunks.push(e.data);
+            if (chunks.length > MAX_CHUNKS + 1) chunks.splice(1, chunks.length - (MAX_CHUNKS + 1)); // keep header chunk[0] + last 10s
+          }
+        };
+        active = true;
+        drawFrame();
+        rec.start(1000);
+        syncDockState();
+        showLoadProgress(getLang() === 'en' ? '10s Clip Buffer ON' : 'Rekam 10 dtk AKTIF', false);
+        setTimeout(() => showLoadProgress('', true), 1800);
+        return true;
+      } catch (e) {
+        stop();
+        return false;
+      }
+    }
+
+    function stop() {
+      active = false;
+      cancelAnimationFrame(rafId);
+      if (rec && rec.state !== 'inactive') { try { rec.stop(); } catch (e) { } }
+      rec = null;
+      syncDockState();
+    }
+
+    function save() {
+      if (!chunks.length) {
+        if (!active) start();
+        return false;
+      }
+      try {
+        const blob = new Blob(chunks, { type: mime || 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `warungindie-${GAME_ID || 'klip'}-10s.webm`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showLoadProgress(getLang() === 'en' ? 'Last 10s clip saved (.webm)' : 'Klip 10 dtk tersimpan (.webm)', false);
+        setTimeout(() => showLoadProgress('', true), 2200);
+        return true;
+      } catch (e) { return false; }
+    }
+
+    return { start, stop, save, supported, get active() { return active; }, get ready() { return chunks.length > 0; } };
+  })();
+
+  /* ================= 4. MODE STREAMER ================= */
   let streamBadge = null;
   function applyStreamerMode() {
     if (!CFG) return;
     const on = getStreamer();
-    // Samarkan input nama pribadi agar tidak bocor di rekaman / siaran langsung
     const nm = document.getElementById('nm');
     if (nm && on) {
       if (!nm.dataset.wiOrig) nm.dataset.wiOrig = nm.value;
       nm.value = GAME_ID === 'malam-ketujuh' ? 'Cucu' : 'Penjaga';
       nm.type = 'password';
-      nm.setAttribute('title', 'Disamarkan oleh Mode Streamer');
     } else if (nm && !on && nm.type === 'password') {
       nm.type = 'text';
       if (nm.dataset.wiOrig !== undefined) nm.value = nm.dataset.wiOrig;
@@ -185,10 +369,7 @@
     } else if (streamBadge) {
       streamBadge.hidden = true;
     }
-    document.querySelectorAll('.wi-str-btn').forEach(b => {
-      b.classList.toggle('on', on);
-      b.textContent = (getLang() === 'en' ? 'Streamer: ' : 'Streamer: ') + (on ? 'ON' : 'OFF');
-    });
+    syncDockState();
   }
 
   function updateStreamerHUD() {
@@ -199,7 +380,7 @@
     streamBadge.innerHTML = `<i></i><b>${name}</b>${stage} <span>${p.count}/${p.total} · #${TODAY_STR}</span>`;
   }
 
-  /* ================= 4. KARTU HASIL BAGIKAN (PNG 1080x1350 & TEKS) ================= */
+  /* ================= 5. KARTU HASIL PNG 1080x1350 & TEKS ================= */
   function captureLatestGamePhoto() {
     const img = document.querySelector('#foto img');
     if (img && img.src && img.complete && img.naturalWidth > 0) return img;
@@ -240,37 +421,27 @@
     const W = 1080, H = 1350, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), isLight = cfg.style === 'daylight', p = getProgress(cfg), endTitle = detectActiveEndingLabel();
-
     g.fillStyle = cfg.bg; g.fillRect(0, 0, W, H);
     const rg = g.createRadialGradient(W * 0.5, H * 0.34, 60, W * 0.5, H * 0.5, H * 0.72);
     rg.addColorStop(0, isLight ? 'rgba(255,244,210,0.45)' : cfg.acc + '2e');
     rg.addColorStop(1, isLight ? 'rgba(130,108,74,0.38)' : 'rgba(0,0,0,0.72)');
     g.fillStyle = rg; g.fillRect(0, 0, W, H);
-
-    g.fillStyle = isLight ? 'rgba(40,30,18,0.035)' : 'rgba(255,245,225,0.03)';
-    for (let y = 0; y < H; y += (cfg.style === 'crt' || cfg.style === 'vhs' ? 5 : 9)) g.fillRect(0, y, W, 1);
-
     g.strokeStyle = isLight ? 'rgba(110,92,66,0.6)' : 'rgba(220,205,180,0.22)'; g.lineWidth = 3;
     g.strokeRect(46, 46, W - 92, H - 92);
     g.fillStyle = cfg.acc; g.fillRect(46, 46, W - 92, 10);
-
-    g.fillStyle = cfg.acc; g.font = 'bold 26px system-ui, -apple-system, sans-serif';
+    g.fillStyle = cfg.acc; g.font = 'bold 26px system-ui, sans-serif';
     g.fillText(cfg.sub, 92, 132);
-
     g.save(); g.translate(W - 220, 128); g.rotate(-0.07);
     g.strokeStyle = cfg.acc; g.lineWidth = 3; g.strokeRect(-125, -34, 250, 56);
     g.fillStyle = cfg.acc; g.font = 'bold 22px Consolas, monospace'; g.textAlign = 'center';
     g.fillText(cfg.stamp, 0, 2); g.restore(); g.textAlign = 'left';
-
-    g.fillStyle = cfg.ink; g.font = '700 84px Georgia, "Palatino Linotype", serif';
+    g.fillStyle = cfg.ink; g.font = '700 84px Georgia, serif';
     let y = 250;
     for (const line of wrapLines(g, getLang() === 'en' ? cfg.enTitle : cfg.title, W - 184)) { g.fillText(line, 92, y); y += 94; }
-
     const boxY = y + 20, boxH = 540;
     g.fillStyle = cfg.paper; g.fillRect(92, boxY, W - 184, boxH);
     g.strokeStyle = isLight ? 'rgba(110,92,66,0.5)' : 'rgba(255,240,210,0.18)'; g.lineWidth = 2;
     g.strokeRect(92, boxY, W - 184, boxH);
-
     const shot = captureLatestGamePhoto();
     if (shot && (cfg.style === 'polaroid' || cfg.style === 'dossier')) {
       const pad = 28, fw = W - 184 - pad * 2, fh = boxH - 110;
@@ -284,33 +455,25 @@
       const textOnPaper = (cfg.style === 'dossier' || cfg.style === 'polaroid' || cfg.style === 'daylight') ? '#241b13' : cfg.ink;
       const subOnPaper = (cfg.style === 'dossier' || cfg.style === 'polaroid' || cfg.style === 'daylight') ? '#5d4d3a' : 'rgba(232,222,202,0.72)';
       g.fillStyle = subOnPaper; g.font = 'bold 24px Consolas, monospace';
-      g.fillText(getLang() === 'en' ? 'NIGHT ARCHIVE RECORD' : 'CATATAN PENGUJIAN MALAM', 136, boxY + 76);
-
+      g.fillText(getLang() === 'en' ? 'NIGHT ARCHIVE RECORD' : 'CATATAN ARSIP MALAM', 136, boxY + 76);
       g.fillStyle = textOnPaper; g.font = '700 54px Georgia, serif';
       let ty = boxY + 165;
-      const headline = endTitle ? `“${endTitle}”` : (p.count > 0 ? `${p.count} / ${cfg.total} ${getLang() === 'en' ? 'Endings Unlocked' : 'Akhir Terbuka'}` : (getLang() === 'en' ? 'Entered the Archive' : 'Baru Memasuki Arsip'));
+      const headline = endTitle ? `“${endTitle}”` : (p.count > 0 ? `${p.count} / ${cfg.total} ${getLang() === 'en' ? 'Endings' : 'Akhir'}` : (getLang() === 'en' ? 'Archive Opened' : 'Arsip Dibuka'));
       for (const line of wrapLines(g, headline, W - 272)) { g.fillText(line, 136, ty); ty += 66; }
-
       const blkY = boxY + 340, blkGap = 18;
       const blkW = Math.min(92, Math.floor((W - 272 - blkGap * (cfg.total - 1)) / cfg.total));
       for (let i = 0; i < cfg.total; i++) {
         g.fillStyle = i < p.count ? cfg.acc : (isLight ? 'rgba(90,74,52,0.2)' : 'rgba(255,255,255,0.12)');
         g.fillRect(136 + i * (blkW + blkGap), blkY, blkW, 24);
       }
-
-      g.fillStyle = subOnPaper; g.font = '26px system-ui, -apple-system, sans-serif';
-      const metaLine = [
-        `${getLang() === 'en' ? 'Endings' : 'Akhir'}: ${p.count}/${cfg.total}`,
-        session.maxStage ? session.maxStage : '',
-        new Date().toLocaleDateString(getLang() === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-      ].filter(Boolean).join('  ·  ');
+      g.fillStyle = subOnPaper; g.font = '26px system-ui, sans-serif';
+      const metaLine = [`${p.count}/${cfg.total}`, session.maxStage || '', new Date().toLocaleDateString(getLang() === 'en' ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join('  ·  ');
       g.fillText(metaLine, 136, boxY + 422);
     }
-
     const footY = H - 150;
     g.strokeStyle = isLight ? 'rgba(110,92,66,0.45)' : 'rgba(220,205,180,0.22)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(92, footY); g.lineTo(W - 92, footY); g.stroke();
-    g.fillStyle = cfg.ink; g.font = '700 34px system-ui, -apple-system, sans-serif';
+    g.fillStyle = cfg.ink; g.font = '700 34px system-ui, sans-serif';
     g.fillText('WARUNGINDIE.COM', 92, footY + 58);
     g.fillStyle = isLight ? '#5c4b36' : 'rgba(230,220,200,0.68)'; g.font = '24px Consolas, monospace'; g.textAlign = 'right';
     g.fillText(`/${GAME_ID}/`, W - 92, footY + 56); g.textAlign = 'left';
@@ -327,10 +490,10 @@
       if (navigator.canShare && navigator.share) {
         try {
           const file = new File([blob], fname, { type: 'image/png' });
-          if (navigator.canShare({ files: [file] })) { navigator.share({ title: CFG.title, text: buildShareText(CFG), files: [file] }).catch(() => triggerDownload(blob)); flashBtn(getLang() === 'en' ? 'Card Shared' : 'Kartu dibagikan'); return; }
+          if (navigator.canShare({ files: [file] })) { navigator.share({ title: CFG.title, text: buildShareText(CFG), files: [file] }).catch(() => triggerDownload(blob)); flashBtn(getLang() === 'en' ? 'Shared' : 'Dibagikan'); return; }
         } catch (e) { }
       }
-      triggerDownload(blob); flashBtn(getLang() === 'en' ? 'PNG Card Saved' : 'Kartu PNG tersimpan');
+      triggerDownload(blob); flashBtn(getLang() === 'en' ? 'PNG Saved' : 'PNG Tersimpan');
     };
     if (cv.toBlob) cv.toBlob(saveBlob, 'image/png');
     else { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); flashBtn('PNG OK'); }
@@ -339,13 +502,13 @@
   function copyShareText(btn) {
     if (!CFG) return;
     const txt = buildShareText(CFG);
-    const done = () => { if (!btn) return; const old = btn.textContent; btn.textContent = getLang() === 'en' ? 'Summary Copied' : 'Ringkasan tersalin'; setTimeout(() => { btn.textContent = old; }, 1800); };
+    const done = () => { if (!btn) return; const old = btn.textContent; btn.textContent = getLang() === 'en' ? 'Copied' : 'Tersalin'; setTimeout(() => { btn.textContent = old; }, 1800); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, done));
     else fallbackCopy(txt, done);
   }
   function fallbackCopy(txt, cb) { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); cb(); }
 
-  /* ================= 5. GALERI AKHIR UNIVERSAL ================= */
+  /* ================= 6. GALERI AKHIR + KLIP 10 DTK + STATISTIK KOMUNITAS ================= */
   let galModal = null;
   function openGallery() {
     if (!CFG) return;
@@ -358,39 +521,43 @@
       galModal.addEventListener('click', e => { if (e.target === galModal) galModal.classList.remove('on'); });
       document.body.appendChild(galModal);
     }
-    const p = getProgress(CFG), en = getLang() === 'en';
+    const p = getProgress(CFG), en = getLang() === 'en', comm = communityCache && communityCache.endings ? communityCache.endings : null;
+    const totalRuns = comm ? Object.values(comm).reduce((a, b) => a + b, 0) : 0;
     const items = (CFG.endList || []).map(([id, title, hint], idx) => {
       const ok = p.unlocked.includes(id) || (p.count > 0 && idx < p.count && !CFG.endList.some(([eid]) => p.unlocked.includes(eid)));
-      return `<li class="${ok ? 'ok' : ''}"><b>${ok ? title : (en ? 'Locked Ending' : 'Akhir Terkunci')}</b><span>${ok ? (en ? 'Unlocked' : 'Terbuka') : hint}</span></li>`;
+      const pct = ok && totalRuns >= 5 && comm[id] ? ` · ${Math.max(1, Math.round((comm[id] / totalRuns) * 100))}% ${en ? 'players' : 'pemain'}` : '';
+      return `<li class="${ok ? 'ok' : ''}"><b>${ok ? title : (en ? 'Locked' : 'Terkunci')}<em>${pct}</em></b><span>${ok ? (en ? 'Unlocked' : 'Terbuka') : hint}</span></li>`;
     }).join('');
+    const clipLbl = Clip.ready ? (en ? 'Save Last 10s Clip' : 'Simpan Klip 10 dtk') : Clip.active ? (en ? 'Recording 10s…' : 'Merekam 10 dtk…') : (en ? 'Enable 10s Clip' : 'Aktifkan Klip 10 dtk');
     galModal.innerHTML = `<div class="wi-box">
-      <h3>${en ? 'Endings Gallery' : 'Galeri Akhir'} — ${en ? CFG.enTitle : CFG.title} (${p.count}/${p.total})</h3>
+      <div class="wi-box-hd"><h3>${en ? CFG.enTitle : CFG.title}</h3><span>${p.count}/${p.total}</span></div>
       <ul class="wi-list">${items}</ul>
       <div class="wi-row">
-        <button type="button" class="wi-btn" id="wiGalPng">${en ? 'Download Result Card (PNG)' : 'Unduh Kartu Hasil (PNG)'}</button>
-        <button type="button" class="wi-btn" id="wiGalTxt">${en ? 'Copy Summary' : 'Salin Ringkasan'}</button>
-        <button type="button" class="wi-btn" id="wiGalClose">${en ? 'Close' : 'Tutup'}</button>
+        <button type="button" class="wi-pill" id="wiGalPng">${en ? 'Result Card (PNG)' : 'Kartu PNG'}</button>
+        <button type="button" class="wi-pill" id="wiGalClip">${clipLbl}</button>
+        <button type="button" class="wi-pill" id="wiGalTxt">${en ? 'Copy' : 'Salin'}</button>
+        <button type="button" class="wi-pill ghost" id="wiGalClose">${en ? 'Close' : 'Tutup'}</button>
       </div>
     </div>`;
     galModal.querySelector('#wiGalPng').onclick = e => downloadShareCard(e.target);
+    galModal.querySelector('#wiGalClip').onclick = () => { if (Clip.ready) Clip.save(); else if (Clip.active) Clip.stop(); else Clip.start(); openGallery(); };
     galModal.querySelector('#wiGalTxt').onclick = e => copyShareText(e.target);
     galModal.querySelector('#wiGalClose').onclick = () => galModal.classList.remove('on');
     galModal.classList.add('on');
   }
 
-  /* ================= 6. MESIN TERJEMAHAN BILINGUAL ID / EN ================= */
-  let enLoaded = false, enLoading = false, obs = null;
+  /* ================= 7. BILINGUAL ID / EN ================= */
+  let enLoading = false, obs = null;
   function loadEnDict(cb) {
-    if (window.WARUNG_EN) { enLoaded = true; cb(); return; }
+    if (window.WARUNG_EN) { cb(); return; }
     if (enLoading) { setTimeout(() => loadEnDict(cb), 80); return; }
     enLoading = true;
     const s = document.createElement('script');
     s.src = (GAME_ID ? '../warung-en.js' : './warung-en.js');
-    s.onload = () => { enLoaded = true; enLoading = false; cb(); };
+    s.onload = () => { enLoading = false; cb(); };
     s.onerror = () => { enLoading = false; };
     document.head.appendChild(s);
   }
-
   function translateText(raw) {
     const dict = window.WARUNG_EN;
     if (!dict || !raw) return raw;
@@ -401,7 +568,6 @@
     for (const [re, rep] of dict.patterns) out = out.replace(re, rep);
     return out;
   }
-
   function applyLangToSubtree(root, toEn) {
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -411,24 +577,20 @@
         return n.nodeValue && n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
       }
     });
-    const nodes = [];
-    let cur; while ((cur = walker.nextNode())) nodes.push(cur);
+    const nodes = []; let cur; while ((cur = walker.nextNode())) nodes.push(cur);
     for (const n of nodes) {
       if (toEn) {
         if (n._wiOrig === undefined) n._wiOrig = n.nodeValue;
         const tr = translateText(n._wiOrig);
         if (tr !== n.nodeValue) n.nodeValue = tr;
-      } else if (n._wiOrig !== undefined) {
-        if (n.nodeValue !== n._wiOrig) n.nodeValue = n._wiOrig;
-      }
+      } else if (n._wiOrig !== undefined && n.nodeValue !== n._wiOrig) n.nodeValue = n._wiOrig;
     }
   }
-
   function syncGameLanguage() {
     if (!GAME_ID) return;
     const toEn = getLang() === 'en';
     document.documentElement.lang = toEn ? 'en' : 'id';
-    document.querySelectorAll('.wi-lang-btn').forEach(b => { b.textContent = toEn ? 'Bahasa: EN → ID' : 'Lang: ID → EN'; });
+    syncDockState();
     if (toEn) {
       loadEnDict(() => {
         applyLangToSubtree(document.body, true);
@@ -437,25 +599,14 @@
             if (getLang() !== 'en') return;
             for (const m of muts) {
               if (m.type === 'characterData' && m.target.nodeType === 3) {
-                const n = m.target;
-                const p = n.parentElement;
+                const n = m.target, p = n.parentElement;
                 if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName)) continue;
                 const val = n.nodeValue;
-                if (val && val !== n._wiLastOut) {
-                  n._wiOrig = val;
-                  const tr = translateText(val);
-                  n._wiLastOut = tr;
-                  if (tr !== val) n.nodeValue = tr;
-                }
+                if (val && val !== n._wiLastOut) { n._wiOrig = val; const tr = translateText(val); n._wiLastOut = tr; if (tr !== val) n.nodeValue = tr; }
               } else if (m.type === 'childList') {
                 m.addedNodes.forEach(an => {
                   if (an.nodeType === 1) applyLangToSubtree(an, true);
-                  else if (an.nodeType === 3 && an.nodeValue?.trim()) {
-                    an._wiOrig = an.nodeValue;
-                    const tr = translateText(an._wiOrig);
-                    an._wiLastOut = tr;
-                    if (tr !== an.nodeValue) an.nodeValue = tr;
-                  }
+                  else if (an.nodeType === 3 && an.nodeValue?.trim()) { an._wiOrig = an.nodeValue; const tr = translateText(an._wiOrig); an._wiLastOut = tr; if (tr !== an.nodeValue) an.nodeValue = tr; }
                 });
               }
             }
@@ -470,8 +621,7 @@
     updateStreamerHUD();
   }
 
-  /* ================= 7. PENYISIPAN UI HALUS KE MENU & JEDA ================= */
-  /* ================= 6B. SISTEM MEDALI ANTOLOGI (12 TROFI LINTAS 14 GIM) ================= */
+  /* ================= 8. 12 MEDALI ANTOLOGI + HAPTIK + DETEKSI STIK + FOLEY UI ================= */
   const MEDAL_DEFS = [
     { id: 'first_night', tier: 'bronze', idN: 'Malam Pertama', enN: 'First Night', idD: 'Tamatkan 1 judul mana saja.', enD: 'Clear any 1 title.', test: s => s.cleared >= 1 },
     { id: 'watch_hall', tier: 'bronze', idN: 'Penjaga Ambang', enN: 'Threshold Keeper', idD: 'Buka akhir di Malam Ketujuh atau Pos Ronda.', enD: 'Unlock an ending in Malam Ketujuh or Pos Ronda.', test: s => (s.byId['malam-ketujuh'] || 0) > 0 || (s.byId['pos-ronda'] || 0) > 0 },
@@ -488,12 +638,10 @@
   ];
 
   function computeMedals() {
-    let totalEnds = 0, cleared = 0, dailyCount = 0;
-    const byId = {};
+    let totalEnds = 0, cleared = 0, dailyCount = 0; const byId = {};
     for (const id in CATALOG) {
       const p = getProgress(CATALOG[id]);
-      byId[id] = p.count;
-      totalEnds += p.count;
+      byId[id] = p.count; totalEnds += p.count;
       if (p.count > 0) cleared++;
       if (p.daily) dailyCount++;
     }
@@ -508,51 +656,35 @@
     const next = () => {
       const cur = medalQueue.shift();
       if (!cur) { medalBusy = false; return; }
-      medalBusy = true;
-      injectStyles();
+      medalBusy = true; injectStyles();
       if (!medalToastEl) {
         medalToastEl = document.createElement('div');
         medalToastEl.id = 'wi-medal-toast';
-        medalToastEl.setAttribute('role', 'status');
-        medalToastEl.setAttribute('aria-live', 'polite');
+        medalToastEl.setAttribute('role', 'status'); medalToastEl.setAttribute('aria-live', 'polite');
         document.body.appendChild(medalToastEl);
       }
       const en = getLang() === 'en';
       const tierTxt = { bronze: en ? 'BRONZE' : 'PERUNGGU', silver: en ? 'SILVER' : 'PERAK', gold: en ? 'GOLD' : 'EMAS', platinum: en ? 'PLATINUM' : 'PLATINA' }[cur.tier] || '';
       medalToastEl.className = 'wi-mt-' + cur.tier;
-      medalToastEl.innerHTML = `<span class="wi-mt-icon">◆</span><div><small>${en ? 'MEDAL UNLOCKED' : 'MEDALI TERBUKA'} · ${tierTxt}</small><b>${en ? cur.enN : cur.idN}</b><em>${en ? cur.enD : cur.idD}</em></div>`;
+      medalToastEl.innerHTML = `<span class="wi-mt-icon">◆</span><div><small>${en ? 'MEDAL' : 'MEDALI'} · ${tierTxt}</small><b>${en ? cur.enN : cur.idN}</b></div>`;
       requestAnimationFrame(() => medalToastEl.classList.add('on'));
       haptic(0.28, 0.14, 95);
-      setTimeout(() => {
-        if (medalToastEl) medalToastEl.classList.remove('on');
-        setTimeout(next, 420);
-      }, 4200);
+      setTimeout(() => { if (medalToastEl) medalToastEl.classList.remove('on'); setTimeout(next, 420); }, 3800);
     };
     next();
   }
-
   function checkNewMedals(silentInit = false) {
-    const seen = readJSON('wi_medals_seen', null);
-    const list = computeMedals();
-    const unlockedIds = list.filter(m => m.unlocked).map(m => m.id);
-    if (seen === null && silentInit) {
-      writeJSON('wi_medals_seen', unlockedIds);
-      return list;
-    }
+    const seen = readJSON('wi_medals_seen', null), list = computeMedals(), unlockedIds = list.filter(m => m.unlocked).map(m => m.id);
+    if (seen === null && silentInit) { writeJSON('wi_medals_seen', unlockedIds); return list; }
     const prev = Array.isArray(seen) ? seen : [];
     const newly = list.filter(m => m.unlocked && !prev.includes(m.id));
-    if (newly.length) {
-      writeJSON('wi_medals_seen', [...new Set([...prev, ...unlockedIds])]);
-      if (!silentInit) newly.forEach(showMedalToast);
-    }
+    if (newly.length) { writeJSON('wi_medals_seen', [...new Set([...prev, ...unlockedIds])]); if (!silentInit) newly.forEach(showMedalToast); }
     return list;
   }
 
-  /* ================= 6C. HAPTIK KONSOL, DETEKSI STIK & FOLEY MENU ================= */
   let lastHaptic = 0, lastUiTick = 0;
   function haptic(weak = 0.25, strong = 0.15, ms = 60) {
-    const nowT = Date.now();
-    if (nowT - lastHaptic < 45) return;
+    const nowT = Date.now(); if (nowT - lastHaptic < 45) return;
     if (typeof window.opt === 'object' && window.opt && (window.opt.shake === false || window.opt.soft)) return;
     if (typeof window.ATUR === 'object' && window.ATUR && (window.ATUR.getar === false || window.ATUR.lembut)) return;
     lastHaptic = nowT;
@@ -568,11 +700,10 @@
         }
       }
     } catch (e) { }
-    if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) {
+    if (navigator.vibrate && typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) {
       try { navigator.vibrate(Math.min(120, Math.max(8, Math.round(dur * 0.45)))); } catch (e) { }
     }
   }
-
   function detectPadType(gp) {
     const id = String((gp && gp.id) || '').toLowerCase();
     if (/playstation|dualshock|dualsense|sony|054c/.test(id)) return 'ps';
@@ -580,20 +711,15 @@
     return 'xbox';
   }
   function getActivePadType() {
-    try {
-      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const gp of gps) if (gp && gp.connected) return detectPadType(gp);
-    } catch (e) { }
+    try { for (const gp of (navigator.getGamepads ? navigator.getGamepads() : [])) if (gp && gp.connected) return detectPadType(gp); } catch (e) { }
     return document.documentElement.dataset.pad || 'xbox';
   }
   addEventListener('gamepadconnected', e => {
-    const t = detectPadType(e.gamepad);
-    document.documentElement.dataset.pad = t;
-    const en = getLang() === 'en';
-    const label = t === 'ps' ? 'PlayStation' : t === 'nin' ? 'Nintendo' : 'Xbox / Gamepad';
-    showLoadProgress(en ? `${label} controller connected` : `Stik ${label} terhubung`, false);
+    const t = detectPadType(e.gamepad); document.documentElement.dataset.pad = t;
+    const label = t === 'ps' ? 'PlayStation' : t === 'nin' ? 'Nintendo' : 'Gamepad';
+    showLoadProgress(getLang() === 'en' ? `${label} connected` : `${label} terhubung`, false);
     haptic(0.22, 0.1, 65);
-    setTimeout(() => showLoadProgress(en ? `${label} controller connected` : `Stik ${label} terhubung`, true), 2200);
+    setTimeout(() => showLoadProgress('', true), 2000);
   });
 
   function playUiFoley(kind = 'click') {
@@ -602,101 +728,130 @@
     if (kind !== 'hover' && t - lastUiTick < 40) return;
     lastUiTick = t;
     try {
+      if (typeof Snd !== 'undefined' && Snd && typeof Snd.ui === 'function') { Snd.ui(kind); return; }
       if (typeof window.Snd === 'object' && window.Snd && typeof window.Snd.ui === 'function') { window.Snd.ui(kind); return; }
+      if (typeof BUNYI !== 'undefined' && BUNYI && typeof BUNYI.ui === 'function') { BUNYI.ui(kind); return; }
       if (typeof window.BUNYI === 'object' && window.BUNYI && typeof window.BUNYI.ui === 'function') { window.BUNYI.ui(kind); return; }
     } catch (e) { }
   }
-  const UI_SCOPES = '#menu,#pause,#jeda,#layarMenu,#layarJeda,#akhir,#layarAkhir,#wi-gal';
+  const UI_SCOPES = '#menu,#pause,#jeda,#layarMenu,#layarJeda,#akhir,#layarAkhir,#wi-gal,#wi-dock';
   document.addEventListener('pointerenter', e => {
-    const el = e.target && e.target.closest && e.target.closest('button,a.wi-btn,select');
+    const el = e.target && e.target.closest && e.target.closest('button,a,select');
     if (el && el.closest(UI_SCOPES)) playUiFoley('hover');
   }, true);
   document.addEventListener('click', e => {
-    const el = e.target && e.target.closest && e.target.closest('button,a.wi-btn');
+    const el = e.target && e.target.closest && e.target.closest('button,a');
     if (!el || !el.closest(UI_SCOPES)) return;
-    const txt = (el.textContent || '').toLowerCase();
+    const txt = (el.textContent || el.getAttribute('aria-label') || '').toLowerCase();
     playUiFoley(/kembali|tutup|batal|back|close|cancel/.test(txt) ? 'back' : 'click');
   }, true);
+
+  /* ================= 9. IKON DOCK SUDUT MINIMALIS (GAYA KONSOLE AAA) ================= */
+  const ICONS = {
+    home: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 9.2L10 3.5l6.5 5.7M5.5 8.5v7.5h9V8.5"/></svg>',
+    trophy: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3l2.2 4.5 5 .7-3.6 3.5.9 4.9L10 14.3 5.5 16.6l.9-4.9-3.6-3.5 5-.7z"/></svg>',
+    clip: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="10.5" height="10" rx="1.5"/><path d="M13.5 8.5l3.5-2v7l-3.5-2"/></svg>',
+    share: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3v9M6.5 6.5L10 3l3.5 3.5M4 12.5v3.5h12v-3.5"/></svg>',
+    stream: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="3.2" fill="currentColor"/><circle cx="10" cy="10" r="6.8" stroke-dasharray="3 2.5"/></svg>'
+  };
 
   function injectStyles() {
     if (document.getElementById('wi-css')) return;
     const st = document.createElement('style');
     st.id = 'wi-css';
+    const isLight = CFG && CFG.style === 'daylight';
     st.textContent = `
-.wi-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-.wi-btn{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;font:inherit!important;font-size:14px!important;padding:6px 11px!important;margin:0!important;border:1px solid rgba(220,206,180,.32)!important;border-left:3px solid #a33226!important;background:rgba(16,13,11,.82)!important;color:#efe5ce!important;text-decoration:none!important;cursor:pointer!important;line-height:1.25!important;transition:background .16s ease,border-color .16s ease,transform .12s ease!important}
-.wi-btn:hover,.wi-btn:focus-visible{background:#a33226!important;color:#fff8ea!important;border-color:#c84333!important;outline:2px solid rgba(216,163,74,.55)!important;outline-offset:1px!important}
-.wi-btn:active{transform:scale(.97)!important}
-.wi-btn.on{border-left-color:#d8a34a!important;background:rgba(46,32,16,.9)!important;color:#f6dfaa!important}
-.wi-load{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:rgba(12,10,8,.92);color:#e7dcc6;border:1px solid rgba(216,163,74,.45);padding:7px 14px;font:13.5px/1.3 system-ui,sans-serif;pointer-events:none;transition:opacity .35s;box-shadow:0 8px 28px rgba(0,0,0,.65)}
+#wi-dock{position:fixed!important;left:auto!important;top:auto!important;right:max(16px,env(safe-area-inset-right))!important;bottom:max(16px,env(safe-area-inset-bottom))!important;width:auto!important;height:auto!important;min-height:0!important;z-index:8600;display:inline-flex!important;align-items:center;justify-content:flex-end;gap:6px;padding:5px 7px;background:${isLight ? 'rgba(246,238,220,.82)' : 'rgba(10,9,8,.68)'};border:1px solid ${isLight ? 'rgba(116,92,62,.35)' : 'rgba(200,162,92,.26)'};backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .28s ease,transform .28s ease}
+#wi-dock.in-play{opacity:0!important;pointer-events:none!important;transform:translateY(8px)}
+.wi-ic{position:relative;display:inline-flex!important;align-items:center;justify-content:center;width:32px!important;height:32px!important;min-width:32px!important;padding:0!important;margin:0!important;border:1px solid transparent!important;background:transparent!important;color:${isLight ? '#4b3b28' : '#cfc2a6'}!important;text-decoration:none!important;cursor:pointer!important;font:600 11px/1 system-ui,sans-serif!important;letter-spacing:.06em;transition:color .15s,border-color .15s,background .15s}
+.wi-ic svg{width:17px;height:17px;display:block}
+.wi-ic:hover,.wi-ic:focus-visible{color:${isLight ? '#8f261c' : '#f4d998'}!important;border-color:${isLight ? 'rgba(143,38,28,.4)' : 'rgba(200,155,75,.55)'}!important;background:${isLight ? 'rgba(143,38,28,.08)' : 'rgba(200,155,75,.12)'}!important;outline:none!important}
+.wi-ic.on{color:#f0c368!important;border-color:rgba(216,163,74,.55)!important;background:rgba(163,50,38,.28)!important}
+.wi-ic.rec::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:#d84030;box-shadow:0 0 6px #d84030}
+.wi-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.wi-pill{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;font:500 13px/1.2 system-ui,sans-serif!important;letter-spacing:.04em;padding:7px 13px!important;margin:0!important;border:1px solid rgba(200,162,92,.36)!important;background:rgba(18,14,11,.9)!important;color:#efe4cc!important;text-decoration:none!important;cursor:pointer!important;transition:background .15s,border-color .15s}
+.wi-pill:hover,.wi-pill:focus-visible{background:#9b2d22!important;border-color:#c94335!important;color:#fff8ea!important;outline:none!important}
+.wi-pill.ghost{background:transparent!important;border-color:rgba(220,206,180,.22)!important;color:#b8ab92!important}
+.wi-load{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:rgba(10,9,8,.92);color:#ede2ca;border:1px solid rgba(200,155,75,.45);padding:6px 14px;font:12.5px/1.3 system-ui,sans-serif;letter-spacing:.03em;pointer-events:none;transition:opacity .35s;box-shadow:0 8px 28px rgba(0,0,0,.65)}
 .wi-load.off{opacity:0}
-#wi-stream{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:8800;pointer-events:none;display:flex;align-items:center;gap:7px;background:rgba(10,9,8,.76);border:1px solid rgba(216,163,74,.38);padding:4px 10px;font:12px/1.2 system-ui,sans-serif;color:#ebe0c8}
+#wi-stream{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:8800;pointer-events:none;display:flex;align-items:center;gap:7px;background:rgba(10,9,8,.72);border:1px solid rgba(200,155,75,.34);padding:4px 10px;font:11.5px/1.2 system-ui,sans-serif;color:#ebe0c8;backdrop-filter:blur(4px)}
 #wi-stream[hidden]{display:none!important}
-#wi-stream i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c84333}
-#wi-stream span{color:#b4a790;font-family:Consolas,monospace;font-size:11px}
-#wi-gal{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(4,3,3,.84);padding:18px;backdrop-filter:blur(3px)}
+#wi-stream i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c84333}
+#wi-stream span{color:#b4a790;font-family:Consolas,monospace;font-size:10.5px}
+#wi-gal{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;background:rgba(4,3,3,.82);padding:18px;backdrop-filter:blur(5px)}
 #wi-gal.on{display:flex}
-.wi-box{width:min(560px,94vw);max-height:86dvh;overflow:auto;background:#15120e;border:1px solid #4e4031;border-top:3px solid #a33226;padding:20px 22px;color:#e7dcc6;font-family:Georgia,serif;box-shadow:0 20px 60px #000}
-.wi-box h3{font-weight:400;font-size:22px;margin-bottom:12px;color:#f3e9d3}
-.wi-list{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px}
-.wi-list li{border:1px solid #2b241c;background:#100d0a;padding:9px 12px}
-.wi-list li.ok{border-color:#5b4630;background:#1a140e}
-.wi-list li b{display:block;font-weight:600;color:#8e826e;font-size:15px}
+.wi-box{width:min(480px,94vw);max-height:84dvh;overflow:auto;background:#120f0c;border:1px solid rgba(200,155,75,.32);border-top:2px solid #9e2b20;padding:22px 24px;color:#e7dcc6;font-family:Georgia,serif;box-shadow:0 24px 64px #000}
+.wi-box-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;border-bottom:1px solid rgba(200,155,75,.18);padding-bottom:10px}
+.wi-box-hd h3{font-weight:400;font-size:21px;color:#f3e9d3;margin:0}
+.wi-box-hd span{font:13px/1 Consolas,monospace;color:#c89b4b}
+.wi-list{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:7px}
+.wi-list li{border:1px solid #262019;background:#0d0b09;padding:8px 11px}
+.wi-list li.ok{border-color:#5b4630;background:#18130e}
+.wi-list li b{display:flex;justify-content:space-between;font-weight:500;color:#8e826e;font-size:14.5px}
+.wi-list li b em{font-style:normal;font:11.5px/1.2 Consolas,monospace;color:#c89b4b}
 .wi-list li.ok b{color:#f0d28c}
-.wi-list li span{display:block;font:13px/1.4 system-ui,sans-serif;color:#a49984;margin-top:2px}
-#wi-medal-toast{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:9998;display:flex;align-items:center;gap:12px;max-width:min(340px,90vw);padding:11px 15px;background:linear-gradient(135deg,#18140f,#0f0c09);border:1px solid #594730;border-left:4px solid #d8a34a;color:#efe4cc;box-shadow:0 14px 40px rgba(0,0,0,.78);pointer-events:none;opacity:0;transform:translateY(-14px);transition:opacity .35s ease,transform .35s ease;font-family:system-ui,-apple-system,sans-serif}
+.wi-list li span{display:block;font:12.5px/1.38 system-ui,sans-serif;color:#9b907c;margin-top:2px}
+#wi-medal-toast{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:9998;display:flex;align-items:center;gap:11px;max-width:min(300px,88vw);padding:10px 14px;background:rgba(14,11,9,.94);border:1px solid rgba(200,155,75,.42);border-left:3px solid #d8a34a;color:#efe4cc;box-shadow:0 14px 40px rgba(0,0,0,.78);pointer-events:none;opacity:0;transform:translateY(-12px);transition:opacity .32s ease,transform .32s ease;font-family:system-ui,sans-serif}
 #wi-medal-toast.on{opacity:1;transform:translateY(0)}
-#wi-medal-toast .wi-mt-icon{font-size:22px;line-height:1;color:#d8a34a}
-#wi-medal-toast.wi-mt-bronze{border-left-color:#b87642}#wi-medal-toast.wi-mt-bronze .wi-mt-icon{color:#c9844e}
-#wi-medal-toast.wi-mt-silver{border-left-color:#aeb8c2}#wi-medal-toast.wi-mt-silver .wi-mt-icon{color:#d2dce6}
-#wi-medal-toast.wi-mt-gold{border-left-color:#e2b24c}#wi-medal-toast.wi-mt-gold .wi-mt-icon{color:#f4cb6a}
-#wi-medal-toast.wi-mt-platinum{border-left-color:#98d6e8}#wi-medal-toast.wi-mt-platinum .wi-mt-icon{color:#bfefff}
-#wi-medal-toast small{display:block;font-size:10px;letter-spacing:.14em;color:#b8aa90}
-#wi-medal-toast b{display:block;font:600 15px/1.2 Georgia,serif;color:#f8eed8;margin-top:2px}
-#wi-medal-toast em{display:block;font-style:normal;font-size:12px;color:#b2a68e;margin-top:2px}`;
+#wi-medal-toast .wi-mt-icon{font-size:18px;line-height:1;color:#d8a34a}
+#wi-medal-toast.wi-mt-bronze{border-left-color:#b87642}#wi-medal-toast.wi-mt-silver{border-left-color:#aeb8c2}#wi-medal-toast.wi-mt-gold{border-left-color:#e2b24c}#wi-medal-toast.wi-mt-platinum{border-left-color:#98d6e8}
+#wi-medal-toast small{display:block;font-size:9.5px;letter-spacing:.14em;color:#b8aa90}
+#wi-medal-toast b{display:block;font:500 14.5px/1.2 Georgia,serif;color:#f8eed8;margin-top:2px}`;
     document.head.appendChild(st);
   }
 
-  function makeLink(label, href) { const a = document.createElement('a'); a.className = 'wi-btn'; a.href = href; a.textContent = label; return a; }
-  function makeBtn(label, onClick, cls = '') { const b = document.createElement('button'); b.type = 'button'; b.className = 'wi-btn' + (cls ? ' ' + cls : ''); b.textContent = label; b.addEventListener('click', e => { e.stopPropagation(); onClick(b); }); return b; }
+  function syncDockState() {
+    if (!dockEl) return;
+    const en = getLang() === 'en';
+    const bLang = dockEl.querySelector('[data-wi="lang"]');
+    if (bLang) { bLang.textContent = en ? 'EN' : 'ID'; bLang.title = en ? 'Switch to Indonesian' : 'Ganti ke English'; }
+    const bStr = dockEl.querySelector('[data-wi="stream"]');
+    if (bStr) { bStr.classList.toggle('on', getStreamer()); bStr.title = `Streamer: ${getStreamer() ? 'ON' : 'OFF'}`; }
+    const bClip = dockEl.querySelector('[data-wi="clip"]');
+    if (bClip) {
+      bClip.classList.toggle('rec', Clip.active);
+      bClip.classList.toggle('on', Clip.ready);
+      bClip.title = Clip.ready ? (en ? 'Save last 10s clip (.webm)' : 'Simpan klip 10 dtk (.webm)') : Clip.active ? (en ? 'Recording 10s buffer (click to stop)' : 'Merekam 10 dtk (klik hentikan)') : (en ? 'Arm 10s scare clip recorder' : 'Aktifkan rekam klip 10 dtk');
+    }
+  }
 
   function mountUI() {
     if (!CFG) return;
     injectStyles();
-
-    const menuHost = document.getElementById('pMain') || document.querySelector('#menu .box, #layarMenu .kotak, #layarMenu');
-    if (menuHost && !menuHost.querySelector('.wi-menu-bar')) {
-      const row = document.createElement('div');
-      row.className = 'wi-row wi-menu-bar';
-      if (!IS_MONOLITH) row.appendChild(makeLink('← Arsip WarungIndie', '../index.html'));
-      row.appendChild(makeBtn('Galeri Akhir', () => openGallery()));
-      row.appendChild(makeBtn('Bagikan Kartu (PNG)', b => downloadShareCard(b)));
-      row.appendChild(makeBtn('Lang: ID → EN', () => { setLang(getLang() === 'en' ? 'id' : 'en'); syncGameLanguage(); }, 'wi-lang-btn'));
-      row.appendChild(makeBtn('Streamer: OFF', () => { setStreamer(!getStreamer()); applyStreamerMode(); }, 'wi-str-btn'));
-      menuHost.appendChild(row);
+    if (!dockEl) {
+      dockEl = document.createElement('div');
+      dockEl.id = 'wi-dock';
+      dockEl.setAttribute('role', 'toolbar');
+      dockEl.setAttribute('aria-label', 'WarungIndie');
+      const en = getLang() === 'en';
+      const mkIc = (key, html, title, fn, href) => {
+        const el = document.createElement(href ? 'a' : 'button');
+        el.className = 'wi-ic'; el.dataset.wi = key;
+        el.title = title; el.setAttribute('aria-label', title);
+        el.innerHTML = html;
+        if (href) el.href = href;
+        else { el.type = 'button'; el.addEventListener('click', e => { e.stopPropagation(); fn(el); }); }
+        return el;
+      };
+      if (!IS_MONOLITH) dockEl.appendChild(mkIc('home', ICONS.home, en ? 'WarungIndie Archive' : 'Arsip WarungIndie', null, '../index.html'));
+      dockEl.appendChild(mkIc('gal', ICONS.trophy, en ? 'Endings & Cards' : 'Akhir & Kartu', () => openGallery()));
+      if (Clip.supported()) dockEl.appendChild(mkIc('clip', ICONS.clip, en ? '10s Clip Recorder' : 'Rekam Klip 10 dtk', () => { if (Clip.ready) Clip.save(); else if (Clip.active) Clip.stop(); else Clip.start(); }));
+      dockEl.appendChild(mkIc('share', ICONS.share, en ? 'Download PNG Card' : 'Unduh Kartu PNG', b => downloadShareCard(b)));
+      dockEl.appendChild(mkIc('lang', en ? 'EN' : 'ID', 'ID / EN', () => { setLang(getLang() === 'en' ? 'id' : 'en'); syncGameLanguage(); }));
+      dockEl.appendChild(mkIc('stream', ICONS.stream, 'Streamer Mode', () => { setStreamer(!getStreamer()); applyStreamerMode(); }));
+      document.body.appendChild(dockEl);
     }
 
-    if (!IS_MONOLITH) {
-      const pauseHost = document.getElementById('pPause') || document.querySelector('#pause .box, #jeda .kotak, #jeda');
-      if (pauseHost && !pauseHost.querySelector('.wi-pause-bar')) {
-        const row = document.createElement('div');
-        row.className = 'wi-row wi-pause-bar';
-        row.appendChild(makeLink('← Kembali ke Arsip', '../index.html'));
-        row.appendChild(makeBtn('Lang: ID → EN', () => { setLang(getLang() === 'en' ? 'id' : 'en'); syncGameLanguage(); }, 'wi-lang-btn'));
-        row.appendChild(makeBtn('Streamer: OFF', () => { setStreamer(!getStreamer()); applyStreamerMode(); }, 'wi-str-btn'));
-        pauseHost.appendChild(row);
-      }
-    }
-
+    // Compact share/clip pills on Ending screen only (never cluttering Title Menu!)
     for (const sel of ['#akhir .box, #akhir', '#pEnd', '#layarAkhir .kotak, #layarAkhir']) {
       const endHost = document.querySelector(sel);
       if (endHost && !endHost.querySelector('.wi-end-bar')) {
         const row = document.createElement('div');
         row.className = 'wi-row wi-end-bar';
-        row.appendChild(makeBtn('Unduh Kartu Hasil (PNG)', b => downloadShareCard(b)));
-        row.appendChild(makeBtn('Salin untuk WA / X', b => copyShareText(b)));
-        row.appendChild(makeBtn('Galeri Akhir', () => openGallery()));
-        if (!IS_MONOLITH) row.appendChild(makeLink('← Gim Lainnya', '../index.html'));
+        const mkP = (lbl, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'wi-pill' + (cls ? ' ' + cls : ''); b.textContent = lbl; b.addEventListener('click', e => { e.stopPropagation(); fn(b); }); return b; };
+        row.appendChild(mkP('Kartu PNG', b => downloadShareCard(b)));
+        if (Clip.supported()) row.appendChild(mkP('Klip 10 dtk', () => Clip.ready ? Clip.save() : Clip.start()));
+        row.appendChild(mkP('Salin', b => copyShareText(b), 'ghost'));
         endHost.appendChild(row);
         break;
       }
@@ -704,6 +859,7 @@
 
     applyStreamerMode();
     if (getLang() === 'en') syncGameLanguage();
+    syncDockState();
   }
 
   let toastEl = null;
@@ -713,8 +869,9 @@
       toastEl = document.createElement('div'); toastEl.className = 'wi-load';
       toastEl.setAttribute('aria-live', 'polite'); document.body.appendChild(toastEl);
     }
-    toastEl.textContent = text; toastEl.classList.toggle('off', !!done);
-    if (done) setTimeout(() => { if (toastEl && toastEl.classList.contains('off')) { toastEl.remove(); toastEl = null; } }, 500);
+    if (text) toastEl.textContent = text;
+    toastEl.classList.toggle('off', !!done);
+    if (done) setTimeout(() => { if (toastEl && toastEl.classList.contains('off')) { toastEl.remove(); toastEl = null; } }, 450);
   }
 
   addEventListener('keydown', e => { if (e.key === 'Escape' && galModal && galModal.classList.contains('on')) galModal.classList.remove('on'); });
@@ -724,11 +881,12 @@
     progress: () => getProgress(CFG),
     sharePNG: downloadShareCard, shareText: copyShareText, buildText: () => buildShareText(CFG),
     gallery: openGallery,
-    haptic,
-    padType: getActivePadType,
-    medals: computeMedals,
-    checkMedals: () => checkNewMedals(false),
+    clip: Clip,
+    community: { fetch: fetchCommunityStats, report: reportCommunityEnding },
+    haptic, padType: getActivePadType,
+    medals: computeMedals, checkMedals: () => checkNewMedals(false),
     uiFoley: playUiFoley,
+    hasMusic: () => !!getMusikApi(),
     lang: { get: getLang, set: v => { setLang(v); syncGameLanguage(); } },
     streamer: { get: getStreamer, set: v => { setStreamer(v); applyStreamerMode(); } },
     toast: showLoadProgress

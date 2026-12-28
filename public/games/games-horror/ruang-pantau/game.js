@@ -195,9 +195,9 @@ H.modOpen = () => {
   if (mr) {
     const mw = store.get('mutWins', 0), hCount = store.get('hariCount', 0);
     const parts = [];
-    if (hCount) parts.push(`Tantangan Harian selesai: ${hCount} kali`);
-    if (mw) parts.push(`Shift Mode Tantangan tamat: ${mw} kali`);
-    mr.textContent = parts.join(' · ') || 'Pilih pengubah aturan di atas atau coba Tantangan Harian hari ini.';
+    if (hCount) parts.push(`Harian · ${hCount}×`);
+    if (mw) parts.push(`Tantangan · ${mw}×`);
+    mr.textContent = parts.join(' · ');
   }
 };
 function intro() {
@@ -720,19 +720,19 @@ function setCam(i) {
 function spots() {
   const L = [];
   if (G.v === 0) {
-    if (G.tel) L.push({ x: .72, y: .86, z: -1.02, r: .18, t: 'Angkat telepon (KAM ' + G.tel.r + ')', f: answer });
-    L.push({ x: -.86, y: .8, z: -1.04, r: .17, t: 'Buka buku jaga', f: () => read(rules()) });
-    L.push({ x: 0, y: 1.18, z: -1.18, r: .42, t: 'Lihat monitor', f: () => monitor(true), def: 1 });
+    if (G.tel) L.push({ x: .72, y: .86, z: -1.02, r: .18, t: 'Telepon · K' + G.tel.r, f: answer });
+    L.push({ x: -.86, y: .8, z: -1.04, r: .17, t: 'Buku', f: () => read(rules()) });
+    L.push({ x: 0, y: 1.18, z: -1.18, r: .42, t: 'Monitor', f: () => monitor(true), def: 1 });
   } else if (G.v === 1) {
     SWK.forEach((k, i) => {
       if (!usable(k)) return;
-      const jamTxt = G.jam[k] ? ` [MACET — KAM ${G.jam[k].r}]` : (k === 'l' && G.kl >= LIM[opt.dif] - 1) || (k === 'p' && G.kp >= LIM[opt.dif] - 1) ? ' (mulai terbiasa)' : '';
-      L.push({ ...W.sw[k], y: W.sw[k].y + .03, r: .2, k, t: `${i + 1}. ${SWN[k]}: ${G.sw[k] ? 'matikan' : 'nyalakan'}${jamTxt}`, f: () => { flip(k); ui(); } });
+      const st = G.jam[k] ? 'Macet' : G.sw[k] ? 'Mati' : 'Nyala';
+      L.push({ ...W.sw[k], y: W.sw[k].y + .03, r: .2, k, t: `${SWN[k]} · ${st}`, f: () => { flip(k); ui(); } });
     });
   } else if (G.v === 2) {
-    if (G.evOn) L.push({ x: -.82, y: 1.1, z: 1.42, r: .3, t: 'Ambil kertas di loker', f: takeEv, def: 1 });
+    if (G.evOn) L.push({ x: -.82, y: 1.1, z: 1.42, r: .3, t: 'Ambil', f: takeEv, def: 1 });
   } else if (G.night > 1) {
-    L.push({ x: -2, y: 1, z: .4, r: .35, hold: 2.6, t: 'Tahan: tinggalkan pos dan lari', f: () => ending('mangkir'), def: 1 });
+    L.push({ x: -2, y: 1, z: .4, r: .35, hold: 2.6, t: 'Keluar', f: () => ending('mangkir'), def: 1 });
   }
   return L;
 }
@@ -831,9 +831,9 @@ function ui() {
   if ($('#goB')) $('#goB').hidden = !!G.dead;
   $('#goL').textContent = '◄ ' + VIEW[(G.v + 3) % 4];
   $('#goR').textContent = VIEW[(G.v + 1) % 4] + ' ►';
-  $('#goU').textContent = G.mon ? (Kendali.on ? '▼ Turun' : '▼ Turunkan monitor') : G.v ? '▲ Kembali ke meja' : '▲ Monitor';
+  $('#goU').textContent = G.mon ? '▼ Turun' : G.v ? '▲ Meja' : '▲ Monitor';
   $('#cats').classList.toggle('v', G.cats);
-  $('#bRep').innerHTML = '<kbd>L</kbd> ' + (G.cats ? 'Batal' : G.busy > 0 ? 'Saluran sibuk' : 'Lapor perubahan');
+  $('#bRep').innerHTML = '<kbd>L</kbd> ' + (G.cats ? 'Batal' : G.busy > 0 ? 'Sibuk' : 'Lapor');
   if ($('#bPho')) $('#bPho').hidden = !!(G.mut && G.mut.gelap);
   $('#line').textContent = G.line;
   document.querySelectorAll('#cats button').forEach((b, i) => b.classList.toggle('sel', i === G.sel));
@@ -855,7 +855,7 @@ function hudTick() {
   const doorDanger = G.pat.st === 'pintu' && !G.sw.p;
   const s = [j, tripOn ? 1 : 0, l, c, overSec, tempI, G.sw.d ? 1 : 0, telR, jams.join(','), doorDanger ? 1 : 0, G.k9 ? 1 : 0, G.busy.toFixed(0)].join('|');
   if (s !== fastUi) {
-    fastUi = s; $('#jam').textContent = j;
+    fastUi = s; $('#jam').textContent = j.replace('.', ':');
     const slots = Math.max(c, l, 4);
     let segs = '';
     for (let i = 0; i < slots; i++) {
@@ -863,21 +863,23 @@ function hudTick() {
       segs += `<span class="pwrSeg ${cls}"></span>`;
     }
     const pwrCls = tripOn || l > c ? 'crit' : l === c ? 'warn' : '';
-    const pwrTxt = tripOn ? 'LISTRIK PADAM' : overSec ? `BEBAN ${l}/${c} · JATUH ${overSec}d` : `BEBAN ${l}/${c}`;
-    let html = `<div class="pwrRow ${pwrCls}"><span>DAYA</span><span>${pwrTxt}</span></div><div class="pwrBar" aria-hidden="true">${segs}</div>`;
+    const pwrTxt = tripOn ? 'PADAM' : overSec ? `${l}/${c} · ${overSec}d` : `${l}/${c}`;
+    let pills = '';
     if (tempI >= 0) {
       const tCls = tempI >= 15 ? 'crit' : tempI >= 9 ? 'hot' : '';
-      html += `<div class="infLine ${tCls}"><span>Jenazah</span><span>${tempI}°C${G.sw.d ? ' · Dingin' : ''}</span></div>`;
+      pills += `<span class="infPill ${tCls}">${tempI}°C${G.sw.d ? ' · ❄' : ''}</span>`;
     }
-    if (telR) html += `<div class="infLine hot"><span>Telepon</span><span>KAM ${telR}</span></div>`;
-    if (jams.length) html += `<div class="infLine crit"><span>Macet</span><span>${aman(jams.join(', '))}</span></div>`;
-    if (G.k9) html += `<div class="infLine crit"><span>KAMERA 9</span><span>TATAP LAYAR</span></div>`;
-    if (doorDanger) html += `<div class="infLine crit"><span>PINTU</span><span>TIDAK TERKUNCI!</span></div>`;
-    if (G.daily) html += `<div class="infTag">Harian ${aman(todayLabel(G.daily))}</div>`;
+    if (telR) pills += `<span class="infPill hot">☎ K${telR}</span>`;
+    if (jams.length) pills += `<span class="infPill crit">⚠ ${aman(jams.join('/'))}</span>`;
+    if (G.k9) pills += `<span class="infPill crit">● K9</span>`;
+    if (doorDanger) pills += `<span class="infPill crit">! PINTU</span>`;
+    if (G.daily) pills += `<span class="infPill">Harian</span>`;
     else {
       const ml = mutList(G.mut);
-      if (ml.length) html += `<div class="infTag">Tantangan: ${aman(ml.map(x => x.split(' ')[0]).join('/'))}</div>`;
+      if (ml.length) pills += `<span class="infPill">${aman(ml.map(x => x.split(' ')[0]).join('/'))}</span>`;
     }
+    let html = `<div class="pwrStrip"><div class="pwrBar" aria-hidden="true">${segs}</div><span class="pwrCnt ${pwrCls}">${pwrTxt}</span></div>`;
+    if (pills) html += `<div class="infPills">${pills}</div>`;
     $('#info').innerHTML = html;
     $('#info').classList.toggle('bad', tripOn || l > c || tempI > 14 || jams.length > 0 || doorDanger || !!G.k9);
     if (G.mon) ui();
@@ -885,14 +887,15 @@ function hudTick() {
   if (G.mon && G.monK >= 1) {
     const r = G.cam, fz = G.an.find(a => a.r === r && a.a.feed === 'beku'), nm = r === 9 ? 'RUANG PANTAU' : W.rooms[r].name;
     const k9Meta = r === 9 && G.k9 && G.prevQuit && G.k9.w > .45 && G.k9.w < 3.1;
-    const t = k9Meta ? `KAM 9  TERAKHIR ${G.prevQuit}` : `KAM ${r}  ${nm}`, q = $('#lab'), ph = G.photo && r !== 9, tx = ph ? 'FOTO ARSIP  ' + nm : t;
+    const camId = 'CAM ' + String(r).padStart(2, '0');
+    const t = k9Meta ? `CAM 09 · ${G.prevQuit}` : `${camId} · ${nm.toUpperCase()}`, q = $('#lab'), ph = G.photo && r !== 9, tx = ph ? 'ARSIP · ' + nm.toUpperCase() : t;
     const isK9 = r === 9 && !!G.k9;
     if (q.textContent !== tx) q.textContent = tx;
     q.classList.toggle('pf', ph);
     q.classList.toggle('k9a', isK9);
-    const tm = ph ? 'siang hari' : k9Meta ? `${G.prevQuit}:00` : jamS(fz ? fz.frzT : G.t);
+    const tm = ph ? 'SIANG' : k9Meta ? `${G.prevQuit}:00` : jamS(fz ? fz.frzT : G.t);
     if ($('#tm').textContent !== tm) $('#tm').textContent = tm;
-    const no = r !== 9 && !live(r) && !ph ? 'TIDAK ADA SINYAL\nsirkuit kamera ' + W.rooms[r].blk.toUpperCase() + ' mati' : '';
+    const no = r !== 9 && !live(r) && !ph ? 'NO SIGNAL · BLOK ' + W.rooms[r].blk.toUpperCase() : '';
     if ($('#nos').textContent !== no) $('#nos').textContent = no;
     const osd = $('#osdRec');
     if (osd) {
@@ -902,11 +905,11 @@ function hudTick() {
       if (stateKey !== osdKey) {
         osdKey = stateKey;
         osd.className = state === 'arsip' ? 'arsip' : (state === 'k9view' || state === 'k9alert') ? 'k9' : '';
-        osd.innerHTML = state === 'arsip' ? '<span class="dot arsip"></span>ARSIP SIANG'
-          : state === 'k9view' ? '<span class="dot k9"></span>KAM 9 · TATAP LAYAR, JANGAN MENOLEH'
-          : state === 'k9alert' ? '<span class="dot k9"></span>KAMERA 9 MENYALA — BUKA SEKARANG'
-          : state === 'off' ? '<span class="dot off"></span>NO SIGNAL · BLOK ' + blk
-          : '<span class="dot rec"></span>REC · BLOK ' + blk;
+        osd.innerHTML = state === 'arsip' ? '<span class="dot arsip"></span>ARSIP'
+          : state === 'k9view' ? '<span class="dot k9"></span>CAM 09 · TATAP'
+          : state === 'k9alert' ? '<span class="dot k9"></span>CAM 09 AKTIF'
+          : state === 'off' ? '<span class="dot off"></span>OFF · ' + blk
+          : '<span class="dot rec"></span>REC · ' + blk;
       }
     }
     const kb = $('#k9Bar');
@@ -1333,24 +1336,24 @@ function obTick() {
     o.done = true; ob(''); store.set('ob', true); return;
   }
   if (G.k9 || G.trip > 0 || G.calm > 0) { ob(''); return; }
-  if (!o.mon) ob(Kendali.on ? 'Ketuk ▲ Monitor untuk mengangkat CCTV' : '[Spasi] Angkat monitor CCTV');
-  else if (!o.cam) ob(Kendali.on ? 'Ketuk denah kamera untuk pindah ruang' : '[1-8] Pindah kamera');
-  else if (!o.rep && (G.an.length > 0 || o.panel)) ob(Kendali.on ? 'Ketuk Lapor perubahan saat ada kejanggalan' : '[L] Lapor kejanggalan');
-  else if (!o.panel) ob(Kendali.on ? 'Turunkan monitor, lalu cek panel sekring di kanan' : 'Cek panel sekring di kanan ([D])');
+  if (!o.mon) ob(Kendali.on ? '▲ · Monitor' : '[S] · Monitor');
+  else if (!o.cam) ob(Kendali.on ? 'Denah · Kamera' : '[1-8] · Kamera');
+  else if (!o.rep && (G.an.length > 0 || o.panel)) ob(Kendali.on ? 'Lapor · Perubahan' : '[L] · Lapor');
+  else if (!o.panel) ob(Kendali.on ? '► · Sekring' : '[D] · Sekring');
   else ob('');
 }
 
 /* ---------- petunjuk sambil bermain: [nama, kapan, sudah bisa, teks] ---------- */
 const TIPS = [
-  ['pintu', () => G.pat.st === 'pintu' && !G.sw.p && G.kp < LIM[opt.dif] && !G.jam.p, () => G.sw.p || G.pat.st !== 'pintu', 'Ia di pintu. Ke panel Listrik, nyalakan kunci pintu sekarang'],
-  ['lorong', () => G.pat.st === 'walk' && G.pat.room === 8 && !G.sw.l && !G.jam.l, () => G.sw.l || G.pat.room !== 8, 'Pasien di lorongmu. Ke panel Listrik di kanan, nyalakan lampu lorong dan tahan sampai ia pergi'],
-  ['monitor', () => G.night === 1 && !(G.ob && !G.ob.done), () => G.monK >= 1, '[S] lihat monitor'],
-  ['kamera', () => G.night === 1 && G.mon && !(G.ob && !G.ob.done), () => seenN() > 3, '[A] ganti kamera. Lihat semuanya'],
-  ['foto', () => G.night === 1 && G.mon && seenN() > 3 && !(G.mut && G.mut.gelap), () => G.photo && (G.tq += dt) > .7, 'Tahan [R]: foto arsip, isi ruangan yang seharusnya'],
-  ['lapor', () => G.night === 1 && G.mon && G.an.length > 0 && G.t > 34 && !(G.ob && !G.ob.done), () => G.ok > 0, () => `Ada yang berubah di kamera ${G.an[0].r}. Bandingkan dengan foto arsip, lalu [L] lapor`],
-  ['pasien', () => G.pat.st === 'walk' && G.pat.room !== 8 && G.t > 50 && !G.an.length, () => G.pat.st !== 'walk' || (G.tq += dt) > 9, 'Bunyi roda infus: Pasien mendekat. Kalau ia tampak di kamera, [L] lalu pilih Sosok'],
-  ['buku', () => G.night === 1 && G.t > 75 && !G.tel && G.ok > 0, () => (G.tq += dt) > 7, '[B] buku jaga: semua aturan, waktu berhenti selama dibaca'],
-  ['dingin', () => G.night > 2 && G.temp > 7.4 && !G.sw.d, () => G.sw.d, 'Kamar jenazah menghangat. Nyalakan pendinginnya di panel Listrik']];
+  ['pintu', () => G.pat.st === 'pintu' && !G.sw.p && G.kp < LIM[opt.dif] && !G.jam.p, () => G.sw.p || G.pat.st !== 'pintu', 'Kunci pintu · Panel kanan'],
+  ['lorong', () => G.pat.st === 'walk' && G.pat.room === 8 && !G.sw.l && !G.jam.l, () => G.sw.l || G.pat.room !== 8, 'Lampu lorong · Panel kanan'],
+  ['monitor', () => G.night === 1 && !(G.ob && !G.ob.done), () => G.monK >= 1, '[S] · Monitor'],
+  ['kamera', () => G.night === 1 && G.mon && !(G.ob && !G.ob.done), () => seenN() > 3, '[A] · Ganti kamera'],
+  ['foto', () => G.night === 1 && G.mon && seenN() > 3 && !(G.mut && G.mut.gelap), () => G.photo && (G.tq += dt) > .7, '[R] · Tahan arsip'],
+  ['lapor', () => G.night === 1 && G.mon && G.an.length > 0 && G.t > 34 && !(G.ob && !G.ob.done), () => G.ok > 0, () => `CAM 0${G.an[0].r} · [L] Lapor`],
+  ['pasien', () => G.pat.st === 'walk' && G.pat.room !== 8 && G.t > 50 && !G.an.length, () => G.pat.st !== 'walk' || (G.tq += dt) > 9, '[L] · Lapor Sosok'],
+  ['buku', () => G.night === 1 && G.t > 75 && !G.tel && G.ok > 0, () => (G.tq += dt) > 7, '[B] · Buku jaga'],
+  ['dingin', () => G.night > 2 && G.temp > 7.4 && !G.sw.d, () => G.sw.d, 'Pendingin · Panel kanan']];
 function tips() {
   const c = G.tp;
   if (c) { G.tpT += dt; if (c[2]() || G.tpT > 22) { G.did.push('t_' + c[0]); G.tp = null; tip(''); } else if (!c[1]() && G.tpT > 3) { G.tp = null; tip(''); } return; }

@@ -184,7 +184,7 @@ H.menu = () => {
   else if (r.length >= 1) memTxt = 'Papan ruang gambar masih menyimpan bekas paku dari kunjunganmu sebelumnya.';
   else if (lq && lq.akhir === 'habis') memTxt = 'Di meja ruang gambar masih ada remah penghapus dari malam kemarin.';
   if ($('#mem')) $('#mem').textContent = memTxt;
-  $('#rec').textContent = r.length ? `Akhir yang sudah kamu lihat: ${r.map(k => Cerita.AKHIR[k].j).join(', ')}.` : ''; latarSiap();
+  $('#rec').textContent = r.length ? `Akhir (${r.length}/5): ${r.map(k => Cerita.AKHIR[k].j).join(', ')}` : ''; latarSiap();
 };
 function latarSiap() { G = null; Kantor.kosongkan(); Kantor.lepas(); World.setSiang(false); tutupSemua(); const dr = rekor().length && store.get('diri', null); LAT = { t: 0, w: dr || { kepala: 4, rambut: 2, mata: 3, hidung: 4, mulut: 3, telinga: 0, tanda: 0 }, a: 0 }; Rupa.atur(LAT.w, { jadi: .6 }); Kantor.buangLembar(); for (let i = 0; i < 4; i++) Kantor.setLembar(i, Cerita.KASUS[i].w); }
 /* latar menu: ruang gambar di malam hari, dan sesuatu duduk di kursi saksi (halus < 0.5 Hz, 0 WebGL) */
@@ -230,7 +230,7 @@ H.key = k => {
   if (k === 'KeyC') { G.jongkok = !G.jongkok; } else if (k === 'KeyJ' || k === 'Tab') F.buku(); else if (k === 'KeyE' || k === 'Mouse0') { if (sas && sas.f) sas.f(); }
 };
 H.up = k => { if (G && G.fase === 'malam' && Malam.up) Malam.up(k); };
-H.readClose = () => { if (G && G.fase === 'malam') { if (Malam.tutupBaca) Malam.tutupBaca(); if (N.obOn) { N.obAksi = 1; if (!N.obSenter) ob('[F] Senter · dengarkan langkah & pintu'); } } lock(); };
+H.readClose = () => { if (G && G.fase === 'malam') { if (Malam.tutupBaca) Malam.tutupBaca(); if (N.obOn) { N.obAksi = 1; if (!N.obSenter) ob('[F] Senter · simak langkah'); } } lock(); };
 H.frame = () => {
   if (mode === 'menu') return latar(); if (!G) return; G.lama += dt; $('#klik').style.display = mode === 'play' && !locked && !lompat && !Kendali.sentuh && !seq ? 'block' : 'none';
   if (Kendali.sentuh && mode === 'play') tombolLayar();

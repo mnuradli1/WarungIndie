@@ -76,8 +76,16 @@ function arsip() {
 }
 
 /* ---------- teks ---------- */
-let capT = 0, sndT = 0;
+let capT = 0, sndT = 0, obT = '';
 function show(id, on) { $(id).classList.toggle('on', on); }
+function obTip(t) {
+  const e = $('#ob'); if (!e) return;
+  const s = t ? Sentuh.teks(t) : '';
+  if (s === obT) return;
+  obT = s;
+  e.innerHTML = s ? s.replace(/\[([^\]]+)\]/g, (a, k) => '<b>' + aman(k) + '</b>') : '';
+  e.style.opacity = s ? 1 : 0;
+}
 function say(t, d) {
   t = Sentuh.teks(t);
   if (t && mode === 'play') ingat(t);
@@ -112,6 +120,7 @@ let deck = null;
 function cards(list, done) {
   keys = {}; drag = false; if (typeof Sentuh !== 'undefined') Sentuh.lepas();
   const vm = $('#vm'); if (vm) vm.style.display = 'none';
+  obTip('');
   deck = { list, i: -1, t: 0, a: 0, done }; mode = 'card'; prompt('');
   $('#cap').style.opacity = $('#snd').style.opacity = 0;
   nextCard();
@@ -164,13 +173,13 @@ function toMenu() {
   const vm = $('#vm'); if (vm) vm.style.display = 'none';
   gelap(); document.title = GAME.title;
   show('#card', false); show('#pause', false); show('#read', false); show('#menu', true);
-  $('#hud').classList.remove('on'); tab('pMain'); prompt('');
+  $('#hud').classList.remove('on'); tab('pMain'); prompt(''); obTip('');
   $('#cap').style.opacity = $('#snd').style.opacity = 0;
   if (document.pointerLockElement) document.exitPointerLock();
   $('#bCont').hidden = !store.get('save', null);
-  $('#bPlay').sure = false; $('#bPlay').textContent = 'Permainan baru';
+  $('#bPlay').sure = false; $('#bPlay').textContent = 'Mulai';
   const tp = $('#bTanPlay'), bh = $('#bHari');
-  if (tp) { tp.sure = false; tp.textContent = 'Mulai dengan tantangan'; }
+  if (tp) { tp.sure = false; tp.textContent = 'Mulai Tantangan'; }
   if (bh) { bh.sure = false; bh.textContent = 'Tantangan Harian'; }
   H.menu();
   if (wasInGame) veilFlash();
@@ -371,7 +380,7 @@ function boot() {
   $('#bCont').onclick = () => begin(true);
   $('#bPlay').onclick = e => {
     const b = e.currentTarget;
-    if (store.get('save', null) && !b.sure) { b.sure = true; b.textContent = 'Simpanan lama akan hilang. Mulai dari awal?'; return; }
+    if (store.get('save', null) && !b.sure) { b.sure = true; b.textContent = 'Hapus simpanan?'; return; }
     begin(false);
   };
   $('#bHow').onclick = () => tab('pHow');

@@ -682,10 +682,10 @@
   function updateClocks() {
     var hhmm = localHHMM();
     var dateStr = localDateID();
-    dom.splashClock.textContent = hhmm + ' WIB';
+    dom.splashClock.textContent = hhmm;
     dom.statusClock.textContent = hhmm;
     dom.lockTime.textContent = hhmm;
-    dom.lockDate.textContent = dateStr + ' • kamar 07';
+    dom.lockDate.textContent = dateStr;
     dom.homeTime.textContent = hhmm;
   }
 
@@ -1109,23 +1109,29 @@
   }
 
   // ==================== VIEW ROUTER & HUD ====================
-  // Keep the actual live regions (including subtitles already playing) in the
-  // Notes layout. Restore their exact anchors and sibling order on exit.
+  // Move live captions into the free space on the phone. Restoring the
+  // original sibling order keeps the speech / journal priority intact.
   const noteSlots=[];
-  function dockNotes(reading){
-    if(reading && !noteSlots.length){
-      for(const item of [dom.pushBanner,$('malam-dialogue'),$('malam-note')]){
-        if(!item)continue;
-        const slot=document.createComment('notes');
-        item.before(slot);
-        noteSlots.push({slot,item});
-        dom.notesList.before(item);
-      }
-    }else if(!reading){
-      for(const {slot,item} of noteSlots)slot.replaceWith(item);
-      noteSlots.length=0;
+  const compactPhone=matchMedia('(max-width:1039px)');
+  const phoneShelf=document.querySelector('#view-home .home-spacer');
+  document.documentElement.toggleAttribute('data-hp-lite',global.Malam?.fps===30);
+  function dockNotes(view){
+    for(const {slot,item} of noteSlots)slot.replaceWith(item);
+    noteSlots.length=0;
+    const reading=view==='notes';
+    if(!reading&&!(view==='home'&&compactPhone.matches))return;
+    for(const item of [reading&&dom.pushBanner,$('malam-dialogue'),$('malam-note')]){
+      if(!item)continue;
+      const slot=document.createComment('phone message');
+      item.before(slot);
+      noteSlots.push({slot,item});
+      if(reading)dom.notesList.before(item);
+      else phoneShelf.append(item);
     }
   }
+  compactPhone.addEventListener?.('change',()=>{
+    if(state.activeView==='home'&&!state.ended)dockNotes('home');
+  });
 
   function openView(viewName) {
     if(state.copyOS?.active)return;
@@ -1134,7 +1140,7 @@
     if (viewName !== 'lock' && !state.unlocked) return;
     if(viewName==='door'&&window.Malam?.cut&&state.chapter&&!state.chapter.opened&&hasDoorEvidence())hiddenFeed();
     state.activeView = viewName;
-    dockNotes(viewName==='notes');
+    dockNotes(viewName);
     document.querySelectorAll('.os-view').forEach(function (el) {
       el.classList.remove('active');
     });
@@ -1168,7 +1174,7 @@
 
   function updateHomeHUD() {
     var count = (state.clues.chat ? 1 : 0) + (state.clues.gallery ? 1 : 0) + (state.clues.voice ? 1 : 0);
-    dom.clueCount.textContent = count + ' / 3';
+    dom.clueCount.textContent = count + '/3';
     dom.pillChat.classList.toggle('done', state.clues.chat);
     dom.pillGallery.classList.toggle('done', state.clues.gallery);
     dom.pillVoice.classList.toggle('done', state.clues.voice);
@@ -1208,11 +1214,11 @@
 
     var stage = getWallpaperEscalation();
     if (dom.homeTip) {
-      dom.homeTip.textContent = stage === 2
-        ? 'wallpaper ponsel ini berubah sendiri. foto itu diambil barusan.'
-        : stage === 1
-          ? 'pintu kamar di wallpaper tadi tertutup.'
-          : 'laci kamar lembap. suara hujan tipis di luar jendela.';
+      const reply=state.copyOS?.reply;
+      const text=reply||(stage===2?'Foto ini baru diambil. Siapa yang pegang HP satunya?':
+        stage===1?'Tadi pintu di foto ini masih tertutup.':'');
+      if(dom.homeTip.textContent!==text)dom.homeTip.textContent=text;
+      dom.homeTip.hidden=!text;
     }
   }
 
@@ -1222,21 +1228,21 @@
     dom.tileCamIcon.classList.toggle('danger', danger);
     dom.badgeCamera.classList.toggle('hidden', !danger);
     dom.navCam.classList.toggle('alert', danger && state.activeView !== 'camera');
-    dom.statusCarrier.textContent = danger ? 'TIDAK ADA LAYANAN' : '4G • Lemah';
+    dom.statusCarrier.textContent = danger ? 'Tanpa layanan' : '4G';
     dom.statusCarrier.classList.toggle('alert', danger);
     if (dom.camTileSub) {
       dom.camTileSub.textContent = danger
-        ? 'jangkrik berhenti — buka kamera sekarang'
-        : 'belakang & depan • flash siap';
+        ? 'Buka sekarang!'
+        : 'Flash siap';
     }
     var showStrip = danger && state.unlocked && state.activeView !== 'camera' && !state.callActive;
     dom.hauntStrip.classList.toggle('hidden', !showStrip);
     if (showStrip) {
       dom.hauntStripText.textContent = state.haunt.archive
-        ? 'Sari • Ada orang di '+DIR_OBJECTS[state.haunt.dir]+'! Pakai flash.'
+        ? 'Sari • Cek '+DIR_OBJECTS[state.haunt.dir]+'!'
         : state.haunt.phase === 'active'
-        ? 'sesuatu mendekat di kamar. buka kamera & flash.'
-        : 'jangkrik di luar mendadak hening. cek kamera.';
+        ? 'Sesuatu mendekat • Flash!'
+        : 'Jangkrik hening • Cek kamera';
     }
   }
 
@@ -1277,7 +1283,7 @@
           window.WarungIndieSDK?.achieve?.('hp-pin-cracked');
           state.startTimeMs = Date.now();
           state.haunt.timer = 26;
-          dom.pinPrompt.textContent = 'membuka kunci...';
+          dom.pinPrompt.textContent = 'Terbuka...';
           dom.pinPrompt.classList.remove('err');
           addRunTimeout(function () {
             openView('home');
@@ -1296,7 +1302,7 @@
         } else {
           AUDIO.playError();
           AUDIO.vibrate([65, 45, 65], 'light');
-          dom.pinPrompt.textContent = 'pin salah — cek pesan bu ratna (0207)';
+          dom.pinPrompt.textContent = 'PIN salah — cek pesan (0207)';
           dom.pinPrompt.classList.add('err');
           addRunTimeout(function () {
             state.pinInput = '';
@@ -1488,7 +1494,7 @@
     state.activeChatId = null;
     dom.chatList.classList.remove('hidden');
     dom.chatThread.classList.add('hidden');
-    dom.chatHdrTitle.textContent = 'Pesan';
+    dom.chatHdrTitle.textContent = 'Chat';
     dom.chatHdrSub.textContent = '3 percakapan';
     dom.chatList.innerHTML = '';
 
@@ -2132,7 +2138,7 @@
     dom.galGrid.classList.remove('hidden');
     dom.galViewer.classList.add('hidden');
     dom.galHdrTitle.textContent = 'Galeri';
-    dom.galHdrSub.textContent = 'DCIM / Kamar_07 • 4 foto';
+    dom.galHdrSub.textContent = 'Kamar_07 • 4 foto';
     dom.galGrid.innerHTML = '';
     if(state.photosWiped.every(Boolean)) renderTimeline();
 
@@ -2157,7 +2163,7 @@
       info.innerHTML =
         '<div class="gal-card-title">' + p.title + '</div>' +
         '<div class="gal-card-state ' + (done ? 'done' : '') + '">' +
-          (done ? 'terungkap • digit ' + p.digit : 'berembun • ketuk & usap') +
+          (done ? 'Digit ' + p.digit : 'Usap embun') +
         '</div>';
       card.appendChild(thumb);
       card.appendChild(info);
@@ -2211,13 +2217,13 @@
     var pct = Math.min(100, Math.round(state.photoProgress[id] * 100));
     var done = state.photosWiped[id];
     dom.photoTitle.textContent = p.file;
-    dom.photoProgress.textContent = 'diusap ' + pct + '%';
+    dom.photoProgress.textContent = pct + '%';
     dom.photoCaption.textContent = done ? p.revealNote : p.caption;
     dom.photoWipeHint.classList.toggle('hidden', pct > 22 || done);
     dom.photoFoundBadge.classList.toggle('hidden', !done);
-    dom.photoFoundBadge.textContent = 'DIGIT: ' + p.digit;
+    dom.photoFoundBadge.textContent = 'DIGIT ' + p.digit;
     dom.btnPhotoBright.classList.toggle('active', state.photosBright);
-    dom.btnPhotoBrightTxt.textContent = state.photosBright ? 'EV +1.5 AKTIF' : 'EV +1.5';
+    dom.btnPhotoBrightTxt.textContent = state.photosBright ? 'EV +1.5 ON' : 'EV +1.5';
   }
 
   var wiping = false;
@@ -2431,7 +2437,7 @@
       updateHomeHUD();
     }
     state.voice.playingId = null;
-    dom.vvStatus.textContent = completed ? 'SELESAI DIPUTAR' : 'SIAP DIPUTAR';
+    dom.vvStatus.textContent = completed ? 'SELESAI' : 'SIAP';
     renderVoiceList();
   }
 
@@ -2604,11 +2610,11 @@
         if(f.step>=(state.plus?4:3)||f.corrupt>=3){
           f.active=false;f.done=true;copyShell.hidden=true;
           document.querySelector('#view-home .home-inner').inert=false;
-          updateHomeHUD();
-          dom.homeTip.textContent=f.corrupt>=3?'Raka • blokir nomorku. dia udah bisa bales chat pakai suaraku.':
+          f.reply=f.corrupt>=3?'Raka • blokir nomorku. dia udah bisa bales chat pakai suaraku.':
             f.wiped?'Raka • tadi kamu hapus apa? ibu barusan dapet pesan kosong.':
             f.corrupt?'Raka • ibuku dapat chat minta dijemput. aku nggak ngirim apa-apa.':
             'Raka • hp satunya udah mati. draf buat ibu masih ada kan?';
+          updateHomeHUD();
         }else cloneApps();
       });
       duplicateGrid.append(tile);
@@ -2749,9 +2755,9 @@
     if (state.camMode === 'front') {
       state.frontGhostTimer = 1.6 + Math.random() * 1.6;
       state.frontGhostVisible = false;
-      dom.camStatusMsg.textContent = 'kamera depan aktif — sensor cahaya rendah rusak';
+      dom.camStatusMsg.textContent = 'Kamera depan';
     } else {
-      dom.camStatusMsg.textContent = 'geser layar untuk memindai sudut kamar';
+      dom.camStatusMsg.textContent = 'Geser untuk memindai';
     }
     updateCameraUI();
   }
@@ -2780,7 +2786,7 @@
     });
 
     var ready = state.flashCooldown <= 0;
-    dom.camFlashState.textContent = ready ? 'FLASH SIAP' : 'ISI ' + state.flashCooldown.toFixed(1) + 's';
+    dom.camFlashState.textContent = ready ? 'SIAP' : state.flashCooldown.toFixed(1) + 's';
     dom.camFlashState.classList.toggle('cooling', !ready);
     dom.btnCamFlash.classList.toggle('disabled', !ready);
 
@@ -3799,8 +3805,8 @@
     state.notesRead = true;
     updateHomeHUD();
     dom.notesHdrSub.textContent = state.corruptNoteUnlocked
-      ? '4 / 4 catatan • berkas rusak terpulihkan'
-      : '3 / 4 catatan • 1 berkas terkunci';
+      ? '4 catatan'
+      : '3 catatan • 1 terkunci';
     dom.notesList.innerHTML = '';
 
     DIARY_NOTES.forEach(function (n) {
@@ -3859,10 +3865,10 @@
   }
 
   function doorHint() {
-    if (!state.clues.gallery && !state.corruptNoteUnlocked && state.photosWiped.every(Boolean)) return 'susun waktu keempat foto di galeri.';
-    if (!state.clues.gallery && !state.corruptNoteUnlocked) return 'cari kode di empat foto atau pulihkan catatan raka.';
-    if (!state.clues.chat && !state.clues.voice) return 'tuntaskan chat grup atau Bu Ratna, atau dengar VN_03 sampai habis.';
-    return 'kode terbukti. periksa gembok pintu.';
+    if (!state.clues.gallery && !state.corruptNoteUnlocked && state.photosWiped.every(Boolean)) return 'Urutkan foto galeri';
+    if (!state.clues.gallery && !state.corruptNoteUnlocked) return 'Kode 4 digit';
+    if (!state.clues.chat && !state.clues.voice) return 'Cek pesan / VN_03';
+    return 'Siap dibuka';
   }
 
   function renderDoorScreen() {
@@ -3872,9 +3878,9 @@
     dom.doorClimaxStage.classList.toggle('hidden', !state.padlockUnlocked);
 
     var items = [
-      { label: 'pesan kosan melati', ok: state.clues.chat },
-      { label: state.corruptNoteUnlocked && !state.clues.gallery ? 'catatan raka • '+PADLOCK_CODE : 'galeri foto (' + photoSequence().map(function (p,i) {return i<state.timeline.next ? p.digit : '_';}).join('') + ')', ok: state.clues.gallery || state.corruptNoteUnlocked },
-      { label: 'rekaman suara raka', ok: state.clues.voice }
+      { label: 'Chat', ok: state.clues.chat },
+      { label: state.corruptNoteUnlocked && !state.clues.gallery ? 'Catatan ' + PADLOCK_CODE : 'Galeri ' + photoSequence().map(function (p,i) {return i<state.timeline.next ? p.digit : '_';}).join(''), ok: state.clues.gallery || state.corruptNoteUnlocked },
+      { label: 'Rekaman', ok: state.clues.voice }
     ];
     dom.doorChecklist.innerHTML = items.map(function (it) {
       return '<div class="dc-item ' + (it.ok ? 'ok' : '') + '"><span>' + it.label + '</span><strong>' + (it.ok ? 'ADA' : '---') + '</strong></div>';
@@ -4169,7 +4175,7 @@
     chats = createInitialChats();
     initPhotoGrids();
     updatePinDots();
-    dom.pinPrompt.textContent = 'masukkan pin 4 digit';
+    dom.pinPrompt.textContent = 'PIN 4 digit';
     dom.pinPrompt.classList.remove('err');
     dom.padlockFeedback.textContent = '';
     dom.screenEnding.classList.add('hidden');

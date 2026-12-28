@@ -96,11 +96,11 @@ const tab = id => {
 function mutSync() {
   let n = 0;
   for (const k of MUTS) { const e = $('#' + k); if (e) e.checked = !!opt[k]; if (opt[k]) n++; }
-  const b = $('#bTant'); if (b) b.textContent = n ? `Mode Tantangan (${n} aktif)` : 'Mode Tantangan';
+  const b = $('#bTant'); if (b) b.textContent = n ? `Tantangan (${n})` : 'Tantangan';
   const h = $('#bHari');
   if (h) {
     const dc = dailyCode(), done = store.get('dailyDone', []);
-    h.textContent = done.includes(dc) ? `Tantangan Harian (${dailyLabel(dc)} ✓)` : `Tantangan Harian (${dailyLabel(dc)})`;
+    h.textContent = done.includes(dc) ? 'Harian ✓' : 'Harian';
   }
 }
 function toMenu() { const wasInGame = mode !== 'menu'; mode = 'menu'; tip(''); obTip(''); vmShow(false); sndL = []; jobs = []; deck = null; Kendali.lepas(); Kendali.gelap(); show('#card', false); show('#pause', false); show('#read', false); show('#menu', true); $('#hud').classList.remove('on'); tab('pMain'); mutSync(); prompt(''); $('#cap').style.opacity = $('#snd').style.opacity = 0; if (document.pointerLockElement) document.exitPointerLock(); $('#bCont').hidden = !store.get('save', null); document.title = GAME.title; H.menu(); if (wasInGame) veilFlash(); }

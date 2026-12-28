@@ -102,38 +102,38 @@
       <!-- Inner monologue caption (authentic lowercase Indonesian) -->
       <div id="room-caption" class="room-caption" hidden aria-live="polite"></div>
 
-      <!-- Bottom Tactile Thumb Controls Deck -->
+      <!-- Bottom Floating Aura Rings (Zero Box Deck) -->
       <footer id="controls-deck" class="controls-deck" hidden>
-        <button id="btn-finger" class="tac-btn tac-finger" type="button">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-finger" class="tac-btn tac-finger" type="button" aria-label="Gerak Jari">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 11V6a2 2 0 0 0-4 0v4"/>
             <path d="M14 10V4a2 2 0 0 0-4 0v6"/>
             <path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
             <path d="M6 14a6 6 0 0 0 12 0v-3"/>
           </svg>
-          <span class="tac-main">GERAK JARI</span>
-          <span id="finger-sub" class="tac-sub">tap pelan</span>
+          <span class="tac-main">JARI</span>
+          <span id="finger-sub" class="tac-sub"></span>
           <span id="finger-bar" class="tac-prog"></span>
         </button>
 
-        <button id="btn-eyes" class="tac-btn tac-eyes" type="button">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-eyes" class="tac-btn tac-eyes" type="button" aria-label="Pejamkan Mata">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/>
             <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/>
             <line x1="1" y1="1" x2="23" y2="23"/>
           </svg>
-          <span id="eyes-label" class="tac-main">PEJAMKAN</span>
-          <span id="eyes-sub" class="tac-sub">tahan</span>
+          <span id="eyes-label" class="tac-main">PEJAM</span>
+          <span id="eyes-sub" class="tac-sub"></span>
         </button>
 
-        <button id="btn-breath" class="tac-btn tac-breath" type="button">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-breath" class="tac-btn tac-breath" type="button" aria-label="Atur Napas">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12c2.5-3 5-3 7.5 0s5 3 7.5 0"/>
             <path d="M5 17c2-2 4-2 6 0s4 2 6 0"/>
             <path d="M5 7c2-2 4-2 6 0s4 2 6 0"/>
           </svg>
-          <span class="tac-main">ATUR NAPAS</span>
-          <span id="breath-sub" class="tac-sub">tenang</span>
+          <span class="tac-main">NAPAS</span>
+          <span id="breath-sub" class="tac-sub"></span>
         </button>
       </footer>
     </div>
@@ -159,16 +159,14 @@
       </div>
 
       <div class="start-center">
-        <p id="start-clock-label" class="start-clock">02:30 WIB</p>
-        <h1 class="start-title">KETINDIHAN 02:30</h1>
-        <p class="start-sub">tubuhmu kaku menghadap plafon. di ujung kasur, ada sesuatu yang ikut terjaga.</p>
+        <p id="start-clock-label" class="start-clock">02:30</p>
+        <h1 class="start-title">KETINDIHAN</h1>
+        <p class="start-sub">Tubuh kaku. Mata terbuka.</p>
         <p id="returning-memory" class="start-memory" hidden></p>
       </div>
 
       <div class="start-bottom">
-        <p class="start-earphone">Gunakan earphone. Matikan lampu kamar.</p>
-        <button id="btn-start" class="btn-enter" type="button">TERJAGA DI 02:30</button>
-        <p class="start-hint">Ketuk <strong>GERAK JARI</strong> pelan-pelan. Saat dia menatap, berhenti dan tahan <strong>PEJAMKAN</strong>.</p>
+        <button id="btn-start" class="btn-enter" type="button">TERJAGA</button>
       </div>
     </section>
 

@@ -86,33 +86,33 @@
         <span id="gang-flash-sub" class="gf-sub">masih 140 meter lagi</span>
       </div>
 
-      <!-- Bottom Tactile Mobile Deck (1-Thumb Ergonomics + setPointerCapture) -->
+      <!-- Floating Bodycam Thumb Controls (Zero Opaque Deck) -->
       <div id="control-deck" class="control-deck" hidden>
         <div class="deck-row deck-secondary">
           <button id="btn-lookback" class="tac-btn tac-look" type="button" aria-label="Toleh Belakang">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
-            <span class="tac-main">TOLEH BELAKANG</span>
-            <span class="tac-sub">tahan</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            <span class="tac-main">TOLEH</span>
+            <span class="tac-sub" hidden></span>
           </button>
 
-          <button id="btn-hold" class="tac-btn tac-hold" type="button" aria-label="Tahan Napas dan Diam">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-            <span class="tac-main">TAHAN NAPAS</span>
-            <span id="hold-sub" class="tac-sub">diam</span>
+          <button id="btn-hold" class="tac-btn tac-hold" type="button" aria-label="Tahan Napas">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            <span class="tac-main">DIAM</span>
+            <span id="hold-sub" class="tac-sub"></span>
           </button>
         </div>
 
         <div class="deck-row deck-primary">
           <button id="btn-torch" class="tac-btn tac-torch active" type="button" aria-pressed="true" aria-label="Senter HP">
-            <svg id="ico-torch-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12v4z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12.01"/></svg>
+            <svg id="ico-torch-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12v4z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12.01"/></svg>
             <span class="tac-main">SENTER</span>
-            <span id="torch-sub" class="tac-sub">nyala</span>
+            <span id="torch-sub" class="tac-sub">ON</span>
           </button>
 
           <button id="btn-walk" class="tac-btn tac-walk" type="button" aria-label="Jalan Maju">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
             <span class="tac-main">JALAN</span>
-            <span id="walk-sub" class="tac-sub">tahan untuk melangkah</span>
+            <span id="walk-sub" class="tac-sub"></span>
           </button>
         </div>
       </div>
@@ -140,30 +140,22 @@
       <div class="start-center">
         <p id="start-real-clock" class="start-clock">02:00 WIB</p>
         <h1 class="start-title">GANG BUNTU</h1>
-        <p class="start-sub">GANG MELATI &bull; RT 04 / RW 02</p>
-        <p class="start-epigraph">jangan lari kalau langkah di belakangmu berhenti.</p>
+        <p class="start-sub">GANG MELATI &bull; 160M</p>
         <p id="returning-memory" class="start-memory" hidden></p>
       </div>
 
       <div class="start-bottom">
-        <p class="start-earphone">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-          <span>Gunakan earphone. Matikan lampu.</span>
-        </p>
-
         <button id="btn-start" class="btn-enter" type="button">
-          MELANGKAH KE GANG
+          MASUK GANG
         </button>
 
         <div class="start-meta-bar">
           <button id="btn-codex-start" class="minimal-btn" type="button">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Arsip Anomali (<span id="codex-btn-count-start">0</span>/15)</span>
+            <span>Arsip (<span id="codex-btn-count-start">0</span>/15)</span>
           </button>
-          <span id="start-best" class="start-best">Gerbang: 160m</span>
+          <span id="start-best" class="start-best">160m</span>
         </div>
-
-        <p class="start-hint">Tahan JALAN dan baca plang. Saat sunyi, berhenti. Jangan menoleh. Matikan senter dan tahan napas.</p>
       </div>
     </section>
 

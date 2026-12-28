@@ -724,7 +724,19 @@ caption.id='malam-dialogue';
 document.body.insertBefore(caption,note);
 style.textContent=style.textContent.replaceAll('#malam-note',':is(#malam-note,#malam-dialogue)')+
  '#malam-dialogue:not([hidden]) + #malam-note{display:none!important}';
-let relayed=false,captionTimer;
+let relayed=false,captionTimer,earliestReply=0;
+// On slower devices the first clip may become playable seconds after the
+// gesture that started the round. Anchor the handoff and reading time to
+// the real voice. Text-only play still uses the authored durations.
+if(opening)window.addEventListener('malam:opening',e=>{
+ if(!running||!spoken||relayed)return;
+ const duration=e.detail*1000;
+ earliestReply=performance.now()+Math.max(6650,duration+540);
+ if(prefs.subtitles===false||document.hidden||caption.dataset.source!==opening.role)return;
+ caption.hidden=false;
+ clearTimeout(captionTimer);
+ captionTimer=setTimeout(()=>caption.hidden=true,duration+200);
+});
 function voice(relay=false){
  if(!running || (relay ? relayed : spoken))return;
  if(relay)relayed=true;else spoken=true;
@@ -823,7 +835,7 @@ function end(){
  watch.hidden=true;pulse();window.dispatchEvent(new Event('malam:room'));
 }
 function begin(){
- spoken=false;rescued=false;
+ spoken=false;rescued=false;earliestReply=0;
  clearScene();
  spent=false;
  lastRun=null;
@@ -897,7 +909,8 @@ function conduct(){
  rest=actions?0:rest+1;actions=0;
  const stalk=turns>=4&&rest>=1||rest>=11||rush;
  if(!stalk&&rest>4)turns=0;
- if(transmission[id] && !relayed && elapsed>=(handoff?12:8))voice(true);
+ if(transmission[id]&&!relayed&&elapsed>=(handoff?12:8)&&
+    !window.AntologiMix?.openingActive&&performance.now()>=earliestReply)voice(true);
  if(elapsed===7 && handoff){
    // A keepsake buys a short reprieve from ambient incidents, never a free win.
    cooldown=12;

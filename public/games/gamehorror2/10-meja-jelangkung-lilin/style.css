@@ -1390,21 +1390,209 @@ html, body {
 #parley button.favorite::after{content:"favorit";color:#ffda90}
 #parley button.familiar::after{content:"ingat";color:#f6a488}
 
-/* Papan kayu dan keping ramalan */
-:root{--dial-ink:#ebbd83}
-.start-title{font:italic 32px/1.12 Georgia,serif;letter-spacing:.03em;color:#ffe5b5;text-shadow:0 2px #672911,0 0 21px #f38633}
-.start-title::before,.start-title::after{display:block;content:"";height:13px;margin:6px auto;width:150px;background:radial-gradient(circle,#ffe5b5 0 2px,#5a2e15 3px 5px,#dfad6d 6px,transparent 7px),linear-gradient(#cea776 0 0) center/100% 1px no-repeat}
-#btn-start,.control-deck .tac-btn{border:3px double #97703f;border-radius:3px 17px;background-image:repeating-linear-gradient(7deg,#10070020 0 3px,#b4743212 4px 5px),linear-gradient(110deg,#66361c55,#220d0555)}
-.hud-top{background:linear-gradient(100deg,#241406,#090503db);border-bottom:3px double #926738}
-.hud-round,.hud-deck{font-family:Georgia,serif;letter-spacing:.05em;color:#ffcf87}
-.pip-dot{box-shadow:0 0 6px #ed8b3b}
-.turn-tag.player{background:#ceab70;color:#271807}
-.turn-tag.entity{background:#350e09;color:#ffb7ae}
-.entity-speech{font-style:italic;color:#f1ce9c}
-.tac-hold-btn{box-shadow:inset 0 0 0 3px #201006,inset 0 0 0 4px #b98e54;border-radius:45%}
+/* ==================== BESPOKE CARVED TEAK WOOD & SMOKE-AGED PARCHMENT UI (ZERO TECH) ==================== */
+:root { --dial-ink: #e8c084; }
 
-#hud-deck-count{position:relative}
-#hud-deck-count::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(115deg,#231202 0 1px,transparent 1px 6px),linear-gradient(90deg,#e7ce92 var(--reading,0%),#9f4334 0)}
+.hud-top {
+  background: url("../shared/ui-textures/10-teak-wood.webp") top center/cover no-repeat;
+  border-bottom: 1.5px solid #96703c;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(235, 194, 118, 0.25);
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 11px 7px;
+}
+.hud-round, .hud-deck {
+  font-family: var(--serif);
+  letter-spacing: 0.06em;
+  color: #f6d79c;
+}
+.hud-deck {
+  background: rgba(18, 9, 4, 0.68);
+  border: 1px solid rgba(206, 158, 86, 0.42);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.pip-dot { box-shadow: 0 0 7px #ed8b3b; }
+.hud-icon {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4b3118, #1a0e06);
+  border: 1px solid #9c7540;
+  color: #f4d8a4;
+}
+
+/* Smoke-Aged Parchment Whisper Slip */
+.whisper-strip {
+  background: url("../shared/ui-textures/10-parchment.webp") center/cover no-repeat;
+  border: 1px solid #8a6434;
+  border-radius: 4px;
+  padding: 6px 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7), inset 0 0 14px rgba(56, 30, 8, 0.35);
+}
+.turn-tag {
+  font-family: var(--serif);
+  font-style: italic;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.turn-tag.player { background: #3b220d; color: #f6ddb0; }
+.turn-tag.entity { background: #6b1616; color: #ffe0da; }
+.entity-inv { color: #54371d; font-family: var(--serif); font-size: 10.5px; }
+.entity-speech {
+  font-family: var(--serif);
+  font-style: italic;
+  color: #261408;
+  text-shadow: none;
+  font-weight: 500;
+}
+
+/* Carved Javanese Teak Wood Table Rim Control Deck */
+.control-deck {
+  background: url("../shared/ui-textures/10-teak-wood.webp") top center/cover no-repeat;
+  border-top: 2px solid #9e7540;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(242, 198, 122, 0.3);
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.wager {
+  background: rgba(16, 9, 4, 0.72);
+  border: 1px solid rgba(196, 148, 78, 0.36);
+  border-radius: 999px;
+  padding: 2px 4px 2px 10px;
+  font-family: var(--serif);
+  color: #ebd0a0;
+}
+.wager button {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4a2a14, #241307);
+  border: 1px solid #a67c44;
+  color: #fbe3b6;
+  font-family: var(--serif);
+  font-size: 10.5px;
+}
+.item-slot {
+  background: url("../shared/ui-textures/10-parchment.webp") center/cover no-repeat;
+  border: 1px solid #8a6434;
+  border-radius: 5px;
+  color: #241307;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52), inset 0 0 10px rgba(68, 38, 12, 0.25);
+}
+.item-slot .item-name { font-family: var(--serif); font-weight: 700; color: #241206; }
+.item-slot .item-hint { color: #5c3c20; }
+.item-slot.empty {
+  background: rgba(18, 10, 5, 0.45);
+  border: 1px dashed rgba(178, 134, 72, 0.28);
+  color: rgba(196, 162, 114, 0.35);
+  box-shadow: none;
+}
+
+/* Brass-Rimmed Carved Wood & Wax Ritual Action Tokens */
+.control-deck .tac-btn {
+  border-radius: 999px;
+  border: 1.5px solid #b5884a;
+  background: radial-gradient(ellipse at 50% 25%, #5c3218, #221006 80%);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 162, 0.32), 0 4px 12px rgba(0, 0, 0, 0.65);
+  color: #fae6c2;
+  min-height: 50px;
+}
+.control-deck .btn-entity {
+  border-color: #c8524a;
+  background: radial-gradient(ellipse at 50% 25%, #6e1c1a, #280908 80%);
+  color: #ffe2dc;
+}
+.control-deck .btn-ask {
+  border-color: #cca25e;
+  background: radial-gradient(ellipse at 50% 25%, #4a3519, #1d1408 80%);
+}
+.control-deck .tac-main {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+}
+.control-deck .tac-sub { font-size: 9px; color: #d8be90; }
+.control-deck .tac-sub:empty { display: none; }
+.tac-hold-btn {
+  border-radius: 999px;
+  border: 2px solid #d45a4c;
+  background: radial-gradient(circle at 45% 30%, #8a1d1c, #340808);
+  box-shadow: 0 0 0 4px rgba(186, 46, 38, 0.16), 0 8px 22px rgba(0, 0, 0, 0.72);
+}
+
+/* Teak & Candlelight Start Screen */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 42%, rgba(28, 14, 5, 0.18) 0%, rgba(7, 4, 2, 0.92) 78%);
+}
+.start-clock {
+  font-family: var(--serif);
+  font-style: italic;
+  color: #d9a762;
+  letter-spacing: 2.5px;
+}
+.start-title {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.08;
+  letter-spacing: 2px;
+  color: #ffebc2;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.96), 0 0 22px rgba(235, 138, 48, 0.35);
+}
+.start-title::before, .start-title::after {
+  display: block;
+  content: "";
+  height: 10px;
+  margin: 8px auto;
+  width: 140px;
+  background: radial-gradient(circle, #ffe8ba 0 2px, #5a2e15 3px 5px, #dfad6d 6px, transparent 7px), linear-gradient(rgba(218, 174, 108, 0.55) 0 0) center/100% 1px no-repeat;
+}
+.start-sub {
+  font-family: var(--serif);
+  font-style: italic;
+  color: #caa97b;
+}
+#btn-start {
+  border-radius: 999px;
+  min-height: 52px;
+  border: 1.5px solid #c99a54;
+  background: url("../shared/ui-textures/10-teak-wood.webp") center/cover no-repeat;
+  color: #fff0d0;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 2.5px;
+  text-shadow: 0 2px 6px #000;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 158, 0.35), 0 10px 28px rgba(0, 0, 0, 0.78);
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(24, 13, 6, 0.72);
+  border: 1px solid rgba(206, 158, 88, 0.34);
+  color: #dec296;
+}
+#bargain:not([hidden]), #lost-seat {
+  border-radius: 999px;
+  background: url("../shared/ui-textures/10-parchment.webp") center/cover no-repeat;
+  color: #2b1508;
+  border: 1.5px solid #8c6232;
+  font-family: var(--serif);
+  font-weight: 700;
+  padding: 5px 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+#hud-deck-count { position: relative; }
+#hud-deck-count::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #e7ce92 var(--reading, 0%), #9f4334 0);
+}
+
+@media (max-height: 700px) {
+  .control-deck { padding: 6px 8px calc(7px + env(safe-area-inset-bottom, 0px)); }
+  .control-deck .tac-btn { min-height: 44px; }
+}
 
 /* Landscape phone — the touch surface and drawing share the same box. */
 @media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){

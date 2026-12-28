@@ -1916,18 +1916,154 @@ html, body {
   }
 }
 
-/* Lingkar segel lilin */
-:root{--dial-ink:#f4c379}
-.start-title{font:normal 27px/1.2 Georgia,serif;letter-spacing:.06em;color:#ffe4ae;text-shadow:0 0 14px #f57823;max-width:10em;margin-inline:auto;border-block:3px double #bc803f;border-radius:50%;padding:9px 0}
-#btn-start,.hold-seal-btn{border:3px double #daa45a;background:radial-gradient(ellipse,#761f15,#300d08);border-radius:50%/33%;color:#ffdc99}
-.hud-top{background:radial-gradient(ellipse at top,#49220ec9,#0b0604c4);border-bottom:1px solid #b4773e6e}
-.candle-rack{border-radius:24px;box-shadow:0 0 15px #ffc54a21,inset 0 0 9px #a7642a47}
-.candle-flame{filter:drop-shadow(0 0 4px #ee7b2e)}
-.pass-name{font-family:Georgia,serif;color:#ffe1b2;text-shadow:0 0 20px #e6954c6b}
-.count-btn{border-radius:50%;border:2px double #7d593b}
-.tac-flame-btn{border-radius:22px 22px 2px 2px;box-shadow:inset 0 0 12px #ae643531}
+/* ==================== BESPOKE WOVEN PANDAN TIKAR & CRIMSON WAX-SEAL RITUAL UI ==================== */
+:root { --dial-ink: #f4c67a; }
 
-.candle-rack:has(.candle-flame:not(.lit)){box-shadow:inset 0 0 10px #a3281940}
+.hud-top {
+  background: url("../shared/ui-textures/13-tikar-weave.webp") center/240px repeat;
+  border-bottom: 1.5px solid rgba(206, 152, 76, 0.45);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78);
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 11px 7px;
+}
+.hud-clock {
+  font-family: var(--serif);
+  color: #fce2b2;
+  letter-spacing: 1.4px;
+}
+.candle-rack {
+  border-radius: 999px;
+  background: rgba(18, 10, 5, 0.78);
+  border: 1px solid rgba(218, 162, 82, 0.46);
+  padding: 4px 11px;
+  box-shadow: 0 0 16px rgba(255, 178, 66, 0.2), inset 0 0 10px rgba(167, 100, 42, 0.35);
+}
+.candle-flame { filter: drop-shadow(0 0 5px #f0842c); }
+.candle-rack:has(.candle-flame:not(.lit)) { box-shadow: inset 0 0 10px rgba(163, 40, 25, 0.4); }
+.hud-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4a2e17, #1a0f07);
+  border: 1px solid #a87b42;
+  color: #f6dcb0;
+}
+
+/* Woven Tikar Pass-Phone Veil + Circular Embossed Crimson Wax-Seal Hold Medallion */
+.phase-veil {
+  background: radial-gradient(ellipse at 50% 45%, rgba(16, 10, 6, 0.84) 0%, rgba(7, 4, 3, 0.96) 80%);
+}
+.pass-name {
+  font-family: var(--serif);
+  font-style: italic;
+  color: #ffe6b8;
+  text-shadow: 0 0 24px rgba(235, 148, 68, 0.48), 0 4px 12px #000;
+}
+.hold-seal-btn {
+  width: 144px;
+  height: 144px;
+  min-height: 144px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 3px double #e2ab62;
+  background: radial-gradient(circle at 38% 30%, #a22420 0%, #641110 56%, #340808 100%);
+  box-shadow: 0 0 0 6px rgba(154, 32, 28, 0.22), 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 2px 10px rgba(255, 198, 162, 0.3);
+  color: #fff0d0;
+  gap: 5px;
+}
+.hold-seal-btn .hold-main {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+}
+.hold-seal-btn .hold-sub:empty { display: none; }
+
+/* Woven Tikar Start Setup Card */
+.start-veil {
+  background: radial-gradient(ellipse at 50% 35%, rgba(28, 15, 6, 0.2) 0%, rgba(7, 4, 3, 0.94) 76%);
+}
+.start-clock {
+  font-family: var(--serif);
+  font-style: italic;
+  color: #dda962;
+}
+.start-title {
+  font: 400 30px/1.15 var(--serif);
+  letter-spacing: 3px;
+  color: #ffebc0;
+  text-shadow: 0 0 20px rgba(245, 134, 42, 0.48), 0 4px 14px #000;
+  max-width: none;
+  margin-inline: auto;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.start-title::after {
+  content: "";
+  display: block;
+  width: 130px;
+  height: 2px;
+  margin: 10px auto 0;
+  background: linear-gradient(90deg, transparent, #d99f54, transparent);
+}
+.start-setup {
+  background: url("../shared/ui-textures/13-tikar-weave.webp") center/240px repeat;
+  border: 1.5px solid rgba(206, 154, 78, 0.45);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 224, 164, 0.2);
+}
+.count-btn {
+  border-radius: 50%;
+  border: 1.5px solid #9c7442;
+  background: rgba(20, 12, 6, 0.82);
+  color: #f2d8aa;
+}
+.count-btn.active {
+  border-color: #f4be6a;
+  background: radial-gradient(circle at 38% 30%, #8c2a1c, #3e100a);
+  color: #fff2d6;
+  box-shadow: 0 0 12px rgba(235, 134, 52, 0.4);
+}
+.solo-chip {
+  border-radius: 999px;
+  border: 1.5px solid #9c7442;
+  background: rgba(20, 12, 6, 0.82);
+}
+#btn-start {
+  border-radius: 999px;
+  min-height: 50px;
+  border: 2px solid #dfa75e;
+  background: radial-gradient(ellipse at 50% 20%, #98221c, #440c0a);
+  color: #fff2d4;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 2.4px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 168, 0.35), 0 8px 24px rgba(0, 0, 0, 0.78);
+}
+.sensor-chip {
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(20, 12, 6, 0.72);
+  border: 1px solid rgba(206, 154, 78, 0.32);
+  color: #e2c598;
+}
+.tac-flame-btn {
+  border-radius: 999px;
+  border: 2px solid #e0a65a;
+  background: radial-gradient(ellipse at 50% 20%, #7c3814, #2b1207);
+  box-shadow: 0 0 18px rgba(235, 146, 52, 0.25);
+}
+.vote-sheet, .secret-sheet {
+  background: url("../shared/ui-textures/13-tikar-weave.webp") center/240px repeat;
+  border: 1.5px solid rgba(206, 154, 78, 0.42);
+  border-radius: 10px;
+}
+
+@media (max-height: 700px) {
+  .hold-seal-btn { width: 118px; height: 118px; min-height: 118px; }
+  .start-setup { padding: 8px 10px; }
+}
 
 /* Leave room for the active SOLO+5 label on compact screens. */
 .setup-bar .count-row { min-width:0 }

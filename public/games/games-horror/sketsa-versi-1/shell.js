@@ -67,7 +67,7 @@ function show(id, on) { $(id).classList.toggle('on', on); }
 const tx = t => (typeof Kendali !== 'undefined' && Kendali.sentuh) && t ? (GAME.sentuh || []).reduce((s, [a, b]) => s.replace(a, b), t) : t;
 function ob(t) {
   const e = $('#ob'); if (!e) return;
-  const s = t ? tx(t) : '';
+  const s = t ? tx(t.replace('dengarkan langkah & pintu', 'simak langkah')) : '';
   if (s === obT) return;
   obT = s;
   e.innerHTML = s ? aman(s).replace(/\[([^\]]+)\]/g, (_, k) => `<b>${k}</b>`) : '';
@@ -89,7 +89,7 @@ function cue(t, x, z, d) {
 }
 function texts() { if (capT > 0 && (capT -= dt) <= 0) $('#cap').style.opacity = 0; if (sndT > 0 && (sndT -= dt) <= 0) $('#snd').style.opacity = 0; }
 let pr = '', br = -1;
-function prompt(t, bar = 0) { if (t !== pr) { pr = t; $('#pr').innerHTML = t ? '<span><b>E</b>' + t + '</span>' : ''; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
+function prompt(t, bar = 0) { if (t !== pr) { pr = t; $('#pr').innerHTML = t ? '<span class="pr-box"><i class="c tl" aria-hidden="true"></i><i class="c tr" aria-hidden="true"></i><i class="c bl" aria-hidden="true"></i><i class="c br" aria-hidden="true"></i><i class="seal" aria-hidden="true"></i><b>E</b><em>' + aman(t) + '</em></span>' : ''; } const b = Math.round(bar * 50); if (b !== br) { br = b; $('#bar').style.display = b ? 'block' : 'none'; $('#bar i').style.width = b * 2 + '%'; } }
 
 /* ---------- kartu cerita: [[judul, isi, detik, fn?, gbr?], ...] ---------- */
 let deck = null;
@@ -114,7 +114,7 @@ function nextCard() {
 const tab = id => { for (const p of ['pMain', 'pTant', 'pGal', 'pHow', 'pSet']) { const e = $('#' + p); if (e) e.hidden = p !== id; } };
 function segarTant() {
   const n = ['mutSatu', 'mutRedup', 'mutPanjang'].filter(k => opt[k]).length;
-  const b = $('#bTant'); if (b) b.textContent = n ? `Mode Tantangan (${n} aktif)` : 'Mode Tantangan';
+  const b = $('#bTant'); if (b) b.textContent = n ? `Tantangan (${n})` : 'Tantangan';
   for (const k of ['mutSatu', 'mutRedup', 'mutPanjang']) { const e = $('#' + k); if (e) e.checked = !!opt[k]; }
 }
 function toMenu() {
