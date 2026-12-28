@@ -322,18 +322,31 @@ const SENJU_STANDALONE_GAMES = [
   },
 ];
 
-function rewriteCopiedRelativePaths(rootDir) {
+function stripNestedServiceWorker(rootDir) {
   const htmlPath = path.join(rootDir, 'index.html');
   if (fs.existsSync(htmlPath)) {
     const raw = fs.readFileSync(htmlPath, 'utf8');
-    const fixed = raw
-      .replace(/(["'])\/(assets|audio|manifest\.json|icon-512\.(?:svg|png))/g, '$1./$2')
-      .replace(/navigator\.serviceWorker\.register\([^)]*\)/g, 'Promise.resolve()');
+    const fixed = raw.replace(
+      /navigator\.serviceWorker\s*\.register\([\s\S]*?\)/g,
+      'Promise.resolve()'
+    );
     if (fixed !== raw) writeFileSafe(htmlPath, fixed);
   }
   const swPath = path.join(rootDir, 'sw.js');
   if (fs.existsSync(swPath)) {
     try { fs.rmSync(swPath, { force: true }); } catch {}
+  }
+}
+
+function rewriteCopiedRelativePaths(rootDir) {
+  const htmlPath = path.join(rootDir, 'index.html');
+  if (fs.existsSync(htmlPath)) {
+    const raw = fs.readFileSync(htmlPath, 'utf8');
+    const fixed = raw.replace(
+      /(["'])\/(assets|audio|manifest\.json|icon-512\.(?:svg|png))/g,
+      '$1./$2'
+    );
+    if (fixed !== raw) writeFileSafe(htmlPath, fixed);
   }
   const assetsDir = path.join(rootDir, 'assets');
   if (fs.existsSync(assetsDir)) {
@@ -368,6 +381,7 @@ for (const entry of SENJU_STANDALONE_GAMES) {
   if (entry.rewriteRootPaths) {
     rewriteCopiedRelativePaths(destDir);
   }
+  stripNestedServiceWorker(destDir);
   injectWarungIndieBridge(path.join(destDir, 'index.html'));
   pruneNonRuntime(destDir);
   senjuSynced++;

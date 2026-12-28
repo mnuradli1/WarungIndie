@@ -67,7 +67,7 @@ import { shareKartuNyali } from '../lib/shareCard';
 import { useGameSnapshot } from '../lib/useGameSnapshot';
 import { studioSlug } from '../lib/studios';
 import { formatPlaytime, suggestGames } from '../lib/suggest';
-import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
+import { ensureCleanGameServiceWorkers, toIframeUrl } from '../lib/swCleanup';
 import { thumb, webpImg } from '../lib/thumb';
 import { suitsDevice, type Game, type GameReview } from '../types/game';
 import { AchievementList } from './AchievementList';
@@ -530,7 +530,10 @@ export const GameDetailView: React.FC = () => {
 
   const primaryCol = useMemo(() => {
     if (!game) return CURATED_COLLECTIONS[0];
-    for (const slug of ['horor-3d-browser', 'cctv-dan-cerita', 'horor-indonesia', 'horor-hp']) {
+    const order = isHorror(game)
+      ? ['horor-3d-browser', 'cctv-dan-cerita', 'horor-indonesia', 'horor-hp']
+      : ['balap-dan-strategi-3d', 'horor-pc-dan-hp'];
+    for (const slug of order) {
       const col = CURATED_COLLECTIONS.find((c) => c.slug === slug);
       if (col && getCollectionGames(col, [game]).length > 0) return col;
     }
@@ -899,7 +902,7 @@ export const GameDetailView: React.FC = () => {
                     ref={inlineIframeRef}
                     data-night-game={night ? game.id : undefined}
                     key={`${game.id}-${inlineReloadKey}`}
-                    src={game.playUrl}
+                    src={toIframeUrl(game.playUrl)}
                     title={t(`Main ${game.title} di WarungIndie`, `Play ${game.title} on WarungIndie`)}
                     onLoad={() => {
                       setInlineLoaded(true);

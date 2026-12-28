@@ -61,6 +61,15 @@ for (const g of PLAYABLE_GAMES) {
       if (!html.includes('warungindie-bridge.js')) {
         errors.push(`Tag warungindie-bridge.js tidak ada di ${g.playUrl}`);
       }
+      if (/navigator\.serviceWorker\s*\.register\(/.test(html)) {
+        errors.push(`Registrasi nested Service Worker masih aktif di ${g.playUrl} (memicu bug 308 ERR_FAILED di iframe Cloudflare Pages)`);
+      }
+      if (g.playUrl.includes('/senjustudio/')) {
+        const nestedSw = path.join(path.dirname(htmlFull), 'sw.js');
+        if (fs.existsSync(nestedSw)) {
+          errors.push(`Nested sw.js masih ada di ${path.dirname(g.playUrl)} (harus dibuang saat sync)`);
+        }
+      }
     }
     if (!bridgeSrc.includes(`id: '${g.id}'`)) {
       errors.push(`Game id '${g.id}' belum terdaftar di GAME_MAP warungindie-bridge.js`);

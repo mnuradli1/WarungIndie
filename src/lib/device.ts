@@ -133,12 +133,14 @@ const prefetchedUrls = new Set<string>();
 
 /** Prefetch HTML game saat kursor mengarah ke kartu atau halaman detail dibuka agar mulai instan. */
 export function prefetchGameUrl(playUrl?: string) {
-  if (typeof document === 'undefined' || !playUrl || prefetchedUrls.has(playUrl)) return;
-  prefetchedUrls.add(playUrl);
+  if (typeof document === 'undefined' || !playUrl) return;
+  const href = playUrl.replace(/\/index\.html([?#].*)?$/, '/$1');
+  if (prefetchedUrls.has(href)) return;
+  prefetchedUrls.add(href);
   try {
     const link = document.createElement('link');
     link.rel = 'prefetch';
-    link.href = playUrl;
+    link.href = href;
     link.as = 'document';
     document.head.appendChild(link);
   } catch {

@@ -1,12 +1,12 @@
-const CLEANUP_FLAG = 'wi_sw_fix_kalang_v10';
-const LEGACY_KALANG_CACHE = /^kalang-17-v[0-9]$/;
+const LEGACY_GAME_CACHE_RE = /^(kalang-17-v[0-9]|aow3d-|aow2d-|archipelago-|stn-)/i;
 
 let cleanupPromise: Promise<void> | null = null;
 
 /**
- * Membersihkan Service Worker lama Taman Satwa Kalang (kalang-17-v9) yang
- * menyimpan respons redirect 308 Cloudflare Pages sehingga membuat iframe gagal
- * dimuat (ERR_FAILED) pada kunjungan kedua.
+ * Membersihkan Service Worker bersarang di bawah /games/* (seperti aow3d-studio-v1
+ * atau kalang-17-v9) yang menyimpan respons redirect 308 Cloudflare Pages sehingga
+ * membuat iframe game gagal dimuat (ERR_FAILED) di browser pengunjung.
+ * Dijalankan cepat setiap sesi sebelum iframe dimuat agar tidak ada SW game lama tersisa.
  */
 export function ensureCleanGameServiceWorkers(): Promise<void> {
   if (cleanupPromise) return cleanupPromise;
@@ -14,37 +14,37 @@ export function ensureCleanGameServiceWorkers(): Promise<void> {
     try {
       if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
-      let alreadyCleaned = false;
-      try {
-        alreadyCleaned = window.localStorage.getItem(CLEANUP_FLAG) === '1';
-      } catch {
-        // private mode / storage blocked
-      }
+      const tasks: Array<Promise<unknown>> = [];
 
-      let hasLegacyCache = false;
       if ('caches' in window) {
-        const keys = await window.caches.keys();
-        for (const k of keys) {
-          if (LEGACY_KALANG_CACHE.test(k)) {
-            hasLegacyCache = true;
-            await window.caches.delete(k).catch(() => {});
-          }
-        }
+        tasks.push(
+          window.caches
+            .keys()
+            .then((keys) =>
+              Promise.all(
+                keys
+                  .filter((k) => LEGACY_GAME_CACHE_RE.test(k))
+                  .map((k) => window.caches.delete(k).catch(() => false))
+              )
+            )
+            .catch(() => {})
+        );
       }
 
-      if (!alreadyCleaned || hasLegacyCache) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(
-          regs
-            .filter((reg) => reg.scope.includes('/games/'))
-            .map((reg) => reg.unregister().catch(() => false))
-        );
-        try {
-          window.localStorage.setItem(CLEANUP_FLAG, '1');
-        } catch {
-          // ignore
-        }
-      }
+      tasks.push(
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) =>
+            Promise.all(
+              regs
+                .filter((reg) => reg.scope.includes('/games/'))
+                .map((reg) => reg.unregister().catch(() => false))
+            )
+          )
+          .catch(() => {})
+      );
+
+      await Promise.all(tasks);
     } catch {
       // Never block game launch if SW API is unavailable
     }
@@ -52,7 +52,17 @@ export function ensureCleanGameServiceWorkers(): Promise<void> {
   return cleanupPromise;
 }
 
-/** Mendaftarkan Service Worker ringan milik host WarungIndie (untuk PWA installable & cache aset hashed). */
+/**
+ * Mengubah `/games/.../index.html` menjadi `/games/.../` supaya Cloudflare Pages
+ * langsung mengembalikan HTTP 200 tanpa redirect 308 (menghindari bug ERR_FAILED
+ * pada iframe ketika Service Worker lama masih aktif di browser pengunjung).
+ */
+export function toIframeUrl(playUrl?: string): string | undefined {
+  if (!playUrl) return playUrl;
+  return playUrl.replace(/\/index\.html([?#].*)?$/, '/$1');
+}
+
+/** Mendaftarkan Service Worker ringan milik host WarungIndie (PWA & cache aset immutable, tanpa mencegat navigasi). */
 export function registerHostServiceWorker(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   const okProto =
@@ -67,7 +77,10 @@ export function registerHostServiceWorker(): void {
       ensureCleanGameServiceWorkers()
         .catch(() => {})
         .finally(() => {
-          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+          navigator.serviceWorker
+            .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+            .then((reg) => reg.update().catch(() => {}))
+            .catch(() => {});
         });
     },
     { once: true }

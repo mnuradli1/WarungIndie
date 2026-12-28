@@ -50,7 +50,7 @@ import {
 } from '../lib/device';
 import { useGameSnapshot } from '../lib/useGameSnapshot';
 import { suggestGames } from '../lib/suggest';
-import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
+import { ensureCleanGameServiceWorkers, toIframeUrl } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
 import { isUiSoundEnabled, playSoftPop, setUiSoundEnabled } from '../lib/uiSound';
 import { useFocusTrap } from '../lib/useFocusTrap';
@@ -890,7 +890,7 @@ export const WebArcadePlayer: React.FC = () => {
             ref={iframeRef}
             data-night-game={night ? game.id : undefined}
             key={`${game.id}-${reloadKey}`}
-            src={game.playUrl}
+            src={toIframeUrl(game.playUrl)}
             title={t(`Main ${game.title} di WarungIndie`, `Play ${game.title} on WarungIndie`)}
             onLoad={() => {
               setIframeLoaded(true);

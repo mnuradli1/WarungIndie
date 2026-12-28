@@ -1,9 +1,13 @@
 /* WarungIndie Host Service Worker — lightweight PWA installability & immutable asset cache.
- * NEVER caches /api/*, /admin/*, or redirect responses (prevents ERR_FAILED in iframes). */
-const CACHE_NAME = 'warungindie-host-v1';
+ * IMPORTANT: NEVER intercepts navigate requests or HTML documents so Cloudflare Pages
+ * 308 Pretty URL redirects (e.g. /games/.../index.html -> /games/.../) are always handled
+ * natively by the browser and NEVER trigger ERR_FAILED inside game iframes. */
+const CACHE_NAME = 'warungindie-host-v2';
 
 const IMMUTABLE_PATH_RE =
   /^\/(assets\/|art\/(kecil|webp)\/|screenshots\/webp\/|games\/senjustudio\/[^/]+\/assets\/)/;
+
+const LEGACY_GAME_CACHE_RE = /^(kalang-17-v|aow3d-|aow2d-|archipelago-|stn-)/i;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -16,7 +20,11 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('warungindie-host-') && k !== CACHE_NAME)
+            .filter(
+              (k) =>
+                (k.startsWith('warungindie-host-') && k !== CACHE_NAME) ||
+                LEGACY_GAME_CACHE_RE.test(k)
+            )
             .map((k) => caches.delete(k))
         )
       )
@@ -29,6 +37,9 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
+  // Never intercept page or iframe navigations / HTML documents (prevents 308 redirect ERR_FAILED)
+  if (request.mode === 'navigate') return;
+
   let url;
   try {
     url = new URL(request.url);
@@ -37,6 +48,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('.html') || url.pathname.endsWith('/')) return;
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/admin')) return;
   if (request.headers.has('range')) return;
 
@@ -54,14 +66,6 @@ self.addEventListener('fetch', (event) => {
           });
         })
       )
-    );
-    return;
-  }
-
-  // Navigation requests: Network-First with graceful fallback to cached shell
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(() => caches.match('/'))
     );
   }
 });
