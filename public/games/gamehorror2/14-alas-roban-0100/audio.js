@@ -430,6 +430,33 @@
     }
   }
 
+  // Front and rear tyres crossing one raised road stud. Keep the low thunk
+  // underneath the hazard horn, even when steering back over the same line.
+  var lastStud=-1;
+  function playRoadStud(side,speed) {
+    if(!ensureAudio()||muted||!driveActive||!noiseBuf||!ambBedGain)return;
+    var now=ctx.currentTime;
+    if(now>=lastStud&&now-lastStud<.26)return;
+    lastStud=now;
+    var src=ctx.createBufferSource(),body=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=noiseBuf;
+    body.type='bandpass';body.frequency.setValueAtTime(212,now);
+    body.frequency.exponentialRampToValueAtTime(122,now+.22);body.Q.value=1.8;
+    src.connect(body);body.connect(g);
+    if(ctx.createStereoPanner){
+      var pan=ctx.createStereoPanner();pan.pan.value=side*.62;
+      g.connect(pan);pan.connect(ambBedGain);
+    }else g.connect(ambBedGain);
+    var rear=clamp(9/Math.max(1,speed),.10,.21);
+    for(var n=0;n<2;n++){
+      var start=now+n*rear;
+      g.gain.setValueAtTime(.0001,start);
+      g.gain.exponentialRampToValueAtTime(n?.13:.21,start+.006);
+      g.gain.exponentialRampToValueAtTime(.0001,start+.094);
+    }
+    src.start(now);src.stop(now+rear+.11);
+  }
+
   // Stick-slip wet rubber windshield wiper sweep
   function playWiperSwish(dir) {
     if (!ensureAudio() || muted || !driveActive) return;
@@ -830,6 +857,7 @@
     stopDriveLoop: stopDriveLoop,
     updateDrive: updateDrive,
     playWiperSwish: playWiperSwish,
+    playRoadStud: playRoadStud,
     playHorn: playHorn,
     playPhantomTruckHorn: playPhantomTruckHorn,
     playBeamToggle: playBeamToggle,

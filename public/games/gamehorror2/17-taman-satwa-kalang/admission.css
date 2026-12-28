@@ -1663,7 +1663,20 @@ body:has(#intake17) #sound { display:none }
 
 #hud.checking17 #use.echoReady { color:#ffe7a8; opacity:1; border:2px solid #f0c063 }
 #hud #hint.borrow17:not(:empty):not(.trialPrompt){top:30%;border-bottom:2px solid #edc069;letter-spacing:.07em;background:#142723eb;color:#f7d599}
-@media (orientation:portrait) {#hud #hint.borrow17:not(:empty):not(.trialPrompt){top:26%}}
+@media (orientation:portrait) {#hud #hint.borrow17:not(:empty):not(.trialPrompt){top:max(26%,154px)}}
+
+/* Read the paper and the spoken cue at the same time. At the shortest
+   aspect ratios put the cue between the compass and the action. */
+#hud.checking17 #note:not(:empty) { top:36%; line-height:1.18 }
+@media (orientation:portrait) {
+  #hud.checking17 #note:not(:empty) { top:33% }
+}
+@media (max-height:525px) and (orientation:landscape) {
+  #hud.checking17 #hint.borrow17:not(:empty):not(.trialPrompt) { top:32% }
+  #hud.checking17 #hint.borrow17 + #note:not(:empty) {
+    top:calc(32% - 5px);transform:translate(-50%,-100%);padding:2px 8px;max-width:64%
+  }
+}
 
 #radio17 {
   left:50%; top:79%; transform:translateX(-50%);
@@ -2130,3 +2143,46 @@ body.always17 #hud #wind17 #check17[aria-pressed=true] {border-color:#77e9ba}
 #screen.log #proof18 #text18{font-style:italic;color:#ffda9c}
 #screen.log #proof18 #text18:empty{display:none}
 @media(max-width:500px){#screen.log #proof18 p{font-size:15px}#screen.log #proof18 span{font-size:10px}}
+
+/* Animal Hospital. The striped safe zone stays readable without colour. */
+#screen.log #card:has(#pulseEast){width:min(554px,96vw);padding:clamp(11px,3vh,24px) 16px 16px 36px}
+#screen.log #card:has(#pulseEast) h2{margin:8px 0 11px;font-size:clamp(27px,5vh,38px)}
+#screen.log #card:has(#pulseEast)>button {min-height:46px;margin:5px 6px 0 0;font-size:13px;padding-inline:13px;touch-action:pan-y}
+#screen.log #card:has(#pulseEast)>button.primary {width:100%;margin-right:0}
+#screen.log #card:has(#pulseEast) p{margin:0 0 6px;font:16px/1.25 Georgia}
+#screen.log #card .treat17 {font:700 13px/1.7 monospace;color:#ffd897;letter-spacing:.07em}
+#screen.log #pulseEast {height:clamp(45px,11vh,90px);position:relative;margin:14px 0 9px;
+ background:repeating-linear-gradient(#d4ffd70c 0 1px,transparent 1px 8px),repeating-linear-gradient(90deg,#d4ffd70c 0 1px,transparent 1px 8px),#081312;
+ box-shadow:0 0 0 1px #675948,inset 0 0 16px #000; color:#a98047}
+#screen.log #pulseEast:before{position:absolute;inset:0 32%;border-inline:1px dashed #b3f9be;background:repeating-linear-gradient(-45deg,#70e6b44a 0 5px,#1b5e41a3 5px 10px);content:""}
+#screen.log #pulseEast svg{opacity:.89;width:100%;height:100%;position:absolute;inset:0}
+#screen.log #pulseEast.ready17{color:#9cffbd}
+#screen.log #pulseEast span{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:#fff2c9;box-shadow:0 0 8px #fff3d9;z-index:1}
+#screen.log #pulseRead17 {display:block;text-align:center;color:#ffbd86;font:700 13px/1.22 monospace}
+#screen.log #pulseRead17:empty{display:none}
+#screen.log #pulseEast.ready17+#pulseRead17{color:#b3ffd1}
+@media(max-width:414px){
+  #screen.log #card:has(#pulseEast)>button{padding-inline:8px;min-width:44px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #screen.log #card:has(#pulseEast){max-height:96dvh;width:min(660px,96vw);padding-block:11px}
+ #screen.log #card:has(#pulseEast)>small:first-child{display:none}
+ #screen.log #card:has(#pulseEast) h2{padding-bottom:5px;margin:0 0 4px;font-size:24px}
+ #screen.log #card:has(#pulseEast)>button{padding-inline:9px;min-height:44px;margin-top:2px}
+ #screen.log #card:has(#pulseEast)>button.primary {margin-right:5px;width:auto}
+}
+
+/* A response at the bus window, on the same strip as the skip control. */
+#film.atWindow17 #decide{height:max(11%,48px);gap:14px}
+#film.atWindow17 #sub{bottom:max(13%,52px)}
+#film.atWindow17 #decide button{min-height:44px;cursor:pointer}
+#film.atWindow17 #tapGlass17{
+  color:#282218;
+  font:bold 13px monospace;
+  letter-spacing:.045em;
+  min-width:min(48vw,176px);
+  background:var(--stock17),#f2d19c;
+  clip-path:var(--cut17)
+}
+#film.atWindow17 #tapGlass17:disabled{opacity:.5}
+#film.atWindow17 #tapGlass17:active{background-color:#8cdfc7}

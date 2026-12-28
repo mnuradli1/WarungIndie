@@ -4196,6 +4196,9 @@ export const GAMES: Game[] = [
     keymaps: [
       { key: 'S atau ↓', touchKey: 'Tarik Sendiri', action: 'Tarik satu bilah untuk dirimu' },
       { key: 'W atau ↑', touchKey: 'Sodorkan', action: 'Sodorkan bilah ke seberang' },
+      { key: 'Q', touchKey: 'Tanya', action: 'Tanya jelangkung. Tekan lagi untuk membantah jawabannya.' },
+      { key: 'F', touchKey: 'Rebut Bilah', action: 'Curi tarikan bonus lawan sekali tiap babak. Kutukan memadamkan lilinmu.' },
+      { key: 'G', touchKey: 'Percepat Lawan', action: 'Percepat giliran beruntun. Tempo pulih saat kamu bisa bertindak.' },
       { key: '1–4', touchKey: 'Barang', action: 'Pilih barang ritual' },
       { key: 'R', touchKey: 'Relakan Giliran', action: 'Relakan giliran saat terikat garam' },
       { key: 'Tahan Spasi', touchKey: 'Lindungi Lilin', action: 'Lindungi api saat angin datang' },
@@ -4519,7 +4522,7 @@ export const GAMES: Game[] = [
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
     bothDevices: true,
-    deviceNote: 'Mobil melaju otomatis. Tahan Kiri atau Kanan untuk membelok, Rem untuk melambat dan Spion untuk memeriksa jok.',
+    deviceNote: 'Mobil melaju sendiri. Segitiga putih di panel atas menunjukkan lajurnya. Tahan Kiri atau Kanan untuk menghindari tanda rintangan, lalu cek jok lewat Spion.',
     coverImage: '/art/alas-roban-0100.jpg',
     screenshots: [
       { src: '/art/alas-roban-0100.jpg', caption: 'Key Art — Jalur hutan jati Alas Roban pukul 01:00 dengan penampakan di depan lampu & spion tengah.', badge: 'KEY ART' },

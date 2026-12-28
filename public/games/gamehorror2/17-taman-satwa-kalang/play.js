@@ -717,6 +717,12 @@ onkeydown = (e) => {
   keys[e.code] = true;
   if (e.repeat) return;
   if (mode === "film") {
+    if(windowSeat17.active()&&["KeyE","Space","Enter"].includes(e.code)){
+      if(document.activeElement===$("decide").lastElementChild && e.code!=="KeyE")return;
+      e.preventDefault();
+      if(e.code!=="Space"||!config.bindings?.Space)windowSeat17.knock();
+      return;
+    }
     if(platform17.key(e.code)){e.preventDefault();return}
     if (["Space", "Escape", "Enter"].includes(e.code)) {
       e.preventDefault();
@@ -907,10 +913,7 @@ function visitorCanWalk(x, z, r = 0.36) {
         [-60, -20, 20, 60].some((v) => Math.abs(z - v + 3.48) < 0.29),
     ) &&
     !lamps.some((l) => (x - l.x) ** 2 + (z - l.z) ** 2 < r * r) &&
-    !(
-      Math.abs(x) > 105.6 &&
-      [-49, -30, -9, 10, 31, 49].some((v) => Math.abs(z - v) < 1.75)
-    ) &&
+    !benchSolid17(x,z,r) &&
     Math.hypot(x - 1.55, z) > 1.22 &&
     !spots.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < 1) &&
     !relays.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < 1) &&

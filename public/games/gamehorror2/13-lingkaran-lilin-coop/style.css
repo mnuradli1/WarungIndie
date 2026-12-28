@@ -2024,3 +2024,69 @@ html, body {
     #pass-secret .choice-sub { font-size:12px }
   }
 }
+
+/* Keep the timer in sight while the notes scroll. A voice replaces the
+   redundant title in the header, never a clue, a ballot or the clock. */
+#view-vote .vote-sheet { min-height:0; overscroll-behavior:contain }
+#view-vote .vote-sheet > * { flex-shrink:0 }
+#view-vote .suspect-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#view-vote :is(.suspect-name,.suspect-hint,.vote-result-box,.vote-actions button) { overflow-wrap:anywhere }
+#view-vote .suspect-card:focus-visible { outline:2px solid #f8d69f; outline-offset:-3px }
+#view-vote .suspect-meta { color:#baaf9b }
+#view-vote .suspect-hint { color:#cdc0ad }
+#vote-result-box,#vote-continue-bar { order:-1 }
+@media not all and (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  body { --vote-top:calc(55px + env(safe-area-inset-top,0px)) }
+  #view-vote {
+    padding:calc(var(--vote-top) + 75px) 10px calc(7px + env(safe-area-inset-bottom,0px));
+    overflow:hidden
+  }
+  #view-vote .vote-head {
+    position:absolute; top:var(--vote-top); left:11px; right:11px; height:75px;
+    padding:5px 8px; background:linear-gradient(108deg,#29190d,#110a07);
+    border-top:1px solid #684427; gap:6px
+  }
+  #view-vote .vote-title { font-size:clamp(15px,4vw,18px) }
+  #view-vote .vote-sheet { overflow-y:auto; margin:0; touch-action:pan-y; scrollbar-width:thin }
+  #view-vote .vote-clue-summary { font-size:13px; line-height:1.4; border:none; padding:0 }
+  #view-vote .suspect-name { font-size:13px }
+  #view-vote .suspect-card { min-height:44px }
+  @media (max-height:700px) { body { --vote-top:calc(44px + env(safe-area-inset-top,0px)) } }
+  @media (max-width:1039px) {
+    body:has(#malam-dialogue:not([hidden])) #view-vote .vote-head>div:first-child { visibility:hidden }
+    html body:has(#view-vote:not([hidden])) #malam-dialogue {
+      top:calc(var(--vote-top) + 37px); left:max(15px,50vw - 215px); width:min(100vw - 106px,354px);
+      transform:translateY(-50%); background:none; padding:3px 6px; font:italic 13px/1.3 Georgia,serif;
+    }
+    @media (max-width:359px) {
+      html body:has(#view-vote:not([hidden])) #malam-dialogue { font-size:12px; line-height:1.23 }
+    }
+  }
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  #view-vote .vote-sheet { scroll-padding:4px 0 }
+  #view-vote:not(.find-sari) { padding-bottom:56px }
+  #view-vote .vote-actions {
+    position:absolute; bottom:4px; left:calc(var(--land-scene) + 6px); right:6px;
+    padding:2px 0; align-items:stretch; min-height:48px
+  }
+  #view-vote .vote-actions button { min-width:0; overflow-wrap:anywhere }
+  #view-vote .vote-head { gap:4px; top:4px }
+  #view-vote .vote-head>div:first-child { min-width:0 }
+  #view-vote .vote-title { font-size:clamp(14px,2.2vw,18px); line-height:1.1 }
+  #view-vote .suspect-wrap { overscroll-behavior:contain; touch-action:pan-y }
+  @media (max-width:735px) {
+    #view-vote #vote-eyebrow { display:none }
+    #view-vote .vote-timer { padding:4px; font-size:13px }
+    #view-vote .suspect-hint { font-size:11px; line-height:1.21 }
+    #view-vote .suspect-wrap { top:50px; max-height:calc(100% - 122px) }
+    html body:has(#view-vote:not([hidden])) #malam-dialogue { line-height:1.2; font-size:12px }
+  }
+}
+
+/* Leave the night clock clear of the candle rack. The result of shielding
+   comes first, with space for witness statements on taller phones. */
+@media (orientation:portrait) {
+  #view-night { padding-top:calc(59px + env(safe-area-inset-top,0px)) }
+  #night-clue-list { max-height:clamp(120px,23dvh,190px); overflow-wrap:anywhere }
+}

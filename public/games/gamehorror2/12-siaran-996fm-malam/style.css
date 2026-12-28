@@ -1390,3 +1390,6 @@ html, body {
     #console-deck:not(:has(#tape:not([hidden]))) .hw-btn { min-height:clamp(54px,16dvh,76px) }
   }
 }
+
+/* Keep the filtered result legible on a narrow receiver. */
+#caller-panel.ringing .caller-meta { font-size:10.5px; color:#e4d2b2; flex-shrink:0 }

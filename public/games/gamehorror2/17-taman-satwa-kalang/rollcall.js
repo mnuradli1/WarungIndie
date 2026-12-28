@@ -148,6 +148,7 @@ const rollCall17=(()=>{
     if(tracked(b))run.pin="main";
     earn("firstKnock");
     if(kept().length===3)earn("rollCall");
+    if(kept().length===pens.size)earn("fullHouse17");
     return true;
   }
   function record(b){
@@ -183,7 +184,7 @@ const rollCall17=(()=>{
     sheet("SERVICES  /  017   ·   "+saved.length+" OF 15", "Night Roster",
       '<section id="nameCard17"><div><button id="call17" type="button" '+(muted?'disabled>MUTED':'aria-label="Hear '+row.title+' call">▶ CALL')+'</button><svg aria-hidden="true" viewBox="0 0 100 100"><path fill-rule="evenodd" d="'+gateworks17.mark(row.id)+'"/></svg><b>'+(known?roster[row.id][0]+"  /  ":"")+row.title+
       '</b><p>'+copy+'</p>'+(row.done?'':'<aside>'+row.tip+'</aside>')+'</div><article>'+grid+'</article></section><p>'+
-      (saved.length>=3?"Roll call unlocked at the south gate.":"Return three names to open a new choice at the south gate.")+'</p>',actions,back);
+      (saved.length===pens.size?"Read the roster at the gate. Watch the last window.":saved.length>=3?"Roll call unlocked. Return all 15 names to see who boards the bus.":"Return three names to open a new choice at the south gate.")+'</p>',actions,back);
     const node=$("nameCard17");
     $("call17").onclick=e=>ambience.sampleCall(row.id,e.currentTarget);
     for(const btn of node.querySelectorAll("[data-kid]"))btn.onclick=()=>{
@@ -303,6 +304,10 @@ const rollCall17=(()=>{
     ids=[...new Set(Array.isArray(chosen)?chosen.filter(id=>pens.has(id)):[])];
     if(ids.length<3)ids=[6,2,0];
     film.registerSeconds=3.6*Math.ceil(ids.length/3);
+    if(ids.length===pens.size){
+      film.sequence=[...cuts.roll17,"window17"];
+      if(!replayClip)earn("busReel17");
+    }
     if(!replayClip)try{localStorage.setItem("kalang.lastRoster",JSON.stringify(ids))}catch{}
     if(!hall){
       hall=groupIn(scene);
@@ -345,7 +350,7 @@ const rollCall17=(()=>{
     });
   }
   function filmFrame(){
-    if(film.id!=="roll17")return;
+    if(film.id!=="roll17" || film.last>2){off();return}
     const shot=film.last,extra=film.registerSeconds-3.6;
     const batch=shot?0:Math.floor(film.t/3.6);
     const t=shot?film.t-extra:0,part=film.t-film.start17-batch*3.6;
@@ -390,3 +395,209 @@ function keeperLight17(b){
   if(b.done)return 5;
   return rollCall17.calm(b)?3:b.freeze>0?4:b.listening?b.beats:0;
 }
+
+// A close shot of the same green staff bus. No geometry or textures are
+// allocated unless a complete register is read at the gate.
+const windowSeat17=(()=>{
+  const z=73.64;
+  cuts.window17=["window17"];
+  shots.window17=[0,1.82,z-1,0,1.82,z-1,0,1.82,z,""];
+  let cab, pose, pane, marks, rings;
+  function build(){
+    cab=groupIn(scene,0,0,z);
+    cab.rotation.y=pi;
+    cab.name="The window seat";
+    const paint=0x25554c, rubber=0x112023, trim=0xceb17a, shell=0xdecead;
+    gateworks17.hardware(cab,(b,r)=>{
+      b(rubber,0,1.81,-.989,5.8,2.26,.12);
+      b(0x734229,0,1.591,-.744,1.68,.53,.186);
+      b(0x966141,0,1.865,-.744,1.68,.041,.202);
+      b(0x4d3931,0,2.39,-.42,4,.16,1);
+      for(const s of [-1,1]){
+        b(shell,0,1.87+s*.55,.003,6,.24,.047);
+        b(paint,0,1.87+s*.91,.002,6,.478,.052);
+        b(trim,0,1.87+s*.672,.023,6,.035,.027);
+        b(rubber,0,1.87+s*.436,.012,6,.033,.057);
+        b(trim,0,1.87+s*.468,.025,6,.014,.036);
+        b(shell,s*.489,1.87,0,.101,.926,.06);
+        for(const x of [.433,.548])b(rubber,s*x,1.87,.026,.023,.883,.025);
+        b(0x2b3b3b,s*1.19,1.87,0,1.257,.84,.017);
+        for(let i=0;i<6;i++)b(i%2?0x77492d:0x956342,s*(.407-.021*i),1.867,-.055,.028,.872,.044);
+        for(let i=-4;i<=4;i++)r(0xad8e61,s*.49,1.87+i*.098,.033,.011,.012,0,true);
+        r(0x84542c,s*.303,1.717,-.71,.043,1.24);
+        b(0xd3ad69,s*.314,1.851,-.702,.014,.946,.019);
+        b(rubber,s*.438,1.48,.049,.119,.04,.052);
+      }
+      b(0x825438,0,1.422,.002,1.04,.025,.094);
+      b(0x948770,0,2.16,0,6,.03,.037);
+      b(0xd6af77,0,2.176,.017,6,.007,.022);
+      for(let i=-1;i<=1;i++){
+        b(0x5e3926,i*.315,2.282,-.36,.03,.016,.23);
+        b(0xfbcd8c,i*.315,2.273,-.27,.12,.025,.075);
+      }
+    });
+    const dew=texture(256,256,c=>{
+      let seed=33;
+      const rnd=()=>((seed=Math.imul(48271,seed)>>>0)/4294967296);
+      const g=c.createLinearGradient(0,0,0,256);
+      g.addColorStop(0,"#ffd5a05a");g.addColorStop(.43,"#d8f4f511");g.addColorStop(1,"#89afb86b");
+      c.fillStyle=g;c.fillRect(0,0,256,256);
+      for(let j=0;j<9;j++){
+        const x=20+rnd()*292;
+        c.fillStyle=j===2?"#fed8b41b":"#ebf2e60e";
+        c.beginPath();c.moveTo(x,0);c.lineTo(x-129,256);c.lineTo(x-125+j*2,256);c.lineTo(x+4+j*2,0);c.fill();
+      }
+      for(let j=0;j<680;j++){
+        const x=256*rnd(),y=256*rnd(),r=.34+.98*rnd()**6;
+        if(Math.hypot(x-135,y-119)<61&&rnd()>.1)continue;
+        c.fillStyle="#0d383847";c.fillRect(x,y,r,r*1.94);
+        c.fillStyle="#fff3cb99";c.fillRect(x,y+r,r,r*.72);
+        if(r>1.03){c.fillStyle="#afcecd1e";c.fillRect(x,y,r,22*rnd())}
+      }
+    });
+    const paneGeo=new T.PlaneGeometry(.86,.866);
+    pane=piece(cab,new T.MeshBasicMaterial({map:dew,transparent:true,depthWrite:false}),paneGeo);
+    pane.position.set(0,1.87,0);
+    pane.castShadow=false;
+    const chalk=texture(32,96,c=>{
+      c.fillStyle="#ffebbb";c.beginPath();c.moveTo(6,4);c.quadraticCurveTo(20,-6,22,17);
+      c.lineTo(24,81);c.lineTo(20,89);c.lineTo(14,72);c.lineTo(10,50);c.fill();
+    });
+    const tally=new T.MeshBasicMaterial({map:chalk,transparent:true,depthWrite:false});
+    marks=[0,1].map(i=>{
+      const line=piece(cab,tally,paneGeo);
+      line.name="Reply "+(i+1);
+      line.position.set(-.272+i*.042,1.808,.005);
+      line.rotation.z=-.069-i*.049;
+      line.scale.set(.034,.14,1);
+      line.renderOrder=3;line.castShadow=line.visible=false;
+      return line;
+    });
+    const print=texture(64,64,c=>{
+      const g=c.createRadialGradient(32,32,0,32,32,31);
+      g.addColorStop(0,"#fff9ca63");g.addColorStop(.48,"#ffe5a208");
+      g.addColorStop(.7,"#ffe29305");g.addColorStop(.77,"#ffe8b3e0");
+      g.addColorStop(.82,"#ffeaaa28");g.addColorStop(1,"#ffce8200");
+      c.fillStyle=g;c.fillRect(0,0,64,64);
+    });
+    rings=[0,1,2].map(i=>{
+      const mat=new T.MeshBasicMaterial({map:print,transparent:true,depthWrite:false});
+      const o=piece(cab,mat,paneGeo);
+      o.name="Condensation "+i;
+      o.position.set(-.147,1.882,.006);o.renderOrder=2;
+      o.castShadow=o.visible=false;
+      return o;
+    });
+    pose=boardBima17(cab);
+  }
+  function active(){
+    return mode==="film" && film?.atWindow17;
+  }
+  function buttonText(){
+    if(!active())return;
+    const key=mobile&&!pad17.using?"":control17("KeyE")+"  ·  ";
+    const b=$("tapGlass17");
+    if (b) showText17(b,key+(film.second17?"ANSWERED":film.first17?"KNOCK AGAIN":"KNOCK"));
+  }
+  // Project a tap onto the window in world space. The two reply marks
+  // stay grouped at the edge, even if both taps landed in the same spot.
+  $("film").addEventListener("click",event=>{
+    if(!active() || event.target.closest("button,#decide"))return;
+    const rect=$("film").getBoundingClientRect();
+    const point=new T.Vector3(2*(event.clientX-rect.left)/rect.width-1,
+      1-2*(event.clientY-rect.top)/rect.height,0);
+    point.applyMatrix4(cam.projectionMatrixInverse).applyMatrix4(cam.matrixWorld).sub(cam.position);
+    if(point.z<=0)return;
+    point.multiplyScalar((z-cam.position.z)/point.z).add(cam.position);
+    cab.worldToLocal(point);
+    if(Math.abs(point.x)<.416 && point.y>1.455 && point.y<2.28)knock(point);
+  });
+  function knock(point){
+    if(!active())return false;
+    const t=film.t-film.start17;
+    if(t<1.09||film.second17||t>=film.windowEnd-.25)return true;
+    const mark=rings[film.first17?2:1];
+    mark.position.set(point?.x??(film.first17?-.23:-.272),point?.y??1.765,.006);
+    const pan=T.MathUtils.clamp(mark.position.x*1.46,-.58,.58);
+    if(film.first17){
+      film.second17=Math.max(t,film.first17+.31);
+      film.windowEnd=film.second17+3.75;
+      ambience.strike("knock",.51,film.second17-t,1.07,null,pan);
+      $("tapGlass17").disabled=true;
+      $("sub").textContent="He slides over to make room.";
+    } else {
+      film.first17=t;
+      film.windowEnd=Math.max(film.windowEnd,t+5.2);
+      ambience.strike("knock",.42,0,.87,null,pan);
+    }
+    buttonText();
+    return true;
+  }
+  function focus(elapsed) {
+    const projection=cam.projectionMatrix.elements;
+    const d=Math.max(.518*projection[5],.39*projection[0]);
+    const shift=reduce?0:1-T.MathUtils.smoothstep(elapsed,0,2.6);
+    cam.position.set(-.012-.064*shift,1.872-.048*shift,z-d-.107*shift);
+    cam.lookAt(-.014,1.847,z);
+  }
+  function frame(t){
+    if(!cab)build();
+    if(!film.atWindow17){
+      film.atWindow17=true;
+      film.windowEnd=10.1;
+      const b=document.createElement("button");
+      b.id="tapGlass17";b.disabled=true;
+      b.onclick=()=>knock();
+      $("decide").prepend(b);
+      $("film").classList.add("atWindow17");
+      $("reel").textContent="SOUTH GATE    /    06 : 00";
+      $("sub").textContent="A little red cap in the last window.";
+      buttonText();
+    }
+    if(t>=1.09&&!film.invite17){
+      film.invite17=true;
+      $("tapGlass17").disabled=false;
+      ambience.strike("knock",.37,0,.79,null,-.2);
+      $("sub").textContent="Bima taps once on the glass.";
+    }
+    const first=film.first17,second=film.second17;
+    if(second&&t>=second+.16&&!film.nod17){
+      film.nod17=true;
+      ambience.strike("bell",.14,.36,1.06,null,.37);
+    }else if(first&&!second){
+      showText17($("sub"),"He waits for the second knock.");
+    }
+    buttonText();
+    cab.visible=true;
+    gateScene(1,.91);
+    torch.angle=1.22;
+    torch.color.setHex(0xffddb2);
+    torch.intensity=1.8*(z-cam.position.z+.24)**1.3;
+    pose(t,first||0,second||0);
+    for(let i=0;i<3;i++){
+      const when=i===0?1.09:i===1?first:second,r=rings[i];
+      const age=when?(t-when)/.47:-1;
+      r.visible=!reduce&&age>=0&&age<1;
+      if(r.visible){
+        r.scale.setScalar(.072+.177*Math.sqrt(age));
+        r.material.opacity=.94*(1-age)**2;
+      }
+    }
+    marks.forEach((m,i)=>{
+      const when=i?second:first;
+      m.visible=!!when&&t>=when;
+      if(m.visible){
+        const a=reduce?1:T.MathUtils.smoothstep(t,when,when+.146);
+        m.scale.y=.002+.092*a;
+        m.position.y=1.794-.044*a;
+      }
+    });
+  }
+  function off(){
+    if(cab)cab.visible=false;
+    $("film").classList.remove("atWindow17");
+    $("tapGlass17")?.remove();
+    if(film)film.atWindow17=false;
+  }
+  return { off, frame, focus, active, knock };
+})();

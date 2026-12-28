@@ -499,8 +499,15 @@ for (let x of [-97, -57, 57, 97])
   }
 const nodes = roads.flatMap((x) => lanes.map((z) => ({ x, z })));
 // Traces on the service roads, and staff benches against the perimeter.
+const benchRows17=[-49,-30,-9,10,31,49];
+// Keep the seat and back local to the old fence. The park now extends
+// well past its east perimeter, across the village and Sector 0.
+function benchSolid17(x,z,r){
+  if(Math.abs(Math.abs(x)-106.284)>.36+r)return false;
+  return benchRows17.some(row=>Math.abs(row-z)<1.5+r);
+}
 for (let s of [-1, 1])
-  for (let z of [-49, -30, -9, 10, 31, 49]) {
+  for (let z of benchRows17) {
     let x = s * 106;
     for (let i = 0; i < 4; i++)
       box(bark, x + i * 0.16 * s, 0.56, z, 0.145, 0.08, 3);

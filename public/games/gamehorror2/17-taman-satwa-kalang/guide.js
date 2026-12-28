@@ -12,7 +12,23 @@ function threshold17(b) {
   const aligned=Math.abs(p.x-(b.x-5))<1.28 && Math.abs(p.z-b.z)<19.5;
   return [{x:b.x-5,z:b.z+side*(aligned?14:17)}, "Gate to "+names[b.id]];
 }
+function eastAction17(label){
+  const q=run.route;
+  if(bossActive()||!(run.pin==="east"||(["main","route"].includes(run.pin)&&q?.chapter===7&&q.eastTrail)))return;
+  if(/^Room 1[678]$/.test(label))return "Search "+label.toLowerCase();
+  if(label==="Tower"&&frontierState.scope)return scopeTarget()?"Lock on":"Find the red eyes";
+  return {
+    "East gate":"Cross the east gate","Drain pump":"Drain the pool","Animal Hospital":"Save the animal",
+    "Ramp B2":"Descend to B2",Bunker:"Rebuild the timeline",Prism:"Read the wing shapes",
+    "Start line":"Start the doll game",Statue:"Reach the doll",
+    Crematorium:"Stabilize the furnace",School:"Ring school bell",Market:"Ring market bell",
+    Dock:"Ring dock bell",Tower:"Climb to the scope","Guest book":"Identify the room",
+    "Gate Zero":"Check the seal","Sector 0":"Verify your ID"
+  }[label];
+}
 function guideAction(goal, label) {
+  const east=eastAction17(label);
+  if(east)return east;
   if (run.pin==="counterfoil" && !bossActive()) return counterfoil17.action();
   const q = run.route,
     use = control17("KeyE");
@@ -38,7 +54,10 @@ function guideAction(goal, label) {
     if(goal===northSites[3])return run.traces.length===3?"Connect the line":"Answer the phone";
     if(witnesses.includes(goal))return echoReady?"Take photo":distance(p,goal)<2?"Back away":"Frame the witness";
   }
-  if(run.pin==="trials")return "Field station "+(run.trials.length+1)+"/5 · Inspect";
+  if(run.pin==="trials"){
+    const task=fieldTrials.ticket(goal);
+    if(task)return task;
+  }
   if(goal===surgery) return evidence ? "Examine plates" : "Take File 017";
   if (goal === keyDesk) return "Take exit pass";
   if (goal === exit) return "Choose ending";
@@ -96,6 +115,8 @@ function guideTask(fallback, dist) {
         "/3";
     else heading += (expedition ? " · PENS " : " · RELAYS ") + count() + "/6";
   }
+  if(run.pin==="trials" && fieldTrials.ticket(goal))heading="TRAIL · "+run.trials.length+"/5";
+  if(eastAction17(label))heading="EAST · "+run.frontier.done.length+"/10";
   if(run.pin==="echo"&&!run.loop)heading="CHANNEL 18 · "+run.traces.length+"/3";
   return "<b>" + heading + "</b><br>" + guideAction(goal, label);
 }
@@ -263,6 +284,24 @@ function guideTick() {
     (keeperTapes.includes(goal) || label==="Lab key" ? 2.55 : 2.85);
   const key = control17("KeyE");
   const witnessGoal=run.pin==="echo"&&witnesses.includes(goal);
+  if(close && run.pin==="trials"){
+    const station=fieldTrials.guide(goal);
+    if(station){
+      showText17($("track"),station.text);
+      routeWatch17.update(goal,station.panel,station.at,distance(p,station.at),false,true);
+      hideElement17(marker,true);
+      return;
+    }
+  }
+  const atScope=frontierState.scope;
+  const working=frontierState.play||atScope||frontierState.slide;
+  if(working){
+    const text=atScope?"Scope · Move to leave":frontierState.play?"Stay in the lane":"Slide · "+key+" to exit";
+    showText17($("track"),text);
+    routeWatch17.update(goal,label,next,d,turn);
+    hideElement17(marker,true);
+    return;
+  }
   const caption = witnessGoal
     ? echoReady?"["+control17("KeyF")+"]":d<2?"BACK UP":bearing(aim)
     : close &&

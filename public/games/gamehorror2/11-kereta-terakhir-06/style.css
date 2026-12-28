@@ -1394,3 +1394,13 @@ html, body {
     #control-deck:not(:has(#ticket-tray:not([hidden]))) .deck-status { padding-block:5px }
   }
 }
+
+/* Keep the station LED, grip bar and inverted handles (up to y=104/380)
+   uncovered. The gap before the reflected faces is clear in portrait. */
+@media (max-width:1039px) and (orientation:portrait) {
+  html body :is(#malam-note,#malam-dialogue) { top:28%; }
+  @media (max-height:680px) {
+    html body :is(#malam-note,#malam-dialogue) { padding:4px 8px; font-size:13px; line-height:1.25 }
+    html body :is(#malam-note,#malam-dialogue)::before { display:inline; margin-right:.8em }
+  }
+}

@@ -175,6 +175,41 @@ const fieldTrials = (() => {
     if (!s || done(s)) s = sites.find((q) => !done(q));
     return s ? [s.goal, s.name] : null;
   }
+  function ticket(target) {
+    const s = sites.find(site => site.goal === target);
+    if (!s || done(s)) return;
+    const q = s.state;
+    switch (s.id) {
+      case 0:
+        if (q.until > time) return "Seal the warm tank";
+        return q.phase ? "Scan again" : "Scan the two tanks";
+      case 1:
+        return q.copy != null ? "Watch its hand" :
+          ["Take the hook", "Lift the pin", "Slide the bolt", "Pass the hook"][q.phase];
+      case 2:
+        return q.phase ? "Fill the empty trough" : "Take the fruit";
+      case 3:
+        if (q.checks === 7) return "Cut the odd call";
+        return "Check calls " + [0, 1, 1, 2, 1, 2, 2][q.checks] + "/3";
+      case 4:
+        return q.impact > time ? "Wait for the seal" : "Vent highest first";
+    }
+  }
+  // The compass leads to the standing mark first. Once there, face
+  // an actual control, including the west-facing station downstairs.
+  const panels = ["Tanks", "Primate lock", "Feeders", "Aviary", "Aquarium B1"];
+  function guide(target) {
+    const s = sites.find(site => site.goal === target);
+    if (!s || done(s)) return;
+    const choice = focus();
+    const panel = panels[s.id];
+    if (choice?.s === s) {
+      const i = choice.i, at = s.controls[i];
+      return { at, panel, text: held(s,i) ? panel : "[" + control17("KeyE") + "] " + panel };
+    }
+    const at = s.controls[1];
+    return { at, panel, text: bearing(at) + (facing(at) < .81 ? " Face controls" : " Move closer") };
+  }
   function journalPage(back) {
     const count = sites.filter(done).length;
     sheet(
@@ -286,11 +321,23 @@ const fieldTrials = (() => {
       if (i >= 0) return { s, i };
     }
   }
+  // An animation, an already seated valve or a safety interlock still
+  // captures the input. It must not spend a second turn or trigger a prop.
+  function held(s,i) {
+    const q = s.state;
+    if (s.id === 4) {
+      if (q.impact > time) return "WAIT · SEALING";
+      if (q.order[i] > 3 - q.phase) return "SEALED";
+    }
+    if (s.id === 1 && q.copy != null) return "WATCH ITS HAND";
+    return "";
+  }
   function act() {
     const v = focus();
     if (!v) return false;
     const { s, i } = v,
       q = s.state;
+    if (held(s,i)) return true;
     animateHand();
     sfx("click", 0.25);
     const say = (msg) => notify(msg, 3.3);
@@ -312,7 +359,6 @@ const fieldTrials = (() => {
         }
         break;
       case 1:
-        if (q.copy != null) break;
         if (!q.phase && i === 0) {
           q.phase = 1;
           say("Hook in hand. Lift the pin before moving the bolt.");
@@ -366,7 +412,6 @@ const fieldTrials = (() => {
         }
         break;
       case 4:
-        if (q.impact > time) break;
         if (!q.until) q.until = time + 18;
         if (q.order[i] === 3 - q.phase) {
           if (++q.phase === 3) complete(s);
@@ -400,10 +445,14 @@ const fieldTrials = (() => {
     $("hint").classList.toggle("trialPrompt", !!v);
     if (!v) return;
     const { s, i } = v;
-    const label = readings(s)[i];
+    // The transient caption can be replaced by a danger callout. Keep
+    // the direction from the overhead plate at the sight on a narrow FOV.
+    const label = s.id === 3 && s.state.checks === 7
+      ? "CUT " + "ABC"[i] + " · " + call(s.state, i).slice(5)
+      : readings(s)[i];
     const timer =
       s.id === 4 && q.until ? " · " + Math.ceil(q.until - time) + " s" : "";
-    readout17.hint = (usePrompt17()+"  ") + label + timer;
+    readout17.hint = (held(s,i) || usePrompt17()+"  "+label) + timer;
   }
   function call(q, i) {
     return (q.side === 0) === (i === q.call) ? "EVAC EAST" : "EVAC WEST";
@@ -939,7 +988,7 @@ const fieldTrials = (() => {
       );
     };
   }
-  return { act, update, render, reset, journalPage, goal, solid };
+  return { act, update, render, reset, journalPage, goal, ticket, guide, solid };
 })();
 function trialAct() {
   return fieldTrials.act();

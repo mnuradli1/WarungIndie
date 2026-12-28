@@ -18,7 +18,7 @@ const bindings=[
   'btn-pebble Batu|pump Pompa|btn-sonar Gema|wire-join Sambung|btn-sneak Tahan napas|btn-clap Tepuk',
   'dispatch-go Lanjut||||btn-sightjack Sight-jack|btn-action Interaksi',
   'btn-kamper Kamper|btn-seal Segel|btn-inspect-vital Periksa|slide-open Preparat|btn-brace-lock Tahan kunci|btn-toggle-drawer Laci',
-  'btn-ask-doll Tanya|bargain Tawar|btn-draw-self Untukmu|btn-draw-entity Untuk dia|btn-ritual-hold Ritual|salt-yield Lepas garam',
+  'btn-ask-doll Tanya|bargain Tawar|btn-draw-self Tarik / rebut|btn-draw-entity Untuk dia|btn-ritual-hold Ritual|salt-yield Relakan / tempo',
   'ticket-open Karcis|era-open Periksa tahun|btn-wait-station Tunggu|btn-reflect Kaca|btn-duck Merunduk|btn-advance Lanjut / rem',
   'btn-booth-light Lampu|btn-jam Lawan sinyal|btn-caller-cut Putus|btn-caller-air Siarkan|btn-spot Sorot|band-lock Kunci pita',
   'btn-pass-next Teruskan|btn-to-discuss Bahas|||btn-reveal-role Buka segel|btn-hold-flame Jaga api',
@@ -284,7 +284,8 @@ function poll(now){
  if(playing){
    for(let i=2;i<8;i++){
      if(!edge(i)||!map[i-2])continue;
-     const b=byId(map[i-2][0]);
+     const alternate=id===10?(i===4?'snatch-slip':i===7?'quicken':''):'';
+     const b=alternate&&usable(byId(alternate))?byId(alternate):byId(map[i-2][0]);
      if(held?.b!==b&&usable(b))quick.set(i,press(b,i));
    }
  }

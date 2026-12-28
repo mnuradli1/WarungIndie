@@ -20,7 +20,7 @@ const routeWatch17 = (() => {
     paper,
     slip,
     hinge;
-  function update(target, name, next, d, corner) {
+  function update(target, name, next, d, corner, atPanel = false) {
     const q = run.route;
     goal = target;
     label = name;
@@ -72,7 +72,7 @@ const routeWatch17 = (() => {
     const fallback =
       config.view === "minimal" || !instrument.visible || pitch < -1.1;
     const assisted = config.guided || rescue;
-    const open = assisted || urgent || time < peek || d < 2.9;
+    const open = assisted || urgent || atPanel || time < peek || d < 2.9;
     $("hud").classList.toggle("pocket17", !(checking ? fallback : open));
     $("hud").classList.toggle("checking17", checking);
     const trigger = $("check17");

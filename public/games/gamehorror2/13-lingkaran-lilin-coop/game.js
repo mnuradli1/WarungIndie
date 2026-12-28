@@ -2576,14 +2576,14 @@
         if(place>=0 && row.length>1){
           var near=row[(place+row.length+(Math.random()<.5?-1:1))%row.length].seat;
           var first=Math.min(near,evilP.seat), last=Math.max(near,evilP.seat);
-          res.clues.push({
+          res.clues.unshift({
             tone:'safe',
             text:'asap kemenyan terbelah di kursi #'+first+' dan #'+last+'. Cocokkan dua kesaksian itu.'
           });
         }
       }
     } else {
-      res.clues.push({
+      res.clues.unshift({
         tone: 'danger',
         text: 'Asap buyar di '+Math.floor(state.flameStability*100)+'%. Tahan api sampai angin reda. Perlu 72% untuk membaca kursi.'
       });
@@ -2750,7 +2750,7 @@
     $('cellar').hidden=false;
     $('view-vote').classList.add('find-sari');
     showCellar();
-    $('view-vote').scrollTop=0;
+    el.viewVote.querySelector('.vote-sheet').scrollTop=0;
   }
 
   function showCellar() {
@@ -2992,6 +2992,8 @@
     state.voteTimerAcc = 0;
 
     setActiveView('vote');
+    el.viewVote.querySelector('.vote-sheet').scrollTop=0;
+    el.viewVote.querySelector('.suspect-wrap').scrollTop=0;
     updateHUD();
 
     el.voteEyebrow.textContent = 'DISKUSI • MALAM ' + state.night + ' • ' + litCandleIndices().length + '/3 LILIN';
@@ -3013,10 +3015,10 @@
     el.btnConfirmVote.textContent = 'KELUARKAN DARI LINGKARAN';
 
     if (state.soloMode) {
-      el.suspectHint.textContent = 'dengarkan bisikan temanmu, lalu tunjuk satu nama:';
+      el.suspectHint.textContent = 'Dengar bisikan mereka. Siapa yang bohong?';
       renderBotDiscussion();
     } else {
-      el.suspectHint.textContent = 'tatap mata temanmu. sepakat satu nama untuk dikeluarkan dari lingkaran:';
+      el.suspectHint.textContent = 'Tatap temanmu. Sepakati satu nama atau tunggu.';
       el.botChatBox.hidden = true;
     }
 
@@ -3140,16 +3142,20 @@
         '<span class="suspect-meta">' + statusText + '</span>' +
         cursedBadge;
 
-      card.addEventListener('click', function () {
+      card.addEventListener('click', function (e) {
         if (!p.alive || state.voteResolved) return;
         state.selectedSuspectId = p.id;
         if (window.RitualAudio) window.RitualAudio.playTap(220);
         el.btnConfirmVote.disabled = false;
         el.btnConfirmVote.textContent = 'KELUARKAN ' + p.name.toUpperCase();
         renderSuspectGrid();
+        if (!e.detail) el.suspectGrid.querySelector('[aria-checked="true"]')?.focus();
       });
       el.suspectGrid.appendChild(card);
     });
+    const available=Array.from(el.suspectGrid.querySelectorAll('button:enabled'));
+    const entry=available.find(b=>b.classList.contains('selected'))||available[0];
+    for(const b of available)b.tabIndex=b===entry?0:-1;
   }
 
   function resolveVote(isSkip) {
@@ -3248,6 +3254,7 @@
 
     tallyNote+=resolvePact(chosenPlayer);
     el.voteActionBar.hidden = true;
+    el.viewVote.querySelector('.vote-sheet').scrollTop=0;
     renderSuspectGrid();
 
     if (!chosenPlayer) {
@@ -3753,6 +3760,17 @@
       enterVotePhase();
     });
 
+    el.suspectGrid.addEventListener('keydown', function (e) {
+      if(state.phase!=='vote'||state.voteResolved||state.paused||!el.modalHelp.hidden||
+        e.altKey||e.ctrlKey||e.metaKey)return;
+      const direction={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+      if(!direction)return;
+      const cards=Array.from(el.suspectGrid.querySelectorAll('button:enabled'));
+      const i=cards.indexOf(e.target);
+      if(i<0)return;
+      e.preventDefault();
+      cards[(i+direction+cards.length)%cards.length].click();
+    });
     el.btnConfirmVote.addEventListener('click', function () {
       if (!state.selectedSuspectId) return;
       resolveVote(false);

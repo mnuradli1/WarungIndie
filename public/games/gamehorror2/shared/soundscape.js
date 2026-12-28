@@ -276,15 +276,20 @@
     // back the centre of the mix quickly and keep its subtitle for the reader.
     function makeSpace(){
       if(!speech?.ambient)return;
-      var soft=quiet||listening||tension>=(speech.soft?.57:.76);
+      var soft=quiet||listening||tension >= (speech.soft ? .57 : .76);
       if(soft===speech.soft)return;
       speech.soft=soft;
       var gain=speech.volume.gain,now=ctx.currentTime;
-      gain.cancelScheduledValues(now);
-      gain.setTargetAtTime(speech.level*(soft?.19:1),now,soft?.041:.24);
+      if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(now);
+      else{
+        const level=gain.value;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(level,now);
+      }
+      gain.setTargetAtTime(speech.level*(soft ? .19 : 1),now,soft ? .041 : .24);
       global.dispatchEvent(new CustomEvent('malam:talking',{detail:!soft}));
     }
-    function startSpeech(outcome,location){
+    function startSpeech(outcome,placement){
       if(!dialogue || muted || inactive || document.hidden || ctx.state==='closed')return;
       const ambient=outcome>=2;
       if(ambient && (quiet || listening || waiting || ctx.state!=='running' || ctx.currentTime<silenceUntil))return;
@@ -306,10 +311,11 @@
       const clearRoom=reflectSpeech(ctx,volume,visibility,ambience*(remote?.57:sheltered?.36:1),prefs?.phone);
       var pan=remote && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       if(pan){
-        var placed=ambient&&Number.isFinite(location);
-        var side=(placed?location:ambient?(outcome%2?1:-1):id===5||id===15?-1:1)*(prefs?.phone?.24:1);
-        pan.pan.setValueAtTime((placed?.64:outcome===1?.84:.42)*side,ctx.currentTime);
-        pan.pan.linearRampToValueAtTime((placed?.45:id===6||outcome===1?-.32:.12)*side,ctx.currentTime+buffer.duration);
+        var placed=ambient&&Number.isFinite(placement);
+        var side=placed ? placement : ambient ? (outcome%2?1:-1) : id===5||id===15 ? -1 : 1;
+        if(prefs?.phone)side*=.24;
+        pan.pan.setValueAtTime((placed ? .64 : outcome===1 ? .84 : .42)*side,ctx.currentTime);
+        pan.pan.linearRampToValueAtTime((placed ? .45 : id===6||outcome===1 ? -.32 : .12)*side,ctx.currentTime+buffer.duration);
         volume.connect(pan);pan.connect(speechOut);
       }else volume.connect(speechOut);
       speech={source:source,volume:volume,ambient,level:volume.gain.value,soft:false};

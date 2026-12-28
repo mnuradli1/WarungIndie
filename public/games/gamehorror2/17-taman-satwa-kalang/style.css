@@ -1283,9 +1283,15 @@ button:focus-visible {
   .front #card button{padding:8px;font-size:9px}
   .front #card p{font-size:14px}
 }
-#hud #hint.trialPrompt {top:68%;width:max-content;max-width:88%;left:50%;transform:translateX(-50%);padding:3px 9px;color:#fff1d1;background:#081716dc;border-bottom:2px solid #ffce75}
-@media(max-aspect-ratio:4/5){
- #hud #hint.trialPrompt {top:61%}
+#hud #hint.trialPrompt {
+  top:61%;width:max-content;max-width:88%;left:50%;transform:translateX(-50%);
+  padding:3px 9px;color:#fff1d1;background:#081716dc;border-bottom:2px solid #ffce75;
+  font:bold clamp(11px,1.75vh,14px)/1.3 monospace;
+}
+#hud #hint.trialPrompt:not(:empty) + #note:not(:empty){top:calc(61% + 32px)}
+@media(max-height:600px){
+  #hud #hint.trialPrompt{top:58%}
+  #hud #hint.trialPrompt:not(:empty) + #note:not(:empty){top:calc(58% + 27px)}
 }
 
 #hud #hold.listen {

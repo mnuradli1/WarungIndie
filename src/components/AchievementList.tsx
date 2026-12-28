@@ -2,6 +2,7 @@ import React from 'react';
 import { Lock } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { Game } from '../types/game';
+import { AchievementMark } from './AchievementMark';
 
 export const AchievementList: React.FC<{ game: Game }> = ({ game }) => {
   const { unlockedAchievements } = useStore();
@@ -16,7 +17,7 @@ export const AchievementList: React.FC<{ game: Game }> = ({ game }) => {
                 unlocked ? 'bg-lampu' : 'bg-panel2'
               }`}
             >
-              {unlocked ? ach.icon : <Lock className="h-4 w-4 text-redup" />}
+              {unlocked ? <AchievementMark achievement={ach} /> : <Lock className="h-4 w-4 text-redup" />}
             </span>
             <span className="min-w-0">
               <span className={`block text-[15px] font-bold ${unlocked ? 'text-krem' : 'text-teks'}`}>

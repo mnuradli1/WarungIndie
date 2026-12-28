@@ -299,7 +299,7 @@ const ecosystem = (() => {
         Math.abs(p.z - m.position.z) < m.geometry.parameters.height * 0.5 &&
         m.position.y > 0.04,
     );
-    const water = wet || puddles.find((m) => distance(p, m.position) < 1.96);
+    const water = schoolDeck17(p.x,p.z)<=.57 && (wet || puddles.find((m) => distance(p, m.position) < 1.96));
     if (
       water &&
       Math.hypot(last.x - p.x, last.z - p.z) > 0.83 &&

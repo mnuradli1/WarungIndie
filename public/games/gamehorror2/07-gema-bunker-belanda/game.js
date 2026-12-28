@@ -1435,12 +1435,87 @@
     signRegister(g,turn,settle,m.turned);
     g.restore();
   }
+  // A listener bracing against the pipes can separate the early return at
+  // the next bend from the straight-line metallic ring. Flood the open floor
+  // in metre cells only on a deliberate listening clap, never per frame.
+  // The grid lines up with the listener so a hint cannot drift into a wall.
+  const pipeWidth=Math.ceil(WORLD_W/14);
+  const pipeField=new Int16Array(pipeWidth*pipeWidth);
+  const pipeQueue=new Uint16Array(pipeField.length);
+  const pipeSteps=[1,pipeWidth,-1,-pipeWidth];
+  const pipeArrows=['→','↘','↓','↙','←','↖','↑','↗'];
+  function listenToPipe(){
+    const ox=player.x%14,oy=player.y%14,n=pipeWidth;
+    const cell=(x,y)=>Math.round((y-oy)/14)*n+Math.round((x-ox)/14);
+    const start=cell(player.x,player.y);
+    pipeField.fill(0);
+    const pad=player.r+3;
+    for(const wall of WALLS){
+      const l=Math.max(0,Math.ceil((wall.x-pad-ox)/14));
+      const r=Math.min(n-1,Math.floor((wall.x+wall.w+pad-ox)/14));
+      const b=Math.min(n-1,Math.floor((wall.y+wall.h+pad-oy)/14));
+      for(let y=Math.max(0,Math.ceil((wall.y-pad-oy)/14));y<=b;y++)
+        pipeField.fill(-1,y*n+l,y*n+r+1);
+    }
+    pipeField[start]=0;
+    let tail=0;
+    for(const source of player.keys===3?[EXIT_GATE]:keysList){
+      if(source.collected)continue;
+      const c=cell(source.x,source.y);
+      // The steel gate touches the perimeter. Its threshold is audible too.
+      const near=pipeField[c]<0?c+n:c;
+      pipeField[near]=1;
+      pipeQueue[tail++]=near;
+    }
+    for(let head=0;head<tail;head++){
+      const c=pipeQueue[head];
+      if(c===start)break;
+      for(const step of pipeSteps){
+        const next=c+step;
+        if(pipeField[next]!==0)continue;
+        pipeField[next]=pipeField[c]+1;
+        pipeQueue[tail++]=next;
+      }
+    }
+    // Only the first unbroken run sounds back, up to nine metres. Neither
+    // the hunter nor the position of anything beyond the bend is displayed.
+    let best=0,reply=null;
+    for(let dir=0;dir<8;dir++){
+      const a=dir*Math.PI/4,x=Math.round(Math.cos(a)),y=Math.round(Math.sin(a))*n;
+      let c=start;
+      for(let k=1;k<=(dir%2?6:9);k++){
+        const next=c+x+y;
+        if(pipeField[next]<=0 || pipeField[next]>=pipeField[c] ||
+          (x&&y&&(pipeField[c+x]<0||pipeField[c+y]<0)))break;
+        if(k>best){
+          best=k;
+          reply={x:player.x,y:player.y,dx:x*k*14,dy:y/n*k*14,
+            label:'PIPA '+pipeArrows[dir]+' '+Math.round(k*(dir%2?Math.SQRT2:1))+' M',age:0};
+        }
+        c=next;
+      }
+    }
+    player.pipe=reply;
+  }
+  function updatePipe(dt){
+    const p=player.pipe;
+    if(!p)return;
+    if(p.age<.4){
+      if(player.moving||!player.sneaking){player.pipe=null;return;}
+      if(p.age+dt>=.4)window.BunkerAudio?.playIronGroan(getStereoPan(p.x+p.dx,p.y+p.dy),.24);
+    }
+    p.age+=dt;
+    if(p.age>2.5)player.pipe=null;
+  }
   function triggerClapQuiet() {
     if (gameState !== 'playing') return;
     if (player.clapCd > 0) return;
 
+    const listen=player.sneaking&&!player.moving&&!player.muster.active&&
+      (!player.dive?.flood||!player.dive.pulse||player.dive.ready);
     disturbRanks();
     soundAir();
+    if(listen)listenToPipe();
     player.loudHabit=0;
     if(player.mimic){
       player.checked++;
@@ -1998,6 +2073,7 @@
     player.silentKeys = 0;
     player.muster={seen:false,active:false,age:0,silence:0,turned:false,passed:false,voiced:false};
     player.metalPing = 0;
+    player.pipe=null;
     Object.assign(player,{plus:!!window.Malam?.plus,mimic:null,loudHabit:0,checked:0,tricked:0});
     player.maxPebbles = hardMode ? 2 : 3;
     player.pebbles = player.maxPebbles;
@@ -2160,6 +2236,7 @@
     player.walk=(player.walk+travelled*Math.PI/(player.sneaking?22:34))%(Math.PI*2);
 
     player.metalPing = Math.max(0, player.metalPing - dt);
+    updatePipe(dt);
     updateImitation(dt);
     if (player.clapCd > 0) player.clapCd = Math.max(0, player.clapCd - dt);
     if (player.sonarCd > 0) player.sonarCd = Math.max(0, player.sonarCd - dt);
@@ -2228,6 +2305,7 @@
           continue;
         }
         player.mimic=null;
+        player.pipe=null;
         key.collected = true;
         player.keys++;
         if (player.keys === 1) window.WarungIndieSDK?.achieve?.('gema-key');
@@ -2795,6 +2873,9 @@
     } else if ((predator.state === 'SEARCH' || predator.state === 'INVESTIGATE') && dist < 200) {
       hudText(hudBearing, 'IA MENGENDUS');
       tone='danger';
+    } else if (player.pipe && player.pipe.age>=.4) {
+      hudText(hudBearing,player.pipe.label);
+      tone='silent';
     } else if (player.keys >= 3) {
       var exDx = EXIT_GATE.x - player.x;
       var exDy = EXIT_GATE.y - player.y;
@@ -2861,7 +2942,7 @@
       clapCdBar.style.width = ((player.clapCd / maxClapCd) * 100).toFixed(0) + '%';
     } else {
       btnClap.classList.toggle('cooldown',false);
-      hudText(clapSubEl, dive?.flood?'cari udara':'pelan');
+      hudText(clapSubEl, dive?.flood?'cari udara':player.sneaking&&!player.moving?'dengar pipa':'pelan');
       clapCdBar.style.width = '0%';
     }
 
@@ -3366,6 +3447,24 @@
         }
       }
 
+      const pipe=player.pipe;
+      if(pipe && pipe.age>=.4){
+        // Pressure travels back from the reflected point, leaving a short
+        // train of mineral droplets. It stays put when the player moves.
+        sctx.save();
+        sctx.translate(pipe.x,pipe.y);
+        sctx.rotate(Math.atan2(pipe.dy,pipe.dx));
+        const reach=Math.hypot(pipe.dx,pipe.dy);
+        const fade=Math.min(1,(2.5-pipe.age)*1.8);
+        sctx.strokeStyle='#a1e7ca';
+        for(let d=reach;d>6;d-=14){
+          const t=(pipe.age-.4)*2-(reach-d)/145;
+          if(t<0)continue;
+          sctx.globalAlpha=fade*(.34+.58*Math.max(0,1-t));
+          sctx.beginPath();sctx.ellipse(d,0,2.5,3+Math.min(1,t)*4,0,0,6.29);sctx.stroke();
+        }
+        sctx.restore();
+      }
       paintDrainage(sctx);
       // Local handset indicators are deliberately short-range, unlike the triangulated readout.
       for (var ri=0;ri<relays.length;ri++) {

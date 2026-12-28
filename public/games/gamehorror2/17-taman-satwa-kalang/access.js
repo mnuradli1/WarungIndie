@@ -118,6 +118,9 @@ function gamepad17(dt) {
       else if(pressed(1)||pressed(9))platform17.key("Escape");
       else if(pressed(2)||pressed(11))platform17.key("KeyK");
       else if(pressed(14)||pressed(15))platform17.key(pressed(14)?"ArrowLeft":"ArrowRight");
+    }else if(windowSeat17.active()){
+      if(pressed(9)||pressed(1))skipFilm();
+      else if(pressed(0))windowSeat17.knock();
     }else if (pressed(0) || pressed(9)) skipFilm();
   } else {
     if (mode==="gallery") {

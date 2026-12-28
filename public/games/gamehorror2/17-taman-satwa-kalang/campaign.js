@@ -1074,6 +1074,11 @@ function reportLosses(q) {
 }
 function nightAftermath(id) {
   const q = run.route;
+  if(id==="roll17"&&film?.sequence?.includes("window17")){
+    return "<p>"+(film.second17
+      ?"You take the aisle seat. All the way home Bima counts the yellow cars. At seventeen he loses count and starts again."
+      :"At six the bus pulls away. There are fifteen signatures in the log. A small hand has drawn a paw in the margin.")+"</p>";
+  }
   const waiting=id==="relay"&&run.answered18 ?
     "The first train comes at six. Bima has fallen asleep against your sleeve. You let it go by." : "";
   if (q.mode !== "campaign") return waiting?"<p>"+waiting+"</p>":"";
@@ -1319,6 +1324,10 @@ function endingGallery() {
         },
       ]),
       ...(missing.length?[nextLead17(missing)]:[]),
+      ...(saved.has("busReel17")?[["WINDOW SEAT  /  EXTRA",()=>{
+        replayClip=true;
+        beginFilm("window17");
+      }]]:[]),
       ["BACK", galleryMenu],
     ],
     galleryMenu,

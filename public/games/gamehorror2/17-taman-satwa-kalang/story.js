@@ -16,6 +16,7 @@ const badges = {
   third17:["Third in Line", "Find the visitor left behind at the ticket bell"],
   firstKnock:["Two Knocks", "Secure a habitat before the animal wakes"],
   rollCall:["Roll Call", "Return three keeper IDs in one shift"],
+  fullHouse17:["Every Seat Taken","Return all fifteen keeper IDs in one shift"],
   retrace17:["A Second Pair", "Lead a hunter away with eight borrowed footsteps"],
   counterfoil: ["Off the Clock", "Settle the keeper's fare in Story mode"],
   vanish: ["Cold Trail", "Break sight and stay quiet until the hunter loses you"],
@@ -1223,7 +1224,7 @@ function beginFilm(id) {
   clearWeathering();
   chronicleRender(clock, true);
   page("film", "", []);
-  if (!muted && (config.voice || id==="deerWatch" || id==="chapter1" || id==="return17" || id==="roll17" || id==="line18" || id==="relay")) ambience.begin();
+  if (!muted && (config.voice || id==="deerWatch" || id==="chapter1" || id==="return17" || id==="roll17" || id==="line18" || id==="window17" || id==="relay")) ambience.begin();
   $("screen").hidden = $("sound").hidden = true;
   $("film").hidden = false;
   film = { id, t: 0, last: -1 };
@@ -1245,7 +1246,7 @@ function beginFilm(id) {
   lament.volume = 0.43;
   score.volume = 0;
   play(lament);
-  effect(id === "intro" || id === "depot" ? radioFX : gateFX);
+  if(id!=="window17")effect(id === "intro" || id === "depot" ? radioFX : gateFX);
   $("shade").style.cssText = "background:transparent;box-shadow:none";
   instrument.visible =
     haze.visible =
@@ -1261,6 +1262,7 @@ function skipFilm() {
   fieldHands.left.visible=false;
   torch.angle=.55;
   ambience.halt();
+  windowSeat17.off();
   rollCall17.off();
   line18.off();
   if (skipCampaignFilm()) return;
@@ -1317,16 +1319,18 @@ function filmTick(dt) {
   torch.decay=1.4;
   film.t += dt;
   const lengthOf = (name) =>
+    name==="window17"?(film.windowEnd||10.1):
     name==="punch17"?film.registerSeconds:
     config.voice && !muted && ratriClips[name]
       ? Math.max(3.6, ratriClips[name].length + 0.45)
       : 3.6;
+  const sequence=film.sequence||cuts[id];
   let index = 0,
     elapsed = film.t,
-    name = cuts[id][index];
+    name = sequence[index];
   while (id !== "depot" && name && elapsed >= lengthOf(name)) {
     elapsed -= lengthOf(name);
-    name = cuts[id][++index];
+    name = sequence[++index];
   }
   if (!name) return skipFilm();
   let a = shots[name],
@@ -1354,7 +1358,8 @@ function filmTick(dt) {
     cam.position.z=Math.max(cam.position.z,-158.2+.797*cam.projectionMatrix.elements[0]);
   }
   const approach=name==="depot"?platform17.frame(dt):0;
-  if(name!=="depot")cam.lookAt(a[6], a[7], a[8]);
+  if(name==="window17")windowSeat17.focus(elapsed);
+  else if(name!=="depot")cam.lookAt(a[6], a[7], a[8]);
   beast.body.visible = name === "stag";
   if (beast.body.visible) {
     chest17.rotation.set(0,0,0);
@@ -1423,6 +1428,7 @@ function filmTick(dt) {
   openingFrame(clock);
   line18.frame(clock,true,name,reduce?1.4:elapsed);
   rollCall17.filmFrame();
+  if(name==="window17")windowSeat17.frame(elapsed);
   imprintFilm(name);
   verge17();
   propFinish17.frame();

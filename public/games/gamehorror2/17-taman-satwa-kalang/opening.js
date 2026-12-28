@@ -1,7 +1,7 @@
 "use strict";
 // The ticket, the deer fence and the alarm advance separate, skippable scenes.
 // Keep progression in the campaign save. The actors are only a view of it.
-const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negative17 } = (() => {
+const { openingFrame, openingReset, boardBima17, depotCast, trailFawn17, lastStaff17, negative17 } = (() => {
   Object.assign(shots, {
     visitors: [-4, 1.5, 59, -2.1, 1.16, 60.8, -1, 1.3, 63, ""],
     chapter0: [-6.2, 1.5, 60.5, -6, 1.5, 59.3, -6, 1.43, 58, chapters[0][4]],
@@ -151,11 +151,13 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
       const positions = [],
         coords = [],
         triangles = [];
-      rows.forEach(([y, width, depth, z = 0, x = 0], i) => {
+      rows.forEach(([y, width, depth, z = 0, x = 0, angle=0], i) => {
+        const up=angle?depth*Math.sin(angle):0;
+        const forward=angle?depth*Math.cos(angle):depth;
         for (let j = 0; j <= segments; j++) {
           const a = (2 * pi * j) / segments;
           if(spine)positions.push(x+width*Math.sin(a),z-depth*Math.cos(a),y);
-          else positions.push(x + width * Math.sin(a), y, z + depth * Math.cos(a));
+          else positions.push(x + width * Math.sin(a), y + up * Math.cos(a), z + forward * Math.cos(a));
           coords.push(j / segments, i / (rows.length - 1));
           const k = i * (segments + 1) + j;
           if (i && j)
@@ -230,7 +232,7 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
       ratri
         ? "ratri"
         : child
-          ? role || "child"
+          ? role==="passenger"?"stare":role || "child"
           : shirt === 0xe68966
             ? "friend"
             : "guest",
@@ -319,7 +321,16 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
           [1.403, 0.047, 0.041],
         ]);
         if (ratri) {
-          o(0x98251e, 0, 1.395, 0.008, 0.105, 0.042, 0.098);
+          form(0x98251e,[
+            [1.357,.092,.08,.009],
+            [1.387,.109,.101,.01],
+            [1.405,.103,.098,.01],
+            [1.41,.098,.092,.009],
+            [1.421,.096,.092,.008],
+            [1.432,.079,.078,.007],
+            [1.435,.045,.047,.008],
+          ]);
+          form(0xb63726,[[1.397,.108,.102,.01],[1.403,.107,.102,.01]]);
           o(red, -0.014, 1.37, 0.033, 0.104, 0.026, 0.104, 0.12, -0.16);
           o(0x96291c, -0.026, 1.356, 0.12, 0.043, 0.035, 0.024, -0.1, -0.23);
           form(0x4b3027, [
@@ -327,9 +338,18 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
             [1.12, 0.02, 0.006, 0.127, 0.001],
             [1.22, 0.02, 0.007, 0.154, 0.066],
             [1.31, 0.021, 0.007, 0.114, 0.105],
-            [1.372, 0.018, 0.008, 0.079, 0.138],
-            [1.386, 0.018, 0.022, 0.025, 0.131],
-            [1.369, 0.019, 0.016, -0.058, 0.135],
+            // One turned strip, with the leather normal following the shoulder.
+            [1.355,.019,.008,.094,.128,.46],
+            [1.378,.019,.008,.069,.131,.99],
+            [1.39,.019,.008,.037,.13,1.38],
+            [1.393,.019,.008,0,.13,pi/2],
+            [1.39,.019,.008,-.033,.13,1.79],
+            [1.379,.019,.008,-.064,.129,2.05],
+            [1.353,.019,.008,-.09,.125,2.63],
+            [1.3,.021,.008,-.124,.075,pi],
+            [1.17,.022,.006,-.14,0,pi],
+            [1.02,.023,.007,-.112,-.106,pi],
+            [.86,.021,.009,-.115,-.197,pi],
           ]);
           for (const i of [-1, 1])
             r(
@@ -340,14 +360,6 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
             );
           r(0xcc9a56, [0.055, 1.235, 0.162], [0.087, 1.235, 0.162], 0.003);
           r(0xcc9a56, [0.065, 1.254, 0.16], [0.099, 1.254, 0.16], 0.003);
-          // Leather strap continues over her shoulder and across the back.
-          form(0x513126, [
-            [0.86, 0.021, 0.009, -0.115, -0.197],
-            [1.02, 0.023, 0.007, -0.112, -0.106],
-            [1.17, 0.022, 0.006, -0.14, 0],
-            [1.3, 0.021, 0.008, -0.124, 0.075],
-            [1.368, 0.019, 0.008, -0.072, 0.135],
-          ]);
           r(0x96633d, [0.058, 1.297, -0.133], [-0.123, 1.017, -0.121], 0.002);
           for (const sign of sides) {
             form(0xdba977, [
@@ -424,9 +436,14 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
               [0.924, 0.019, 0.007, 0.108, 0.134 * s],
               [1.022, 0.022, 0.01, 0.108, 0.128 * s],
               [1.234, 0.022, 0.012, 0.124, 0.108 * s],
-              [1.356, 0.021, 0.014, 0.09, 0.124 * s],
-              [1.388, 0.023, 0.018, 0, 0.124 * s],
-              [1.272, 0.024, 0.023, -0.144, 0.131 * s],
+              [1.339,.021,.012,.101,.122*s,.43],
+              [1.371,.021,.01,.079,.122*s,1],
+              [1.389,.022,.01,.044,.122*s,1.35],
+              [1.395,.023,.009,0,.122*s,pi/2],
+              [1.388,.023,.01,-.045,.122*s,1.83],
+              [1.369,.023,.01,-.083,.122*s,2.24],
+              [1.332,.023,.012,-.107,.125*s,2.6],
+              [1.272,.024,.018,-.144,.131*s,pi],
             ]);
         }
       },
@@ -478,7 +495,24 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
       arms.push(arm);
       const bend = grip ? 0.179 : -0.042;
       model(arm, (o, r, form) => {
-        form(shirt, [
+        // On the school uniform the hem stays above the elbow. The lower
+        // part of the upper arm must be visible when the forearm folds.
+        const hem = (tint, rows) => {
+          if(child) for(const row of rows) if(row[0]<-.12){
+            row[0]*=.665;
+            row[3]*=.68;
+            row[4]*=.68;
+          }
+          form(tint,rows);
+        };
+        if(child) form(skin, [
+          [-.284,.036,.037,bend,s*.056],
+          [-.259,.046,.047,bend,s*.056],
+          [-.223,.047,.048,bend*.88,s*.048],
+          [-.187,.052,.055,bend*.69,s*.039],
+          [-.145,.048,.046,bend*.53,s*.03],
+        ]);
+        hem(shirt, [
           [-0.29, 0.054, 0.058, bend, s * 0.056],
           [-0.278, 0.064, 0.065, bend, s * 0.056],
           [-0.262, 0.065, 0.068, bend, s * 0.056],
@@ -491,7 +525,7 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
           [0.054, 0, 0, 0, -s * 0.027],
         ]);
         // Overlocked edge of the rolled sleeve.
-        form(ratri ? 0xbc885c : 0x423c35, [
+        hem(ratri ? 0xbc885c : 0x423c35, [
           [-0.266, 0.066, 0.069, bend, s * 0.056],
           [-0.26, 0.066, 0.069, bend, s * 0.056],
         ]);
@@ -1768,5 +1802,35 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
       });
     };
   }
-  return { openingFrame, openingReset, depotCast, lastStaff17, negative17, trailFawn17:g=>deer(0,.813,0,g) };
+  // Final passenger. Reuse the child from the ticket line without the
+  // balloon. The hand leads the head when he recognises the return signal.
+  function boardBima17(parent){
+    const a=visitor(parent,.05,-.278,0,0x39659a,.76,"passenger");
+    a.root.name="Window passenger";
+    a.root.position.y=.72;
+    a.forearms[0].name="Knocking hand";
+    return (t,reply,answer)=>{
+      const looks=ease(t,.06,.74),raise=ease(t,.28,1.01),
+        listen=reply>0 ? ease(t,reply,reply+.36) : 0,
+        hears=answer>0 ? ease(t,answer+.12,answer+.62) : 0,
+        rest=answer>0 ? ease(t,answer+.73,answer+1.63) : ease(t,7.2,9.1);
+      const hand=reduce?1:raise*(1-rest);
+      const touch=reduce?.62:ease(t,.88,1.1)*(1-ease(t,1.1,1.34));
+      a.root.position.x=.029+(answer>0?(reduce?.112:.132*ease(t,answer+.78,answer+2.01)):0);
+      a.head.rotation.set(reduce?0:.08-.085*looks+.064*listen-.079*hears,
+        reduce?0:-.86*(1-looks)+.06*looks-.14*listen+.093*hears,reduce?0:.13*(listen-hears));
+      breathe(a,t,1.1,0,0,0,0,.89*hears,reduce?0:listen-hears);
+      if(!reduce&&answer>0)a.head.rotation.x+=.195*Math.sin(pi*ease(t,answer+.23,answer+.99));
+      const arm=a.arms[0],elbow=a.forearms[0];
+      // Fold the elbow before lifting the upper arm. A straight swing
+      // takes the knuckles through the pane on both the lift and return.
+      const shoulder=.055+.36*ease(hand,0,.38)-1.48*ease(hand,.46,1)-.07*touch;
+      const reach=-.16-2.6*hand+.25*touch;
+      arm.rotation.set(shoulder,0,-.11+.16*hand);
+      elbow.rotation.set(reach-shoulder,-.15*hand,.06);
+      a.arms[1].rotation.x=-.073;
+      a.forearms[1].rotation.x=-.128;
+    };
+  }
+  return { openingFrame, openingReset, boardBima17, depotCast, lastStaff17, negative17, trailFawn17:g=>deer(0,.813,0,g) };
 })();

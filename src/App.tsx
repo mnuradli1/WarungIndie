@@ -13,6 +13,7 @@ import { readCustomPlaylistFromUrl, type CustomPlaylist } from './lib/customPlay
 import { findStudioBySlug } from './lib/studios';
 import { useGamepadNav } from './lib/useGamepadNav';
 import { Navbar } from './components/Navbar';
+import { AchievementMark } from './components/AchievementMark';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ContinuePlayingStrip } from './components/ContinuePlayingStrip';
 import { HeroSpotlight } from './components/HeroSpotlight';
@@ -293,7 +294,7 @@ const WarungIndieShell: React.FC = () => {
             className={`wi-pop-in pointer-events-none fixed right-4 bottom-20 z-[60] flex w-80 max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border bg-panel2/95 p-3 backdrop-blur-md md:bottom-4 [@media(max-height:520px)]:top-24 [@media(max-height:520px)]:right-1/2 [@media(max-height:520px)]:bottom-auto [@media(max-height:520px)]:translate-x-1/2 ${rarityRing}`}
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-lampu/50 bg-kayu text-2xl">
-              {achievementToast.achievement.icon}
+              <AchievementMark achievement={achievementToast.achievement} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 font-mono-tech text-[12px] font-bold text-lampu">

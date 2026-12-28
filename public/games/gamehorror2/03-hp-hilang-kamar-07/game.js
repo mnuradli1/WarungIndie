@@ -1038,6 +1038,24 @@
   }
 
   // ==================== VIEW ROUTER & HUD ====================
+  // Keep the actual live regions (including subtitles already playing) in the
+  // Notes layout. Restore their exact anchors and sibling order on exit.
+  const noteSlots=[];
+  function dockNotes(reading){
+    if(reading && !noteSlots.length){
+      for(const item of [dom.pushBanner,$('malam-dialogue'),$('malam-note')]){
+        if(!item)continue;
+        const slot=document.createComment('notes');
+        item.before(slot);
+        noteSlots.push({slot,item});
+        dom.notesList.before(item);
+      }
+    }else if(!reading){
+      for(const {slot,item} of noteSlots)slot.replaceWith(item);
+      noteSlots.length=0;
+    }
+  }
+
   function openView(viewName) {
     if(state.copyOS?.active)return;
     if(state.reader?.active&&viewName!=='camera')finishReading(false);
@@ -1045,6 +1063,7 @@
     if (viewName !== 'lock' && !state.unlocked) return;
     if(viewName==='door'&&window.Malam?.cut&&state.chapter&&!state.chapter.opened&&hasDoorEvidence())hiddenFeed();
     state.activeView = viewName;
+    dockNotes(viewName==='notes');
     document.querySelectorAll('.os-view').forEach(function (el) {
       el.classList.remove('active');
     });
@@ -1063,6 +1082,8 @@
     } else if (viewName === 'voice') {
       renderVoiceList();
     } else if (viewName === 'camera') {
+      if(pushTarget==='camera')dom.pushBanner.classList.remove('show');
+      if(state.haunt.archive)dom.camStatusMsg.textContent='Sari • Cek '+DIR_OBJECTS[state.haunt.dir]+' pakai kamera belakang.';
       updateCameraUI();
       window.WarungIndieSDK?.achieve?.('hp-flash-defense');
     } else if (viewName === 'notes') {
@@ -1139,7 +1160,9 @@
     var showStrip = danger && state.unlocked && state.activeView !== 'camera' && !state.callActive;
     dom.hauntStrip.classList.toggle('hidden', !showStrip);
     if (showStrip) {
-      dom.hauntStripText.textContent = state.haunt.phase === 'active'
+      dom.hauntStripText.textContent = state.haunt.archive
+        ? 'Sari • Ada orang di '+DIR_OBJECTS[state.haunt.dir]+'! Pakai flash.'
+        : state.haunt.phase === 'active'
         ? 'sesuatu mendekat di kamar. buka kamera & flash.'
         : 'jangkrik di luar mendadak hening. cek kamera.';
     }
@@ -1255,7 +1278,7 @@
   window.Malam?.dialogueWhen?.(()=>state.started && state.unlocked && !state.paused && !state.ended &&
     !state.callActive && !state.voice.playingId && !state.scareActive && !state.autoTypeBusy &&
     state.haunt.phase==='idle' && !state.copyOS?.active && !state.reader?.active &&
-    !state.padlockUnlocked && state.activeView!=='door' && state.activeView!=='camera' && !window.Saksi?.active);
+    !state.padlockUnlocked && state.activeView!=='door' && state.activeView!=='camera' && state.activeView!=='notes' && !window.Saksi?.active);
   window.Malam?.incident?.(function(ev){
     if(!state.started||!state.unlocked||state.ended||state.callActive||state.haunt.phase!=='idle')return;
     var a=state.account;
@@ -1337,7 +1360,8 @@
       return;
     }
     if(a.sent){
-      row('span',a.sent==='sari'?'Sari • udah kusimpan. keluar pelan aja. hp-nya tinggal di situ, ya.':'Kamar 07 • Berbagi lokasi aktif. Jarak ke penerima 0 m.');
+      if(state.haunt.archive)row('span','Sari • Kok fotonya gerak? Dia tadi membelakangi kita.');
+      else row('span',a.sent==='sari'?'Sari • udah kusimpan. keluar pelan aja. hp-nya tinggal di situ, ya.':'Kamar 07 • Berbagi lokasi aktif. Jarak ke penerima 0 m.');
       return;
     }
     if(!a.verified){
@@ -1367,7 +1391,12 @@
     row('span','Sinkronisasi terputus. Teruskan arsip Laras ke satu penerima. Pilihan ini permanen.');
     action('sari','Sari • simpan bukti di luar kos',function(){
       a.sent='sari';state.clues.chat=true;
-      if(state.haunt.phase==='idle')state.haunt.timer+=12;
+      // On the diary shortcut the first photograph can leave before the first
+      // haunting. Let Sari see it. Never replace an encounter already underway.
+      if(state.haunt.phase==='idle'){
+        if(!state.repelled && !state.haunt.strikeReport && !state.padlockUnlocked)startHauntWarning(true);
+        else state.haunt.timer+=12;
+      }
       updateHomeHUD();
     });
     action('raka','Kamar 07 • kirim lokasi langsung',function(){
@@ -2669,7 +2698,7 @@
     document.querySelectorAll('.dir-tab').forEach(function (btn) {
       var d = Number(btn.dataset.dir);
       btn.classList.toggle('active', d === state.camDir);
-      btn.classList.toggle('threat', isThreatActive && d === state.haunt.dir);
+      btn.classList.toggle('threat', (isThreatActive || (active && state.haunt.archive)) && d === state.haunt.dir);
     });
 
     var ready = state.flashCooldown <= 0;
@@ -2699,6 +2728,7 @@
     } else if (frontHint) {
       dom.camThreatHint.classList.remove('hidden');
       dom.camThreatHint.textContent = state.flashCooldown>0?'Tunggu kilat terisi':
+        state.haunt.archive && !isThreatActive?'Ketemu • FLASH sekarang!':
         state.haunt.still>0?'Fokus terkunci • FLASH 1%':
         state.haunt.pinned||state.haunt.approach>.78?'FLASH sekarang!':'FLASH 2% • tunggu fokus untuk hemat';
     } else {
@@ -2744,17 +2774,20 @@
     state.flashBurnDir = state.camDir;
 
     if (hit) {
+      const archive=h.archive;
+      h.archive=false;
       h.phase = 'recoil';
       h.still=h.focus=0;
       state.repelled++;
       AUDIO.playRecoil();
       AUDIO.setTension(0.2);
-      dom.camStatusMsg.textContent = sharp?'di foto, matanya tertutup. aku punya empat detik lagi.':'sosok itu mundur menjauhi kilatan flash.';
+      if(archive)updateHauntUI();
+      dom.camStatusMsg.textContent = archive?'Sari • Udah lepas. Fotonya diam lagi.':sharp?'di foto, matanya tertutup. aku punya empat detik lagi.':'sosok itu mundur menjauhi kilatan flash.';
       addRunTimeout(function () {
         if (state.ended) return;
         h.phase = 'idle';
         h.approach = 0;
-        h.timer = Math.max(15, 25 - state.repelled * 2)+(sharp?4:0);
+        h.timer = Math.max(15, 25 - state.repelled * 2)+(sharp?4:0)+(archive?12:0);
         AUDIO.setCrickets(true);
         AUDIO.setTension(0.12);
         updateHauntUI();
@@ -3438,8 +3471,9 @@
     }
   }
 
-  function startHauntWarning() {
+  function startHauntWarning(archive=false) {
     var h = state.haunt;
+    h.archive=archive;
     h.phase = 'warning';
     h.missed=false;
     h.pinned=false;h.focus=h.still=0;
@@ -3471,6 +3505,9 @@
     if (state.activeView === 'camera') {
       updateCameraUI();
       dom.camStatusMsg.textContent = 'jangkrik berhenti. cek '+DIR_OBJECTS[h.dir]+' lewat kamera belakang.';
+    } else if(archive){
+      // Sari is already writing in the inbox. Keep her camera shortcut clear.
+      dom.pushBanner.classList.remove('show');
     } else {
       showPush({
         app: 'KAMAR 07',
@@ -3484,6 +3521,7 @@
 
   function handleEntityStrike() {
     var h = state.haunt;
+    h.archive=false;
     var target=DIR_OBJECTS[h.dir];
     var report=state.activeView!=='camera'?'ia masuk dari '+target+'. buka kamera saat sinyal hilang.':
       state.camMode==='front'?'aku malah memotret diriku. pakai kamera belakang!':
@@ -3868,6 +3906,7 @@
 
   // ==================== ENDINGS & RESET ====================
   function triggerEnding(type, description) {
+    dockNotes(false);
     if (state.ended) return;
     state.ended = true;
     window.Malam?.end();
@@ -3973,6 +4012,7 @@
   }
 
   function resetGame() {
+    dockNotes(false);
     beginPhone();
     runId++;
     clearAllRunTimers();

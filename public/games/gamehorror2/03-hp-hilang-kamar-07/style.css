@@ -1923,6 +1923,25 @@ button, a {
 }
 
 /* ==================== CATATAN (NOTES) ==================== */
+/* While reading, place messages in the phone's flow instead of over the text.
+   The list below them retains its own scroll position, including on rotation. */
+#view-notes #push-banner:not(.show){display:none}
+#view-notes #push-banner.show,
+html body #view-notes.active :is(#malam-note,#malam-dialogue){
+  position:static!important;transform:none!important;width:auto!important;
+  flex:none;margin:0 10px;transition:none;
+  padding:5px 8px!important;font-size:13px!important;line-height:1.28!important
+}
+#view-notes #push-banner .push-text{white-space:normal}
+#view-notes .note-card{flex:none}
+@media(max-height:400px){
+  #view-notes #push-banner.show,
+  html body #view-notes.active :is(#malam-note,#malam-dialogue){
+    padding:3px 7px!important;font-size:12px!important;line-height:1.2!important
+  }
+  #view-notes #push-banner .push-title{display:inline}
+  #view-notes #push-banner .push-text{display:inline;margin-left:5px}
+}
 .notes-list {
   flex: 1;
   overflow-y: auto;

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AchievementMark } from './AchievementMark';
 import {
   ArrowLeftRight,
   ArrowUpDown,
@@ -712,7 +713,7 @@ export const LibraryView: React.FC = () => {
             isUnlocked ? meta.iconBg : 'bg-kayu/85 text-redup ring-1 ring-garis/40'
           }`}
         >
-          {isUnlocked ? achievement.icon : <Lock className="h-5 w-5 text-redup/80" />}
+          {isUnlocked ? <AchievementMark achievement={achievement} /> : <Lock className="h-5 w-5 text-redup/80" />}
         </div>
 
         <div className="min-w-0 flex-1">

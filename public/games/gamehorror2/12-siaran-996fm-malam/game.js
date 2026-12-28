@@ -2428,7 +2428,8 @@
               (st.currentFreq<activeTarget?'▲ ':'▼ ')+activeTarget.toFixed(1)+' • saring';
           }
         }
-        if(c.isolated && isLocked)reception=c.data.loc+(c.data.isGhost?' • gema':' • jernih');
+        // Narrow phone headers can truncate the location. Keep the clue first.
+        if(c.isolated && isLocked)reception=(c.data.isGhost?'gema • ':'jernih • ')+c.data.loc;
         if (this.dom.callerMeta.textContent !== reception) this.dom.callerMeta.textContent = reception;
         this.dom.callerPanel.classList.toggle('ghost-glitch', isLocked && c.data.isGhost && c.charIndex > c.fullText.length * 0.52);
         if (isLocked && c.data.isGhost && !c.vocalHintPlayed && c.charIndex > c.fullText.length * 0.28) {

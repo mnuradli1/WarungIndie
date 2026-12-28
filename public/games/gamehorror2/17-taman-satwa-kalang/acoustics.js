@@ -930,12 +930,12 @@ const ambience = (() => {
     const depth = Math.min(1, -(expansionY(p.x, p.z) + frontierY(p.x, p.z)) / 5);
     const below = depth > .06;
     const tile = clinic || zone === 1 || (Math.abs(p.x - 4) < 9 && Math.abs(p.z + 206) < 10);
-    const boards = enclosure?.wet &&
+    const boards = (zone===6&&schoolDeck17(p.x,p.z)>.57) || enclosure?.wet &&
       (Math.abs(p.x - enclosure.x + 5) < 1.91 ||
        (Math.abs(p.z - enclosure.z) < 2 && Math.abs(p.x - enclosure.x + 2.9) < 3.1));
     const pool = zone === 0 && frontierState.pool?.position.y > .1 &&
       Math.abs(p.x - 132) < 9.5 && Math.abs(p.z + 139) < 8.5;
-    const wet = (enclosure?.wet && !boards) || zone === 6 || pool;
+    const wet = (enclosure?.wet && !boards) || (zone===6&&!boards) || pool;
     const quiet = line || time < radioUntil;
     smooth(filter.frequency, hidden ? 620 : indoor ? 8900 - depth * 2500 : 11500, .16);
     smooth(effects.gain, line ? .56 : 1, line ? .052 : .31);

@@ -831,7 +831,7 @@ function bindRoom(){
    }
    rigs.forEach(({clip})=>{clip.style.opacity=on?'.38':'1'});
  };
- const swing=a=>[0,a,-a*.54,a*.29,-a*.15,a*.06,0].map(x=>({transform:'rotate(' +x+'deg)'}));
+ const swing=a=>[0,a,-a*.54,a*.29,-a*.15,a*.06,0].map(x=>({transform:'rotate('+x+'deg)'}));
  const pulse=levels=>levels.map(opacity=>({opacity}));
  const move=points=>points.map(([x,y,opacity])=>({transform:'translate('+x+'px,'+y+'px)',opacity}));
  function play(make,duration,add=false,stagger=0){

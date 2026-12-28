@@ -640,7 +640,7 @@ function usePrompt17() {
   return mobile && !pad17.using ? "USE" : "[ " + control17("KeyE") + " ]";
 }
 function boundCode(code) {
-  return (["play","map","book"].includes(mode) && config.bindings?.[code]) || code;
+  return ((["play","map","book"].includes(mode) || (mode==="film" && film?.atWindow17)) && config.bindings?.[code]) || code;
 }
 function bindingKey(e) {
   if (!binding) return false;

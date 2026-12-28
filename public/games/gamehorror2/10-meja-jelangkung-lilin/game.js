@@ -840,6 +840,10 @@
   function setupRound(roundNum) {
     clearTasks();
     state.round = roundNum;
+    state.snatch=null;
+    state.snatchSpent=false;
+    state.quick=false;
+    state.runOfDraws=0;
     state.dealings.used=false;
     state.dealings.count=Math.random()<(state.plus?.28:.16)?4:3;
     state.chairs={age:0,fill:[0,0],used:false,slip:null,side:(roundNum+save.deaths)%2};
@@ -1239,6 +1243,10 @@
         scheduleTask(0.95, function () { beginTurn('player'); });
         return;
       }
+      if(state.snatch?.claimed){
+        drawSnatchedSlip();
+        return;
+      }
       state.phase = 'entity_turn';
       if(state.chairs?.owed && state.deck.length){
         state.entityPeek=state.deck[0].type;
@@ -1248,7 +1256,14 @@
       state.entityTiltTarget = (Math.random() > 0.5 ? 1 : -1) * 0.14;
       setSpeech(pick(WHISPERS.entityThink));
       updateUI();
-      scheduleTask(0.92, entityThinkStep);
+      var windowAtTurn=state.snatch;
+      scheduleTask(windowAtTurn?windowAtTurn.delay:(state.runOfDraws>=2?.56:.92),function(){
+        // A stolen draw may have already finished by the time this fires.
+        if(windowAtTurn!==state.snatch)return;
+        state.snatch=null;
+        if(windowAtTurn)updateUI();
+        entityThinkStep();
+      });
     }
   }
 
@@ -1256,6 +1271,60 @@
   var saltPrice=document.getElementById('salt-price');
   var saltYield=document.getElementById('salt-yield');
   var drawRow=dom.btnDrawSelf.closest('.action-row');
+  var snatchButton=document.getElementById('snatch-slip');
+  var snatchMain=snatchButton.querySelector('.tac-main').firstChild;
+  var snatchHint=snatchButton.querySelector('.tac-sub');
+
+  // The second slip is a commitment, never a free peek. Only a public white
+  // self-draw offers it. Wager outcomes, bindings and an empty pile take priority.
+  function offerSnatch(){
+    if(state.snatchSpent||state.playerSkipped||state.entitySkipped||
+       !state.playerCandles||!state.entityCandles||!state.deck.length)return;
+    var delay=window.Malam?.easy||window.NightOptions?.gentle?1.95:state.hardMode?.92:1.27;
+    state.snatch={start:state.time,delay:delay,claimed:false,mark:24};
+    snatchButton.style.setProperty('--wick','1');
+    AUDIO.playWoodTap(-.38,false);
+  }
+  function snatchSlip(){
+    var offer=state.snatch;
+    if(!offer||offer.claimed||state.paused||state.snatchSpent||
+       state.phase!=='animating'&&state.phase!=='entity_turn')return;
+    offer.claimed=true;
+    state.snatchSpent=true;
+    AUDIO.unlock();
+    AUDIO.playWoodTap(.34,true);
+    state.fingerTapAnim=1;
+    if(state.phase==='entity_turn')drawSnatchedSlip();
+    else updateUI();
+  }
+  function drawSnatchedSlip(){
+    state.snatch=null;
+    state.entityTiltTarget=0;
+    state.entityHurt=.48;
+    setSpeech('“Hei. Tadi giliranku.”');
+    executeDraw('player','player');
+    state.slipAnim.snatch=true;
+  }
+  snatchButton.addEventListener('click',snatchSlip);
+  var quickButton=document.getElementById('quicken');
+  var quickLabel=quickButton.querySelector('.tac-main').firstChild;
+  var quickHint=quickButton.querySelector('.tac-sub');
+  function canQuicken(){
+    if(state.snatch||state.holdEvent||!state.playerCandles||!state.entityCandles)return false;
+    // Keep the player's choice through an automatic reshuffle or a missed
+    // turn when they have no items. A paid or declined release is a choice.
+    if(state.quick&&state.runOfDraws>0&&(state.phase==='dealing'||
+      state.phase==='animating'&&!state.slipAnim))return true;
+    if(state.phase==='entity_turn')return state.playerSkipped||state.runOfDraws>=1;
+    return state.phase==='animating'&&state.slipAnim?.actor==='entity'&&(state.playerSkipped||state.runOfDraws>=2);
+  }
+  function toggleQuick(){
+    if(state.paused||!canQuicken())return;
+    state.quick=!state.quick;
+    AUDIO.playWoodTap(state.quick?.42:-.42,false);
+    updateUI();
+  }
+  quickButton.addEventListener('click',toggleQuick);
   // A binding reaches the hand only when the opponent would pass control.
   // No countdown: choose which resource to lose, or keep it and lose the turn.
   function answerSalt(slot){
@@ -1477,6 +1546,7 @@
   function executeDraw(actor, target) {
     state.intent=null;
     if (state.deck.length === 0) return;
+    state.runOfDraws=actor==='entity'?state.runOfDraws+1:0;
 
     if(actor==='player'){
       var known=!!state.playerPeek||isDeckCertain();
@@ -1536,6 +1606,7 @@
         resolveSafeOutcome(actor, target);
       }
       settleWager(slip.type);
+      if(actor==='entity'&&target==='entity'&&slip.type==='suci')offerSnatch();
       updateUI();
     });
 
@@ -1967,7 +2038,24 @@
     var bound=state.phase==='salt_choice';
     hudHidden(saltPrice, !bound);
     hudHidden(saltYield, !bound);
-    hudHidden(drawRow, bound);
+    var grab=state.snatch;
+    var canRush=!!canQuicken();
+    if(!canRush)state.quick=false;
+    hudHidden(drawRow, bound||!!grab||canRush);
+    hudHidden(quickButton,!canRush);
+    if(canRush){
+      hudPressed(quickButton,state.quick);
+      var speed=state.quick?'KEMBALI PELAN ':'PERCEPAT LAWAN ';
+      if(quickLabel.nodeValue!==speed)quickLabel.nodeValue=speed;
+      hudText(quickHint,state.quick?'Tempo pulih saat giliranmu.':state.playerSkipped?'Tangan terikat. Percepat sampai bisa bertindak.':'2× sampai ada pilihan baru.');
+    }
+    hudHidden(snatchButton,!grab);
+    if(grab){
+      hudDisabled(snatchButton,grab.claimed);
+      var label=grab.claimed?'BILAH DI TANGANMU ':'REBUT BILAH ';
+      if(snatchMain.nodeValue!==label)snatchMain.nodeValue=label;
+      hudText(snatchHint,grab.claimed?'Benangnya putus. Dia menatapmu.':'Tarik untukmu. Suci dapat giliran, kutukan −1 lilin.');
+    }
     hudHidden(wagerRow, bound);
     var turnText = isPlayer
       ? 'giliranmu'
@@ -3092,6 +3180,59 @@
     }
   }
 
+  // A right hand follows the wood rather than the camera. The index passes
+  // behind the slip and the thumb covers its lower corner during the pinch.
+  function drawSnatchingHand(x,y,p,front,still){
+    var g=srcCtx;
+    var release=still?0:clamp((p-.48)/.4,0,1);
+    var reach=still?0:clamp(1-p/.15,0,1);
+    var curl=1-Math.max(release,reach);
+    if(release>=1||reach>=1)return;
+    g.save();
+    g.translate(x+8+reach*38+release*release*104,y+11+reach*66+release*release*71);
+    g.rotate(-.15+.19*release);
+    if(!front){
+      g.fillStyle='rgba(24,9,5,.68)';
+      g.beginPath();g.ellipse(27,21,35,15,.68,0,Math.PI*2);g.fill();
+      var palm=g.createLinearGradient(5,-10,33,26);
+      palm.addColorStop(0,'#ffce82');palm.addColorStop(.4,'#ae6338');palm.addColorStop(1,'#361710');
+      g.fillStyle=palm;
+      g.beginPath();g.moveTo(8,-8);g.bezierCurveTo(24,-14,30,2,48,14);
+      g.lineTo(33,33);g.quadraticCurveTo(12,17,5,14);g.closePath();g.fill();
+      g.lineCap='round';g.lineJoin='round';
+      for(var k=3;k>=0;k--){
+        var y0=k*5-10;
+        g.beginPath();g.moveTo(25-k*2,y0+6);g.lineTo(11-k,y0-3);
+        g.lineTo(k?4+k*1.5:-7,y0-3+curl*(k?5:1));
+        g.lineWidth=7.3-k*.47;g.strokeStyle='#36150f';g.stroke();
+        g.lineWidth-=1.6;g.strokeStyle=k?'#994b29':'#c48044';g.stroke();
+        g.lineWidth=1;g.strokeStyle='#efb064';g.stroke();
+        g.fillStyle='#5d2516';g.fillRect(10-k,y0-4,1,3);
+      }
+      g.fillStyle='#30282a';g.beginPath();g.moveTo(20,27);g.lineTo(42,6);
+      g.lineTo(140,49);g.lineTo(120,128);g.closePath();g.fill();
+      g.strokeStyle='#9b6c40';g.lineWidth=1;g.beginPath();g.moveTo(25,30);g.lineTo(46,9);g.stroke();
+      g.strokeStyle='#18171b';g.lineWidth=3;
+      for(var seam=0;seam<5;seam++){g.beginPath();g.moveTo(32+seam*4,30-seam*4);g.lineTo(104,96-seam*17);g.stroke()}
+      // Red cotton tied by his father, with a double knot and trailing ends.
+      g.lineWidth=2.3;g.strokeStyle='#761810';
+      g.beginPath();g.moveTo(19,24);g.quadraticCurveTo(21,13,38,5);g.stroke();
+      g.lineWidth=.85;g.strokeStyle='#ec5c2b';g.stroke();
+      g.beginPath();g.moveTo(19,22);g.quadraticCurveTo(11,34,2,30+7*release);g.moveTo(20,23);
+      g.quadraticCurveTo(18,30,14,31);g.stroke();
+    }else{
+      g.translate(14,11);g.rotate(.62-.77*curl);
+      var thumb=g.createLinearGradient(-9,-11,-15,2);
+      thumb.addColorStop(0,'#f5bf71');thumb.addColorStop(.45,'#c17742');thumb.addColorStop(1,'#6f301d');
+      g.fillStyle=thumb;
+      g.beginPath();g.moveTo(6,-3);g.quadraticCurveTo(-3,-11,-15,-12);
+      g.bezierCurveTo(-22,-12,-20,-4,-14,-3);g.lineTo(-6,0);g.quadraticCurveTo(4,8,11,7);g.fill();
+      g.fillStyle='#f3c999';g.beginPath();g.ellipse(-15,-8,3.2,2.5,.42,0,Math.PI*2);g.fill();
+      g.fillStyle='#743e24';g.fillRect(-9,-8,1,4);g.fillRect(-7,-8,1,3);
+    }
+    g.restore();
+  }
+
   function drawSlipAnimation(swayX) {
     var a = state.slipAnim;
     var p = clamp(a.t / a.dur, 0, 1);
@@ -3106,6 +3247,7 @@
     srcCtx.fillStyle='rgba(10,4,1,.57)';
     srcCtx.beginPath();srcCtx.ellipse(curX+3,curY+12,7*flipScaleX+arc*4,6,0,0,6.29);srcCtx.fill();
     curY-=arc*16;
+    if(a.snatch)drawSnatchingHand(curX,curY,p,false,still);
     srcCtx.translate(curX, curY);
     srcCtx.rotate(-arc*.36);
     srcCtx.scale(flipScaleX, 1);
@@ -3131,6 +3273,7 @@
       srcCtx.stroke();
     }
     srcCtx.restore();
+    if(a.snatch)drawSnatchingHand(curX,curY,p,true,still);
   }
 
   function drawParticles(swayX) {
@@ -3213,7 +3356,21 @@
   }
 
   function updateSimulation(dt) {
+    // Two ordinary steps preserve the original AI, draw order and reveal.
+    // Never advance the second step through a new decision or timed hold.
+    advanceTable(dt);
+    if(state.quick&&canQuicken()&&!state.paused)advanceTable(dt);
+  }
+  function advanceTable(dt) {
     state.time += dt;
+    var offer=state.snatch;
+    if(offer&&!offer.claimed){
+      var mark=Math.max(0,24-Math.floor(24*(state.time-offer.start)/(.89+offer.delay)));
+      if(offer.mark!==mark){
+        offer.mark=mark;
+        snatchButton.style.setProperty('--wick',mark/24);
+      }
+    }
     updateChairs(dt);
     if(state.visitor&&(state.visitor.time-=dt)<=0)state.visitor=null;
 
@@ -3641,6 +3798,16 @@
       return;
     }
 
+    if(code==='KeyF'&&state.snatch){
+      e.preventDefault();
+      if(!e.repeat)snatchSlip();
+      return;
+    }
+    if(code==='KeyG'&&canQuicken()){
+      e.preventDefault();
+      if(!e.repeat)toggleQuick();
+      return;
+    }
     // A digit held through the half-second handover cannot use a second item.
     if(e.repeat&&/^Digit[1-4]$/.test(code)){e.preventDefault();return;}
     if(state.phase==='salt_choice'){

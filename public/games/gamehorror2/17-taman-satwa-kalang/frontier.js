@@ -31,7 +31,13 @@ function frontierGate() {
       done.includes(9))
   );
 }
+// The old school boards end where the village starts to flood.
+function schoolDeck17(x,z){
+  if(x<168.04||x>171.96||z< -63.36||z> -41.58)return 0;
+  return .66*Math.min(1,(171.96-x)*2,(x-168.04)*2,(z+63.36)*.53,(-41.58-z)*.53);
+}
 function frontierY(x, z) {
+  if(x>=168&&x<=172)return schoolDeck17(x,z);
   return Math.abs(x - 228) < 10 && z >= -112 && z <= -72
     ? -0.5 * Math.min(z + 112, -72 - z, 10)
     : 0;
@@ -621,7 +627,7 @@ function buildFrontier() {
       box("#806037", x, 2.3, z + s * 3.66, 1.91, 1.4, 0.08);
     }
     let zBell = i === 1 ? z - 5 : z + 5;
-    box(wood, x, 1.33, zBell, 0.17, 2.66, 0.17);
+    reserve(x,zBell,1.714,.48);
     signboard(["DOCK", "SCHOOL", "MARKET"][i], x, 2.51, zBell + 0.14, 3.8);
     signboard(
       ["DOCK", "SCHOOL", "MARKET"][i],
@@ -631,15 +637,22 @@ function buildFrontier() {
       3.8,
       pi,
     );
-    shape("pole", ocher, x, 1.73, zBell, 0.69, 0.66, 0.69);
+    // The moving shell and its supports are shared between all three stops.
     f.camp.push({
       x,
       z: zBell,
-      light: glow(x, 1.74, zBell, 0xffad46, 2.5, 0.7),
+      when:-20,height:1.61,
+      light: glow(x, 1.67, zBell, 0xffad46, 2.17, 0.7),
     });
   }
   for (let j = 0; j < 28; j++)
-    box(j % 2 ? wood : bark, 170, 0.5, -63 + j * 0.78, 3.91, 0.08, 0.7, 0.032);
+    box(j%2?wood:bark,170,Math.max(.52,schoolDeck17(170,-63+j*.78))-.04,-63+j*.78,3.91,.08,.723,.036);
+  for(let i=0;i<8;i++)for(const s of [-1,1]){
+    const z=-62+i*2.71,x=170+1.852*s;
+    box(wood,x,.452,z,.144,.89,.144);
+    box(iron,x,.84,z,.174,.054,.174);
+    box(i%2?ocher:red,x,.88,z,.165,.087,.165);
+  }
   for (let j = 0; j < 7; j++) lamp(167.6, -62 + j * 3.11, 0xd19c54, 2.8);
   billboard("KALANG VILLAGE", 170, -64);
   actionLight(6, 170, 1.63, -57);
@@ -743,6 +756,7 @@ function resetFrontier() {
   f.last = null;
   f.enter = -1;
   f.drainAt = -30;
+  for(const b of f.camp)b.when=-20;
   f.perimeter = frontierGate();
   f.door.visible = f.seal.visible = !f.perimeter;
   f.pool.position.y = run.frontier.done.includes(0) ? 0.026 : 0.88;
@@ -895,39 +909,55 @@ function floodControl(seq = []) {
     ]),
   );
 }
-function operation(stage = 0, failed = false) {
-  // A fresh sweep on each treatment keeps a slow device from skipping a beat.
-  const names = ["STOP THE BLEEDING", "STITCH THE WOUND", "GIVE OXYGEN"];
-  let level = 0;
-  eastSheet(
-    1,
-    "Last heartbeat",
-    (failed ? "Missed. Try again on the next beat.<br>" : "") +
-      "Press when the needle is in the green band. Step " +
-      (stage + 1) +
-      " / 3.<br><div id='pulseEast' style='height:42px;position:relative;background:linear-gradient(90deg,#431e1a 32%,#307954 32% 68%,#431e1a 68%);margin:15px 0'><span style='top:0;position:absolute;width:4px;background:#fff;height:100%'></span></div>",
+function operation(stage=0,failed=false,manual=reduce){
+  // At each stage the same green interval works with either the moving
+  // pickup or the two stepped gain controls. Switching preserves the stage.
+  const names=["STOP THE BLEEDING","STITCH THE WOUND","GIVE OXYGEN"];
+  let level=manual?[.07,.95,.02][stage]:0;
+  const stamp=manual?"Use the gain keys. Set the needle between 32 and 68.":"Press when the needle is inside the striped band.";
+  const adjust=amount=>{
+    level=T.MathUtils.clamp(Math.round(level*100)+amount,0,100)/100;
+    needle.style.left=(level*100)+"%";
+    read();
+    ambience.paper("contact");
+  };
+  const save=()=>{
+    if(level<.32||level>.68){
+      ambience.paper("deny");
+      if(manual){read();return}
+      return operation(stage,true,false);
+    }
+    if(stage===2)return frontierWin(1);
+    operation(stage+1,false,manual);
+  };
+  eastSheet(1,"Last heartbeat",
+    '<span class="treat17">0'+(stage+1)+' / 03 &nbsp; '+names[stage]+'</span><br>'+stamp+
+    '<div id="pulseEast"><span></span><svg viewBox="0 0 400 52" preserveAspectRatio="none" aria-hidden="true">'+
+    '<path fill="none" stroke="currentColor" stroke-width="1.8" d="M0 31H30l6 -4 7 4h10l5 7 6 -33 6 40 6 -17 10 3h45l6 -4 8 4h11l5 7 7 -33 6 40 6 -17 10 3h45l6 -4 8 4h11l5 7 7 -33 6 40 6 -17 10 3h40l6 -4 8 4h11l5 7 7 -33 6 40 6 -17 10 3h31"/></svg></div>'+
+    '<output id="pulseRead17" aria-live="polite">'+(failed?"Outside the band. Try this step again.":"")+'</output>',
     [
-      [
-        names[stage],
-        () => {
-          if (level < 0.32 || level > 0.68) return operation(stage, true);
-          if (stage === 2) return frontierWin(1);
-          operation(stage + 1);
-          sfx("click");
-        },
-      ],
-    ],
-  );
-  const needle = $("pulseEast").firstChild,
-    start = performance.now();
-  function sweep(now) {
-    if (!needle.isConnected || mode !== "book") return;
-    const t = (now - start) / (reduce ? 4700 : 3100 - stage * 220);
-    level = 1 - Math.abs((t % 2) - 1);
-    needle.style.left = level * 99 + "%";
+      [names[stage],save],
+      ...(manual?[["−15",()=>adjust(-15)],["+15",()=>adjust(15)]]:[]),
+      [manual?"MOVING NEEDLE":"MANUAL",()=>operation(stage,false,!manual)]
+    ]);
+  const needle=$("pulseEast").firstChild,
+    start=performance.now();
+  function read(){
+    const value=Math.round(level*100);
+    showText17($("pulseRead17"),value+" / 100  ·  "+(value<32?"RAISE GAIN":value>68?"LOWER GAIN":"IN RANGE"));
+    $("pulseEast").classList.toggle("ready17",level>=.32&&level<=.68);
+  }
+  function sweep(now){
+    if(!needle.isConnected||mode!=="book")return;
+    const t=(now-start)/(reduce?4700:3100-stage*220);
+    level=1-Math.abs((t%2)-1);
+    needle.style.left=level*100+"%";
+    $("pulseEast").classList.toggle("ready17",level>=.32&&level<=.68);
     requestAnimationFrame(sweep);
   }
-  requestAnimationFrame(sweep);
+  if(manual){
+    needle.style.left=level*100+"%";read();
+  }else requestAnimationFrame(sweep);
 }
 function incident(seq = [], bad = false) {
   const entries = [
@@ -1037,11 +1067,105 @@ function identify(id, failed = false) {
     ]),
   );
 }
+
+// 3 heavy cast bells share the same yoke, shell and striker geometry.
+// A chime starts one swing. The next call flashes in the visitor's sightline.
+const evac17=(()=>{
+  const order=[1,2,0],stage=[2,0,1];
+  function mount(){
+    const wood=0x59301e,nail=0x1c302e,strap=0x4a524b,rust=0x94321b,
+      bronze=0xb97e2d,gold=0xe0aa54,cord=0xbf9760;
+    const group=new T.Group();
+    const posts=gateworks17.hardware(group,(b,r)=>{
+      for(const s of [-1,1]){
+        b(wood,s*.729,1.533,0,.164,3.08,.189);
+        b(nail,s*.729,.739,0,.2,.39,.223);
+        for(const y of [.8,.93,1.876,2.104,2.991]){
+          b(strap,s*.729,y,0,.201,.065,.238);
+          for(const side of [-1,1])r(gold,s*.729,y,side*.125,.032,.019,0,true);
+        }
+        b(wood,s*.519,1.83,0,.077,.603,.108,-s*.79);
+        b(rust,s*.729,2.953,0,.225,.093,.238);
+        b(bronze,s*.287,1.992,0,.084,.134,.142);
+      }
+      b(wood,0,2.036,0,1.77,.142,.17);
+      b(nail,0,2.133,0,2.471,.062,.244);
+      b(wood,0,2.917,0,2.701,.132,.213);
+      b(nail,0,2.997,0,2.831,.049,.281);
+      b(rust,0,2.89,0,2.752,.085,.239);
+      r(strap,0,1.983,0,.077,.396,0,true);
+      for(let j=0;j<8;j++)r(j%2?cord:0x805e3c,-.729,1.04+j*.036,0,.268,.033,.073);
+    });
+    const bell=gateworks17.hardware(group,(b,r)=>{
+      r(nail,0,-.066,0,.099,.185);
+      for(const [y,d,h,c] of [
+        [.14,.242,.092,bronze],[.189,.305,.077,gold],
+        [.236,.353,.077,bronze],[.305,.379,.113,bronze],
+        [.371,.42,.089,bronze],[.414,.477,.067,gold],
+        [.468,.55,.078,bronze],[.517,.637,.067,bronze],
+        [.559,.664,.032,gold],[.58,.593,.024,0x78441b],
+        [.597,.527,.019,nail],[.268,.398,.023,gold],[.328,.402,.014,nail]
+      ])r(c,0,-y,0,d,h);
+      for(let i=0;i<10;i++){const a=i*.62832;r(0xe4a34b,.284*Math.cos(a),-.466,.284*Math.sin(a),.022,.032)}
+    });
+    const clapper=gateworks17.hardware(group,(b,r)=>{
+      r(strap,0,-.29,0,.036,.569);
+      r(0x573110,0,-.35,0,.144,.092);
+      r(bronze,0,-.379,0,.102,.071);
+      r(cord,0,-.536,0,.021,.297);
+      for(let i=0;i<4;i++)r(i%2?0x835535:cord,0,-.65-i*.022,0,.054,.024);
+    });
+    for(const [id,m] of frontierState.camp.entries()){
+      const g=m.rig=groupIn(scene,m.x,0,m.z);
+      g.name="Evacuation bell "+id;
+      g.add(posts.clone());
+      const pivot=m.swing=groupIn(g,0,1.981,0);
+      pivot.add(bell.clone());
+      m.striker=clapper.clone();
+      m.striker.position.y=-.306;
+      pivot.add(m.striker);
+    }
+  }
+  function ring(i){
+    const b=frontierState.camp[i],q=run.frontier;
+    if(stage[i]<q.bells)return false;
+    b.when=time;
+    const right=order[q.bells]===i;
+    ambience.strike("bell",right?.67:.37,0,right?[.81,.92,1.04][i]:.62,b);
+    if(right&&i===0)ambience.strike("bell",.23,.84,1.17,b);
+    ecosystem.ripple(b.x,b.z,1.87);
+    rumble17(right?105:41,.21,.084);
+    return true;
+  }
+  function frame(t,menu){
+    const camp=frontierState.camp;
+    const close=!menu&&Math.abs(p.x-170)<51&&Math.abs(p.z+48)<50;
+    if(!camp[0]?.rig){
+      if(!close)return;
+      mount();
+    }
+    for(let i=0;i<3;i++){
+      const b=camp[i];
+      b.rig.visible=close;
+      if(!close)continue;
+      const age=time-b.when,
+        moving=age>0&&age<2.4&&!reduce,
+        fade=moving?Math.exp(-1.68*age):0;
+      b.swing.rotation.z=moving?.53*Math.sin(age*9)*fade:0;
+      b.striker.rotation.z=moving?-.75*Math.sin(age*13)*fade:0;
+      const played=stage[i]<run.frontier.bells, next=order[run.frontier.bells]===i;
+      b.light.material.color.setHex(played?0x54ffd8:next?0xffc563:0xff8d2f);
+      b.light.material.opacity=played?.45:next?.67+(reduce?0:.21*Math.sin(t*4.3)):.13;
+    }
+  }
+  return {ring,frame,stage};
+})();
 function eastBell(i) {
+  if(!evac17.ring(i))return;
   const q = run.frontier;
   if (i !== [1, 2, 0][q.bells]) {
     q.bells = 0;
-    sfx("click", 0.34, 0.56);
+    saveShift(true);
     notify(
       "Wrong order. Evacuate the schoolchildren, then the merchants, then the dockworkers.",
       5,
@@ -1049,7 +1173,6 @@ function eastBell(i) {
     return;
   }
   animateHand();
-  sfx("click", 0.57, 1 + q.bells * 0.15);
   q.bells++;
   if (q.bells === 3) return frontierWin(6);
   notify(
@@ -1168,7 +1291,7 @@ function eastPrompt() {
       break;
     case 6:
       for (let [i, b] of f.camp.entries())
-        if (distance(p, b) < 3.35)
+        if (evac17.stage[i]>=state.bells&&distance(p, b) < 3.35)
           return eastAction("RING BELL", () => eastBell(i));
       break;
     case 7:
@@ -1304,6 +1427,7 @@ function frontierTick(dt) {
     readout17.hint = (usePrompt17()+(mobile?" · ":" ")) + prompt.name;
   else if (a && !finished && !f.play) {
     const [target, label] = frontierGoal(a.id);
+    if(eastAction17(label))return;
     readout17.hint =
       bearing(target) +
       " " +
@@ -1317,6 +1441,7 @@ function frontierRender(t, menu) {
   const f = frontierState;
   if (!f.butterfly) return;
   f.butterfly.visible = false;
+  evac17.frame(t,menu||!run?.frontier);
   if (menu || !run?.frontier || p.x < 68) {
     if (f.scope) closeScope();
     return;
@@ -1332,10 +1457,6 @@ function frontierRender(t, menu) {
     f.lights[i].material.opacity = 0.66 + 0.18 * Math.sin(t * 14 + i);
   for (let i = 0; i < f.wings.length; i++)
     f.wings[i].rotation.x = 0.34 * Math.sin(t * 1.9 + i);
-  for (let [i, b] of f.camp.entries())
-    b.light.material.color.setHex(
-      [2, 0, 1][i] < run.frontier.bells ? 0x71ffdd : 0xffad46,
-    );
   if (!f.play) {
     f.doll.rotation.y = 0.4 * Math.sin(t);
     f.eyeLamp.material.color.setHex(0x9bfd4e);

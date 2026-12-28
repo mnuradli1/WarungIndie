@@ -344,6 +344,29 @@
     toastTimer = duration || 3.6;
   }
 
+  // Fixed brass sills. The room readout transcribes the plate underfoot only.
+  // The map, the tag and the stencil never consult the pursuer or a destination.
+  var sills = [
+    [4,15,1,'A','PINTU A · SELATAN'], [15,15,1,'B','PINTU B · SELATAN'],
+    [8,15,4,'LOBI','PINTU LOBI'], [1,15,1,'KM','PINTU KMR. MAYAT'],
+    [18,15,1,'LIFT','PINTU LIFT'],
+    [4,8,2,'A','PINTU A · POS'], [14,8,2,'B','PINTU B · POS'],
+    [6,8,2,'PB','POS BARAT'], [12,8,2,'PT','POS TIMUR'],
+    [5,5,2,'OK','PINTU BEDAH'], [12,5,2,'PT','POS TIMUR · UTARA'],
+    [17,5,1,'OK','PINTU BEDAH'], [2,5,1,'OK','PINTU BEDAH']
+  ];
+  function corridorName(x,y){
+    var row=Math.floor(y/TILE);
+    if(row===5||row===8||row===15){
+      var col=Math.floor(x/TILE);
+      for(var i=0;i<sills.length;i++){
+        var s=sills[i];
+        if(row===s[1]&&col>=s[0]&&col<s[0]+s[2])return s[4];
+      }
+    }
+    return getRoomName(x,y);
+  }
+
   function getRoomName(x, y) {
     var c = Math.floor(x / TILE);
     var r = Math.floor(y / TILE);
@@ -582,6 +605,20 @@
     mctx.fillText('POS PERAWAT', 10.0 * TILE, 7.6 * TILE);
     mctx.fillText('BANGSAL B', 16.0 * TILE, 7.6 * TILE);
     mctx.fillText('RUANG BEDAH', 10.0 * TILE, 1.7 * TILE);
+
+    mctx.save();
+    mctx.font='bold 8px monospace';
+    sills.forEach(function(s){
+      var x=s[0]*TILE+1, y=s[1]*TILE+10, w=s[2]*TILE-2;
+      mctx.fillStyle='#44382b';mctx.fillRect(x,y,w,13);
+      mctx.fillStyle='#b5a272';mctx.fillRect(x+1,y,w-2,1);
+      mctx.fillStyle='#8f805d';mctx.fillRect(x+1,y+10,w-2,1);
+      mctx.fillStyle='#1c211c';mctx.fillRect(x+2,y+5,2,2);mctx.fillRect(x+w-4,y+5,2,2);
+      mctx.fillStyle='#ffe2a8';mctx.fillText(s[3],x+w/2,y+9);
+      mctx.fillStyle='#28312c88';
+      for(var chip=0;chip<w;chip+=5)mctx.fillRect(x+chip,y+(chip*7+s[0])%11,2,1);
+    });
+    mctx.restore();
 
     // 5. Detailed Hospital Beds, Morgue Steel Tables, Nurse Counter & Fallen IV Stands
     beds.forEach(function (b) {
@@ -1334,6 +1371,60 @@
     if (dom.gyroToggleText) dom.gyroToggleText.textContent = active ? 'Gyro: On' : 'Gyro';
   }
 
+  // Printed electrician's plan in the duty log. Redraw only on opening the log.
+  function showWardPlan(){
+    var map=document.getElementById('ward-plan');
+    if(!map){
+      var sheet=document.createElement('figure');
+      sheet.className='ward-blueprint';
+      sheet.innerHTML='<figcaption>DENAH LISTRIK · LT. 13 <small>XI / 1998</small></figcaption>'+
+        '<canvas id="ward-plan" width="530" height="548" role="img" aria-label="Dari kamar mayat, koridor selatan menuju dua bangsal. Pos perawat menghubungkan keduanya ke bedah di utara. Lift di tenggara."></canvas>'+
+        '<p><b>×</b> Sekring padam　<strong>✓</strong> Tersambung<br>Pelat kuningan di lantai. OK itu ruang bedah. PB dan PT itu pos jaga barat dan timur.</p>';
+      dom.modalHelp.querySelector('.crumpled-note').before(sheet);
+      map=sheet.querySelector('canvas');
+    }
+    var g=map.getContext('2d');
+    g.save();g.scale(2,2);g.clearRect(0,0,300,274);
+    g.translate(18,10);
+    var unit=11.5;
+    for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++){
+      var tile=MAP_ROWS[r][c],x=c*unit,y=r*unit;
+      if(tile==='#'){
+        g.fillStyle='#344846';g.fillRect(x,y,unit+.3,unit+.3);
+      }else if(tile==='B'){
+        g.fillStyle='#776e5e';g.fillRect(x+1,y+1,unit-2,unit-2);
+        g.fillStyle='#dfd3b6';g.fillRect(x+2,y+2,unit-4,2);
+      }
+    }
+    g.font='bold 11px monospace';g.textAlign='center';
+    sills.forEach(function(s){
+      var x=s[0]*unit,y=s[1]*unit,w=s[2]*unit;
+      g.fillStyle='#e5bd73';g.fillRect(x,y+1,w,unit-2);
+      if(s[3].length*6<=w){
+        g.fillStyle='#403728';g.fillText(s[3],x+w/2,y+9);
+      }
+    });
+    g.font='bold 12px monospace';
+    function label(text,c,r){
+      var x=c*unit,y=r*unit;
+      g.fillStyle='#eee2c6';g.fillRect(x-g.measureText(text).width/2-2,y-10,g.measureText(text).width+4,13);
+      g.fillStyle='#263f3f';g.fillText(text,x,y);
+    }
+    label('BEDAH',10,2.65);label('POS',10,11.25);label('MAYAT',4,20.2);label('LIFT',16,20.2);
+    label('A',4,10);label('B',16,10);
+    fuses.forEach(function(f){
+      var x=(f.c+.5)*unit,y=(f.r+.5)*unit;
+      g.fillStyle=f.fixed?'#246858':'#932d24';g.beginPath();g.arc(x,y,8,0,Math.PI*2);g.fill();
+      g.strokeStyle='#fff6de';g.lineWidth=1.8;g.beginPath();
+      if(f.fixed){g.moveTo(x-4,y);g.lineTo(x-1,y+3);g.lineTo(x+4,y-4)}
+      else{g.moveTo(x-3,y-3);g.lineTo(x+3,y+3);g.moveTo(x+3,y-3);g.lineTo(x-3,y+3)}
+      g.stroke();
+    });
+    g.translate(-10,102);g.rotate(-Math.PI/2);
+    g.fillStyle='#713b2e';g.fillText('UTARA →',0,0);
+    g.restore();
+  }
+
   function setPausedState(showModal) {
     if (mode !== 'playing') return;
     mode = 'paused';
@@ -1341,7 +1432,11 @@
     window.HospitalAudio.setSightJack(false, 0, 0);
     window.HospitalAudio.setInfrasound(0);
     window.HospitalAudio.setPaused(true);
-    if (showModal) dom.modalHelp.classList.remove('hidden');
+    if (showModal) {
+      showWardPlan();
+      dom.modalHelp.classList.remove('hidden');
+      dom.modalHelp.querySelector('.modal-sheet').scrollTop=0;
+    }
   }
 
   function resumeGame() {
@@ -2063,7 +2158,7 @@
     // 6. Contextual Action Prompt & HUD
     evaluateContextualAction();
     syncActionButtonUI();
-    hudText(dom.hudRoom,player.hiding ? monster.sawPlayerHide?'LARI!':'SISA '+Math.ceil(player.hideSpot.timer)+' dtk' : getRoomName(player.x, player.y));
+    hudText(dom.hudRoom,player.hiding ? monster.sawPlayerHide?'LARI!':'SISA '+Math.ceil(player.hideSpot.timer)+' dtk' : corridorName(player.x, player.y));
 
     // 7. Smooth Camera Track
     var targetCamX = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
@@ -3924,6 +4019,8 @@
     dom.icoSoundOn = document.getElementById('ico-sound-on');
     dom.icoSoundOff = document.getElementById('ico-sound-off');
     dom.btnHelp = document.getElementById('btn-help');
+    dom.btnHelp.innerHTML='<span>Denah</span>';
+    dom.btnHelp.setAttribute('aria-label','Denah, catatan dan jeda');
 
     dom.radarTop = document.getElementById('radar-top');
     dom.radarBottom = document.getElementById('radar-bottom');

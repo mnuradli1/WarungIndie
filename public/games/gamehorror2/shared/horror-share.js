@@ -500,8 +500,10 @@
       for (var i = 0; i < selectors.length; i++) {
         var el = document.querySelector(selectors[i]);
         if (!el || el.querySelector('.btn-share-nyali')) continue;
-        var card = el.querySelector('.end-card, .modal-card, .card, .screen-card, .result-card, .overlay-card') || el;
-        var anchor = card.querySelector('a[href*="index.html"], .back-link, .btn-back');
+        // The store can rewrite the exit before DOMContentLoaded. In that
+        // case appending to the horizontal veil pushes the entire story left.
+        var card = el.querySelector('.end-inner, .ending-inner, .end-card, .modal-card, .card, .screen-card, .result-card, .overlay-card') || el;
+        var anchor = card.querySelector('a[data-wi-exit], a[data-wi-detail], a[href*="index.html"], .back-link, .btn-back');
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-share-nyali';
