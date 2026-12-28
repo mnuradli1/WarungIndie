@@ -313,7 +313,7 @@
   var btnHelp = $('btn-help');
 
   var canvas = $('warung-canvas');
-  var ctx = canvas.getContext('2d');
+  var ctx = window.AngkringanHD ? null : canvas.getContext('2d');
   var elCamBadge = $('cam-mode-badge');
   var elCricketBadge = $('cricket-badge');
   var elPatienceWrap = $('patience-wrap');
@@ -367,8 +367,10 @@
   sceneCanvas.width = W;
   sceneCanvas.height = H;
   var sctx = sceneCanvas.getContext('2d', { willReadFrequently: true });
-  var outImg = ctx.createImageData(W, H);
-  window.HorrorArtisanal?.fitCamera?.(sctx,ctx,outImg);
+  var outImg = ctx ? ctx.createImageData(W, H) : null;
+  if (ctx && window.HorrorArtisanal && window.HorrorArtisanal.fitCamera) {
+    window.HorrorArtisanal.fitCamera(sctx, ctx, outImg);
+  }
 
   var HA = window.HorrorArtisanal || null;
   var texWood = HA ? HA.bakeSurface(W, 140, 'wood', 17) : null;
@@ -2771,6 +2773,7 @@
   // ==================== ARTISANAL PER-PIXEL RENDERER (240x380) ====================
   function render() {
     if(state.phase==='gate')return;
+    if (window.AngkringanHD && window.AngkringanHD.render(state)) return;
     var t = state.time;
 
     // 3-Frame Lunging Jumpscare directly on display canvas!

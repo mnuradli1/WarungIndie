@@ -123,8 +123,8 @@
     btnReplay: $('btn-replay')
   };
 
-  var ctx = dom.canvas ? dom.canvas.getContext('2d', { alpha: false }) : null;
-  if (dom.canvas) {
+  var ctx = window.AlasRoban3D ? null : (dom.canvas ? dom.canvas.getContext('2d', { alpha: false }) : null);
+  if (dom.canvas && !window.AlasRoban3D) {
     dom.canvas.width = VW;
     dom.canvas.height = VH;
   }
@@ -135,7 +135,9 @@
   sceneCanvas.height = VH;
   var sctx = sceneCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
   var outImg = ctx ? ctx.createImageData(VW, VH) : null;
-  window.HorrorArtisanal?.fitCamera?.(sctx,ctx,outImg);
+  if (ctx && window.HorrorArtisanal && window.HorrorArtisanal.fitCamera) {
+    window.HorrorArtisanal.fitCamera(sctx, ctx, outImg);
+  }
 
   // Baked procedural textures & ghost portraits
   var dashTex = null;
@@ -3008,6 +3010,7 @@
   }
 
   function renderScene() {
+    if (window.AlasRoban3D && window.AlasRoban3D.render(state)) return;
     if (state.service && state.mode === 'playing') return drawGarage();
     if (!ctx || !sctx) return;
     var t = state.t;

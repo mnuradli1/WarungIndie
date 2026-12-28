@@ -1,0 +1,92 @@
+/* ============================================================================
+   shared/hd-viewport.css — Full-Viewport HD Responsive Override (Desktop + Mobile)
+   Unlocks games from the 460px portrait phone box into true 100vw x 100dvh,
+   disables pixelated upscaling, and tames stacked narrative text walls.
+   ============================================================================ */
+
+body.hd-full {
+  background: #020304 !important;
+  overflow: hidden !important;
+}
+
+body.hd-full .phone-shell,
+body.hd-full .app-shell {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+body.hd-full #stage-wrap {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #020304 !important;
+}
+
+body.hd-full #stage-wrap > canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: fill !important;
+  image-rendering: auto !important;
+}
+
+/* Kill the heavy reading-simulator top box (#malam-note / #malam-dialogue).
+   Show ONLY crisp, single-line cinematic dialogue subtitles when voice speaks! */
+body.hd-full #malam-note {
+  display: none !important;
+}
+body.hd-full #malam-dialogue:not([hidden]) {
+  position: fixed !important;
+  left: 50% !important;
+  top: calc(58px + env(safe-area-inset-top, 0px)) !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(560px, 90vw) !important;
+  max-width: 560px !important;
+  padding: 6px 14px !important;
+  background: rgba(6, 7, 9, 0.72) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 999px !important;
+  font: italic 12.5px/1.35 Georgia, serif !important;
+  color: rgba(244, 238, 226, 0.95) !important;
+  text-align: center !important;
+  pointer-events: none !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
+  z-index: 25 !important;
+}
+body.hd-full #malam-dialogue::before {
+  display: inline !important;
+  margin-right: 8px !important;
+  font-style: normal !important;
+  opacity: 0.72 !important;
+}
+
+/* Desktop Widescreen Framing (Keep HUD crisp & wide, never stretched edge-to-edge) */
+@media (min-width: 820px) {
+  body.hd-full .hud-top {
+    padding: 14px 28px 10px !important;
+  }
+  body.hd-full .start-veil:not([hidden]) {
+    padding: 26px 40px 36px !important;
+  }
+  body.hd-full .start-bottom {
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  body.hd-full #malam-dialogue:not([hidden]) {
+    top: auto !important;
+    bottom: 122px !important;
+    font-size: 13.5px !important;
+  }
+}
