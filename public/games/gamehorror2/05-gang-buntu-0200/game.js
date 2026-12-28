@@ -699,6 +699,10 @@
       {at:113,lit:false,clue:'Cap pos di balik kartu • urutan baru RW lalu RT. Ini RT 0'+ward+', RW 01.',safe:'01 / 0'+ward,trap:'0'+ward+' / 01'}
     ];
   }
+  window.Malam?.dialogueWhen?.(()=>state.mode==='playing' && !state.paused && !state.activeFront &&
+    state.stalkerPhase==='tail' && state.stalkerDist>6 && !state.lookBack && !state.holdingBreath &&
+    !state.neighbors?.visit && !state.route?.open && !state.parade?.active && !state.passage?.active &&
+    !window.Saksi?.active);
   window.Malam?.incident?.(function(e){
     if(state.mode!=='playing'||!state.neighbors)return;
     state.neighbors.ripple=state.elapsed+(e.rare?5:2.5);
@@ -761,6 +765,8 @@
     releaseAllInputs();
     if(real===knock){
       n.helped++;
+      if(real && person.no===6)window.Malam?.reply?.(1,.74);
+      if(real && person.no===42)window.Malam?.reply?.(2,.74);
       state.stalkerDist=Math.min(15,state.stalkerDist+4);
       state.huntCooldown+=4;
       showCaption(real?person.reply:copy?'tadi '+copy.name+' sudah menyapaku di nomor '+copy.no+'. kali ini suaranya persis, tapi bibirnya diam.':'aku terus berjalan. di kaca spion motor, pintu itu ikut melangkah.',false,4);
@@ -821,6 +827,7 @@
     } else {
       r.index++;
       r.turn=left?-1:1;
+      if(r.index===1)window.Malam?.reply?.(3,r.turn*.82);
       r.turnedAt=state.elapsed;
       state.stalkerDist=Math.min(15,state.stalkerDist+3);
       state.breath=100;
@@ -1073,8 +1080,9 @@
     edgeRight.classList.toggle('active', !!(state.activeFront && state.activeFront.side > 0 && !state.activeFront.resolved));
 
     var frontWarn = state.activeFront && state.activeFront.warned;
-    btnHold.classList.toggle('urgent', !!(huntUrgent || frontWarn) && !state.holdingBreath);
-    btnTorch.classList.toggle('urgent', !!(huntUrgent || frontWarn) && state.torchOn);
+    var leading=frontWarn && canLeadAway(state.activeFront);
+    btnHold.classList.toggle('urgent', !!(huntUrgent || frontWarn && !leading) && !state.holdingBreath);
+    btnTorch.classList.toggle('urgent', !!(huntUrgent || frontWarn && !leading) && state.torchOn);
     btnLookback.classList.toggle('wall-shift', !!frontWarn && state.activeFront.kind === 'deadend' && !state.torchOn && !huntUrgent);
 
     if (gate) {
@@ -1094,10 +1102,16 @@
       readout(viewBadge, state.lookBackHoldTime > 1.25 ? 'HADAP DEPAN!' : 'MENOLEH BELAKANG');
       viewBadge.classList.toggle('calm',false);
       viewBadge.toggleAttribute('hidden', false);
-    } else if (frontWarn && state.activeFront.divert>0 && state.torchOn) {
+    } else if (leading && state.activeFront.divert>0) {
       viewBadge.toggleAttribute('hidden', false);
       viewBadge.classList.toggle('calm',true);
       readout(viewBadge, 'SOROT KANAN • '+Math.floor(100*state.activeFront.divert/1.1)+'%');
+    } else if (frontWarn && state.torchOn &&
+        (state.holdingBreath || state.activeFront.zDist<=4.4 || state.activeFront.divert>0)) {
+      viewBadge.toggleAttribute('hidden',false);
+      viewBadge.classList.remove('calm');
+      readout(viewBadge, state.activeFront.divert>0 && state.walking && state.activeFront.zDist>4.4 &&
+        !state.holdingBreath?'BERHENTI • SOROT KANAN':'MATIKAN SENTER!');
     } else if (state.holdingBreath) {
       readout(viewBadge, frontWarn && !state.torchOn ? 'DIAM • ' + Math.floor(100 * state.activeFront.calmTime / 1.65) + '%' : 'TAHAN NAPAS');
       viewBadge.classList.toggle('calm',true);
@@ -1676,6 +1690,11 @@
     }
   }
 
+  function canLeadAway(f){
+    return f.kind==='wallhead' && state.torchOn && !state.walking && !state.lookBack &&
+      !state.holdingBreath && state.panX>.52 && f.zDist>4.4;
+  }
+
   function updateFrontEncounter(dt) {
     var f = state.activeFront;
     if (!f || f.resolved) return;
@@ -1701,8 +1720,7 @@
 
     // The head tracks the moving beam, but only before it is close enough to leap.
     if(f.kind==='wallhead' && f.warned){
-      var distracting=state.torchOn && !state.walking && !state.lookBack && !state.holdingBreath &&
-        state.panX>.52 && f.zDist>4.4;
+      var distracting=canLeadAway(f);
       f.divert=HA.clamp((f.divert||0)+(distracting?1:-2.5)*dt,0,1.1);
       if(f.divert>=1.1){
         f.resolved=true;
@@ -2544,7 +2562,7 @@
     var animFrame = (Math.floor(t * 6) & 1); // 6 FPS uncanny stop-motion stutter!
 
     // Helper: Draws a full-height standing Indonesian apparition with grounded body + wet puddle reflection
-    function drawStandingEntity(arch, footX, footY, totalH, alpha, pursuitPhase) {
+    function drawStandingEntity(arch, footX, footY, totalH, alpha, pursuitPhase, front) {
       var spList = assets.portraits[arch] || assets.portraits.shadow;
       var sp = spList[animFrame];
       var isPocong = arch === 'pocong';
@@ -2566,10 +2584,17 @@
       sctx.fillRect(footX - bodyW * 0.34, footY + 1, bodyW * 0.68, totalH * 0.36);
 
       if (isPocong) {
+        // His ankles stay tied against the asphalt. The white knot turns toward
+        // the beam before he springs. Holding breath only works in the dark.
+        var danger=front && state.torchOn ? HA.clamp((7-front.zDist)/3.1,0,1) : 0;
+        var loose=front && !state.torchOn ? HA.clamp(front.calmTime/1.65,0,1) : 0;
+        var lean=front && state.torchOn ? HA.clamp(state.panX,-1,1)*(.6+.4*danger) : 0;
+        var dip=steadyAlley.matches||window.NightOptions?.still?0:danger*6+loose*12;
         // Cotton twists under the ties at jaw, wrists and ankles. Side light falls across the folds.
         sctx.save();
         sctx.translate(footX,footY-totalH);
         sctx.scale(totalH/100,totalH/100);
+        sctx.translate(0,100);sctx.transform(1,0,-lean*.08,1-dip*.01,0,0);sctx.translate(0,-100);
         var shroud=sctx.createLinearGradient(-14,0,14,0);
         shroud.addColorStop(0,'#302c27');shroud.addColorStop(.25,'#756457');
         shroud.addColorStop(.44,'#796d52');shroud.addColorStop(.54,'#524936');
@@ -2593,9 +2618,24 @@
         var wet=sctx.createLinearGradient(0,67,0,100);
         wet.addColorStop(0,'rgba(12,10,9,0)');wet.addColorStop(1,'rgba(10,9,8,.86)');
         sctx.fillStyle=wet;sctx.fillRect(-14,65,28,36);sctx.restore();
-        var headH = totalH*.32;
+        var headH = 32+danger*7;
         var headW = headH * (sp.width / sp.height);
-        sctx.drawImage(sp,footX-headW*.5,footY-totalH,headW,headH);
+        sctx.save();
+        sctx.translate(footX,footY-totalH);
+        sctx.scale(totalH/100,totalH/100);
+        sctx.translate(lean*7,24+dip*.76);
+        sctx.rotate(lean*.39+loose*.58);
+        sctx.drawImage(sp,-headW*.5,8-headH,headW,headH);
+        // Strained knot and the two frayed ends of the shroud.
+        sctx.strokeStyle='#c6ae83';sctx.lineWidth=1.7;
+        sctx.beginPath();sctx.moveTo(-8,3);sctx.quadraticCurveTo(1,6-danger*4,8,3);sctx.stroke();
+        for(var strand=-1;strand<=1;strand+=2){
+          sctx.fillStyle=strand<0?'#917858':'#73624c';
+          sctx.beginPath();sctx.moveTo(0,3);
+          sctx.quadraticCurveTo(11*strand,5-danger*7, strand*(6+danger*9),18-danger*12);
+          sctx.quadraticCurveTo(5*strand,10,0,6);sctx.fill();
+        }
+        sctx.restore();
       } else {
         var trailing=pursuitPhase!==undefined;
         var reduced=steadyAlley.matches||window.NightOptions?.still;
@@ -2858,7 +2898,12 @@
         var fp = proj(0.0, 0.91, fz);
         var fh = HA.clamp(290 / fz, 34, 245);
         var fFade = HA.clamp(1.0 - f.calmTime * 0.55, 0.15, 1.0);
-        drawStandingEntity(f.archetype || 'pocong', fp.x, fp.y, fh, fFade);
+        // A little sodium spill catches the cotton after the phone goes dark.
+        if(!state.torchOn && f.kind==='pocong'){
+          emissiveBoxes.push({x:fp.x-fh*.36,y:fp.y-fh*1.12,w:fh*.72,h:fh*1.16,
+            featherY:true,boost:.86*fFade});
+        }
+        drawStandingEntity(f.archetype || 'pocong', fp.x, fp.y, fh, fFade, undefined, f);
       }
     }
 

@@ -171,7 +171,7 @@ const verge17 = (() => {
     }
   }
   let key = "";
-  return function () {
+  function frame() {
     plants.visible =
       mode !== "title" &&
       config.grade > 0 &&
@@ -200,5 +200,7 @@ const verge17 = (() => {
     plants.count = Math.min(near.length, limit);
     for (let i = 0; i < plants.count; i++) plants.setMatrixAt(i, near[i].mat);
     plants.instanceMatrix.needsUpdate = true;
-  };
+  }
+  frame.plants=plants;
+  return frame;
 })();

@@ -487,6 +487,9 @@
   // --------------------------------------------------------------------------
   var loom = document.getElementById('loom');
   var spools = document.querySelectorAll('#spools button');
+  window.Malam?.dialogueWhen?.(()=>state.phase==='playing' && !state.paused &&
+    !state.isHiding && !state.bent && !state.tvTrap && !state.grabTimer &&
+    !state.doll.inRoom && state.doll.moveTimer>2.6 && state.doll.yankState==='none');
   window.Malam?.incident?.(function(beat){
     if(state.phase!=='playing'||state.doll.inRoom||state.tvTrap||state.isHiding)return;
     if(beat.rare&&state.double){
@@ -573,6 +576,13 @@
   }
 
   function airPerSecond(){return state.hardMode?15.6:12}
+  // When a search is longer than the remaining breath, let a second
+  // thumb release cover and flee in one tap, but only before she blocks it.
+  function shortOfAir(){
+    var d=state.doll;
+    return state.phase==='playing' && state.isHiding && d.inRoom && !state.bent &&
+      d.yankState==='none' && state.breath<=d.searchTimer*airPerSecond();
+  }
   // The TV line tightens on a committed step. On Easy a full patrol
   // can last 8.6 seconds, longer than a whole lung. Use the same cue
   // for the thread, the whisper and the tactile button label.
@@ -605,11 +615,18 @@
 
     var yanked = state.doll.yankState !== 'none';
     var fleeing = state.doll.yankState === 'telegraph';
+    var lowAir=shortOfAir();
+    var bolt=lowAir && !exitBlocked() && room.doors.some(function(door){
+      return !isBraced(room.id,door.to) || hasThread(room.id,door.to);
+    });
     var remembered = state.campRiskRoom === state.playerRoom;
     var hideHint;
     if (yanked) {
       hudText(elSpotStatus, 'terbongkar', 'hud-spot danger');
       hideHint = 'ketuk pintu sekarang!';
+    } else if(lowAir){
+      hudText(elSpotStatus, 'napas tak cukup', 'hud-spot danger');
+      hideHint=state.saltCount>=3?'siram sekarang!':bolt?'ketuk pintu sebelum dia dekat!':'dia menutup jalan keluar';
     } else if (remembered) {
       hudText(elSpotStatus, room.spot + ' • diingat', 'hud-spot warn');
       hideHint = 'peringatan: dia ingat tempat ini. pindah ruang.';
@@ -650,6 +667,7 @@
       hudText(elAlert, (state.isHiding ? 'tahan ' : 'sembunyi ') + Math.ceil(state.bent.left), 'hud-alert danger');
     } else if (state.doll.inRoom) {
       hudText(elAlert, fleeing ? 'Lari ' + (Math.ceil(state.doll.yankTimer*10)/10).toFixed(1) + ' dtk' :
+        lowAir ? (state.saltCount>=3?'siram sekarang':bolt?'lari sekarang':'napas menipis') :
         state.isHiding && state.doll.inspect>.85 ? 'menguping' : 'di dalam ruang', 'hud-alert danger');
     } else if (tv) {
       hudText(elAlert, tv==='ready'?'tahan sekarang':tv==='held'?'terus tahan':tv==='air'?'isi napas':
@@ -695,7 +713,7 @@
 
     // During a yank both her hands are busy. A second thumb can choose
     // an escape while the first still holds the hiding control.
-    var locked = !!state.bent || (state.isHiding && !fleeing) || state.grabTimer > 0 ||
+    var locked = !!state.bent || (state.isHiding && !fleeing && !bolt) || state.grabTimer > 0 ||
       state.phase !== 'playing' || exitBlocked();
     var pills = elRoomNav.children;
     var echo = state.stepEcho > 0 && !locked;
@@ -703,10 +721,10 @@
       var pill = pills[i], to = pill.dataset.target;
       var threaded = hasThread(room.id,to);
       var blocked = !!isBraced(room.id,to);
-      hudDisabled(pill, locked || (fleeing && !threaded && blocked));
+      hudDisabled(pill, locked || ((fleeing||bolt) && !threaded && blocked));
       pill.classList.toggle('slipknot',threaded);
       pill.classList.toggle('echo', echo);
-      var dir = threaded?'selip 1×':blocked?'terganjal':fleeing?'LARI':state.choosing?'ganjal':
+      var dir = threaded?'selip 1×':blocked?'terganjal':(fleeing||bolt)?'LARI':state.choosing?'ganjal':
         state.trip?.from===room.id && state.trip.to===to ? (state.stepEcho>0?'simpul! '+state.stepEcho.toFixed(1):'lepas simpul') :
         state.doll.plan?.to===room.id && to===state.doll.room?'garukan!':
         echo ? 'gema ' + state.stepEcho.toFixed(1) + 's' : pill.dataset.direction;
@@ -755,7 +773,8 @@
   }
   function chooseDoor(to){
     if(state.bent)return;
-    if(state.phase==='playing' && state.isHiding && state.doll.yankState==='telegraph' &&
+    if(state.phase==='playing' && state.isHiding &&
+       (state.doll.yankState==='telegraph' || (shortOfAir() && !exitBlocked())) &&
        isAdjacent(state.playerRoom,to) && (!isBraced(state.playerRoom,to)||hasThread(state.playerRoom,to))){
       setHiding(false);
     }
@@ -767,6 +786,7 @@
         state.doll.hinge=state.doll.destination=null;
       }
       state.brace=[state.playerRoom,to];
+      window.Malam?.reply?.(3,getVectorToRoom(to).x3/2.4);
       state.braces--;state.choosing=false;
       if(global.Malam?.carry==='benang merah' && global.Malam.useCarry()){
         state.threadedBrace=state.brace;
@@ -940,6 +960,7 @@
     if (state.doll.room === targetId) {
       enterDollInRoom(true);
     } else {
+      if(targetId==='kamar')window.Malam?.reply?.(2,-.28);
       if (state.doll.inRoom) {
         state.doll.inRoom = false;
         state.doll.moveTimer=state.doll.yankState==='telegraph'?2.6:1.85;
@@ -1232,6 +1253,7 @@
 
     if (state.isHiding) {
       state.evadesCount++;
+      window.Malam?.reply?.(1,getVectorToRoom(next).x3/2.4);
       state.lastSurvivedSpot = state.playerRoom;
       state.campRiskRoom = state.playerRoom;
       showWhisper('langkahnya menjauh. tapi dia sempat mengintip ' + ROOMS[state.playerRoom].spot + '—pindah ruangan.', '', 3.8);

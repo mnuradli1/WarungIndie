@@ -628,7 +628,7 @@ function journal(tab = 0, homeOnly = false) {
           "Channel 18",
           run.phone
             ? run.traces.length === 3
-              ? "Return to the phone booth and connect the recordings."
+              ? "Turn the negatives over in Notes. Connect the recordings at the phone booth."
               : run.traces.length +
                 "/3 · Aim at witnesses from 2–15 m away. Follow the focus prompts and press PHOTO."
             : "Read Ratri’s ticket. Find the booth at the west end of the tracks.",
@@ -670,18 +670,7 @@ function journal(tab = 0, homeOnly = false) {
       html +=
         "<p><b>02.00 · A call from tomorrow</b><br>“This is Keeper 18. Photograph the three witnesses before they forget your face.”</p>";
     html +=
-      run.traces
-        .map(
-          (i) =>
-            "<p><b>Negative 0" +
-            (i + 1) +
-            " · " +
-            witnesses[i].label +
-            "</b><br>" +
-            witnesses[i].note +
-            "</p>",
-        )
-        .join("") +
+      witnessSheet17() +
       '<div class="prints">' +
       [...run.photos]
         .map(
@@ -757,6 +746,7 @@ function journal(tab = 0, homeOnly = false) {
         (el.onclick = () =>
           ambience.speak(el.dataset.ratri, el.dataset.ratri !== "warning")),
     );
+  if(tab===1)bindPlates17();
   const focus = $("focusMission");
   if (focus) focus.onclick = () => atlas(missionFloor(objective()[0]));
   const chapter = $("focusChapter");
@@ -872,10 +862,8 @@ function chooseExit() {
     roll17: rollCall17.kept().length>=3,
   };
   saveShift(true);
-  let actions = Object.keys(open)
-    .filter((k) => open[k])
-    .reverse()
-    .map((k) => [
+  const ids=Object.keys(open).filter(k=>open[k]).reverse();
+  let actions = ids.map((k) => [
       endings[k][1],
       () => {
         memory17.record();
@@ -898,9 +886,10 @@ function chooseExit() {
       actions.length +
       " of " +
       Object.keys(endings).length +
-      " choices unlocked. Choosing an ending ends your shift. You can still go back to finish missions in your log.</p>",
+      " ways out. Pick one to end this shift or go back to the park.</p>",
     [...actions, ["BACK", resume]],
   );
+  slips17(ids);
 }
 // Each shot contains start/end camera positions, target and subtitle.
 const shots = {
@@ -1234,12 +1223,14 @@ function beginFilm(id) {
   clearWeathering();
   chronicleRender(clock, true);
   page("film", "", []);
-  if (!muted && (config.voice || id==="deerWatch" || id==="chapter1" || id==="return17" || id==="roll17")) ambience.begin();
+  if (!muted && (config.voice || id==="deerWatch" || id==="chapter1" || id==="return17" || id==="roll17" || id==="line18" || id==="relay")) ambience.begin();
   $("screen").hidden = $("sound").hidden = true;
   $("film").hidden = false;
   film = { id, t: 0, last: -1 };
   $("film").classList.toggle("fieldGlass17",id==="deerWatch");
   if(id==="roll17")rollCall17.prepare();
+  if(id==="true")ticketReel17();
+  line18.prepare(id);
   if (id === "depot" && !doubles.length) doubles = makeDoubles();
   $("decide").innerHTML = "";
   function option(text, fn) {
@@ -1258,7 +1249,6 @@ function beginFilm(id) {
   $("shade").style.cssText = "background:transparent;box-shadow:none";
   instrument.visible =
     haze.visible =
-    rimLight.visible =
     warning.visible =
       false;
   moveMonsters(clock, true);
@@ -1272,6 +1262,7 @@ function skipFilm() {
   torch.angle=.55;
   ambience.halt();
   rollCall17.off();
+  line18.off();
   if (skipCampaignFilm()) return;
   chronicleFilm("", 0);
   gateScene(0, 0);
@@ -1279,6 +1270,13 @@ function skipFilm() {
   $("film").hidden = true;
   doubles.forEach((o) => (o.visible = false));
   torch.color.setHex(0xffedd0);
+  if(film.id==="line18"){
+    grace=Math.max(grace,14);
+    stamina=100;
+    resume();
+    notify("Channel 18 open. The phone bought you 14 seconds. Choose phone duty at the gate.",6);
+    return;
+  }
   if (film.id === "intro" || film.id === "depot") {
     grace = 8;
     resume();
@@ -1344,11 +1342,17 @@ function filmTick(dt) {
       "   0" +
       (index + 1);
     if(name!=="depot")$("sub").textContent=ratriClips[name]?.text||a[9];
+    if(id==="line18")$("reel").textContent="WEST TELEPHONE    /    CHANNEL 18";
+    line18.sound(name);
     if (name === "face") effect(radioFX);
     if (name === "empty") effect(gateFX);
   }
   let at = (i) => a[i] + (a[i + 3] - a[i]) * u;
   cam.position.set(at(0), at(1), at(2));
+  if(name==="dial18"){
+    // Leave room for the receiver on narrow portrait screens.
+    cam.position.z=Math.max(cam.position.z,-158.2+.797*cam.projectionMatrix.elements[0]);
+  }
   const approach=name==="depot"?platform17.frame(dt):0;
   if(name!=="depot")cam.lookAt(a[6], a[7], a[8]);
   beast.body.visible = name === "stag";
@@ -1393,7 +1397,8 @@ function filmTick(dt) {
     });
   if (name === "face") poseWitness({ x: -100, z: -156 }, clock, 2, u < 0.78);
   else if (witness) witness.root.visible = false;
-  torch.intensity = name === "depot" ? 24*(1-approach)+3*approach : 86;
+  torch.intensity = name==="dial18"?6.6*(158.32+cam.position.z)**1.4:
+    name==="wait18"?26:name === "depot" ? 24*(1-approach)+3*approach : 86;
   torch.angle=name==="depot"?1.14:.55;
   torch.target.position.set(0,-.25,-6);
 
@@ -1416,6 +1421,7 @@ function filmTick(dt) {
   predatorsRender(clock);
   trialRender(clock);
   openingFrame(clock);
+  line18.frame(clock,true,name,reduce?1.4:elapsed);
   rollCall17.filmFrame();
   imprintFilm(name);
   verge17();

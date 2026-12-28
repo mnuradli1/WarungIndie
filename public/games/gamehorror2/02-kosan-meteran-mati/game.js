@@ -704,11 +704,51 @@
       state.stalker.stepTimer = 0.85;
       state.stalker.behindWarned = false;
     }
+    reflectStalker(state.stalker,Math.abs(state.stalker.depth-state.depth));
+  }
+
+  // Only the smoked glass sees the corridor while the breaker panel is open.
+  // Reuse the baked portrait; a retreat no longer masquerades as an approach.
+  var meterGlass,glassStep=-1,glassPose;
+  function reflectStalker(st,dist){
+    var approaching=st.state==='stalking';
+    var waiting=st.state==='retreating' && st.waitForHandle;
+    var visible=dist<2.4 && (approaching||waiting||st.state==='passing');
+    elBehindWarn.toggleAttribute('hidden',!visible);
+    if(!visible){
+      if(meterGlass&&!meterGlass.hidden)meterGlass.hidden=true;
+      return;
+    }
+    readout(elBehindText,!approaching?'Gagang belum lepas. Tutup dan sembunyi.':
+      dist<1.35?(state.torchOn?'Di tengkukmu! Tutup, matikan senter, sembunyi.':'Di tengkukmu! Tutup dan tahan SEMBUNYI.'):
+      dist<1.85?'Bahu di kaca makin besar. Tutup panel!':'Ada wajah di pantulan meteran.');
+    if(!meterGlass){
+      meterGlass=document.createElement('canvas');
+      meterGlass.width=88;meterGlass.height=96;
+      meterGlass.className='meter-reflection';meterGlass.setAttribute('aria-hidden','true');
+      elMeterNum.parentNode.appendChild(meterGlass);
+    }
+    if(meterGlass.hidden)meterGlass.hidden=false;
+    var steady=calmStride.matches||window.NightOptions?.still;
+    var size=steady?(dist<1.35?16:5):Math.floor(clamp((2.4-dist)*10,0,18));
+    var portrait=portraits[st.archetype]||portraits.shadow;
+    var pose=portrait[steady?0:Math.floor(state.time*4)%2];
+    if(glassStep===size&&glassPose===pose)return;
+    glassPose=pose;glassStep=size;
+    var glass=meterGlass.getContext('2d'),h=52+size*3.4,w=h*pose.width/pose.height;
+    glass.clearRect(0,0,88,96);glass.save();
+    glass.translate(48,40);glass.scale(-1,1);glass.rotate(-.17);
+    glass.drawImage(pose,-w*.5,-h*.45,w,h);
+    glass.restore();
+    glass.fillStyle='#070b0b69';
+    for(var y=0;y<96;y+=4)glass.fillRect(0,y,88,1);
   }
 
   function closeMeterPanel(turnBack) {
     if (!state.meterOpen) return;
     state.meterOpen = false;
+    elBehindWarn.hidden=true;
+    if(meterGlass)meterGlass.hidden=true;
     holdToken = false;
     elPanelMeter.hidden = true;
     elCorridorDeck.hidden = false;
@@ -740,6 +780,7 @@
 
       // Flipping cursed Kamar 05 breaker OFF causes an eerie reaction in corridor!
       if (idx === 3 && !state.mcb[3]) {
+        window.Malam?.reply?.(1,-.6);
         if (state.tripStage < 3) {
           showCaption('sakelar kamar 05 baru kuturunkan... terdengar ketukan dari arah belakang.', 3.2, true);
           Audio.playDoorKnock(-0.6, 3, 0.72);
@@ -1070,9 +1111,11 @@
     state.stalker.door05Crack = nextStage === 2 ? 0.35 : 0.65;
 
     if (nextStage === 2) {
+      window.Malam?.reply?.(2,.42);
       showCaption('02:48. di pintu 05 tertulis dengan kapur, “tolong matikan lampuku.”', 4.4, true);
       Audio.playDoorCreak(-0.7);
     } else {
+      window.Malam?.reply?.(3,-.75);
       showCaption('03:42. urutan sakelar berubah. ada bekas jari basah di panel.', 4.6, true);
       Audio.playDoorKnock(-0.75, 3, 0.9);
     }
@@ -1687,14 +1730,7 @@
 
     // Behind-you warning inside Meter Panel!
     if (state.meterOpen) {
-      if (stActive && stDist < 2.4) {
-        elBehindWarn.hidden = false;
-        elBehindText.textContent = stDist < 1.15
-          ? 'napas dingin tepat di tengkukmu — tutup & sembunyi!'
-          : 'suara telapak basah makin dekat di belakangmu...';
-      } else {
-        elBehindWarn.hidden = true;
-      }
+      reflectStalker(state.stalker,stDist);
       if (state.breakerErrorUntil && state.time >= state.breakerErrorUntil) {
         state.breakerErrorUntil = 0;
         syncMeterPanelUI();
@@ -1787,6 +1823,10 @@
     state.pursuit.noise={depth:depth,life:life,source:source};
   }
 
+  window.Malam?.dialogueWhen?.(()=>state.phase==='playing' && !state.meterOpen &&
+    state.stalker.state==='dormant' && !state.crouched && !state.breathExhausted &&
+    !state.fakeout.active && !state.powerOut && !state.theft?.active &&
+    !(state.procession?.started && !state.procession.done) && !window.Saksi?.active);
   window.Malam?.incident?.(function(ev){
     if(state.phase!=='playing')return;
     var a=state.pursuit;

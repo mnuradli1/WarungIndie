@@ -1568,9 +1568,9 @@ html, body {
 @media(max-height:650px){#trace:not([hidden]){top:calc(72px + env(safe-area-inset-top,0px))}}
 
 /* Keep field notes below the two-line emergency lock warning. */
-@media(max-width:480px) {
-  body:has(#threat-strip:not([hidden])) #malam-note {
-    top:calc(env(safe-area-inset-top,0px) + max(15%,122px));
+@media(max-width:539px),(min-width:540px) and (max-width:1039px) and (min-height:541px) {
+  html body:has(#threat-strip:not([hidden])) :is(#malam-note,#malam-dialogue) {
+    top:calc(env(safe-area-inset-top,0px) + max(15%,128px));
   }
 }
 

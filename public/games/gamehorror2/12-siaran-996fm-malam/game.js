@@ -469,6 +469,12 @@
       this.outImg = this.ctx.createImageData(W, H);
       window.HorrorArtisanal?.fitCamera?.(this.bufCtx,this.ctx,this.outImg);
       this._bindEvents();
+      window.Malam?.dialogueWhen?.(()=>{
+        const s=this.state;
+        return this.phase==='playing' && !s.activeCaller && !s.dispatch && !s.relay &&
+          !s.spectrum && !s.chorus && !s.spill && !s.spotHeld && s.windowState==='idle' &&
+          s.hijackState==='idle' && s.nextWindowTimer>3 && s.nextHijackTimer>3 && s.nextCallerTimer>2;
+      });
       window.Malam?.incident?.((event) => {
         var d = this.state.district;
         if(event.rare)d.reverseTape=true;
@@ -1236,6 +1242,7 @@
         st.hijackState = 'idle';
         st.hijackTimer = 0;
         st.stability = Math.min(100, st.stability + 8);
+        window.Malam?.reply?.(3,-.3);
         st.sanity = Math.min(100, st.sanity + 3);
         st.run.hijacksCleared += 1;
         this.stats.ghostsBlocked += 1;
@@ -1414,6 +1421,7 @@
         this._setFrequency(st.mainTargetFreq);
         if (ok) {
           st.rescued++;
+          window.Malam?.reply?.(2,target===102.4?-.45:.45);
           st.stability = Math.min(100, st.stability + 13);
           st.sanity = Math.min(100, st.sanity + 8);
           this._setRadioLog('pos ' + target + ' • korban ditemukan. “mas, siapa yang tadi menirukan suara saya?”');
@@ -1860,6 +1868,7 @@
           st.sanity = Math.min(100, st.sanity + 5);
           st.stability = Math.min(100, st.stability + 3);
           st.run.ghostsCut += 1;
+          window.Malam?.reply?.(1,.28);
           window.WarungIndieSDK?.achieve?.('fm-block');
           this.stats.ghostsBlocked += 1;
           saveStats(this.stats);
@@ -3014,6 +3023,11 @@
           var scrape=st.glassDrag?Math.sin(Math.PI*impact):0;
           var exposure = isClose ? Math.pow(st.windowExposure/st.windowMaxExposure,2) : 0;
           var dw = isClose ? 98 + knock*6 - windup*5 + exposure*36 - hiddenFor*54 : 31 + 55*distance*distance;
+          // Only the distant shadow recoils. Losing the beam lets it
+          // recover the ground it gave up while the lamp was held.
+          var repel=!isClose && st.windowKind==='shadow' && st.windowTimer>1.2
+            ? clamp(st.spotHeat/1.1,0,1) : 0;
+          if(!stillPose)dw*=1-.35*repel;
           var dh = dw * 1.29;
           if(!isClose && distance>.24){
             bctx.save();
@@ -3028,6 +3042,7 @@
           var sway=stillPose?0:isClose?Math.sin(this.elapsedTime*2)*1.2:Math.sin(pace)*dw*.073;
           var ex = 120 + side*(54 + 37*(1-distance)) - dw*.5 - px + sway;
           var ey = wy0+140-dh + (stillPose?0:isClose?knock*3:-Math.sin(pace)*Math.sin(pace)*dw*.06);
+          if(!stillPose && repel)ex+=side*repel*8;
           if(st.windowSlide>0 && !isClose){
             var cross=st.windowSlide/.62;
             ex-=side*(54+37*(1-distance))*2*cross*cross*(3-2*cross);
@@ -3483,8 +3498,13 @@
       }else if(st.windowState==='idle'&&st.boltUntil>this.elapsedTime){
         whisper='Kunci kuningan mengait. Aman, nyalakan lagi.';
       }else if(st.windowState==='approach'){
-        whisper=st.windowKind==='shadow'&&st.windowTimer>1.2?
-          'Bayangan jauh • tahan SOROT KACA atau padamkan lampu.':
+        // The beam stops working at 1.2 s. Never ask for a hold that
+        // cannot finish before that deadline, even on a partially lit pane.
+        var far=st.windowKind==='shadow' && st.windowTimer-1.2 > 1.1-st.spotHeat+.05;
+        whisper=far?(st.spotHeld?
+          'Bayangan mundur • tahan sorot '+(Math.ceil((1.1-st.spotHeat)*10)/10)+' dtk lagi.':
+          'Bayangan jauh • tahan SOROT KACA atau padamkan lampu.'):
+          st.spotHeld?'Lepas sorot! '+(st.lightOn?'Matikan lampu studio.':'Tetap gelap.'):
           (st.windowKind==='old_woman'?'Kuku di kaca ':st.windowKind==='shadow'?'Bayangan di kaca ':'Rambut di kaca ')+
           (st.windowSide==='left'?'kiri':'kanan')+' • matikan kedua lampu.';
       }

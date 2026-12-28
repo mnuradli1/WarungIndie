@@ -1538,7 +1538,7 @@ body.monitor #hud #rack17 button:not(#pause) {
 /* The keeper's compass tab replaces the heading while the paper is folded. */
 #hud.pocket17 #ticket17 {display:none}
 body:not(.always17) #hud #wind17 {background:none;min-width:116px;width:max-content;overflow:visible}
-body:not(.always17) #hud #wind17 > :is(i,#tape17,#zone),body.always17 #hud #check17 {display:none}
+body:not(.always17) #hud #wind17 > :is(i,#tape17,#zone) {display:none}
 #hud #check17:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px 5px 6px;min-height:39px;pointer-events:auto;border:1px solid #d1a26288;border-radius:24px 5px 5px 24px;box-shadow:0 2px 7px #0006;background:linear-gradient(170deg,#2c3129eb,#0b1413ea);color:#f7dfb6;letter-spacing:.04em;font:bold 12px Georgia,serif;cursor:pointer}
 #hud #check17 svg{width:27px;height:27px}
 #hud #check17[aria-pressed=true]{color:#aff4e2;border-color:#92dac5}
@@ -1930,3 +1930,203 @@ body:has(#intake17) #sound { display:none }
  #screen.log #card:has(#nameCard17) {padding-bottom:7px}
  #screen.log #card:has(#nameCard17)>button {margin-top:8px;max-width:30%;width:auto}
 }
+
+/* Two inset lamp contacts echo the strips on the keeper lane. Run the
+   meter beneath the sight, out of the way of both faces and subtitles. */
+#hud #contact17[data-reply] {
+  --lit: #ffd175;
+  --first: #645e48;
+  --second: #645e48;
+  top: 57%;
+  padding: 8px 13px 8px 46px;
+  min-width: 100px;
+  text-align: center;
+  background: linear-gradient(90deg,#38291c 0 38px,#0c1615f5 38px);
+  border: 0;
+  border-top: 1px solid #ffde9894;
+  color: #ffdf99;
+  letter-spacing: 1px;
+  line-height: 1;
+  font-size: clamp(11px,1.1vw,14px);
+  clip-path: polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);
+}
+#hud #contact17[data-reply="1"] { --first: var(--lit); }
+#hud #contact17[data-reply="2"] {
+  --lit: #ff8145;
+  --first: #ffcd6b;
+  --second: #fff0ae;
+  background: linear-gradient(90deg,#592b12 0 38px,#812e13 38px);
+  color: #fff4cf;
+  border-color: var(--first);
+}
+#hud #contact17[data-reply]::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: calc(50% - 5px);
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--first);
+  box-shadow: 0 0 0 2px #171409, 10px -10px var(--second), 10px -10px 0 2px #171409;
+}
+#hud #contact17[data-reply]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--lit);
+  transform: scaleX(var(--beat,0));
+  transform-origin: left;
+}
+#hud #contact17.correction17 {top:26%;color:#ffe2aa}
+@media (max-height:510px) {
+  #hud #contact17[data-reply] {padding-block:6px;top:57.5%}
+}
+@media (max-height:345px) {
+  #hud #contact17[data-reply] {padding-block:5px}
+}
+
+#hud #contact17.paired17 {
+  top:29%;
+  color:#ffdf91;
+  background:#151e1df2;
+  border:solid #ecac3f;
+  border-width:0 5px;
+  letter-spacing:.08em;
+  font-size:clamp(11px,1.2vw,15px);
+}
+
+/* Always show route still needs the same one-thumb watch action. Make the
+   entire heading strip its hit target, including the glass over the dial. */
+body.always17 #hud #wind17 {
+  min-height:44px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding-left:36px;
+  padding-right:5px;
+  background:linear-gradient(105deg,#291e13ec,#0f1717d9 50%,#0b1311c2);
+  border-radius:22px 3px 3px 22px;
+}
+body.always17 #hud #wind17 i {left:calc(50% + 11px);top:1px}
+body.always17 #hud #wind17 #zone {padding-bottom:2px;letter-spacing:.035em}
+body.always17 #hud #wind17 #check17:not([hidden]) {
+  position:absolute;
+  inset:0;
+  display:flex;
+  width:100%;
+  height:100%;
+  min-height:44px;
+  z-index:2;
+  justify-content:flex-start;
+  box-shadow:none;
+  border-radius:inherit;
+  background:transparent;
+  padding:0 6px;
+}
+body.always17 #hud #check17 span {display:none}
+body.always17 #hud #wind17 #check17[aria-pressed=true] {border-color:#77e9ba}
+@media(max-height:525px) and (max-width:640px) {
+  body.always17 #hud #wind17 {
+    display:block;width:44px;height:44px;min-width:0;
+    top:var(--top);left:50%;transform:translateX(-50%);
+    border-radius:50%;padding:0;
+  }
+  body.always17 #hud #wind17 > :is(i,#tape17,#zone) {display:none}
+  body.always17 #hud #wind17 #check17:not([hidden]) {justify-content:center}
+}
+
+/* At the south gate these are unpunched exit slips. The gallery files
+   the same numbers in order, leaving gaps for the missing reels. */
+#screen.log #card.slips17 {
+  width:min(734px,96vw);display:grid;grid-template-columns:1fr 1fr;gap:7px 11px;
+  padding:clamp(12px,3.1vh,27px) clamp(12px,3vw,28px) clamp(13px,3vh,24px) clamp(32px,4.6vw,46px)
+}
+#screen.log #card.slips17>*:not(button){grid-column:1/-1}
+#screen.log #card.slips17>small:first-child{justify-self:start}
+#screen.log #card.slips17>h2{margin:3px 0;padding-bottom:8px;font-size:clamp(27px,4.8vh,39px)}
+#screen.log #card.slips17>p{margin:0 0 7px;font:16px/1.35 Georgia}
+#screen.log #card.slips17>button {
+  min-width:0;width:100%;min-height:46px;padding:7px 12px;margin:0;
+  font:700 13px/1.19 "Courier New",monospace;letter-spacing:.015em;touch-action:pan-y
+}
+#screen.log #card.slips17>button[data-take] {
+  display:flex;gap:12px;align-items:center;text-align:left;padding:0 10px 0 0;
+  box-shadow:inset 0 0 0 1px #f6dfb32b;overflow-wrap:anywhere
+}
+#screen.log #card.slips17>button[data-take]:before{
+  content:attr(data-take);align-self:stretch;display:grid;place-items:center;
+  flex:0 0 42px;color:#f3bd7c;background:#06141450;border-right:1px dashed #d1b18a80;
+  font:italic 18px Georgia;letter-spacing:-.05em
+}
+#screen.log #card.slips17>button.primary[data-take]:before{color:#70270b;background:#a56b351b;border-color:#6d482d94}
+#screen.log #card.slips17>button[data-seen]:after{content:"SEEN";color:inherit;opacity:.85;margin-left:auto;font:700 10px monospace;letter-spacing:.07em;transform:rotate(-5deg);border:1px solid;padding:3px 4px}
+#screen.log #card.slips17>button:not(.primary):is(:hover,:focus-visible){background:#435c51}
+#screen.log #card.slips17>button:not([data-take]){border:1px dashed #dcc7946b;color:#f9d7a1;background:#c681370e}
+#screen.log #card.slips17>button:last-child:nth-child(even){grid-column:1/-1}
+#screen.log #card.slips17 #lead17 {font:italic 16px/1.25 Georgia;color:#f8d9a0;padding:6px 0;margin:0;grid-row:auto}
+@media(max-width:615px) {
+  #screen.log #card.slips17 {grid-template-columns:minmax(0,1fr);row-gap:5px;padding-block:14px;max-height:95dvh}
+  #screen.log #card.slips17>h2{font-size:32px}
+  #screen.log #card.slips17>button{min-height:44px}
+  #screen.log #card.slips17>button[data-take]:before{flex-basis:35px}
+  #screen.log #card.slips17>button[data-take]{gap:8px}
+}
+@media(max-height:470px) {
+  #screen.log #card.slips17 {padding-block:9px;max-height:96dvh}
+  #screen.log #card.slips17>h2{font-size:24px;margin:0;padding-bottom:6px}
+  #screen.log #card.slips17>p{font-size:15px}
+  #screen.log #card.slips17>small:first-child {display:none}
+}
+
+/* The brass corners reflect the actual projection test for Channel 18. */
+#hud #finder{
+  --phosphor:#ffd591;inset:31% 34%;background:none;border:0;color:var(--phosphor);
+  --line:linear-gradient(var(--phosphor),var(--phosphor));
+  background:var(--line) left top/16px 2px,var(--line) right top/16px 2px,
+    var(--line) left bottom/16px 2px,var(--line) right bottom/16px 2px,
+    var(--line) left top/2px 16px,var(--line) right top/2px 16px,
+    var(--line) left bottom/2px 16px,var(--line) right bottom/2px 16px;
+  background-repeat:no-repeat;filter:drop-shadow(0 1px 2px #000);letter-spacing:.03em
+}
+#hud #finder.exposed17{--phosphor:#b5ffda}
+#hud #finder .channel {inset:auto 13% 0;height:4px;background:#030d0dd9}
+#hud #finder #focusbar{background:var(--phosphor);box-shadow:0 0 6px var(--phosphor)}
+#hud #instruction {
+  width:max-content;max-width:min(75vw,415px);left:50%;transform:translateX(-50%);
+  margin-bottom:9px;background:#091615eb;padding:6px 12px;
+  font:700 14px/1.22 "Courier New",monospace;letter-spacing:0;
+  border-bottom:1px solid var(--phosphor);text-wrap:balance
+}
+#hud #finder:before{content:attr(data-plate);position:absolute;top:7px;left:8px;font:700 11px monospace;letter-spacing:.07em}
+#hud #rack17 #photo.exposed17{background:#a5f8cf;color:#0d261f;text-shadow:none;box-shadow:0 0 13px #a5f8cf70}
+@media (max-width:600px),(max-height:450px){
+  #hud #instruction{font-size:12px;padding:4px 7px;max-width:min(76vw,342px);margin-bottom:5px}
+  #hud #finder:before{font-size:10px}
+}
+@media(max-height:400px) and (orientation:landscape) {
+  #hud #instruction{bottom:auto;top:105%;max-width:48vw}
+}
+
+#screen.log #proof18 {margin:23px 0 14px;border-block:3px double #d9cc945c;padding:12px 0}
+#screen.log #proof18 h3{margin:0;text-transform:uppercase;letter-spacing:.1em;font:700 14px monospace;color:#ffd391}
+#screen.log #proof18 em{font-weight:400}
+#screen.log #proof18 article{display:grid;grid-template-columns:min(28vw,130px) 1fr;align-items:center;gap:clamp(10px,3vw,25px);border-top:1px dashed #d7bd825c;padding:12px 0}
+#screen.log #proof18 p{font:16px/1.34 Georgia,serif;margin:6px 0 11px}
+#screen.log #proof18 button {
+  display:block;min-width:0;width:100%;padding:6px 12px;margin:0;position:relative;
+  background:repeating-linear-gradient(0deg,#beb09980 0 5px,transparent 5px 10px) 4px 4px/4px calc(100% - 8px) no-repeat,
+    repeating-linear-gradient(0deg,#beb09980 0 5px,transparent 5px 10px) right 4px top 4px/4px calc(100% - 8px) no-repeat,#120e0d;
+  transform:rotate(-2deg);touch-action:pan-y;color:#fdcd94;box-shadow:0 3px 7px #0005
+}
+#screen.log #proof18 article:nth-child(even) button{transform:rotate(2deg)}
+#screen.log #proof18 button:is(:focus-visible,:hover){outline:1px solid #fce9bc}
+#screen.log #proof18 button :is(img,i){display:block;width:100%;aspect-ratio:4/5;margin:0;filter:grayscale(1) invert(1) contrast(1.33) sepia(.42) hue-rotate(320deg)}
+#screen.log #proof18 button i{font:50px/1.5 Georgia;color:#eac880;background:#17100f}
+#screen.log #proof18 span{display:block;padding-top:4px;font:700 11px monospace;letter-spacing:0}
+#screen.log #proof18 button[aria-pressed=true] img{filter:contrast(1.21) saturate(.5) brightness(1.18)}
+#screen.log #proof18 button[aria-pressed=true] span{color:#391608;background:var(--stock17),#e9ca98;font:bold italic 17px Georgia;padding:2px 0;text-shadow:none}
+#screen.log #proof18 #text18{font-style:italic;color:#ffda9c}
+#screen.log #proof18 #text18:empty{display:none}
+@media(max-width:500px){#screen.log #proof18 p{font-size:15px}#screen.log #proof18 span{font-size:10px}}

@@ -11,7 +11,17 @@ const folders=[
 ];
 function continuation(run){
  const path=window.NightPassage?.(run.id);
- if(!run.won||!path||window.parent!==window)return null;
+ if(!run.won||!path)return null;
+ if(window.parent!==window){
+   if(document.documentElement.dataset.wiNight!=='active')return null;
+   // Only an explicit click on a won card invites the partner game.
+   // A normal catalog visit must not carry the item automatically.
+   return {...path,href:'/g/'+folders[path.to-1].slice(3)+'/',store:true,send(){
+     try{sessionStorage.setItem('malam.transfer',JSON.stringify({
+       from:run.id,to:path.to,level:run.route.split('.')[0],at:Date.now()
+     }))}catch{}
+   }};
+ }
  const url=new URL(folders[path.to-1]+'/index.html',directory);
  // A different chapter may not have unlocked CUT or NG+. Never transfer a
  // daily attempt, a forced puzzle or unrecognised query parameters to it.

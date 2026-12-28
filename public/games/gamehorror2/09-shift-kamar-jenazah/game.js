@@ -859,13 +859,16 @@
     // Button 1: Open / Close Locker
     hudHidden(icoDrawerOpen, isOpen);
     hudHidden(icoDrawerClose, !isOpen);
-    hudText(lblDrawerMain, isOpen ? 'TUTUP LOKER' : 'BUKA LOKER');
+    var atLatch=!isOpen&&state.bang?.lockerIdx===state.activeLocker;
+    var fatalPull=atLatch&&state.bang.stage==='bang';
+    var aboutToHit=atLatch&&state.bang.stage==='scrape'&&state.bang.age>=1.65;
+    hudText(lblDrawerMain, isOpen ? 'TUTUP LOKER' : fatalPull?'JANGAN BUKA':'BUKA LOKER');
     var wakingUrgent = isOpen && state.corpseEyeOpen && lk.isPossessed;
     if(wakingUrgent){
       var remaining=Math.max(0,(state.hardMode?4.4:5.8)-state.corpseWakeTimer);
       hudText(elInspectStat, 'TUTUP • '+remaining.toFixed(1)+' dtk');
     }
-    hudText(lblDrawerSub, wakingUrgent
+    hudText(lblDrawerSub, fatalPull?'dia menunggu!':aboutToHit?'awas gedoran':wakingUrgent
       ? 'tutup sekarang!'
       : (busy&&isOpen ? 'batalkan tes' : isOpen ? 'dorong laci ' + lk.code :
         lk.changed?'cek gelang '+lk.code:lk.checkedTag?lk.code+' • '+lk.anomaliesFound.length+' bukti':'nomor ' + lk.code));
@@ -922,7 +925,7 @@
         (bangHere ? ' urgent' : '') + (state.bracing ? ' held' : ''));
       hudText(lblBraceMain, state.bracing ? 'MENAHAN...' : 'KUNCI PAKSA');
       hudText(lblBraceSub, bangHere
-        ? (!state.bracing&&canWedge(state.bang)?'TEKAN + TAHAN':'tahan grendel!')
+        ? (state.bracing?'sampai penuh':canWedge(state.bang)?'TEKAN + TAHAN':'tahan grendel!')
         : (bangOther ? 'ke loker 0' + (state.bang.lockerIdx + 1) : 'dengar / tahan'));
       elBraceBar.style.width = Math.round(state.braceProgress * 100) + '%';
 
@@ -940,9 +943,11 @@
       var bCode = '0' + (state.bang.lockerIdx + 1);
       var bPan = LOCKER_RECTS[state.bang.lockerIdx].pan;
       hudHidden(elThreatStrip, false);
-      hudText(elThreatText, state.bang.stage === 'scrape'
-        ? 'suara kuku menggaruk dari dalam loker ' + bCode
-        : 'loker ' + bCode + ' digedor keras — pilih & tahan kunci paksa');
+      hudText(elThreatText, isOpen ? 'Tutup laci dulu. Tahan KUNCI PAKSA di '+bCode :
+        state.bang.stage === 'scrape'
+        ? (aboutToHit?'Gagang '+bCode+' bergerak. Tahan KUNCI PAKSA!':'Kuku menggaruk '+bCode+'. Kunci sebelum digedor.')
+        : state.bracing&&bangHere?'Grendel '+bCode+' masuk. Tahan sampai penuh!':
+          'Loker '+bCode+' digedor! Pilih '+bCode+', tahan KUNCI PAKSA.');
       if (bPan < -0.2) edge=elEdgeLeft;
       else if (bPan > 0.2) edge=elEdgeRight;
       else edge=elEdgeTop;
@@ -1021,6 +1026,7 @@
     } else if (lk.isEmpty) {
       setCaption('laci ' + lk.code + ' terasa ringan. hanya bunga es tipis di atas baja.', null, 5.5);
     } else {
+      if(!lk.checkedTag)window.Malam?.reply?.(1,LOCKER_RECTS[state.activeLocker].pan);
       setCaption(!lk.checkedTag?'Laci '+lk.code+'. Bau formalin menusuk. Tekan CEK LABEL, lalu periksa kulitnya.':
         'Laci '+lk.code+'. '+lk.anomaliesFound.length+' bukti. Bau formalin masih menempel di sarung tangan.', null, 5.5);
     }
@@ -1050,6 +1056,10 @@
     state.neonLevel=.08;
     setCaption('Dua laci bergeser. Cek ulang gelang di 0'+(a+1)+' dan 0'+(b+1)+'. Ingat '+lk.rm+'.','anomaly',7);
   }
+  window.Malam?.dialogueWhen?.(()=>state.phase==='playing'&&!state.paused&&!chapter?.active&&
+    !state.procession?.active&&!state.bang&&!state.bracing&&!state.scanAction&&
+    !state.corpseEyeOpen&&!state.dossierOpen&&!state.sealOpen&&!scope.open&&state.blackoutTimer<=0&&
+    state.nextBangTimer>3&&state.calm>30);
   window.Malam?.incident?.(function(e){
     if(state.phase!=='playing'||state.paused||state.bang||state.sealOpen||state.dossierOpen)return;
     state.frost={idx:e.index%6,time:e.rare?3.6:2,tilt:e.phase};
@@ -1163,6 +1173,7 @@
         } else if (lk.tagAnomaly === 'temp_freeze') {
           setCaption('termometer anjlok ke -11.4°c. bunga es merambat cepat keluar dari lipatan kafan.', 'anomaly', 7.0);
         } else {
+          window.Malam?.reply?.(3,LOCKER_RECTS[act.lockerIdx].pan);
           setCaption('label kaki ' + lk.name + ' basah darah. jam wafat tercetak "05:00 wib (belum selesai)".', 'anomaly', 7.0);
         }
       } else {
@@ -1188,6 +1199,7 @@
         }
       } else {
         Audio.playClothPeel();
+        window.Malam?.reply?.(2,LOCKER_RECTS[act.lockerIdx].pan);
         setCaption('wajah ' + lk.name + ' pucat dan diam. tidak ada tanda napas.', null, 5.0);
       }
     }
@@ -2472,6 +2484,24 @@
         c.restore();
       }
 
+      if(isBang&&state.bang.stage==='scrape'){
+        // Three nails drag through the condensation towards the handle.
+        // Each starts later. The middle one catches under the lip first.
+        var scratch=clamp(state.bang.age/2.6,0,1)*(1-brace);
+        if(window.NightOptions?.still||window.NightOptions?.gentle)
+          scratch=scratch>.63?1:.32;
+        c.save();c.translate(rx-ajar+r.w-4,ry+12);c.lineCap='round';
+        for(var nail=0;nail<3;nail++){
+          var cut=clamp(scratch*1.4-.17*nail,0,1);
+          if(!cut)continue;
+          var dx=-cut*(10+nail*2),dy=3*nail+cut*(16-nail);
+          c.beginPath();c.moveTo(0,3*nail);c.quadraticCurveTo(dx*.3,dy*.77,dx,dy);
+          c.strokeStyle='#20201d';c.lineWidth=2;c.stroke();
+          c.strokeStyle='#c4d2c4';c.lineWidth=.7;c.stroke();
+          c.fillStyle='#af543a';c.fillRect(dx-1,dy,2,2);
+        }
+        c.restore();
+      }
       if (breach || (isBang && ajar>=3)) {
         // Four joints curl over the moving steel edge one after the other.
         var fX=rx-ajar+r.w, fY=ry+22+Math.sin(ut6*14)*1.8;
@@ -2479,6 +2509,8 @@
         if(!breach)c.scale(Math.min(1.4,ajar/7),1);
         for(var finger=0;finger<4;finger++){
           var y=finger*4.8, grip=4+Math.sin(finger*.96)*3+forcing*6+Math.sin(t*8+finger)*1.8;
+          // Releasing the latch under pressure lets it hook the handle.
+          if(!breach)grip+=(pull*5+preLoad*3)*(1-brace);
           c.beginPath();c.moveTo(4,y+3);c.lineTo(1,y);
           c.quadraticCurveTo(-3,y-2,-grip,y+1);
           c.strokeStyle='#151917';c.lineWidth=4.7;c.stroke();

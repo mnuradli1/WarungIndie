@@ -47,7 +47,7 @@ import {
   prefetchGameUrl,
   quickControlsHint,
 } from '../lib/device';
-import { exportGameplaySnapshot } from '../lib/shareCard';
+import { useGameSnapshot } from '../lib/useGameSnapshot';
 import { suggestGames } from '../lib/suggest';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
@@ -105,7 +105,6 @@ export const WebArcadePlayer: React.FC = () => {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportMsg, setReportMsg] = useState('');
   const [reportSending, setReportSending] = useState(false);
-  const [snapBusy, setSnapBusy] = useState(false);
   const [showFps, setShowFps] = useState(false);
   const [fps, setFps] = useState(60);
   const [userReact, setUserReact] = useState<{ like?: boolean; scare?: boolean }>({});
@@ -114,11 +113,12 @@ export const WebArcadePlayer: React.FC = () => {
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const night = nightGame(game?.playUrl);
-  const heldByMenu = useNightFrame(iframeRef, night && iframeLoaded && swReady, dockOpen || helpOpen || switcherOpen || reportOpen);
+  const menuOpen = dockOpen || helpOpen || switcherOpen || reportOpen;
+  const heldByMenu = useNightFrame(iframeRef, night && iframeLoaded && swReady, menuOpen);
   const helpDrawerRef = useRef<HTMLDivElement>(null);
   const switcherRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  const snapTimeoutRef = useRef<number | null>(null);
+  const [snapBusy, handleSnapshot] = useGameSnapshot(iframeRef, game, reloadKey, showToast, t);
   const deviceClassRef = useRef(deviceClass);
   const wasOpenRef = useRef(false);
 
@@ -365,19 +365,6 @@ export const WebArcadePlayer: React.FC = () => {
     }
   }, [lockLandscapeIfSupported, showToast, t]);
 
-  const handleSnapshot = useCallback(() => {
-    if (snapBusy || !iframeRef.current?.contentWindow) return;
-    setSnapBusy(true);
-    iframeRef.current.contentWindow.postMessage(
-      { target: 'warungindie-bridge', type: 'WI_CAPTURE_SNAPSHOT' },
-      '*'
-    );
-    snapTimeoutRef.current = window.setTimeout(() => {
-      setSnapBusy(false);
-      showToast(t('Game ini tidak mendukung jepret langsung.', 'Direct capture is not supported by this game.'));
-    }, 2500);
-  }, [snapBusy, showToast, t]);
-
   const openSwitcher = useCallback(() => {
     setDockOpen(false);
     setHelpOpen(false);
@@ -455,37 +442,6 @@ export const WebArcadePlayer: React.FC = () => {
     openHelp,
     openSwitcher,
   ]);
-
-  useEffect(() => {
-    if (!activePlayerGameId || !game) return;
-    const onMsg = async (ev: MessageEvent) => {
-      const data = ev.data;
-      if (!data || data.source !== 'warungindie-bridge' || data.type !== 'WI_SNAPSHOT_RESULT') return;
-      if (snapTimeoutRef.current) {
-        clearTimeout(snapTimeoutRef.current);
-        snapTimeoutRef.current = null;
-      }
-      if (!data.ok || typeof data.dataUrl !== 'string') {
-        setSnapBusy(false);
-        showToast(t('Layar game belum bisa dijepret saat ini.', 'Cannot capture snapshot right now.'));
-        return;
-      }
-      const mode = await exportGameplaySnapshot(data.dataUrl, game);
-      setSnapBusy(false);
-      showToast(
-        mode === 'shared'
-          ? t('Momen dibagikan!', 'Moment shared!')
-          : mode === 'downloaded'
-            ? t('Momen disimpan (PNG)!', 'Moment saved (PNG)!')
-            : t('Gagal menyimpan momen.', 'Failed to save moment.')
-      );
-    };
-    window.addEventListener('message', onMsg);
-    return () => {
-      window.removeEventListener('message', onMsg);
-      if (snapTimeoutRef.current) clearTimeout(snapTimeoutRef.current);
-    };
-  }, [activePlayerGameId, game, showToast, t]);
 
   const suggestedGames = useMemo(() => {
     if (!game) return [];
@@ -592,6 +548,7 @@ export const WebArcadePlayer: React.FC = () => {
     <div
       role="dialog"
       aria-modal="true"
+      data-night-covered={night && menuOpen ? 'true' : undefined}
       aria-label={t(`Main ${game.title}`, `Play ${game.title}`)}
       className="fixed inset-0 z-50 flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden bg-kayu overscroll-none touch-none select-none"
     >
@@ -861,6 +818,7 @@ export const WebArcadePlayer: React.FC = () => {
         {swReady && (
           <iframe
             ref={iframeRef}
+            data-night-game={night ? game.id : undefined}
             key={`${game.id}-${reloadKey}`}
             src={game.playUrl}
             title={t(`Main ${game.title} di WarungIndie`, `Play ${game.title} on WarungIndie`)}
@@ -1214,7 +1172,8 @@ export const WebArcadePlayer: React.FC = () => {
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <ControlsList game={game} className="mt-3" />
+                {night && <p className="mt-2 text-[14px] leading-relaxed text-lampu">{controlsHint}</p>}
+                <ControlsList game={game} touch={deviceClass !== 'desktop'} className="mt-3" />
                 {deviceClass === 'desktop' && (
                   <p className="mt-3 rounded-lg bg-kayu/60 px-3 py-2 text-[12px] text-redup">
                     {t(

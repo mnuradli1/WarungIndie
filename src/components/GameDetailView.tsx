@@ -62,7 +62,8 @@ import {
 import { activeStreakCount } from '../lib/dailyChallenge';
 import { orientationLabel, prefetchGameUrl, quickControlsHint } from '../lib/device';
 import { getSeriesId, getSeriesLabel } from '../lib/playerRank';
-import { exportGameplaySnapshot, shareKartuNyali } from '../lib/shareCard';
+import { shareKartuNyali } from '../lib/shareCard';
+import { useGameSnapshot } from '../lib/useGameSnapshot';
 import { studioSlug } from '../lib/studios';
 import { formatPlaytime, suggestGames } from '../lib/suggest';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
@@ -170,7 +171,6 @@ export const GameDetailView: React.FC = () => {
   const [inlineGamma, setInlineGamma] = useState(1);
   const [inlineMuted, setInlineMuted] = useState(false);
   const [inlineControlsOpen, setInlineControlsOpen] = useState(false);
-  const [snapBusy, setSnapBusy] = useState(false);
   const [isStageFullscreen, setIsStageFullscreen] = useState(false);
 
   const touchStartX = useRef<number | null>(null);
@@ -180,7 +180,8 @@ export const GameDetailView: React.FC = () => {
   const night = nightGame(game?.playUrl);
   const heldByPage = useNightFrame(inlineIframeRef, night && inlinePlaying && inlineLoaded && inlineSwReady, inlineControlsOpen);
   const controlsPopoverRef = useRef<HTMLDivElement>(null);
-  const snapTimeoutRef = useRef<number | null>(null);
+  const nightGuide = useRef<HTMLDialogElement>(null);
+  const [snapBusy, handleInlineSnapshot] = useGameSnapshot(inlineIframeRef, inlinePlaying ? game : undefined, inlineReloadKey, showToast, t);
   const incrementPlaytimeRef = useRef(incrementPlaytime);
   incrementPlaytimeRef.current = incrementPlaytime;
   const showToastRef = useRef(showToast);
@@ -216,7 +217,6 @@ export const GameDetailView: React.FC = () => {
     setInlineGamma(1);
     setInlineMuted(false);
     setInlineControlsOpen(false);
-    setSnapBusy(false);
     if (getFullscreenEl() && inlineStageRef.current === getFullscreenEl()) {
       exitDocFullscreen();
     }
@@ -392,21 +392,6 @@ export const GameDetailView: React.FC = () => {
     }
   }, []);
 
-  const handleInlineSnapshot = useCallback(() => {
-    if (snapBusy || !inlineIframeRef.current?.contentWindow) return;
-    setSnapBusy(true);
-    inlineIframeRef.current.contentWindow.postMessage(
-      { target: 'warungindie-bridge', type: 'WI_CAPTURE_SNAPSHOT' },
-      '*'
-    );
-    snapTimeoutRef.current = window.setTimeout(() => {
-      setSnapBusy(false);
-      showToastRef.current(
-        t('Game ini tidak mendukung jepret langsung.', 'Direct capture is not supported by this game.')
-      );
-    }, 2500);
-  }, [snapBusy, t]);
-
   const handlePlay = useCallback(() => {
     if (!game?.playUrl) return;
     if (deviceClass === 'mobile') {
@@ -443,12 +428,13 @@ export const GameDetailView: React.FC = () => {
     };
   }, []);
 
-  // Dengarkan sinyal keluar & hasil jepretan dari iframe inline.
+  // Dengarkan sinyal keluar dan pintasan dari iframe aktif.
   useEffect(() => {
     if (!inlinePlaying || !game) return;
-    const onMsg = async (ev: MessageEvent) => {
+    const onMsg = (ev: MessageEvent) => {
       const data = ev.data;
       if (!data || data.source !== 'warungindie-bridge' || ev.source !== inlineIframeRef.current?.contentWindow) return;
+      if (night && (ev.origin !== location.origin || data.gameId !== game.id)) return;
       if (data.type === 'WI_SHORTCUT' && nightGame(game.playUrl)) {
         if (data.key === 'm') setInlineMuted(v => !v);
         if (data.key === 'f') void handleInlineFullscreen();
@@ -461,39 +447,33 @@ export const GameDetailView: React.FC = () => {
         requestAnimationFrame(() => playTrigger.current?.focus({ preventScroll: true }));
         return;
       }
-      if (data.type !== 'WI_SNAPSHOT_RESULT') return;
-      if (snapTimeoutRef.current) {
-        clearTimeout(snapTimeoutRef.current);
-        snapTimeoutRef.current = null;
-      }
-      if (!data.ok || typeof data.dataUrl !== 'string') {
-        setSnapBusy(false);
-        showToastRef.current(t('Layar game belum bisa dijepret saat ini.', 'Cannot capture snapshot right now.'));
-        return;
-      }
-      const mode = await exportGameplaySnapshot(data.dataUrl, game);
-      setSnapBusy(false);
-      showToastRef.current(
-        mode === 'shared'
-          ? t('Momen dibagikan!', 'Moment shared!')
-          : mode === 'downloaded'
-            ? t('Momen disimpan (PNG)!', 'Moment saved (PNG)!')
-            : t('Gagal menyimpan momen.', 'Failed to save moment.')
-      );
     };
     window.addEventListener('message', onMsg);
-    return () => {
-      window.removeEventListener('message', onMsg);
-      if (snapTimeoutRef.current) {
-        clearTimeout(snapTimeoutRef.current);
-        snapTimeoutRef.current = null;
-      }
-    };
-  }, [inlinePlaying, game, stopInlinePlay, t, handleInlineFullscreen, handleInlineSnapshot]);
+    return () => window.removeEventListener('message', onMsg);
+  }, [inlinePlaying, game, night, stopInlinePlay, handleInlineFullscreen, handleInlineSnapshot]);
 
   // Tutup popover kontrol saat klik di luar atau tekan Esc.
   useEffect(() => {
     if (!inlineControlsOpen) return;
+    // A native dialog inside the stage stays in the fullscreen top layer.
+    // Keep keyboard input out of the simulation while the guide is open.
+    if (night) {
+      const guide = nightGuide.current;
+      if (!guide) return;
+      if (!guide.open) guide.showModal();
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape' || (e.altKey && e.key.toLowerCase() === 'h')) {
+          e.preventDefault();
+          setInlineControlsOpen(false);
+        }
+      };
+      window.addEventListener('keydown', onKey);
+      return () => {
+        window.removeEventListener('keydown', onKey);
+        if (guide.open) guide.close();
+        inlineIframeRef.current?.focus({ preventScroll: true });
+      };
+    }
     const onDown = (e: MouseEvent) => {
       if (controlsPopoverRef.current && !controlsPopoverRef.current.contains(e.target as Node)) {
         setInlineControlsOpen(false);
@@ -508,7 +488,7 @@ export const GameDetailView: React.FC = () => {
       window.removeEventListener('mousedown', onDown);
       window.removeEventListener('keydown', onKey);
     };
-  }, [inlineControlsOpen]);
+  }, [inlineControlsOpen, night]);
 
   const isCompactGrid = typeof window !== 'undefined' ? window.innerWidth < 768 : isMobileDevice;
 
@@ -604,6 +584,9 @@ export const GameDetailView: React.FC = () => {
   };
 
   const slides = game.screenshots.length ? game.screenshots : [{ src: game.coverImage, caption: game.title }];
+  // Production WebP previews have a one-year immutable cache. Only the 34
+  // replacement stills need a fresh URL. The original covers stay cached.
+  const slideImage = (src: string) => webpImg(src) + (night && src.startsWith('/screenshots/') ? '?v=20261228' : '');
   const slide = slides[slideIdx] ?? slides[0];
   const wishlisted = wishlist.includes(game.id);
   const isPinned = pinnedGames.includes(game.id);
@@ -824,7 +807,57 @@ export const GameDetailView: React.FC = () => {
                   </div>
                 )}
 
-                {isStageFullscreen && (
+                {night && inlineControlsOpen && (
+                  <dialog
+                    ref={nightGuide}
+                    aria-labelledby="wi-night-help"
+                    onCancel={(e) => { e.preventDefault(); setInlineControlsOpen(false); }}
+                    onClick={(e) => { if (e.target === e.currentTarget) setInlineControlsOpen(false); }}
+                    className="fixed inset-0 m-auto max-h-[90dvh] w-[min(94vw,470px)] max-w-none overflow-hidden rounded-xl border border-garis bg-panel text-teks shadow-2xl backdrop:bg-black/75"
+                  >
+                    <div className="flex max-h-[89dvh] flex-col text-left">
+                      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-garis px-4 py-2">
+                        <h3 id="wi-night-help" className="font-papan text-xl text-krem">{t('Petunjuk kontrol', 'Controls guide')}</h3>
+                        <button type="button" aria-label={t('Tutup kontrol', 'Close controls')} onClick={() => setInlineControlsOpen(false)}
+                          className="btn-2 flex h-11 w-11 items-center justify-center rounded-full">
+                          <X className="h-5 w-5" />
+                        </button>
+                      </div>
+                      <div className="min-h-0 touch-pan-y overflow-y-auto overscroll-contain p-4">
+                        <p className="mb-1 font-semibold text-krem">{game.title}</p>
+                        <p className="text-sm leading-relaxed text-lampu">{lang === 'en' ? controlsHintLine : game.deviceNote}</p>
+                        <ControlsList game={game} touch={deviceClass !== 'desktop'} className="mt-4" />
+                        {deviceClass === 'desktop' && (
+                          <p className="mt-4 border-t border-garis pt-3 text-xs leading-relaxed text-redup">
+                            {t('Alt+H bantuan · Alt+M suara · Alt+F layar penuh · Alt+S jepret', 'Alt+H help · Alt+M sound · Alt+F fullscreen · Alt+S snapshot')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </dialog>
+                )}
+                {isStageFullscreen && night && (
+                  <div className="absolute inset-x-3 top-[calc(env(safe-area-inset-top,0px)+4px)] flex h-11 items-center gap-2 text-sm text-teks">
+                    <button type="button" className="btn-2 flex h-11 items-center gap-2 rounded-full px-4"
+                      onClick={() => setInlineControlsOpen(true)} aria-keyshortcuts="Alt+H" aria-haspopup="dialog">
+                      <Gamepad2 className="h-4 w-4" />{t('Kontrol', 'Controls')}
+                    </button>
+                    <button type="button" className="btn-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                      onClick={() => { setInlineMuted(v => !v); inlineIframeRef.current?.focus({ preventScroll: true }); }}
+                      aria-pressed={inlineMuted} aria-keyshortcuts="Alt+M"
+                      aria-label={inlineMuted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}>
+                      {inlineMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                    </button>
+                    <span className="ml-1 hidden min-w-0 truncate sm:block">{game.title}</span>
+                    <button type="button" onClick={handleInlineFullscreen} aria-keyshortcuts="Alt+F"
+                      aria-label={t('Keluar layar penuh', 'Exit fullscreen')}
+                      className="btn-2 ml-auto flex h-11 shrink-0 items-center gap-2 rounded-full px-4">
+                      <Minimize className="h-4 w-4" />
+                      <span className="hidden sm:inline">{t('Keluar layar penuh', 'Exit fullscreen')}</span>
+                    </button>
+                  </div>
+                )}
+                {isStageFullscreen && !night && (
                   <button
                     type="button"
                     onClick={handleInlineFullscreen}
@@ -840,6 +873,7 @@ export const GameDetailView: React.FC = () => {
                 {inlineSwReady && (
                   <iframe
                     ref={inlineIframeRef}
+                    data-night-game={night ? game.id : undefined}
                     key={`${game.id}-${inlineReloadKey}`}
                     src={game.playUrl}
                     title={t(`Main ${game.title} di WarungIndie`, `Play ${game.title} on WarungIndie`)}
@@ -895,7 +929,7 @@ export const GameDetailView: React.FC = () => {
                       </span>
                     </button>
 
-                    {inlineControlsOpen && (
+                    {inlineControlsOpen && !night && (
                       <div
                         role="dialog"
                         aria-label={t('Petunjuk kontrol', 'Controls guide')}
@@ -914,7 +948,7 @@ export const GameDetailView: React.FC = () => {
                         </div>
                         <p className="mt-1.5 text-[13px] leading-snug text-lampu">{controlsHintLine}</p>
                         {game.keymaps.length > 0 ? (
-                          <ControlsList game={game} className="mt-3" />
+                          <ControlsList game={game} touch={deviceClass !== 'desktop'} className="mt-3" />
                         ) : (
                           <p className="mt-2 text-[13px] text-teks">{game.deviceNote}</p>
                         )}
@@ -1081,7 +1115,7 @@ export const GameDetailView: React.FC = () => {
                   className="block aspect-video w-full cursor-zoom-in"
                 >
                   <img
-                    src={webpImg(slide.src)}
+                    src={slideImage(slide.src)}
                     alt={slide.caption}
                     fetchPriority="high"
                     className="h-full w-full object-cover"
@@ -1148,7 +1182,7 @@ export const GameDetailView: React.FC = () => {
                         i === slideIdx ? 'ring-3 ring-lampu' : 'opacity-60 hover:opacity-100'
                       }`}
                     >
-                      <img src={webpImg(s.src)} alt="" className="h-full w-full object-cover" />
+                      <img src={slideImage(s.src)} alt="" className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -1523,7 +1557,7 @@ export const GameDetailView: React.FC = () => {
             <section>
               <h2 className={H2}>{t('Cara main', 'How to play')}</h2>
               <p className="mt-2 text-[15px] text-redup">{game.deviceNote}</p>
-              <ControlsList game={game} className="mt-4 sm:grid-cols-2" />
+              <ControlsList game={game} touch={deviceClass !== 'desktop'} className="mt-4 sm:grid-cols-2" />
             </section>
           )}
 
@@ -1631,8 +1665,8 @@ export const GameDetailView: React.FC = () => {
               <div>
                 <dt>{t('Kesulitan', 'Difficulty')}</dt>
                 <dd>
-                  {game.difficultyLabel}
-                  {game.endingsLabel ? `, ${game.endingsLabel}` : ''}
+                  {night ? t('Mudah, Normal, Sulit, Mimpi Buruk', 'Easy, Normal, Hard, Nightmare') : game.difficultyLabel}
+                  {game.endingsLabel ? ` · ${game.endingsLabel}` : ''}
                 </dd>
               </div>
               <div>
@@ -1793,7 +1827,7 @@ export const GameDetailView: React.FC = () => {
             </>
           )}
           <img
-            src={webpImg(slide.src)}
+            src={slideImage(slide.src)}
             alt=""
             onClick={(e) => e.stopPropagation()}
             className="max-h-[82vh] max-w-full rounded-lg object-contain"

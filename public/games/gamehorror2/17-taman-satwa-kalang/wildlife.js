@@ -77,6 +77,9 @@ const wildlife = (() => {
     fur = new T.Color(0x594437),
     sable = new T.Color(0x876e53),
     rose = new T.Color(0xa56854);
+  // Three selects the instance colour shader only after the first tint.
+  // Use the same vertex layout in the menu and on a real first draw.
+  skin.setColorAt(0,dark);
   let bodies = 0,
     pinions = 0;
   function joint(x, y, z, w, h, d, rx, ry, rz) {
@@ -435,7 +438,7 @@ const wildlife = (() => {
       wings.instanceMatrix.needsUpdate = true;
     }
   }
-  return { frame, startle };
+  return { frame, startle, skin, lights };
 })();
 function wildlifeFrame(t, menu) {
   wildlife.frame(t, menu);

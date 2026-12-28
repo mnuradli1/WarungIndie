@@ -113,6 +113,7 @@
     dom.cctvActions = document.getElementById('cctv-actions');
     dom.btnFlood = document.getElementById('btn-flood');
     dom.btnKentongan = document.getElementById('btn-kentongan');
+    dom.kentonganHint = dom.btnKentongan.querySelector('.act-sub');
     dom.btnReset = document.getElementById('btn-reset');
     dom.btnWindow = document.getElementById('btn-window');
     dom.btnWindowTitle = document.getElementById('btn-window-title');
@@ -1200,6 +1201,7 @@
     s.active=false;s.done=true;s.saved=saved;
     spoolKeys(false);state.switchStaticTimer=.35;
     if(saved){
+      window.Malam?.reply?.(3,-.32);
       state.sanity=Math.min(100,state.sanity+8);
       if(s.mark===s.target){
         s.predicted=true;
@@ -1311,6 +1313,7 @@
     state.sanity=Math.max(0,Math.min(100,state.sanity+(correct?8:-26)));
     if(correct){
       state.currentCam=c.cam;
+      window.Malam?.reply?.(1,.24);
       setTicker('Kabel CAM-07 lepas. Di kursimu ada dua bekas telapak basah.','');
     }else{
       state.power=Math.max(1,state.power-16);
@@ -1449,7 +1452,8 @@
       if (proAudio) proAudio.playVocalHorror('guttural_groan', 0, 0, -0.2, 0.92);
       Audio.haptic([60, 30, 80], 'light');
       triggerFlash('red');
-      setTicker('cahaya malah membuatnya mendekat... pukul kentongan!', 'alert');
+      setTicker(state.gamelan.phase==='idle'?'cahaya malah membuatnya mendekat... pukul kentongan!':
+        'dia mendengar kita. matikan monitor. jangan balas dulu!', 'alert');
     } else {
       setTicker('lampu sorot menyala di ' + CAMERAS[state.currentCam].id.toLowerCase() + '. kosong.', '');
     }
@@ -1672,6 +1676,10 @@
       : 'tok... tok... ada yang mengetuk kaca jendela ' + sideTxt + '.', 'alert');
   }
 
+  window.Malam?.dialogueWhen?.(()=>!!state && watchQuiet() && !chairOn() && !state.spool?.active &&
+    !state.stalker.active && !state.prowler.active && !state.anomaly.active &&
+    !state.watch.event && !state.windowThreat.draftSide && state.viewMode==='cctv' &&
+    state.switchStaticTimer<=0 && state.resettingTimer<=0 && !window.Saksi?.active);
   window.Malam?.incident?.(function(e){
     if(!state?.running||state.ended||state.gamelan.phase!=='idle'||state.windowThreat.active)return;
     state.pursuit.trace={cam:state.currentCam,until:state.elapsed+(e.rare?3.4:1.6),index:e.index};
@@ -1758,7 +1766,8 @@
         pr.cam = candidates[Math.floor(Math.random() * candidates.length)];
         pr.patience = Math.max(12, (20 - hour * 1.5) / extMult);
         pr.vocalPlayed = false;
-        setTicker('bayangan tinggi gelap terlihat di ' + CAMERAS[pr.cam].id.toLowerCase() + '. pukul kentongan.', 'warn');
+        setTicker('bayangan tinggi gelap di ' + CAMERAS[pr.cam].id.toLowerCase() +
+          (state.gamelan.phase==='idle'?'. pukul kentongan.':'. jangan balas dulu.'), 'warn');
       }
     } else {
       // The prowler listens for a reply to the distant instrument. A player
@@ -1767,7 +1776,8 @@
         if(!pr.listening)pr.patience=Math.max(pr.patience,4.5);
         pr.listening=true;
       }else{
-        if(pr.listening)setTicker('Bayangan masih di '+CAMERAS[pr.cam].id+'. Sekarang pukul kentongan!', 'alert');
+        if(pr.listening)setTicker('Bayangan masih di '+CAMERAS[pr.cam].id+
+          (state.kentonganCooldown>0?'. Tunggu kentongan siap.':'. Sekarang pukul kentongan!'), 'alert');
         pr.listening=false;
         pr.patience -= dt*(state.chapter?.predicted===pr.cam?1.22:1);
       }
@@ -2163,6 +2173,7 @@
       p.seen |= bit;
       if (p.seen === 63) {
         p.completed++;
+        if(p.completed===1)window.Malam?.reply?.(2,-.68);
         state.sanity = Math.min(100, state.sanity + 8);
         if (!state.windowThreat.active && !state.prowler.active && !state.stalker.active && !state.anomaly.active) {
           setTicker('ronda lengkap • tenang +8. ' + (p.completed === 1
@@ -2596,10 +2607,18 @@
       !inWindow && state.monitorOn && state.stalker.active && state.stalker.cam === state.currentCam
     );
 
+    // Striking back remains possible, but never signal a safe reply while he listens.
+    var canAnswer=state.gamelan.phase==='idle' && state.kentonganCooldown<=0;
+    if(!state.spool?.active){
+      readout(dom.kentonganHint,
+        state.gamelan.phase!=='idle'?'jangan balas':state.kentonganCooldown>0?
+        'tunggu '+Math.ceil(state.kentonganCooldown)+' dtk':'usir bayangan');
+    }
     dom.btnKentongan.toggleAttribute('disabled', state.kentonganCooldown > 0);
     dom.btnKentongan.classList.toggle(
       'ready-strike',
-      !inWindow && state.monitorOn && state.prowler.active && state.prowler.cam === state.currentCam
+      canAnswer && !inWindow && !state.spool?.active && !chairOn() && state.prowler.active &&
+      (!state.monitorOn || state.prowler.cam === state.currentCam)
     );
 
     var highlightReset = !inWindow && state.monitorOn && state.anomaly.active && state.anomaly.cam === state.currentCam;
@@ -3157,7 +3176,7 @@
     // when it hears the operator. Bound visitors move by short lunges.
     var still=steadyFeed.matches||global.NightOptions?.still;
     var gait=still?0:t*(dark?4.6:3.5)+camIdx;
-    var listening=dark?(state.prowler.listenPose||0):0;
+    var listening=dark?(still?Number(state.gamelan.phase!=='idle'):state.prowler.listenPose||0):0;
     var travel=still?0:(1-attention)*(dark?1-listening:.73);
     var loaded=Math.sin(gait)*travel;
     if(still){step=0;tremor=0}
@@ -3244,15 +3263,23 @@
       var handY=idleY+(jackY+3-idleY)*reach;
       var elbowX=side*(17+20*reach+6*Math.sin(reach*Math.PI)-7*tension*reach);
       var elbowY=55+side*3+loaded*3-16*reach+19*tension*reach;
+      // He cups an ear for the answering strike. Keep the other arm hanging.
+      var cup=side===1?listening:0;
+      if(cup){
+        handX+=(neck+17-handX)*cup;
+        handY+=(26-handY)*cup;
+        elbowX+=17*cup;
+        elbowY-=9*cup;
+      }
       ctx.strokeStyle=dark?'#070c08':'#445246';ctx.lineWidth=6;ctx.lineCap='round';
       ctx.beginPath();ctx.moveTo(side*12,36);ctx.lineTo(elbowX,elbowY);ctx.lineTo(handX,handY);ctx.stroke();
       ctx.strokeStyle=dark?'#314338':'#9dae99';ctx.lineWidth=1.1;
       ctx.beginPath();ctx.moveTo(elbowX-2,elbowY);ctx.lineTo(handX-2,handY);ctx.stroke();
-      ctx.save();ctx.translate(handX,handY);ctx.rotate(reach*Math.PI);
+      ctx.save();ctx.translate(handX,handY);ctx.rotate(reach*Math.PI+cup*2.8);
       ctx.fillStyle=dark?'#08150b':'#718369';ctx.fillRect(-3,-2,6,6);
       for(var digit=0;digit<4;digit++){
         var dx=(digit-1.5)*1.6;
-        ctx.strokeStyle=dark?'#060905':'#899985';ctx.lineWidth=1.2;
+        ctx.strokeStyle=cup>.55?'#718768':dark?'#060905':'#899985';ctx.lineWidth=1.2;
         var length=10+(still?0:Math.sin(t*2+digit)*2);
         ctx.beginPath();ctx.moveTo(dx,2);ctx.lineTo(dx*1.24,7);
         ctx.lineTo(dx*(1.7-reach*.84),length-5*tension*reach);ctx.stroke();

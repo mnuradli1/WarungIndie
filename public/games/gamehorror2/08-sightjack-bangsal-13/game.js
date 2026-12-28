@@ -867,7 +867,7 @@
     if(spot.timer<2.8&&!spot.rustle) {
       spot.rustle=true;
       alertMonsterAt(spot.x,spot.y,false);
-      showToast(spot.cast?'Dia ingat tempat ini. Keluar!':sightJackHeat>.35?'Tautannya panas. Cepat keluar!':
+      showToast(spot.cast?'Dia ingat tempat ini. Keluar!':!rustleInReach()?'Tak sempat mengalihkannya. Keluar!':
         (spot.cart?'Roda berderit. ':'Kain berdesir. ')+'Tahan SIGHT-JACK sampai muncul LEPAS.',true,2.7);
     }
     if(spot.timer<=0){
@@ -923,6 +923,11 @@
     }
     return false;
   }
+  window.Malam?.dialogueWhen?.(()=>mode==='playing'&&!chapter?.active&&!dispatch.open&&
+    !player.triage?.pending&&!player.hiding&&!isSightJackHeld&&!isActionHeld&&
+    !player.drag&&!player.whistle&&!monster.feint&&!monster.visit&&!monster.sweep&&
+    monster.state==='PATROL'&&(monster.x-player.x)**2+(monster.y-player.y)**2>185*185&&
+    !player.wardBeds?.some(b=>b.warning&&!b.hit&&!b.locked&&(b.x-player.x)**2+(b.y-player.y)**2<122*122));
   window.Malam?.incident?.(function(e){
     if(mode!=='playing'||monster.stunnedFor||monster.feint)return;
     var bed=beds[e.index%beds.length];
@@ -1001,6 +1006,7 @@
     dispatch.close();
     if(row?.urgent){
       tr.saved.push(row.name);player.insulators++;sightJackHeat=0;
+      window.Malam?.reply?.(3,0);
       monster.stunnedFor=Math.max(monster.stunnedFor,1.9);
       window.HospitalAudio.playPagingChime();
       showToast(row.name+' dibawa turun. Petugas meninggalkan isolasi. Suster mengikutinya sebentar.',false,4);
@@ -1541,14 +1547,20 @@
     if (dom.fuseProgressWrap) dom.fuseProgressWrap.classList.add('hidden');
   }
 
+  // A chase only exposes a hiding place when the hunter has a clear
+  // view of the threshold. Preview the exact test used on entry.
+  function watchedSpot(h){
+    return monster.state==='CHASE' && dist(h.x,h.y,monster.x,monster.y)<155 &&
+      hasLineOfSight(monster.x,monster.y,h.x,h.y);
+  }
   function evaluateContextualAction() {
     if (player.hiding) {
       currentPrompt = {
-        key: 'unhide',
+        key: monster.sawPlayerHide?'found':'unhide',
         type: 'unhide',
         icon: ACTION_SVGS.unhide,
         label: player.hideSpot.cart?'KELUAR TROLI':'KELUAR TIRAI',
-        sub: 'kembali ke lorong',
+        sub: monster.sawPlayerHide?'lari sekarang!':'kembali ke lorong',
         style: 'ready'
       };
       return;
@@ -1616,14 +1628,15 @@
     for (var k = 0; k < hidingSpots.length; k++) {
       var h = hidingSpots[k];
       if (dist(player.x, player.y, h.x, h.y) < 34) {
+        var watched=watchedSpot(h);
         currentPrompt = {
-          key: 'hide_' + k,
+          key: 'hide_' + k + (watched?'_seen':''),
           type: 'hide',
           target: h,
           icon: ACTION_SVGS.hide,
           label: 'SEMBUNYI',
-          sub: h.visits?'dia ingat tempat ini':h.cart?'di troli linen':'balik tirai ranjang',
-          style: 'ready'
+          sub: watched?'dia melihatmu!':h.visits?'dia ingat tempat ini':h.cart?'di troli linen':'balik tirai ranjang',
+          style: watched?'ready-amber':'ready'
         };
         return;
       }
@@ -1677,6 +1690,7 @@
     if(currentPrompt.type==='brake'){
       currentPrompt.target.locked=true;
       player.braked++;player.reverseCharge=true;
+      window.Malam?.reply?.(2,clamp((currentPrompt.target.x-player.x)/62,-1,1));
       window.HospitalAudio.playHideToggle(true);
       var other=player.wardBeds.find(function(bed){return bed!==currentPrompt.target;});
       if(other&&window.Malam?.carry==='peluit'&&window.Malam.useCarry()){
@@ -1713,10 +1727,9 @@
       dom.hideOverlay.querySelector('.hide-tag').textContent=spot.cart?'di troli linen • jangan bergerak':'di balik tirai • tahan napas';
       dom.hideOverlay.classList.remove('hidden');
 
-      var dM = dist(player.x, player.y, monster.x, monster.y);
-      if (monster.state === 'CHASE' && dM < 155 && hasLineOfSight(monster.x, monster.y, player.x, player.y)) {
+      if (watchedSpot(spot)) {
         monster.sawPlayerHide = true;
-        showToast('dia sempat melihat tiraimu bergerak.', true, 3.0);
+        showToast(spot.cart?'Dia lihat kau naik troli! Keluar!':'Dia lihat tirainya bergerak! Keluar!', true, 3.0);
       } else {
         monster.sawPlayerHide = false;
       }
@@ -1752,6 +1765,12 @@
 
   // Send the noise to one other bed during the last rustle. A place that
   // has been used this way cannot trick the same hunter twice.
+  function rustleInReach(){
+    var spot=player.hideSpot;
+    if(!player.hiding||!spot?.rustle||spot.cast||monster.sawPlayerHide||monster.stunnedFor)return false;
+    var wait=Math.max(0,.64-(isSightJackHeld?player.reverseHold:0));
+    return spot.timer>wait&&sightJackHeat+wait*(hardMode ? .25 : .17)<.53;
+  }
   function canCastRustle(){
     var spot=player.hideSpot;
     return isSightJackHeld&&player.hiding&&spot?.rustle&&!spot.cast&&
@@ -1768,6 +1787,7 @@
     if(!other)return;
     spot.cast=true;
     other.rattleUntil=elapsedTime+1.4;
+    window.Malam?.reply?.(1,clamp((other.x-player.x)/180,-1,1));
     spot.timer+=monster.nightmare?1.4:2.2;
     sightJackHeat=.81;
     monster.state='INVESTIGATE';
@@ -1994,7 +2014,9 @@
     if (dom.btnSightjack) dom.btnSightjack.classList.toggle('hot', isHot);
     var reverseReady = canReverseLink()||canCastRustle();
     dom.btnSightjack.classList.toggle('reverse-ready',reverseReady);
-    var hint = canCastRustle()?'lepas • alihkan':reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
+    var hint = canCastRustle()?'lepas • alihkan':player.hiding&&monster.sawPlayerHide?'keluar sekarang!':
+      player.hiding&&player.hideSpot?.rustle?(rustleInReach()?'tahan • alihkan':'pindah tempat'):
+      reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
       'buta '+monster.stunnedFor.toFixed(1)+' dtk' : isHot ? 'lepas! terlalu panas' :
       isSightJackHeld ? 'mengintip matanya…' : player.reverseCharge ?
         (monster.state==='CHASE'?'tahan, lepas saat hijau':'tahan • intip') : 'isi di sekring';
@@ -3365,14 +3387,16 @@
     }
 
     // 4. Suster Ngesot's own gaunt crawling forearms & splayed fingers pulling along wet tiles
-    var locked=canReverseLink();
+    var locked=canReverseLink(), divert=canCastRustle();
     // The nurse tries to tear her own wristband off while the two
     // perspectives overlap. Only a reversible link opens her fingers.
     var seize=locked?1:player.reverseCharge&&!player.hiding&&!monster.stunnedFor&&sightJackHeat<.36&&
       dist(player.x,player.y,monster.x,monster.y)<=210?
       (still?0:Math.min(.62,player.reverseHold*.83)):0;
     function drawCrawlHand(cx, lift, mirror) {
-      var active=mirror===1?seize:0;
+      // The other hand cups the sound of a trolley or a curtain.
+      var listening=mirror===-1&&rustleInReach();
+      var active=mirror===1?seize:listening?(divert?1:still ? .24 : player.reverseHold):0;
       var baseY = H + 3 - lift-active*44;
       sc.save();
       sc.translate(cx+mirror*(active*28+lift*.23), baseY);
@@ -3416,6 +3440,7 @@
         var spread=(fi2-1.5)*active*3;
         var bend=(lift*.32+5)*(1-active);
         var tx=fg.tx+spread,ty=fg.ty+bend-active*6;
+        if(listening&&fi2!==1){tx-=spread*2;ty+=active*20;}
         var knuckleY=fg.by-11-active*5;
         sc.strokeStyle='#4a1417';sc.lineWidth=1;
         sc.beginPath();sc.moveTo(fi2*2-3,2);sc.lineTo(fg.bx,fg.by);sc.stroke();
@@ -3485,7 +3510,8 @@
     // 8. Update Sight-Jack HUD Intel (authentic lowercase Indonesian)
     hudText(dom.sjRoomLabel, 'MATA ENTITAS: ' + getRoomName(monster.x, monster.y));
     var sigPct = clamp(Math.round((1 - dP / 440) * 100), 12, 99);
-    hudText(dom.sjSignal, canReverseLink() ? 'LEPAS SEKARANG' :
+    hudText(dom.sjSignal, divert ? 'LEPAS • ALIHKAN' : locked ? 'LEPAS SEKARANG' :
+      player.hiding?'SINYAL '+sigPct+'%':
       (sightJackHeat > .36 && player.reverseCharge && dP <= 210 ? 'TERLAMBAT' : 'SINYAL ' + sigPct + '%'));
 
     dom.sjCrosshair.classList.toggle('locked', playerCenteredInSJ || staringAtHidingCurtain);
@@ -3523,7 +3549,10 @@
     } else {
       alertText = 'merayap pelan menyusuri ubin koridor.';
     }
-    if(canCastRustle())alertText='LEPAS untuk memancingnya ke ranjang lain';
+    if(divert)alertText='LEPAS untuk memancingnya ke ranjang lain';
+    else if(player.hiding&&monster.sawPlayerHide)alertText='Dia melihatmu! Lepas, lalu keluar!';
+    else if(player.hiding&&player.hideSpot?.rustle)alertText=rustleInReach()?
+      'Tahan sampai telunjuknya naik.':'Tak bisa dialihkan. Keluar!';
     else if(monster.feint&&!canReverseLink())alertText=monster.feint.lost?'Telunjuknya menekuk. Tetap berlindung.':'Dia pura-pura pergi. Belok sekarang!';
     else if (canReverseLink()) alertText = 'LEPAS SEKARANG untuk membutakan suster';
     else if (player.reverseCharge && !player.hiding && !monster.stunnedFor && sightJackHeat <= .36 && dP <= 210)

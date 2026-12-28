@@ -741,6 +741,10 @@
     S.panic=M.max(6,S.panic-5);
     showCaption('Dia masih bernapas saat aku berhenti. Suaranya menjauh.', 'dawn',2.6,2);
   }
+  window.Malam?.dialogueWhen?.(()=>S.mode==='playing'&&!S.paused&&!chapter?.active&&
+    !S.wake&&!S.under?.active&&!S.winActive&&!S.wardActive&&!S.holdEyes&&
+    !(rhythm?.listen>0||rhythm?.echo>0||rhythm?.visit>0)&&S.o2>35&&S.panic<78&&
+    (S.entityState==='recoil'||S.entityState==='creeping'&&S.entityTimer>3&&S.thread?.phase==='idle'));
   W.Malam?.incident?.(function(event){
     if(S.mode!=='playing'||S.paused||S.wake)return;
     rhythm.pattern=event.index;
@@ -806,7 +810,10 @@
     S.captionEnd=0;
     if (dream===w.falseRoom) {
       S.clearDreams++;
-      if (observed) S.examined++;
+      if (observed) {
+        S.examined++;
+        if(w.falseRoom)window.Malam?.reply?.(3,.54);
+      }
       S.panic=M.max(6,S.panic-12);
       S.entityDist=M.max(.09,S.entityDist-.15);
       showCaption(w.falseRoom ? 'aku belum bangun. kaki di balik selimut itu bukan kakiku.' : 'jamnya benar. ibu memang di luar. tapi aku belum bisa menjawab.', 'dawn',4,3);
@@ -1387,7 +1394,9 @@
         if(!S.exhaleKnown)showCaption('Pas napas keluar, jariku bisa bergerak lebih jauh. Jangan pakai irama yang sama.', 'dawn',3,2);
         S.exhaleKnown=true;
       }
+      var thumbNumb=S.nerve<25;
       S.nerve = clamp(S.nerve + gain, 0, nerveLimit());
+      if(thumbNumb&&S.nerve>=25)window.Malam?.reply?.(1,-.26);
       flashBtn(E.btnFinger, 'tap-ok');
       if (audio) audio.playFingerTwitch(S.nerve / 100, false);
       vib(10);
@@ -1638,6 +1647,7 @@
           S.entityState = 'recoil';
           S.entityTimer = 3.6;
           S.entityDist = M.max(0.14, S.entityDist - 0.14);
+          window.Malam?.reply?.(2,.28);
           if (audio) audio.playMattressCreak(0, false);
           showCaption('dia mundur. buka mata dan gerakkan jari lagi.', '', 3.2, 2);
         } else {
@@ -1664,6 +1674,7 @@
     if (!S.winActive) {
       if ((S.winCd -= dt * hm) <= 0 && S.entityState === 'creeping') {
         S.winActive = true;
+        S.winClawWarned = false;
         S.winThreat = 0.16;
         S.winSfxT = 0.1;
         if (audio) {
@@ -1675,8 +1686,14 @@
     } else {
       var staringWin = !shut && S.lookX < -0.45;
       if (staringWin) {
+        var beforeGrip=S.winThreat;
         S.winThreat += 0.24 * hm * dt;
         S.panic += 15 * dt;
+        if(beforeGrip<.42&&S.winThreat>=.42&&!S.winClawWarned){
+          S.winClawWarned=true;
+          if(S.entityState==='creeping'||S.entityState==='recoil')
+            showCaption('Kukunya masuk lewat kisi. Pejamkan mata atau lirik kanan!', 'urgent',2.6,3);
+        }
       } else if (shut) {
         S.winThreat -= 0.18 * dt;
       } else {
@@ -1875,16 +1892,19 @@
 
     E.btnLeft.classList.toggle('dim', S.lookX < -0.82 && !S.winActive);
     E.btnRight.classList.toggle('dim', S.lookX > 0.82 && !S.wardActive);
-    E.btnLeft.classList.toggle('alert', S.winActive && S.lookX > -0.3);
-    E.btnRight.classList.toggle('alert', S.wardActive && S.lookX < 0.3);
+    // A lit arrow invites a glance. Never point at the window stalker.
+    var inGlass=S.winActive&&S.lookX<-.45;
+    var canLook=S.entityState==='creeping'||S.entityState==='recoil';
+    E.btnRight.classList.toggle('alert', canLook&&(inGlass||S.wardActive&&S.lookX<.3));
 
     // Tactile button state guidance (zero spoilers, clear diegetic feedback)
     var stareDanger = (S.entityState === 'warn_stare' || S.entityState === 'staring');
     var crushNow = (S.entityState === 'chest_crush');
 
-    E.btnEyes.classList.toggle('urgent', (stareDanger || crushNow) && !S.holdEyes);
+    E.btnEyes.classList.toggle('urgent', (stareDanger || crushNow || inGlass) && !S.holdEyes);
     hudText(E.eyesLabel, S.holdEyes ? 'TERPEJAM' : 'PEJAMKAN');
-    hudText(E.eyesSub, S.holdEyes ? 'lepas untuk buka' : (stareDanger ? 'tahan sekarang' : 'tahan'));
+    hudText(E.eyesSub, stareDanger||crushNow ? 'tahan sekarang' :
+      inGlass ? 'tahan • kaca' : S.holdEyes ? 'lepas untuk buka' : 'tahan');
 
     E.btnFinger.classList.toggle('danger', stareDanger);
     var stiff = S.nerve >= nerveLimit();
@@ -1913,9 +1933,9 @@
     // Closed-eyelid subtle whisper
     hudHidden(E.eyesCaption, !(S.lid > 0.86 && !crushNow));
     if (S.lid > 0.86 && !crushNow) {
-      hudText(E.eyesCaption, S.entityState === 'staring'
+      hudText(E.eyesCaption, stareDanger
         ? 'dia masih menatap... tahan sebentar lagi'
-        : (S.o2 < 35 ? 'napasmu mulai menipis...' : 'gelap di balik kelopak mata...'));
+        : (S.o2 < 35 ? 'napasmu mulai menipis...' : inGlass ? 'kuku di kaca… lirik kanan dulu' : 'gelap di balik kelopak mata...'));
     }
 
     // Fade inner caption smoothly after duration
@@ -2193,6 +2213,23 @@
     g.fillStyle = 'rgba(18, 14, 11, 0.78)';
     for (var sy = y + 8; sy < y + h; sy += 13) {
       g.fillRect(x, sy, w, 4);
+    }
+    // The fingertips come through the opening, then hook over a slat.
+    // Looking away reverses the grip with the actual danger, not a timer.
+    if(S.winActive && S.winThreat>.16){
+      var grip=clamp((S.winThreat-.16)/.72,0,1);
+      if(W.NightOptions?.still||W.NightOptions?.gentle)grip=grip>.36?1:.29;
+      g.translate(x+34,y+86);
+      g.lineCap='round';
+      for(var finger=0;finger<4;finger++){
+        var root=finger*4,reach=grip*(18-M.abs(finger-1)*3);
+        g.beginPath();g.moveTo(root,0);g.lineTo(root-2,-reach*.34);
+        g.lineTo(root-4,reach*.46);g.lineTo(root-7,reach);
+        g.strokeStyle='#130e17';g.lineWidth=4.6;g.stroke();
+        g.strokeStyle='#abb6bb';g.lineWidth=3;g.stroke();
+        g.strokeStyle='#77524a';g.lineWidth=1.6;g.beginPath();
+        g.moveTo(root-7,reach);g.lineTo(root-9,reach+grip*5);g.stroke();
+      }
     }
     g.restore();
 

@@ -1010,6 +1010,8 @@ function localHunt(dt, dx, dz, sprint, backwards) {
 function drawPens(t, menu) {
   penLamp.intensity = 0;
   if (enclosure && !menu) {
+    penLamp.distance=7;
+    penLamp.decay=1.65;
     const light=keeperLight17(enclosure);
     penLamp.color.setHex(light===4?0x995aff:light>=3?0x27efab:0xff9428);
     penLamp.position.set(enclosure.x, 2.26, enclosure.z);

@@ -21,7 +21,7 @@
         title: currentMeta.title,
         ts: Date.now()
       }, payload || {});
-      global.parent.postMessage(msg, '*');
+      global.parent.postMessage(msg, prefixes?.[mission] && location.origin!=='null' ? location.origin : '*');
     } catch (e) {}
   }
 
@@ -40,11 +40,16 @@
     post('WARUNGINDIE_GAME_START', extra || {});
   }
 
+  var reported=false;
   function trackWin(extra) {
+    if(reported&&prefixes[mission])return;
+    reported=true;
     post('WARUNGINDIE_GAME_WIN', Object.assign({ outcome: 'win' }, extra || {}));
   }
 
   function trackGameOver(extra) {
+    if(reported&&prefixes[mission])return;
+    reported=true;
     post('WARUNGINDIE_GAME_OVER', Object.assign({ outcome: 'gameover' }, extra || {}));
   }
 
@@ -82,11 +87,14 @@
     if (isEmbedded) global.dispatchEvent(new Event('malam:store'));
   }
   function started() {
+    reported=false;
+    trackStart();
     achieve(entered[mission]);
     if (isEmbedded) global.dispatchEvent(new Event('malam:store'));
   }
   function finished(run) {
     if (!run || Number(run.id)!==mission) return;
+    if(run.won)trackWin();else trackGameOver();
     if (run.won) {
       achieve(cleared[mission]);
       if (/^(hard|nightmare)(\.|$)/.test(run.route)) achieve(difficult[mission]);
@@ -136,7 +144,7 @@
     [null,'Kunci','hud-keys','Sektor','hud-sector'],
     ['hud-clock','Sekring','hud-fuses-txt','Ruang','hud-room'],
     ['hud-clock','Bukti','hud-clues-count','Suhu','hud-temp'],
-    ['hud-round','Sisa','hud-deck-count','Lilin','hud-mode-tag'],
+    ['hud-round','Sisa','hud-deck-count','Mode',null],
     ['live-clock-hud','Posisi','hud-carriage-label','Napas','breath-val'],
     ['shift-clock','Sinyal','val-stability','Studio','booth-status-text'],
     ['hud-night','Lilin','hud-candles-text','Ritual',null],
@@ -144,6 +152,19 @@
     ['shift-clock','Pelanggan','customer-counter','Omzet','omzet-display'],
     ['hud-clock','Ruang','hud-room','Garam','hud-salt']
   ];
+  // Only export the public artwork. A wide stage may have larger decorative
+  // canvases. The photo reader can contain a solution and the ritual register
+  // can contain player names, so neither can be a fallback screenshot.
+  var surfaces = '- room game bg-stage cctv alley bedroom bunker game morgue table train booth circle drive warung house'.split(' ');
+  function publicCanvas() {
+    var name=surfaces[mission];
+    if(!name)return null;
+    if(mission===3){
+      var scare=document.getElementById('scare-canvas');
+      if(scare&&!scare.classList.contains('hidden')&&scare.getClientRects().length)return scare;
+    }
+    return document.getElementById(name+'-canvas');
+  }
   function currentSession(save) {
     var m=global.Malam, row=panels[mission];
     if(!m || m.id!==mission || !row)return null;
@@ -158,11 +179,14 @@
     }
     var end=m.lastRun && ['screen-victory','screen-gameover','screen-ending','end-screen'].some(visible);
     var status=end?(m.lastRun.won?'victory':'gameover'):m.active?'playing':'menu';
-    var b=text(row[4]);
+    var a=text(row[2]), b=text(row[4]);
     if(mission===3)b=status==='menu'?'Mati':end?'Selesai':visible('view-lock')?'Terkunci':visible('view-camera')?'Kamera':'Ponsel';
+    if(mission===4 && /^\d+$/.test(a))a+='%';
+    if(mission===8)a=a.replace(/^sekring\s+/i,'');
+    if(mission===10)b=m.nightmare?'Mimpi buruk':m.hard?'Kliwon':m.easy?'Mudah':'Normal';
     if(mission===13)b=status==='menu'?'Siap':end?'Selesai':'Berlangsung';
     var data={status:status,clock:text(row[0])||(mission===7?'GEMA':'—'),primaryLabel:row[1],
-      primaryValue:text(row[2])||'—',secondaryLabel:row[3],secondaryValue:b||'—'};
+      primaryValue:a||'—',secondaryLabel:row[3],secondaryValue:b||'—'};
     if(status==='menu'){
       data.primaryLabel='Status';data.primaryValue='Siap';
       data.secondaryLabel='Mode';data.secondaryValue=document.querySelector('#night-level option:checked')?.textContent||'Normal';
@@ -172,6 +196,7 @@
 
   // Listen for optional commands from WarungIndie.com parent shell
   global.addEventListener('message', function (ev) {
+    if (ev.source !== global.parent || (isEmbedded && ev.origin !== global.location.origin)) return;
     var data = ev && ev.data;
     if (!data || typeof data !== 'object') return;
     if (data.type === 'WARUNGINDIE_MUTE') {
@@ -206,7 +231,7 @@
       if(ctx.state==='running'){
         g.setValueAtTime(g.value,now);
         g.linearRampToValueAtTime(value?0:1,now+.012);
-      }else g.setValueAtTime(value?0:1,now);
+      }else g.value=value?0:1;
     });
   }
 
@@ -219,6 +244,9 @@
     currentMeta.title = (document.title || currentMeta.gameId).split('—')[0].trim();
     init(currentMeta);
 
+    // These games resolve a shared ending screen in events.js. A DOM
+    // observer would also miss retries or classify a good ending as death.
+    if(prefixes[mission])return;
     var startBtn = document.querySelector('#btn-start, #btn-power-on');
     if (startBtn) {
       startBtn.addEventListener('click', function () {
@@ -262,6 +290,7 @@
     achieve: achieve,
     started: started,
     finished: finished,
+    publicCanvas: publicCanvas,
     currentSession: currentSession,
     isEmbedded: function () { return isEmbedded; },
     init: init,

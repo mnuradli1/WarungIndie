@@ -34,6 +34,10 @@ function guideAction(goal, label) {
       }[i]?.[j] || label
     );
   }
+  if(run.pin==="echo"&&!run.loop){
+    if(goal===northSites[3])return run.traces.length===3?"Connect the line":"Answer the phone";
+    if(witnesses.includes(goal))return echoReady?"Take photo":distance(p,goal)<2?"Back away":"Frame the witness";
+  }
   if(run.pin==="trials")return "Field station "+(run.trials.length+1)+"/5 · Inspect";
   if(goal===surgery) return evidence ? "Examine plates" : "Take File 017";
   if (goal === keyDesk) return "Take exit pass";
@@ -92,6 +96,7 @@ function guideTask(fallback, dist) {
         "/3";
     else heading += (expedition ? " · PENS " : " · RELAYS ") + count() + "/6";
   }
+  if(run.pin==="echo"&&!run.loop)heading="CHANNEL 18 · "+run.traces.length+"/3";
   return "<b>" + heading + "</b><br>" + guideAction(goal, label);
 }
 
@@ -257,8 +262,10 @@ function guideTick() {
   const close = !label.startsWith("Gate to ") && d <
     (keeperTapes.includes(goal) || label==="Lab key" ? 2.55 : 2.85);
   const key = control17("KeyE");
-  const caption =
-    close &&
+  const witnessGoal=run.pin==="echo"&&witnesses.includes(goal);
+  const caption = witnessGoal
+    ? echoReady?"["+control17("KeyF")+"]":d<2?"BACK UP":bearing(aim)
+    : close &&
     !(run.pin === "signal" && run.dispatch?.stage === 1) &&
     !label.startsWith("Gate to ") &&
     !label.startsWith("Photo") &&

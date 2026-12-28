@@ -612,6 +612,7 @@ const gateworks17 = (() => {
     map.needsUpdate=true;
   }
   return {
+    drive: gates[0].root,
     mark(id) { return records[id]?.[0]; },
     hardware(parent,draw) {
       const mesh=new T.Mesh(assembly(draw),metal);

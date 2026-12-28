@@ -1229,8 +1229,8 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
     const position={x:-5.96,z:57.96,height:1.02};
     const visible=()=>reveal && reveal.route===run?.route && !run.route.chapter &&
       run.route.step===1 && mode==="play" && !hidden && !death;
-    function cast(){
-      boy=visitor(stage,position.x,position.z,0,0x3069a4,.763);
+    function cast(parent=stage){
+      boy=visitor(parent,position.x,position.z,0,0x3069a4,.763);
       boy.root.name="The third visitor";
       const strength={value:0};
       ink=new T.ShaderMaterial({
@@ -1322,6 +1322,8 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
       if(boy)boy.root.visible=!!on;
       if(!on)return;
       if(!boy)cast();
+      if(boy.root.parent!==stage)stage.add(boy.root);
+      boy.root.position.set(position.x,0,position.z);
       const u=reveal.t, power=ease(u,.04,.66)-ease(u,4.31,5.19);
       const hold=ease(u,.63,1.46)-ease(u,3.56,4.14);
       const tap=reduce?0:Math.max(...[1.82,2.51].map(a=>1-ease(Math.abs(u-a),0,.22)));
@@ -1340,9 +1342,64 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
       reveal=null;
       if(boy)boy.root.visible=false;
     }
-    return {develop,flash,tick,frame,reset,visible};
+    // Share the UV visitor and his coat of blue emulsion with the east
+    // road. Keep only one skinned figure in memory on a small screen.
+    function road(a,t){
+      if(!a){
+        if(boy?.root.parent===scene)boy.root.visible=false;
+        return;
+      }
+      if(!boy)cast(scene);
+      if(boy.root.parent!==scene)scene.add(boy.root);
+      const u=a.stop==null?0:time-a.stop;
+      const turn=a.stop==null?a.face:1-ease(u,.02,.7);
+      const lift=a.stop==null?0:ease(u,.25,.72)-ease(u,1.54,2.1);
+      const facingPlayer=Math.atan2(p.x-a.x,p.z-a.z);
+      const east=pi*.5;
+      const delta=Math.atan2(Math.sin(east-facingPlayer),Math.cos(east-facingPlayer));
+      boy.root.visible=true;
+      boy.root.position.set(a.x,.019,a.z);
+      boy.root.rotation.y=facingPlayer+delta*turn;
+      ink.uniforms.strength.value=a.power;
+      boy.band.visible=a.power>.79;
+      boy.halo.material.opacity=a.power*.22;
+      boy.head.rotation.set(-.12+.13*lift,0,-.06);
+      for(const arm of boy.forearms)arm.rotation.set(0,0,0);
+      // On the return path the heels come up in reverse order. Keep a
+      // positive gait phase even when retracing the road towards the west.
+      const gait=a.back?64*1.58*boy.root.scale.x-a.travel:a.travel;
+      breathe(boy,t,.7,.18,0,gait,a.speed,0,0);
+      if(!a.back)boy.head.rotation.y+=turn*.92*(1-ease(a.speed,.17,1.84));
+      boy.arms[0].rotation.x-=1.03*lift;
+      boy.arms[0].rotation.z+=.24*lift;
+      boy.forearms[0].rotation.x-=1.39*lift;
+      boy.forearms[0].rotation.y=.44*lift;
+      boy.forearms[0].rotation.z=lift*(.28+(reduce?0:.25*Math.sin(u*12)));
+    }
+    // The same child answers the phone. By the end of the shift he
+    // recognises the caller and waits for them on the station side.
+    function handset(t,elapsed,returning){
+      if(!boy)cast(scene);
+      if(boy.root.parent!==scene)scene.add(boy.root);
+      const u=reduce?1.38:elapsed;
+      const up=ease(u,.28,1.32)-ease(u,2.9,3.54);
+      const reach=returning?up:0;
+      boy.root.visible=true;
+      boy.root.position.set(returning?-99.227:-99.74,.02,returning?-157.83:-154.56);
+      boy.root.rotation.y=returning?.408:pi-.126;
+      ink.uniforms.strength.value=.45+.55*ease(u,.01,.86);
+      boy.band.visible=u>.51;boy.halo.material.opacity=.21;
+      boy.head.rotation.set(-.18+.24*up,.19-.21*up,-.086-.115*up);
+      breathe(boy,t,.8,.255);
+      boy.arms[0].rotation.set(-.79*up,0,.206*up);
+      boy.forearms[0].rotation.set((-1.71+.82*reach)*up,.83*up,.3*up);
+      boy.arms[1].rotation.set(-.12-.62*reach,0,-.23*reach);
+      boy.forearms[1].rotation.set(-.1-.58*reach,-.24*reach,-.36*reach);
+    }
+    return {develop,flash,tick,frame,reset,visible,road,handset};
   })();
   function openingReset() {
+    classLine17.reset();
     negative17.reset();
     powerCut(false);
     if (stage) {
@@ -1362,6 +1419,7 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negativ
       run.route.chapter === 0;
     if (!cinema && !walk) {
       if (current || stage?.visible) openingReset();
+      classLine17.frame(t);
       return;
     }
     if (!stage) build();

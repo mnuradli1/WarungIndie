@@ -15,13 +15,43 @@ function prepareView17(yieldForMenu){
   queued17.add(key);
   if(!renderer.extensions.has("KHR_parallel_shader_compile"))return;
   const batch=new T.Group(),seen=new Set();
-  scene.traverseVisible(o=>{
+  function include(o){
     if(!o.material||!cam.layers.test(o.layers)||seen.has(o.material))return;
     seen.add(o.material);
     // Reference the objects solely for compilation. Their parents and
     // transforms must remain exactly as the rig controllers left them.
     batch.children.push(o);
-  });
+  }
+  scene.traverseVisible(include);
+  // The first shot hides the player's arms and near-ground detail. Queue
+  // these particular programs early enough for the driver's workers.
+  if(mode==="title"||mode==="film"){
+    instrument.traverse(include);
+    fieldHands.left.traverse(include);
+    if(config.grade)include(puddles[0]);
+    include(wildlife.skin);
+    include(wildlife.lights);
+    if(!tapeModel){
+      tapeModel=makeCassette();
+      tapeModel.visible=false;
+    }
+    tapeModel.traverse(include);
+    gateworks17.drive.traverse(include);
+    if(config.grade)include(verge17.plants);
+    // Expedition opens at the tower. Submit the three
+    // materials about to appear on the road with that first shot. Keep all
+    // the other enclosures lazy and do not move the camera or any actor.
+    if(mode==="film" && playingShift && film.id==="intro"){
+      const b=pens.get(7);
+      if(!b.rig){
+        b.rig=organism(b);
+        b.rig.root.visible=false;
+      }
+      b.rig.root.traverse(include);
+      roadPredators.firstDeer()?.traverse(include);
+      include(habitatLife17.prepare(b));
+    }
+  }
   renderer.compile(batch,cam,scene);
   if(yieldForMenu && mode==="title"){
     const ext=renderer.extensions.get("KHR_parallel_shader_compile");

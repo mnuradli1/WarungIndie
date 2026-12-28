@@ -44,6 +44,7 @@ export interface GameAchievement {
 
 export interface GameKeymap {
   key: string;
+  touchKey?: string;
   action: string;
 }
 

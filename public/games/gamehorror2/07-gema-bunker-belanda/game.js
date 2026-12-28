@@ -1241,6 +1241,11 @@
       spawnEchoApparition(m.x,m.y,predator.angle,.72,false);
     }
   }
+  window.Malam?.dialogueWhen?.(()=>gameState==='playing'&&!chapter?.active&&
+    !player.muster?.active&&!player.dive?.flood&&!player.mimic&&!player.echoReply&&
+    !player.sneaking&&player.metalPing<=0&&player.sonarCd<=0&&player.clapCd<=0&&
+    !pebblesFlying.length&&predator.state==='PATROL'&&!predator.inhale&&
+    (predator.x-player.x)**2+(predator.y-player.y)**2>240*240);
   window.Malam?.incident?.(function(e){
     if(gameState!=='playing')return;
     var angle=e.index*Math.PI/8, r=55+(e.index%5)*13;
@@ -1439,6 +1444,7 @@
     player.loudHabit=0;
     if(player.mimic){
       player.checked++;
+      window.Malam?.reply?.(2,getStereoPan(player.mimic.x,player.mimic.y));
       player.mimic=null;player.metalPing=3;
       setWhisper('Denting kedua putus. Ikuti garis kuning yang tersisa.', 'good',3);
     }
@@ -1632,6 +1638,7 @@
     line.live=true;
     line.grace=5;
     lineCount++;
+    window.Malam?.reply?.(1,getStereoPan(line.x,line.y));
     wasTracked = wasTracked || lineCount>=2;
     wireJoin.hidden=true;
     emitWave(line.x,line.y,154,210,36,'pebble',.78);
@@ -1704,6 +1711,7 @@
     if(nearPipe(sump)&&!player.drained) {
       player.drained=true;
       player.drainStart=elapsedSec;
+      window.Malam?.reply?.(3,getStereoPan(sump.x,sump.y));
       window.BunkerAudio?.playIronGroan(0,.85);
       emitWave(sump.x,sump.y,350,180,38,'water',.85);
       notifyPredatorNoise(sump.x,sump.y,player.nightmare?1100:570,3,'putaran pompa membangunkannya.','puddle');
@@ -2458,6 +2466,14 @@
       if(player.sneaking&&!player.moving){
         predator.state='SEARCH';predator.searchTimer=1.2;predator.path=[];
         predator.scentLost=1.2;
+        // A dry rasp marks the head turning away. One short-lived echo
+        // records this position only. Never keep tracking a moving target.
+        var side=predator.angle>0?-1:1;
+        spawnEchoApparition(predator.x,predator.y,predator.angle,1.2,false);
+        var lostEcho=echoApparitions[echoApparitions.length-1];
+        lostEcho.turn=predator.angle+side*1.42;
+        lostEcho.exhale=true;
+        predator.angle=lostEcho.turn;
         window.BunkerAudio?.vibrate(18);
         setWhisper('Ia kehilangan jejak. Mundur pelan selagi ia menoleh.', 'good',1.6);
       }
@@ -2476,6 +2492,13 @@
           paintPredatorEcho(predator.x,predator.y,predator.angle,.76);
           setWhisper('Ia mengendus! Diam dan tahan napas.', 'alert',1.45);
           return;
+        }
+        if(sampled){
+          spawnEchoApparition(predator.x,predator.y,predator.angle,.56,false);
+          var bite=echoApparitions[echoApparitions.length-1];
+          bite.turn=Math.atan2(player.y-predator.y,player.x-predator.x);
+          bite.pounce=true;
+          setWhisper(player.sneaking?'Sepatumu bergeser! Belok di tikungan!':'Napasmu tercium! Cepat belok!', 'alert',1.5);
         }
         predator.state = 'HUNT';
         predator.targetX = player.x;
@@ -2566,7 +2589,7 @@
         }
         if (distToPlayer < 250) {
           emitWave(predator.x, predator.y, predator.state === 'HUNT' ? 84 : 50, 175, 16, 'predator', 0.45);
-          if (distToPlayer < 135) {
+          if (distToPlayer < 135 && !(sampled && predator.state==='HUNT')) {
             paintPredatorEcho(predator.x, predator.y, predator.angle, 0.52);
           }
         }
@@ -2760,7 +2783,8 @@
 
     var tone='';
     if(predator.inhale>0){
-      hudText(hudBearing, 'DIAM • TAHAN NAPAS');
+      hudText(hudBearing, player.moving?'BERHENTI • TAHAN NAPAS':
+        player.sneaking?'TETAP DIAM':'DIAM • TAHAN NAPAS');
       tone='danger';
     } else if(predator.scentLost>0&&predator.state==='SEARCH'){
       hudText(hudBearing, 'MUNDUR • '+predator.scentLost.toFixed(1)+' dtk');
@@ -2802,8 +2826,10 @@
       hudHidden(stealthBanner, false);
       breathFill.style.width = (player.breath * 100).toFixed(0) + '%';
       if (player.sneaking && dist < 115) {
-        stealthBanner.classList.toggle('tense',true);
-        hudText(stealthText, 'jangan bergerak — ia di sebelahmu');
+        var slipping=predator.scentLost>0&&predator.state==='SEARCH';
+        stealthBanner.classList.toggle('tense',!slipping);
+        hudText(stealthText, predator.state==='HUNT'?'putus jejak di tikungan':
+          slipping?'ia menoleh • mundur pelan':'jangan bergerak — ia di sebelahmu');
       } else if (player.breath < 0.28) {
         stealthBanner.classList.toggle('tense',true);
         hudText(stealthText, 'dada mulai sesak...');
@@ -3192,6 +3218,7 @@
 
       var quietMotion=window.NightOptions?.still||window.NightOptions?.gentle;
       var age=ap.maxLife-ap.life, headDirection=ap.angle, brace=0;
+      var rake=ap.pounce?(quietMotion?1:Math.sin(Math.PI*Math.min(1,age/.38))):0;
       if (!ap.phantom) {
         // Each echo is an impression at the time of contact, facing the source of the noise.
         var direction=ap.angle;
@@ -3209,9 +3236,9 @@
         sctx.globalAlpha=Math.min(1,aa*1.8);
         sctx.lineCap='round';
         var sniff=ap.sniff&&!quietMotion?Math.sin(Math.PI*Math.min(1,age/ap.sniff)):0;
-        var stride=ap.sniff||quietMotion?0:Math.sin(age*ap.stride+ap.x*.03+ap.y*.04)*(1-Math.abs(brace));
+        var stride=ap.sniff||ap.exhale||ap.pounce||quietMotion?0:Math.sin(age*ap.stride+ap.x*.03+ap.y*.04)*(1-Math.abs(brace));
         for(var side=-1;side<=1;side+=2) {
-          var reach=39+stride*side*8-sniff*8-side*brace*11;
+          var reach=39+stride*side*8-sniff*8-side*brace*11+rake*13-(ap.exhale?9:0);
           var elbow=side*25+stride*4+brace*6;
           var tuck=side*stride*9;
           // Folded hind legs and long forearms fold out of the reverberation.
@@ -3235,7 +3262,7 @@
             sctx.lineTo(reach+10+claw%2*4,side*(11+claw*4));sctx.stroke();
           }
         }
-        sctx.scale(1,1+sniff*.36);
+        sctx.scale(1,1+sniff*.36-(ap.exhale ? .21:0));
         sctx.fillStyle='#130d10';sctx.beginPath();sctx.ellipse(-16,0,21,13,0,0,6.29);sctx.fill();
         for(var rib=0;rib<7;rib++){
           sctx.strokeStyle=rib%2?'#92514a':'#723431';sctx.lineWidth=1.65;
@@ -3263,7 +3290,7 @@
       var rise=ap.phantom||quietMotion?0:Math.sin(Math.PI*aa);
       var pw = 48+rise*7;
       var ph = 62+rise*13;
-      var thrust=rise*8+Math.abs(brace)*5;
+      var thrust=rise*8+Math.abs(brace)*5+rake*13+(ap.exhale?7:0);
       sctx.translate(ap.x+Math.cos(headDirection)*thrust,ap.y-rise*3+Math.sin(headDirection)*thrust);
       sctx.rotate(rise*Math.sin(headDirection)*.3+brace*.21);
       sctx.drawImage(sp,-pw*.5,-ph*.56,pw,ph);

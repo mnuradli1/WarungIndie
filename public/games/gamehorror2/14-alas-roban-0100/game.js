@@ -669,6 +669,7 @@
       }
       bend.honored = true;
       state.bendsHonored += 1;
+      window.Malam?.reply?.(3,-.18);
       state.sanity = clamp(state.sanity + 6, 0, 100);
       if (dom.edgeTop && !state.backseat.active) {
         dom.edgeTop.classList.remove('pulse', 'amber');
@@ -734,6 +735,12 @@
     if (Audio) Audio.playBackseatBreath(.7);
   }
 
+  // The first glance pins her to the seat only until you look again.
+  // One shared cue drives the lean in the mirror and the lamp selector.
+  function aboutToSlip(b){
+    return b.active && !b.receipt && !b.moves && b.patience>2 && state.mirrorHeld &&
+      b.seenInMirror ? clamp((b.focus-b.shiftAfter+.42)/.42,0,1) : 0;
+  }
   function syncSeats() {
     var b = state.backseat;
     var bank = $('seat-bank');
@@ -745,8 +752,14 @@
     var label = b.slide > 0 ? 'Dia pindah. Lihat lagi.' : state.cabinCooldown > 0 ?
       'Lampu mengisi ulang…' : b.seenInMirror ? 'Sorot jok sesuai letak wajah di spion.' : 'Tahan spion untuk mencari wajah.';
     if(b.receipt && b.seenInMirror && state.cabinCooldown<=0) label='Bon menahannya di jok '+seatNames[b.seat]+'. Sorot sekarang!';
-    if(b.patience<3)label=Math.ceil(Math.max(0,b.patience))+' dtk • '+(b.seenInMirror?'Sorot jok sekarang!':'Cari di spion!');
-    else if (b.locks > 1) label = 'Dua sorotan • ' + label;
+    if(b.slide>0)label='Dia bergeser. Tunggu wajahnya.';
+    else if(state.cabinCooldown>0)label='Lampu siap dalam '+(Math.ceil(state.cabinCooldown*10)/10).toFixed(1)+' dtk';
+    else if(aboutToSlip(b)>0)label='Mau pindah! Lepas spion, sorot '+seatNames[b.seat]+'.';
+    else if(b.seenInMirror && !state.mirrorHeld)label='Jok '+(b.seat+1)+' • '+seatNames[b.seat]+'. Sorot tanpa mengintip lagi.';
+    else if(b.locks>1)label='Dua sorotan • '+label;
+    if(b.patience<3)label=Math.ceil(Math.max(0,b.patience))+' dtk • '+
+      (b.slide>0?'Dia pindah!':state.cabinCooldown>0?'Isi lampu '+(Math.ceil(state.cabinCooldown*10)/10).toFixed(1)+' dtk':
+      b.seenInMirror?'Sorot '+seatNames[b.seat]+'!':'Cari di spion!');
     if ($('seat-cue').textContent !== label) $('seat-cue').textContent = label;
     var locked = b.slide>0 || state.cabinCooldown>0 || !b.seenInMirror;
     if (b.locked !== locked) {
@@ -781,6 +794,7 @@
       state.stalled = false;
       state.crankCount = 0;
       state.stallsRecovered += 1;
+      window.Malam?.reply?.(2,-.65);
       state.speedNorm = 0.72;
       state.crosser.active = false;
       state.crosser.stalledByMe = false;
@@ -836,6 +850,7 @@
       state.backseat.stareTime = 0;
       state.backseat.seenInMirror = false;
       state.backseatBanished += 1;
+      window.Malam?.reply?.(1,(b.seat-1)*.7);
       state.sanity = clamp(state.sanity + 8, 0, 100);
       if (dom.edgeTop) dom.edgeTop.classList.remove('pulse', 'amber');
       if (dom.mirrorAlert) dom.mirrorAlert.hidden = true;
@@ -3687,7 +3702,7 @@
       var offset = b.active ? lerp(b.seat??1,b.from??1,slide*slide*(3-2*slide))-1 : 0;
       var headX = VW*.5+offset*mw*.26;
       var reach=b.active ? clamp(1-b.patience/3,0,1) : 0;
-      var ready=b.active && !b.receipt && !b.moves && b.patience>2 ? clamp((b.focus-b.shiftAfter+.36)/.36,0,1) : 0;
+      var ready=steady?0:aboutToSlip(b);
       var gScale = lerp(.32,.89+stareRatio*.34,z)+reach*.14;
       var gBottomY = my + mh * lerp(1.16, 1.08 - stareRatio * 0.06, z);
       var gVis = state.backseat.active
@@ -3703,7 +3718,7 @@
         gctx.restore();
       }
       gctx.save();gctx.translate(headX,gBottomY+bend*mh*.24);
-      gctx.rotate(bend*Math.sign(b.seat-b.from||0)*.31+ready*.18);
+      gctx.rotate(bend*Math.sign(b.seat-b.from||0)*.31+(b.seat===2?-1:1)*ready*.28);
       drawEntityPortrait(gctx,kind,0,0,gScale,gVis,t,b.active?.6+stareRatio*2.2:.4);
       gctx.restore();
 
@@ -4095,6 +4110,10 @@
 
   // ==================== BOOTSTRAP ====================
   function boot() {
+    window.Malam?.dialogueWhen?.(()=>state.mode==='playing' && !state.service &&
+      !state.stalled && !state.truck.active && !state.crosser.active && !state.backseat.active &&
+      !state.convoy?.active && !state.pads?.warning && !state.mirrorHeld &&
+      (!state.activeBend || state.activeBend.honored) && !state.obstacles.length);
     window.Malam?.incident?.(function (event) {
       if (state.mode!=='playing' || state.service || state.stalled) return;
       if(event.rare && state.pads){state.pads.ghost=2.6;state.engine.fog=Math.max(state.engine.fog,.58);}

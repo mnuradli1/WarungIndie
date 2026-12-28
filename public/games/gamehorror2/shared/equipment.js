@@ -11,6 +11,10 @@ try{
 }catch{}
 if(!hub&&new URLSearchParams(location.search).get('gentle')==='1')options.gentle=true;
 const independent={...options};
+// Some embedded browsers ship without Web Audio. Keep dialogue readable in
+// that session without changing the saved preference for a capable browser.
+const captionsOnly=!hub&&!window.AudioContext&&!window.webkitAudioContext;
+if(captionsOnly)options.subtitles=true;
 // The one-touch comfort preset includes both switches in the game only.
 // Do not overwrite a player's independent preferences on the home screen.
 if(!hub&&options.gentle){options.still=true;options.dim=true}
@@ -240,10 +244,11 @@ if(hub){
    bar.append(b);
    let fetching=false;
    const open=()=>window.NightPlayerPrefs?.({
-     trigger:b,options:independent,fullscreen,
+     trigger:b,options:independent,fullscreen,captionsOnly,
      save(next){
        Object.assign(independent,next);
        Object.assign(options,next);
+       if(captionsOnly)options.subtitles=true;
        if(options.gentle){options.still=true;options.dim=true}
        apply();
        window.dispatchEvent(new Event('malam:comfort'));

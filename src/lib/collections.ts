@@ -151,7 +151,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Best Free Indonesian Indie Browser Games (No Download)',
     heading: 'Free Indonesian Indie Games in Your Browser',
     description:
-      'Play 42 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 3D WebGL2 horror, Nusantara animal racing, 6-era strategy, found-phone mysteries, and CCTV night-watch.',
+      'Play 43 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 3D WebGL2 horror, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
     shortLabel: 'English Catalog',
     lang: 'en',
     customMatch: () => true,

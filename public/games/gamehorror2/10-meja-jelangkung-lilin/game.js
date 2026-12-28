@@ -700,6 +700,9 @@
       showToast(m.style==='nekat'?'“Suka bertaruh, ya?” Dia meraih cermin.':'“Selalu periksa dulu?” Dia melirik garam.',2.7);
     }
   }
+  window.Malam?.dialogueWhen?.(()=>state.phase==='player_turn'&&!state.paused&&!chapter?.active&&
+    !parley.open&&!state.holdEvent&&!state.slipAnim&&!state.intent&&!state.visitor&&
+    state.dollSpellCharIdx>=state.dollSpellText.length&&state.dealPreviewTimer<=0);
   window.Malam?.incident?.(function(e){
     if(state.paused||!['player_turn','entity_turn'].includes(state.phase))return;
     state.visitor={time:e.rare?3.7:2.1,side:e.index%2?1:-1,row:e.index%5,fingers:2+e.phase};
@@ -711,6 +714,7 @@
     if(state.phase!=='player_turn'||state.paused||chairs.used||state.deck.length<=depth||
        chairs.fill[chairs.side]<.95)return;
     chairs.used=true;state.sentHome++;
+    window.Malam?.reply?.(3,chairs.side ? .62 : -.62);
     chairs.slip=state.deck[depth];
     chairs.owed=true;
     state.entityProximity=clamp(state.entityProximity+.09,0,1);
@@ -1009,6 +1013,7 @@
     if(state.askedThisDeal)return;
     state.askedThisDeal=true;
     state.questionsAskedTotal++;
+    window.Malam?.reply?.(1,0);
     state.entityProximity=clamp(state.entityProximity+.11,0,1);
     if(state.entityProximity>=.55)state.surgeOwed=true;
     AUDIO.playChairCreak();
@@ -1103,6 +1108,12 @@
     updateUI();
   }
 
+  // Remaining hesitation before even a continuous grip comes too late.
+  // This reads the hold clock only. It never inspects the bamboo deck.
+  function gripMargin(ev){
+    return ev.maxTime-ev.elapsed-.35*ev.duration*(1-clamp(ev.progress,0,1));
+  }
+
   function finishHoldEvent(succeeded) {
     var ev = state.holdEvent;
     if (!ev) return;
@@ -1120,7 +1131,7 @@
         triggerVictory(true);
       } else {
         // Failed dismissal -> terrifying last lunge!
-        triggerDreadAndScare(false, 'kamu melepas pegangan sebelum mantra pamit selesai. kursi di depan tidak pernah kosong.', 'dismiss');
+        triggerDreadAndScare(false, 'waktunya habis sebelum mantra pamit selesai. kursi di depan tidak pernah kosong.', 'dismiss');
       }
       return;
     }
@@ -1131,6 +1142,7 @@
         showToast('apimu tetap menyala melewati angin dingin.', 1.9);
         setSpeech('tanganmu hangat... apinya tidak padam.');
       } else {
+        window.Malam?.reply?.(2,-.34);
         showToast('boneka jelangkung kembali diam di atas kertas.', 1.9);
         setSpeech('bagus... kamu tidak melepasnya.');
       }
@@ -2350,6 +2362,8 @@
       var pLit = pi < state.playerCandles;
       drawCandle(pPos.x + swayX * 0.85, pPos.y, pLit, false, t + pi * 1.5, effectiveDraft,
         pi===state.playerCandles-1&&state.wager&&!state.wager.result);
+      if(pLit&&pi===state.playerCandles-1&&state.holdEvent?.kind==='draft')
+        pinchFlame(pPos.x+swayX*.85,pPos.y-28,state.holdEvent);
     }
 
     // 10. DEAL PREVIEW FAN OR ACTIVE SLIP FLIP ANIMATION
@@ -2944,6 +2958,37 @@
     }
     g.restore();
   }
+  function pinchFlame(x,y,ev){
+    // The guest's shadow pinches the wick it will take. A steady grip
+    // forces the fingers out again, even after a partial release.
+    var g=srcCtx, pressure=1-clamp(gripMargin(ev)/(ev.maxTime-.35*ev.duration),0,1);
+    var threat=pressure*(1-clamp(ev.progress,0,1));
+    if(quietDoll.matches||window.NightOptions?.still||window.NightOptions?.gentle)
+      threat=ev.holding ? .08 : pressure>.67 ? .94 : .46;
+    var side=state.dollX>x?-1:1;
+    g.save();g.translate(x,y);g.scale(side,1);g.lineCap='round';
+    g.globalAlpha=.64+threat*.35;
+    var tip=14-12*threat,knuckle=-18-6*(1-threat);
+    g.beginPath();g.moveTo((state.dollX-x)*side,state.dollY-y+3);
+    g.quadraticCurveTo(-29,-32,knuckle,-16);g.lineTo(-9,-16);
+    g.strokeStyle='#090407dd';g.lineWidth=10;g.stroke();
+    g.strokeStyle='#553535';g.lineWidth=4;g.stroke();
+    for(var i=0;i<3;i++){
+      g.beginPath();g.moveTo(knuckle+4+i*4,-18);g.lineTo(knuckle+6+i*4,-11+i);
+      g.lineTo(knuckle+10+i*4,-14+i);g.strokeStyle='#200d0b';g.lineWidth=3.4;g.stroke();
+    }
+    // Bent index and opposing thumb. Their nails only meet at timeout.
+    g.beginPath();g.moveTo(-12,-19);g.lineTo(3,-23);
+    g.lineTo(tip+5,-16);g.lineTo(tip,-5+threat*4);
+    g.moveTo(knuckle,-14);g.lineTo(-19,-6);g.lineTo(-tip,-2+threat*3);
+    g.strokeStyle='#120809';g.lineWidth=6;g.stroke();
+    g.strokeStyle='#99684c';g.lineWidth=3.2;g.stroke();
+    g.beginPath();g.moveTo(tip+1,-8+threat*4);g.lineTo(tip-1,-4+threat*4);
+    g.moveTo(-tip-3,-3+threat*3);g.lineTo(-tip+1,-2+threat*3);
+    g.strokeStyle='#f7d199';g.lineWidth=1.8;g.stroke();
+    g.restore();
+  }
+
   function drawCandle(x, y, lit, isEntity, phase, draft, pledged) {
     var cw = isEntity ? 7 : 9;
     var ch = isEntity ? 17 : 22;
@@ -3272,7 +3317,12 @@
         ev.progress = Math.max(0, ev.progress - dt * 0.22);
       }
 
-      dom.ritualHoldBar.style.width = Math.round(clamp(ev.progress, 0, 1) * 100) + '%';
+      var room=gripMargin(ev);
+      var percent=Math.min(100,Math.floor(ev.progress*100))+'%';
+      if(dom.ritualHoldBar.style.width!==percent)dom.ritualHoldBar.style.width=percent;
+      hudText(dom.ritualHoldSub,ev.holding?'jangan lepas':
+        room<=1.35?'tahan sekarang!':ev.progress>0?'pegang lagi!':
+        ev.kind==='dismiss'?'tahan sampai pulang':'tahan sampai penuh');
 
       if (ev.progress >= 1.0) {
         finishHoldEvent(true);

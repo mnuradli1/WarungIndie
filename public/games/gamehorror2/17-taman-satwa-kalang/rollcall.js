@@ -72,7 +72,7 @@ const rollCall17=(()=>{
       clear(b);
       notify("You missed the pause. Let go, then listen again.",2.3);
     }else {
-      b.answer=b.beats===2?"● ●   RELEASE "+key():b.beats?"● ○   HOLD":"○ ○   "+rule(b);
+      b.answer=b.beats===2?"RELEASE "+key():b.beats?"HOLD":rule(b);
       // Once per attempt the animal listens back. Dropping the first tap
       // has a short lockout, so repeated button presses can't stall a rush.
       if(b.beats){b.running=false;return true}

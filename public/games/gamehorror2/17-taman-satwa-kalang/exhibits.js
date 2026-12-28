@@ -237,14 +237,17 @@ const instrument = groupIn(cam);
 const blackSteel = surface(0x20252b, 0x22272b, 0.001);
 const coat17 = surface(0x253533, 0x131d1a),
   hem17 = surface(0x594c32, 0x241806);
-const rimLight = new T.PointLight(0xfc4a24, 17, 6, 1.72);
-rimLight.position.set(-1.55, 3.66, 64.55);
-scene.add(rimLight);
 const haze = glow(-0.56, 3.4, 65.8, 0xff421b, 9, 0.42);
 function exhibits(t, menu) {
-  rimLight.visible = haze.visible = menu;
+  haze.visible = menu;
   if (menu) {
-    rimLight.intensity = 16 + 2 * Math.sin(t * 4);
+    // This key light only exists at the ticket screen. Reuse the
+    // dormant pen light so film and play keep the same shader variants.
+    penLamp.distance=6;
+    penLamp.decay=1.72;
+    penLamp.position.set(-1.55,3.66,64.55);
+    penLamp.color.setHex(0xfc4a24);
+    penLamp.intensity = 16 + 2 * Math.sin(t * 4);
     beast.head.rotation.y = 0.09 + Math.sin(t * 0.57) * 0.095;
   }
 

@@ -1321,7 +1321,7 @@
       // and revisiting a ghost already revealed by salt do not burn the stub.
       if (!silent && c.isGhost && !c.salted && window.Malam?.carry==='karcis tol' && window.Malam.useCarry()) {
         var original=GHOST_POOL.find(function(g){return g.id===c.id});
-        c.inked=true;
+        c.inked=true;c.gazeCaught=false;
         c.hideMoneyTell=false;
         if(original){c.moneyType=original.moneyType;c.moneyNote=original.moneyNote}
         state.moneyStareTime=0;
@@ -1348,6 +1348,10 @@
   }
 
   // ==================== CUSTOMER LIFECYCLE ====================
+  window.Malam?.dialogueWhen?.(()=>state.phase==='playing' && !state.paused &&
+    !state.pot && !state.bill && !state.tarpHoldActive && state.camMode==='normal' &&
+    (state.flow==='serving' || state.flow==='banishing' ||
+      (state.flow==='waiting' && state.patience>.34 && !state.current?.gazeCaught)));
   window.Malam?.incident?.(function(beat){
     if(state.phase!=='playing'||state.flow!=='waiting'||state.pot||state.bill)return;
     state.ash=beat.rare?3.4:1.65;
@@ -1361,6 +1365,7 @@
     var c=state.current;
     if(!c||state.phase!=='playing'||state.flow!=='waiting'||state.pot||state.bill||c.asked)return;
     c.asked=true;elCustOrderTag.disabled=true;
+    if(c.order!=='mie')window.Malam?.reply?.(1,c.tapSide===1?.35:-.35);
     state.patience=Math.max(0,state.patience-.06);
     var side=(c.disguise||c).tapSide===1?'kanan':'kiri';
     if(c.disguise){
@@ -1538,7 +1543,9 @@
       }
       state.saltRevealTimer = 3.2;
       state.moneyStareTime = 0;
+      cust.gazeCaught=false;
       if(state.camMode==='money')elCamBadge.textContent='GARAM • AMAN';
+      else if(state.camMode==='feet')elCamBadge.textContent='KOLONG MEJA';
       state.patience = clamp(state.patience + 0.28, 0, 1);
       triggerShake(false);
 
@@ -1990,6 +1997,7 @@
       state.omzet += earned;
       state.fund.wallet+=earned;
       state.humansServed += 1;
+      if(menuId==='kopi')window.Malam?.reply?.(3,.42);
       if (!state.returnee) state.returnee = cust;
       state.orderStreak++;
       var restocked = state.orderStreak === 3;
@@ -2058,6 +2066,7 @@
     if (cust.isGhost) {
       state.ghostsBanished += 1;
       state.sanity = clamp(state.sanity + 6, 0, 100);
+      window.Malam?.reply?.(2,-.63);
       state.darkBlind = 0.65;
       if (window.WarungAudio) {
         window.WarungAudio.playTarpBanish(true);
@@ -2627,16 +2636,28 @@
         }
         // A sustained look gets noticed. Looking under the bench breaks eye contact faster.
         if(state.camMode!=='money'){
-          state.moneyStareTime=Math.max(0,state.moneyStareTime-dt*(state.camMode==='feet'?3:1.6));
+          var under=state.camMode==='feet';
+          state.moneyStareTime=Math.max(0,state.moneyStareTime-dt*(under?3:1.6));
+          // Once it has seen the player, a quick glance away is not a reset.
+          // The customer's fingers loosen in time with the quicker decay below.
+          if(state.current.gazeCaught){
+            var remaining=state.moneyStareTime;
+            var recovery=remaining>0?'LEPAS '+(Math.ceil(remaining*10/(under?3:1.6))/10).toFixed(1)+' dtk':
+              under?'KOLONG MEJA':'GEROBAK';
+            if(elCamBadge.textContent!==recovery)elCamBadge.textContent=recovery;
+            if(!remaining)state.current.gazeCaught=false;
+          }
         }
         if (state.camMode === 'money') {
           var before=state.moneyStareTime;
           var safe=state.saltRevealTimer>0 || state.current.inked;
           if(!safe)state.moneyStareTime=Math.min(4,before+dt*(state.nightmare?1.17:window.Malam?.easy?.78:1));
           var gaze=state.moneyStareTime;
-          var warning=state.current.inked?'KARCIS • PALSU':safe?'GARAM • AMAN':gaze>=2.6?'LEPAS SEKARANG':gaze>=1.45?'DIA MENATAP BALIK':'CEK BAYAR';
+          var warning=state.current.inked?'KARCIS • PALSU':safe?'GARAM • AMAN':gaze>=2.6?'LEPAS SEKARANG':
+            gaze>=1.45?'DIA MENATAP BALIK':state.current.gazeCaught?'MASIH MENATAP':'CEK BAYAR';
           if(elCamBadge.textContent!==warning)elCamBadge.textContent=warning;
           if(before<1.45 && gaze>=1.45){
+            state.current.gazeCaught=true;
             if(window.WarungAudio)window.WarungAudio.playInspectSound('money',true);
             elInspectNote.textContent='Matanya ikut bergerak. Lepas atau lihat kolong.';
             elInspectNote.className='inspect-note uncanny';
@@ -3632,6 +3653,15 @@
     if (!state.current) return;
     var cust = state.current;
     var fType = cust.feetType;
+    if(cust.isGhost && cust.gazeCaught && state.moneyStareTime>0){
+      var clutch=clamp(state.moneyStareTime/2.6,0,1);
+      var curl=(lowMotion.matches||window.NightOptions?.still) ? .65 : clutch;
+      g.save();g.translate(180,80);
+      g.scale(.77,.77);g.rotate(-.16);
+      g.globalAlpha=Math.min(1,clutch*4);
+      HA?.grip?.(g,curl,false);
+      g.restore();
+    }
     var cx = W * 0.5 - camPan * 0.45;
 
     if (fType === 'floating') {

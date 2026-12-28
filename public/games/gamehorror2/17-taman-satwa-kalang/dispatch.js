@@ -525,6 +525,7 @@ function rememberChapter() {
     data.notes.photos.forEach((row) => (row[1].img = thumb));
   }
   if (data.notes.dispatch) delete data.notes.dispatch.picture;
+  delete data.notes.plates17;
   try {
     localStorage.setItem(
       "kalang.scene." + data.notes.route.chapter,

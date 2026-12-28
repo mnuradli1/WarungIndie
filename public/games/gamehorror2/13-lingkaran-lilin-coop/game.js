@@ -2566,19 +2566,26 @@
     // Reward steady flame holding: if stability stayed high, reveal a bonus seating clue!
     if (state.flameStability >= 0.72) {
       state.draftShieldSuccess = true;
+      window.Malam?.reply?.(3,0);
       var evilP = getPossessedPlayer();
       if (evilP) {
-        var nearIdx = evilP.seat === 1 ? state.players.length : evilP.seat - 1;
-        res.clues.push({
-          tone: 'safe',
-          text: 'tanganmu berhasil menahan angin dingin. asap kemenyan condong ke sekitar kursi #' + evilP.seat + ' atau #' + nearIdx + '.'
-        });
+        // Either living neighbour can catch the smoke. Always print the
+        // pair in seat order, so the first number cannot identify the role.
+        var row=alivePlayers().sort(function(a,b){return a.seat-b.seat;});
+        var place=row.indexOf(evilP);
+        if(place>=0 && row.length>1){
+          var near=row[(place+row.length+(Math.random()<.5?-1:1))%row.length].seat;
+          var first=Math.min(near,evilP.seat), last=Math.max(near,evilP.seat);
+          res.clues.push({
+            tone:'safe',
+            text:'asap kemenyan terbelah di kursi #'+first+' dan #'+last+'. Cocokkan dua kesaksian itu.'
+          });
+        }
       }
-    } else if (state.flameStability < 0.25 && res.outcome === 'calm') {
-      // Failing to hold during a calm night still spooks the room
+    } else {
       res.clues.push({
         tone: 'danger',
-        text: 'api sempat hampir padam karena angin dingin dibiarkan masuk.'
+        text: 'Asap buyar di '+Math.floor(state.flameStability*100)+'%. Tahan api sampai angin reda. Perlu 72% untuk membaca kursi.'
       });
     }
 
@@ -2828,6 +2835,7 @@
         state.candles[lit[0]]=false;spawnCandleSmoke(lit[0],12);
       } else state.voteTimeLeft=Math.max(1,state.voteTimeLeft-20);
       $('guest-warn').textContent+=' Sari keluar. “Orang itu memutus bisikan di sebelahnya. Coba cocokkan kata kalian.”';
+      window.Malam?.reply?.(2,0);
     } else {
       v.echo=5;
       $('guest-warn').textContent+=' Di bawah tikar Sari memanggil satu per satu nama kalian. Lilin tetap utuh.';
@@ -2929,6 +2937,7 @@
       if(p.link.length!==2||p.locked||state.paused||state.voteResolved||state.phase!=='vote')return;
       p.locked=true;this.disabled=true;
       this.textContent='Ikrar tersegel';
+      window.Malam?.reply?.(1,0);
       var pair=p.link.map(w=>w.name).join(' ↔ ');
       p.pairs.push(pair);
       for(var w of p.link){
@@ -3796,6 +3805,12 @@
   }
 
   function init() {
+    // Public outcomes only. Neither the seat nor any secret role selects a voice.
+    window.Malam?.dialogueWhen?.(()=>!state.paused && el.modalHelp.hidden &&
+      ((state.phase==='night' && state.nightStage>=2 && !state.draftActive &&
+        state.candles.some(Boolean)) ||
+       (state.phase==='vote' && !state.voteResolved && !state.cellar &&
+        !state.visitor.active && state.voteTimeLeft>15)));
     window.Malam?.incident?.(function(event) {
       if (!state.inquiries || state.phase==='setup' || state.phase==='ended') return;
       if(event.rare && state.pacts)state.pacts.rare=true;

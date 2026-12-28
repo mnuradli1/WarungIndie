@@ -378,9 +378,16 @@
     modal.querySelector('#nyali-status').textContent = print?.caption||'Simpan kartu ini atau bagikan ke temanmu.';
     var next=modal.querySelector('#nyali-next');
     next.hidden=!print?.next;
+    next.onclick=null;
+    next.removeAttribute('target');
+    next.removeAttribute('aria-description');
     if(print?.next){
       next.textContent='Bawa '+print.next.item+' ke '+print.next.place;
       next.href=print.next.href;
+      if(print.next.store){
+        next.target='_parent';
+        next.onclick=print.next.send;
+      }
       next.setAttribute('aria-description',print.next.tip);
     }else next.removeAttribute('href');
     modal.classList.add('open');

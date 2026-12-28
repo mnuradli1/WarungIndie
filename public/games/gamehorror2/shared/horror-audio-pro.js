@@ -112,7 +112,15 @@
         // Decode once per engine. Keep the old transients on unsupported devices.
         function decode(encoded, ready) {
           if (!encoded) return;
-          var bytes = Uint8Array.from(atob(encoded), function (c) { return c.charCodeAt(0); });
+          // Avoid an intermediate array of boxed bytes on the first input
+          // frame. Direct-file playback also works on older mobile browsers.
+          var bytes;
+          if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(encoded);
+          else {
+            var raw = atob(encoded);
+            bytes = new Uint8Array(raw.length);
+            for (var i = 0; i < raw.length; ++i) bytes[i] = raw.charCodeAt(i);
+          }
           ctx.decodeAudioData(bytes.buffer, ready, function () {});
         }
         decode(global.AntologiKnocks, function (buffer) { knocks = buffer; });

@@ -1166,7 +1166,7 @@
       triggerShake(true);
       if (t.stage > 0.35) {
         beginDreadBeat('ceiling', 'Kamu menyalakan flash saat gamelan Pelog berbunyi di atas plafon.',
-          'Saat gamelan terdengar dari plafon, jangan nyalakan flash. Tahan tombol PEJAMKAN sampai sepi.');
+          'Kalau jari turun dari plafon, jangan pakai FLASH. Tahan PEJAMKAN sampai kamarnya terbalik atau sosoknya pergi.');
       } else {
         t.timer = Math.min(0.88, t.stage + 0.38) * t.duration;
         showCaption('gamelannya makin keras... jangan pakai flash!', 2.6);
@@ -1250,6 +1250,9 @@
     }else if(state.threat?.latching){
       state.threat.latching=false;
       showCaption('tangannya balik lagi. pakai FLASH!',2);
+    }else if(state.threat?.kind==='ceiling' && state.threat.holdProgress>0){
+      state.threat.regrip=state.realSec;
+      showCaption('kukunya mencengkeram lagi. tahan PEJAMKAN!',1.65);
     }
   }
 
@@ -1277,7 +1280,10 @@
        currentZone(state.pan)!==chores[r.step][0])return;
     r.step++;
     if(r.step===1)pushChatMessage({thread:'grup',sender:'Rina (06)',text:'eh nitip gelas di depan ya. ntar kuambil. jangan bukain kalau ada yg ngaku aku.'});
-    if(r.step===2)showCaption('kutaruh di sisi luar. pintunya kututup lagi. kok ada bekas bibir di gelas bersih?',4);
+    if(r.step===2){
+      showCaption('kutaruh di sisi luar. pintunya kututup lagi. kok ada bekas bibir di gelas bersih?',4);
+      window.Malam?.reply?.(2,.78);
+    }
     if(r.step===3){
       state.nextThreatIn+=4;
       pushChatMessage({thread:'grup',sender:'Rina (06)',text:'nomorku habis ganti. belakangnya '+r.number+'. yg lama ilang sama hp-nya Laras. jangan diangkat ya.'});
@@ -1398,6 +1404,7 @@
         key.place = 'locked';
         state.boltsHeld++;
         resolveThreat('pintu terkunci sampai subuh. sekarang ia mencari jalan lain.');
+        window.Malam?.reply?.(3,.92);
       }
     }
     syncKey(currentZone(state.pan));
@@ -1577,6 +1584,9 @@
     }
     w.weights[zone]+=dt;
   }
+  window.Malam?.dialogueWhen?.(()=>!!state && state.mode==='playing' && !state.paused &&
+    !state.threat && state.nextThreatIn>3 && !state.callActive && !state.eyesClosed &&
+    !state.fold?.active && !state.waking?.active && !window.Saksi?.active);
   window.Malam?.incident?.(function(event){
     if(!state||state.mode!=='playing'||!state.watch)return;
     var w=state.watch;
@@ -1686,6 +1696,7 @@
 
   function resolveThreat(caption) {
     if (!state.threat) return;
+    var wardrobe=state.threat.kind==='wardrobe';
     if (state.threat.kind === 'ceiling') AudioEng.stopGamelan();
     state.threat = null;
     state.encountersSurvived++;
@@ -1698,6 +1709,7 @@
     state.bpm = Math.max(66, state.bpm - 12);
 
     if (caption) showCaption(caption, 2.8);
+    if(wardrobe)window.Malam?.reply?.(1,0);
   }
 
   function hideAllPlayUI() {
@@ -2128,10 +2140,11 @@
       }
       // Once the bolt is braced, even a last-instant grab holds the strike.
       var braced=t.kind==='door' && state.holdingBolt && z==='door' && state.view==='room';
+      var shut=t.kind==='ceiling' && state.eyesClosed && state.view==='room';
       if(t.rewind>0){
         t.rewind=Math.max(0,t.rewind-dt);
         t.timer=t.rewindFrom*(t.rewind/1.25);
-      }else if(!braced)t.timer += dt;
+      }else if(!braced && !shut)t.timer += dt;
       t.stage = clamp(t.timer / t.duration, 0, 1);
 
       if (t.kind === 'wardrobe') {
@@ -2213,9 +2226,9 @@
           t.midAudioPlayed = true;
           AudioEng.playWhisper(0);
         }
-        if (state.eyesClosed && state.view === 'room') {
+        // A held gaze feeds the descent. A late blink is still safe if held.
+        if (shut) {
           t.holdProgress += dt;
-          t.timer = Math.max(0, t.timer - dt * 0.8);
           if (t.holdProgress >= t.holdNeeded) {
             resolveThreat('suara gamelan berhenti. hujan turun lagi.');
             if(!fold.done){
@@ -2241,8 +2254,8 @@
           beginDreadBeat('door', 'Grendel pintu 07 terlepas saat gagangnya diputar paksa dari lorong.',
             'Toleh ke kanan (PINTU 07) lalu TAHAN tombol GRENDEL sampai langkahnya menjauh.');
         } else {
-          beginDreadBeat('ceiling', 'Kamu tetap membuka mata saat sosok di plafon turun menindih dadamu.',
-            'Saat hujan berhenti dan gamelan Pelog berbunyi, TAHAN tombol PEJAMKAN dan jangan pakai flash.');
+          beginDreadBeat('ceiling', t.holdProgress>0?'Begitu matamu terbuka, kukunya menancap lagi.':'Kamu tetap membuka mata saat sosok di plafon turun menindih dadamu.',
+            'Begitu ada jari merayap dari atas, tahan PEJAMKAN sampai kamarnya terbalik atau sosoknya pergi.');
         }
         return;
       }
@@ -2294,7 +2307,8 @@
       readout(elFlashSub, state.flashCd.toFixed(1) + 'd');
       elFlashCd.style.width = (clamp(1 - state.flashCd / maxCd, 0, 1) * 100).toFixed(0) + '%';
     } else {
-      readout(elFlashSub, state.waking?.active ? (state.waking.locked?'terkunci':'siap') : state.battery <= 5 ? 'lemah' : 'siap');
+      readout(elFlashSub, state.threat?.kind==='ceiling' ? 'jangan!' :
+        state.waking?.active ? (state.waking.locked?'terkunci':'siap') : state.battery <= 5 ? 'lemah' : 'siap');
       elFlashCd.style.width = '0%';
     }
 
@@ -3080,19 +3094,42 @@
       sceneCtx.scale(1, -1);
       sceneCtx.globalAlpha = clamp(0.28 + ct * 0.72, 0, 1);
       // Alternating joints test the ceiling. Closing both eyes loosens its grip.
-      var reach=1-state.threat.holdProgress/state.threat.holdNeeded;
+      var stillGrip=reduceRoll||window.NightOptions?.still;
+      var reach=state.eyesClosed ? 1-state.threat.holdProgress/state.threat.holdNeeded : 1;
+      var slip=state.realSec-(state.threat.regrip??-1);
+      var jerk=stillGrip||state.eyesClosed||slip>.45?0:Math.sin(slip*Math.PI/.45);
       sceneCtx.lineCap='round';
       for(var arm=-1;arm<=1;arm+=2){
-        var step=Math.sin(state.realSec*3.6+arm*1.57)*reach;
-        var wx=arm*cw*(.54+.17*reach),wy=ch*(step*.17-.15);
-        sceneCtx.beginPath();sceneCtx.moveTo(arm*cw*.19,ch*.24);
-        sceneCtx.lineTo(arm*cw*.57,ch*.39);sceneCtx.lineTo(wx,wy);
-        sceneCtx.lineWidth=6;sceneCtx.strokeStyle='#161314';sceneCtx.stroke();
-        sceneCtx.lineWidth=2.8;sceneCtx.strokeStyle='#665748';sceneCtx.stroke();
+        var step=stillGrip?0:Math.sin(state.realSec*3.6+arm*1.57)*reach;
+        var wx=arm*cw*(.49+.19*reach),wy=ch*(step*.13+.09-.29*reach)-jerk*12;
+        var ex=arm*cw*(.68+.055*step),ey=ch*(.24+.08*step);
+        var tendon=sceneCtx.createLinearGradient(ex-arm*8,ey,ex+arm*6,ey);
+        tendon.addColorStop(0,'#171318');tendon.addColorStop(.45,'#786251');tendon.addColorStop(1,'#2e2220');
+        sceneCtx.beginPath();sceneCtx.moveTo(arm*cw*.16,ch*.13);
+        sceneCtx.quadraticCurveTo(arm*cw*.36,ch*.34,ex,ey);
+        sceneCtx.lineWidth=14;sceneCtx.strokeStyle='#171318';sceneCtx.stroke();
+        sceneCtx.lineWidth=7;sceneCtx.strokeStyle='#39302e';sceneCtx.stroke();
+        sceneCtx.fillStyle=tendon;sceneCtx.beginPath();sceneCtx.moveTo(ex-6,ey);
+        sceneCtx.quadraticCurveTo(ex,ey+12,ex+6,ey);
+        sceneCtx.quadraticCurveTo(ex+8,ey*.48,wx+4,wy);
+        sceneCtx.lineTo(wx-4,wy);sceneCtx.quadraticCurveTo(ex-9,ey*.51,ex-6,ey);sceneCtx.fill();
+        sceneCtx.strokeStyle='#2e171b';sceneCtx.lineWidth=.86;
+        sceneCtx.beginPath();sceneCtx.moveTo(ex,ey-2);
+        sceneCtx.bezierCurveTo(ex-arm*7,ey*.6,wx+4,wy*.3,wx,wy);sceneCtx.stroke();
+        sceneCtx.fillStyle='#75604e';sceneCtx.beginPath();
+        sceneCtx.ellipse(wx,wy-3,5.5,6.5,.2*arm,0,Math.PI*2);sceneCtx.fill();
         for(var nail=0;nail<4;nail++){
-          sceneCtx.lineWidth=1.25;sceneCtx.strokeStyle='#a59375';sceneCtx.beginPath();
-          sceneCtx.moveTo(wx,wy);sceneCtx.lineTo(wx+arm*(nail-2)*3,wy-8);
-          sceneCtx.lineTo(wx+arm*(nail-2)*4-2,wy-10-reach*4);sceneCtx.stroke();
+          var spread=arm*(nail-1.5);
+          var tipX=wx+spread*(4+reach*2),tipY=wy-9-(10-Math.abs(spread)*2)*reach;
+          sceneCtx.lineWidth=2.6;sceneCtx.strokeStyle='#826f59';sceneCtx.beginPath();
+          sceneCtx.moveTo(wx+spread*2,wy-5);
+          sceneCtx.quadraticCurveTo(wx+spread*4,tipY+4,tipX,tipY);sceneCtx.stroke();
+          sceneCtx.lineWidth=1.25;sceneCtx.strokeStyle='#cdb595';sceneCtx.beginPath();
+          sceneCtx.moveTo(tipX,tipY);sceneCtx.quadraticCurveTo(tipX,tipY-4,tipX-arm*2,tipY-5);sceneCtx.stroke();
+          if(jerk>0){
+            sceneCtx.fillStyle='#b6ad97';
+            sceneCtx.fillRect(tipX+spread*jerk,tipY-6-slip*slip*(85+nail*31),2,1.5);
+          }
         }
       }
       sceneCtx.drawImage(cSp, -cw * 0.5, -ch * 0.5, cw, ch);

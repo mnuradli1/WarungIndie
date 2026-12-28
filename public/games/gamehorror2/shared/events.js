@@ -392,6 +392,24 @@ if(!id){
  refresh();
  return;
 }
+// Only a matching, earned invitation may activate a tool. Never inherit
+// a challenge, daily run, story decision, name, NG+ or unlocked chapter.
+if(window.parent!==window&&!query.has('ronda')&&!query.has('titipan')){
+ try{
+   const invitation=JSON.parse(sessionStorage.getItem('malam.transfer'));
+   if(invitation?.to===id){
+     sessionStorage.removeItem('malam.transfer');
+     const elapsed=Date.now()-invitation.at;
+     const from=pair.find(n=>typeof n==='number'&&n!==id);
+     if(invitation.from===from&&elapsed>=0&&elapsed<600000&&read('malam.relic.'+from)==='1'){
+       query.set('titipan',String(from));
+       if(!query.has('level')&&['easy','hard','nightmare'].includes(invitation.level))query.set('level',invitation.level);
+       const url=new URL(location.href);url.search=query;
+       history.replaceState(history.state,'',url);
+     }
+   }
+ }catch{}
+}
 const cut=query.get('cut')==='1',level=query.get('level');
 const plus=query.get('plus')==='1',quality=query.get('fps')||read('malam.quality')||'auto';
 let nightmare=level==='nightmare',hard=nightmare||level==='hard',easy=level==='easy';
@@ -607,7 +625,7 @@ function result(){
  });
  const print=screen.querySelector('.btn-share-nyali');
  if(print){
-   const parcel=win&&window.parent===window?window.NightPassage(id):null;
+   const parcel=win&&(window.parent===window||document.documentElement.dataset.wiNight==='active')?window.NightPassage(id):null;
    const award=parcel?'Titip '+parcel.item:win?'Kenang-kenangan':'Petunjuk';
    print.querySelector('span').textContent=(lastRun.improved?'Kartu rekor · ':'Buka kartu · ')+award;
    print.toggleAttribute('data-record',lastRun.improved);
@@ -673,12 +691,27 @@ const transmission={
 const recording=window.MalamRecording;
 const takes=window.NightTakes?.[id]||[],takeKey='malam.take.'+id;
 let cast=[],nextLine=0,holdLine=0;
+// Story calls take precedence over background voices. Only remember the
+// latest relevant cue, never queue a backlog behind a chase or private turn.
+let replyLine=null,previousTake='',lastTake=-Infinity,dialogueSafe=()=>true;
+function reply(slot,pan=0){
+ const index=slot-1;
+ if(!running||suspendedAt!==null||!Number.isInteger(slot)||!cast.includes(index))return;
+ if(cast.length===takes.length&&String(index)===previousTake)return;
+ replyLine={index,at:elapsed,pan:Number.isFinite(pan)?Math.max(-1,Math.min(1,pan)):0};
+}
 function nextTake(){
- if(!cast.length||elapsed<nextLine||elapsed<holdLine||cooldown||pendingCall!==null||!caption.hidden||!note.hidden||pressure>.8)return;
- if($('view-vote')?.getClientRects().length||document.querySelector('#interlude[open]'))return;
- const index=cast[0],line=takes[index];
- if(!window.AntologiMix?.relay(index+2)&&prefs.voice!==0)return;
- cast.shift();write(takeKey,String(index));nextLine=elapsed+31;
+ if(!cast.length||elapsed<holdLine||cooldown||pendingCall!==null||!caption.hidden||!note.hidden||pressure>.8)return;
+ if(replyLine&&elapsed-replyLine.at>18)replyLine=null;
+ const due=replyLine?Math.max(8,lastTake+16,Math.min(nextLine,replyLine.at+1)):nextLine;
+ if(elapsed<due||document.querySelector('#interlude[open]'))return;
+ if($('view-vote')?.getClientRects().length&&!replyLine)return;
+ const index=replyLine?.index??cast[0],line=takes[index];
+ const silentVoice=prefs.voice===0||!(window.AudioContext||window.webkitAudioContext)||window.AntologiMix?.voiceless;
+ if(!silentVoice&&!window.AntologiMix?.relay(index+2,replyLine?.pan))return;
+ if(silentVoice&&prefs.subtitles===false)return;
+ cast.splice(cast.indexOf(index),1);write(takeKey,String(index));replyLine=null;
+ lastTake=elapsed;nextLine=elapsed+31;
  if(prefs.subtitles===false)return;
  caption.dataset.source=line.role;
  caption.textContent='“'+line.text+'”';caption.hidden=false;
@@ -767,7 +800,9 @@ function tick(){
    return;
  }
  conduct();reportCall();pulse();
- if(remaining>6||remaining<0||remaining===1)nextTake();
+ const safe=dialogueSafe();
+ window.AntologiMix?.listening?.(!safe);
+ if(safe&&(remaining>6||remaining<0||remaining===1))nextTake();
  // Never suspend discovery indefinitely if subtitle timers are throttled.
  if(remaining<=1&&remaining>-6&&!caption.hidden){remaining--;return}
  if(--remaining>0)return;
@@ -779,6 +814,7 @@ function tick(){
 }
 function end(){
  window.AntologiMix?.cut();
+ window.AntologiMix?.listening?.(false);
  clearTimeout(captionTimer);caption.hidden=true;relayed=false;
  apparition=null;pressure=0;
  running=false;clearInterval(timer);clearTimeout(hideTimer);note.hidden=true;
@@ -797,6 +833,7 @@ function begin(){
  end();running=true;remaining=15+Math.floor(Math.random()*9);pending=-1;seen.clear();
  actions=turns=rest=direction=gaze=0;history=[];pendingCall=null;
  const prior=read(takeKey);
+ previousTake=prior;lastTake=-Infinity;replyLine=null;
  cast=takes.map((_,i)=>i);
  if(cast.length>1){
    const start=prior===''?(haunted?0:plus?2:1):(+prior+1+Math.floor(Math.random()*(cast.length-1)))%cast.length;
@@ -955,6 +992,7 @@ function paint(c,w,h){
  c.restore();
 }
 window.Malam={get hard(){return hard},get nightmare(){return nightmare},get easy(){return easy},plus,relic,cut,haunted,fate,habit,begin,end,frame,paint,voice,incident(fn){listeners.add(fn);return ()=>listeners.delete(fn)},
+ reply,dialogueWhen(check){dialogueSafe=check},
  // Update the small instrument only when a visible graduation moves.
  gauge(el,fraction){
    if(!el || !Number.isFinite(fraction))return;
@@ -983,7 +1021,12 @@ if(plus||cut)window.addEventListener('load',()=>{
  const start=document.querySelector('#btn-start,#btn-power-on');
  if(start)start.append(document.createTextNode((plus?' · NG+':'')+(cut?' · CUT':'')));
 });
-if(id===13) new MutationObserver(()=>{if(!$('view-pass').hidden)note.hidden=true}).observe($('view-pass'),{attributes:true,attributeFilter:['hidden']});
+if(id===13) new MutationObserver(()=>{
+ if(!$('view-pass').hidden){
+   note.hidden=caption.hidden=true;
+   window.AntologiMix?.cut();
+ }
+}).observe($('view-pass'),{attributes:true,attributeFilter:['hidden']});
 window.addEventListener('load',()=>{
  const toggle=document.querySelector('#btn-nightmare-toggle,#btn-hard-mode,#btn-mode-toggle');
  const startButton=document.querySelector('#btn-start,#btn-power-on');

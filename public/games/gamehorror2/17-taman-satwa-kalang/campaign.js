@@ -577,8 +577,8 @@ function chapterNote(i) {
       action +
       " at the yellow terminal and solve its puzzle. Or hold "+control17("KeyC")+" and follow the animal’s cue. Release on its second knock to calm it.",
     "Find the western crate. At the trough, decide who gets your help.",
-    "Pass through the east gate. Inspect both wristbands with " + action + ".",
-    "Find the key at the Ranger House, then unlock the lab. The two bands share your name. Walk eight steps on open ground. Raise the compass, then press " + action + " to send your footsteps back the way you came. This costs 18 stamina. Mother Mist won’t follow them.",
+    "Pass through the east gate. Inspect both bands with "+action+". If you see a boy in blue, hold "+control17("KeyC")+" and walk with him for eight steps.",
+    "Find the key at the Ranger House, then unlock the lab. The two bands share your name. Walk eight steps on open ground. Raise the compass, then press " + action + " to send your footsteps back the way you came. "+(classLine17.free(run?.route)?"He saved you a place. Your first replay is free. Later ones cost 18 stamina.":"This costs 18 stamina.")+" Mother Mist won’t follow them.",
     "Begin in the west. Match two contacts on each dial to restore power. Choose Manual to stop the needle and set it yourself.",
     "Each enclosure terminal restores one relay. Earlier ones count. Enter Quarantine from the north or south.",
     "The south gate leads to the ending choice. The optional eastern trail takes you through nine sites to Sector 0. Switch in Log → Chapters.",
@@ -656,6 +656,11 @@ function nightEntry(i) {
   ];
   let entry = text[i] + (reply ? "<br><b>" + reply[2] + "</b>" : "");
   if(q.third17 && i===3)entry+="<br>The boy at the ticket bell wore his band inside out. You turn the first one over. Two dents. The width of his thumbnail.";
+  if(q.pairSteps17===8 && i===3)entry+="<br>On my eighth step he turned and waved. The teacher in the photograph has her hand out. She’s waiting for us to make a pair.";
+  if(q.pairSteps17===8 && i===4)entry+=q.pairUsed17?
+    "<br>I heard him take those eight steps for me.":
+    "<br>He left me eight steps. I can send them back once without spending stamina.";
+  if(q.pairSteps17===8 && i===6)entry+="<br>It was Bima who waited on the road. The other children ran ahead in pairs.";
   if(q.third17 && i===6)entry+="<br>It was Bima at the bell. He was trying to tell me to stop.";
   if (i === 5) {
     if (step) entry += "<br>" + fuseReply(1);
@@ -1069,7 +1074,9 @@ function reportLosses(q) {
 }
 function nightAftermath(id) {
   const q = run.route;
-  if (q.mode !== "campaign") return "";
+  const waiting=id==="relay"&&run.answered18 ?
+    "The first train comes at six. Bima has fallen asleep against your sleeve. You let it go by." : "";
+  if (q.mode !== "campaign") return waiting?"<p>"+waiting+"</p>":"";
   const [ration, voice, call] = q.choices;
   const witness = ration === "satwa"
     ? "At dawn, the fawn stands on the other side of the fence."
@@ -1093,7 +1100,7 @@ function nightAftermath(id) {
       : "You tap her wrist twice. Even asleep, she lets go of your hand.",
     heal: "At the lost property desk, a keeper unpicks a number from a school shirt. Four blue letters underneath.",
     dawn: "When Ratri calls Bima, you feel your lips part. You wait. He answers for himself.",
-    relay: "You tell the caller to take his time. A small voice asks if you can put him through to his mum.",
+    relay: waiting || "You tell the caller to take his time. A small voice asks if you can put him through to his mum.",
     true: call === "home"
       ? "Outside, a woman is waiting with a school shirt across her knees. Ratri sits beside her. They stay until the last name is called."
       : "Ratri signs her confession at the gate. Under WITNESSES, the keepers line up to sign.",
@@ -1103,7 +1110,7 @@ function nightAftermath(id) {
     lastVisitor: "At the crossing a woman buttons a boy’s school shirt. Ratri mouths his name. This time he has no idea who she is.",
   };
   return "<p>" + witness + stitch + "</p>" +
-    ((call || voice) && coda[id] ? "<p>" + coda[id] + "</p>" : "");
+    ((call || voice || waiting) && coda[id] ? "<p>" + coda[id] + "</p>" : "");
 }
 function campaignEnd(id, fallen = false) {
   const q = run.route;
@@ -1246,7 +1253,54 @@ function galleryMenu() {
     home,
   );
 }
+// The slip number matches the closing report, even when two outcomes
+// cannot both be earned during the same shift.
+function slips17(ids,archive=false){
+  const card=$("card"),catalog=Object.keys(endings);
+  card.classList.add("slips17");
+  const buttons=card.querySelectorAll(":scope > button");
+  ids.forEach((id,i)=>{
+    const b=buttons[i],number=String(catalog.indexOf(id)+1).padStart(2,"0");
+    b.dataset.take=number;
+    b.setAttribute("aria-label",b.textContent+", recording "+number);
+    if(!archive&&saved.has(id)){
+      b.dataset.seen="";
+      b.setAttribute("aria-label",b.getAttribute("aria-label")+", previously seen");
+    }
+  });
+}
+const leads17={
+  escape:"At the south gate, try leaving on your own.",
+  proof:"Check the files at the clinic. Take what you find to the gate.",
+  sister:"Watch the three women at the platform. Only one remembers your signal.",
+  heal:"An isolation order hangs on each of the fifteen gates.",
+  dawn:"Get Ratri out. The pump can carry a cure if every pen is secure.",
+  relay:"Answer the phone again when you have heard all three witnesses.",
+  true:"Follow the operator’s voice to its source and silence it.",
+  keeper17:"Try all five field stations and secure at least six enclosures.",
+  ash17:"Cut life support. Who is left to flush the pipes?",
+  patient17:"Read all three clues before deciding who needs life support.",
+  lastVisitor:"Try Night 0 with all five stations finished and the patient still breathing.",
+  roll17:"Listen to the animals. Put three keepers’ names back on the roster."
+};
+function nextLead17(missing){
+  let i=0;
+  return [missing.length>1?"SHOW A CLUE":"SHOW LAST CLUE",function(){
+    const hint=$("lead17");
+    if(missing.length===1&&!hint.hidden){
+      hint.hidden=true;
+      this.textContent="SHOW LAST CLUE";
+      return;
+    }
+    const id=missing[i++ % missing.length];
+    hint.hidden=false;
+    hint.textContent="Reel "+String(Object.keys(endings).indexOf(id)+1).padStart(2,"0")+"  /  "+leads17[id];
+    this.textContent=missing.length>1?"NEXT CLUE":"HIDE CLUE";
+    this.scrollIntoView({block:"nearest"});
+  }];
+}
 function endingGallery() {
+  const missing=Object.keys(endings).filter(id=>!saved.has(id));
   const list = Object.keys(endings).filter((id) => saved.has(id));
   sheet(
     "RECORDINGS",
@@ -1255,7 +1309,7 @@ function endingGallery() {
       list.length +
       " / " +
       Object.keys(endings).length +
-      " endings saved. Replays won’t affect your shift.</p>",
+      (list.length?" saved. Replay any recording.":" saved. Finish a shift at the south gate to leave a recording.")+"</p>",
     [
       ...list.map((id) => [
         endings[id][0],
@@ -1264,10 +1318,19 @@ function endingGallery() {
           beginFilm(id);
         },
       ]),
+      ...(missing.length?[nextLead17(missing)]:[]),
       ["BACK", galleryMenu],
     ],
     galleryMenu,
   );
+  slips17(list,true);
+  if(missing.length){
+    const p=document.createElement("p");
+    p.id="lead17";p.hidden=true;p.setAttribute("aria-live","polite");
+    const b=$("card").querySelectorAll(":scope > button")[list.length];
+    b.before(p);
+    b.setAttribute("aria-controls","lead17");
+  }
 }
 function specimenList() {
   const list = hunters.map((h, i) => ({

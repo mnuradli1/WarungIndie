@@ -1488,7 +1488,16 @@ const roadPredators = (() => {
     }
     return who;
   }
-  return { tick, render, reset, nearby,beam };
+  function firstDeer(){
+    if(!buck){
+      const i=actors.findIndex(a=>a.id===2);
+      if(i<0)return;
+      models[i]=build(2);
+      models[i].root.visible=false;
+    }
+    return buck.root;
+  }
+  return { tick, render, reset, nearby, beam, firstDeer };
 })();
 const predatorsTick = roadPredators.tick,
   predatorsRender = roadPredators.render,

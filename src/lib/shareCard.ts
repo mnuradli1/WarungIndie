@@ -304,7 +304,7 @@ export async function shareProfileCard(opts: {
 export async function exportGameplaySnapshot(
   rawDataUrl: string,
   game: Game
-): Promise<'shared' | 'downloaded' | 'failed'> {
+): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   try {
     const img = await loadImage(rawDataUrl);
     if (!img) return 'failed';
@@ -345,7 +345,8 @@ export async function exportGameplaySnapshot(
           text: `Baru main ${game.title} di https://warungindie.com${urlForPage(`#game/${game.slug}`)}`,
         });
         return 'shared';
-      } catch {
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled';
         // fallback download
       }
     }

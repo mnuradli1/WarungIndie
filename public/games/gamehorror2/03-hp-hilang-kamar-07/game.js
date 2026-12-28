@@ -32,6 +32,7 @@
     'KANAN • CERMIN'
   ];
   var DIR_PANS = [-0.85, 0, 0.85];
+  var DIR_OBJECTS = ['jendela','pintu','cermin'];
   var DIR_HRTF_X = [-1.25, 0, 1.25];
 
   var falseCueTimer = 16 + Math.random() * 10;
@@ -1251,6 +1252,10 @@
   function photoSequence(){
     return state.plus?PHOTOS.slice().reverse():PHOTOS;
   }
+  window.Malam?.dialogueWhen?.(()=>state.started && state.unlocked && !state.paused && !state.ended &&
+    !state.callActive && !state.voice.playingId && !state.scareActive && !state.autoTypeBusy &&
+    state.haunt.phase==='idle' && !state.copyOS?.active && !state.reader?.active &&
+    !state.padlockUnlocked && state.activeView!=='door' && state.activeView!=='camera' && !window.Saksi?.active);
   window.Malam?.incident?.(function(ev){
     if(!state.started||!state.unlocked||state.ended||state.callActive||state.haunt.phase!=='idle')return;
     var a=state.account;
@@ -1488,6 +1493,7 @@
       }
     }else if(chatId==='unknown'){
       a.found=true;
+      if(c.stage===1 && !second)window.Malam?.reply?.(3,0);
       if(second) a.leaks++;
       if(c.stage===1)replies[0]={delay:800,sender:'kamar 07',text:second?
         'Yang di luar? Kamu. Aku lihat kamu dari lubang kunci.':'Raka keluar dari akun ini 3 hari lalu. Coba lihat surel di akun Laras.',creepy:true,sfx:'whisper'};
@@ -1536,6 +1542,7 @@
           time: localHHMM(),
           creepy: !!rep.creepy
         });
+        if(rep===stolen && chatId==='grup')window.Malam?.reply?.(2,-.22);
         if (rep.sfx === 'pelog') AUDIO.playPelog(2, 0.3, 0.14);
         else if (rep.sfx === 'whisper') {
           AUDIO.playWhisper(-0.6, 1.3);
@@ -2172,6 +2179,7 @@
     if (!state.photosWiped[id] && ratio >= 0.34) {
       state.photosWiped[id] = true;
       state.foundDigits[id] = PHOTOS[id].digit;
+      if(id===1)window.Malam?.reply?.(1,.4);
       // Gently clear central fog veil so full forensic evidence & timestamp shine through
       fctx.save();
       fctx.globalCompositeOperation = 'destination-out';
@@ -2424,6 +2432,10 @@
     if (clamped !== state.camDir) {
       state.haunt.focus=state.haunt.still=0;
       state.camDir = clamped;
+      if(state.haunt.missed && clamped===state.haunt.dir){
+        state.haunt.missed=false;
+        dom.camStatusMsg.textContent='di '+DIR_OBJECTS[clamped]+'! jangan geser lagi.';
+      }
       AUDIO.playClick(520 + clamped * 60);
     }
     updateCameraUI();
@@ -2683,7 +2695,7 @@
       dom.camThreatHint.textContent = 'ganti ke kamera belakang';
     } else if (active && state.haunt.dir !== state.camDir) {
       dom.camThreatHint.classList.remove('hidden');
-      dom.camThreatHint.textContent = leftHint ? '← suara dari arah kiri' : 'suara dari arah kanan →';
+      dom.camThreatHint.textContent = (leftHint?'← ':'')+DIR_LABELS[state.haunt.dir]+(rightHint?' →':'');
     } else if (frontHint) {
       dom.camThreatHint.classList.remove('hidden');
       dom.camThreatHint.textContent = state.flashCooldown>0?'Tunggu kilat terisi':
@@ -2751,7 +2763,8 @@
         if(state.clues.gallery)stealScreen();
       }, 1100);
     } else if (h.phase === 'active' || h.phase === 'warning') {
-      dom.camStatusMsg.textContent = 'bukan di arah ini. geser mengikuti arah suara.';
+      h.missed=true;
+      dom.camStatusMsg.textContent = 'ada wajah di tepi foto. geser ke '+DIR_OBJECTS[h.dir]+'.';
     } else {
       dom.camStatusMsg.textContent = 'tidak ada apa-apa di sudut ini. hemat baterai.';
     }
@@ -3288,6 +3301,29 @@
       dstCtx.restore();
     }
 
+    // Light bleeding across the rolling shutter exposes the side of her face.
+    // A bad frame is a clue, never a hit. Turning the lens onto her clears it.
+    if(haunt.missed && !flashLit && state.flashCooldown>0 && state.camMode==='rear' &&
+        state.camDir!==haunt.dir && (haunt.phase==='active'||haunt.phase==='warning')){
+      var trace=ART?.bakePortrait(haunt.ghostType,1);
+      if(trace){
+        var left=haunt.dir<state.camDir;
+        var strength=Math.min(1,state.flashCooldown*2);
+        dstCtx.save();
+        dstCtx.translate(left?0:W,H*.46);
+        if(!left)dstCtx.scale(-1,1);
+        dstCtx.globalCompositeOperation='screen';
+        dstCtx.globalAlpha=strength*(softFlash?.46:.68);
+        dstCtx.drawImage(trace,-40,-59,102,130);
+        dstCtx.fillStyle='#a5d8c3';
+        for(var row=0;row<6;row++){
+          dstCtx.globalAlpha=.32*strength;
+          dstCtx.fillRect(0,row*9-18,34+row%3*8,1);
+        }
+        dstCtx.restore();
+      }
+    }
+
     // Peripheral psychological flicker
     if (peripheral && state.camMode === 'rear') {
       var lookSide = state.camDir === 0 ? -1 : (state.camDir === 2 ? 1 : 0);
@@ -3405,6 +3441,7 @@
   function startHauntWarning() {
     var h = state.haunt;
     h.phase = 'warning';
+    h.missed=false;
     h.pinned=false;h.focus=h.still=0;
     h.timer = window.Malam?.easy ? 6.2 : 4.2-.6*state.danger;
     h.dir = state.account.sent==='raka'||state.chapter?.memory>=3?(state.camDir+1)%3:Math.floor(Math.random()*3);
@@ -3433,7 +3470,7 @@
 
     if (state.activeView === 'camera') {
       updateCameraUI();
-      dom.camStatusMsg.textContent = 'jangkrik berhenti. cari arahnya lalu tembak flash.';
+      dom.camStatusMsg.textContent = 'jangkrik berhenti. cek '+DIR_OBJECTS[h.dir]+' lewat kamera belakang.';
     } else {
       showPush({
         app: 'KAMAR 07',
@@ -3447,6 +3484,14 @@
 
   function handleEntityStrike() {
     var h = state.haunt;
+    var target=DIR_OBJECTS[h.dir];
+    var report=state.activeView!=='camera'?'ia masuk dari '+target+'. buka kamera saat sinyal hilang.':
+      state.camMode==='front'?'aku malah memotret diriku. pakai kamera belakang!':
+      state.camDir!==h.dir?'ia di '+target+', bukan di '+DIR_OBJECTS[state.camDir]+'. ikuti panah.':
+      state.flashCooldown>0?'kilat belum terisi. jangan buang jepretan.':
+      'sudah pas di '+target+'. tekan FLASH tanpa menunggu fokus.';
+    h.strikeReport=report;
+    h.missed=false;
     state.sanity = Math.max(0, state.sanity - 50);
     updateHomeHUD();
 
@@ -3470,7 +3515,7 @@
     showPush({
       app: 'TENANG MENIPIS',
       title: 'sesuatu barusan menyentuhmu',
-      text: 'napasmu tersengal. jangan terlambat membuka kamera lagi.',
+      text: report,
       urgent: true,
       target: 'camera'
     });
@@ -3889,7 +3934,9 @@
       dom.endingBadge.textContent = 'ENDING 3/4 • LAYAR PADAM';
       dom.endingTitle.textContent = 'tertelan gelap';
       if (dom.endingTip) {
-        dom.endingTip.textContent = 'catatan bertahan: begitu jangkrik berhenti, segera buka kamera, ikuti arah suara/radar merah, lalu tembak flash sebelum sosok mendekat.';
+        dom.endingTip.textContent = state.battery<=0 ?
+          'baterai habis. tahan bidikan sampai fokus terkunci agar sekali kilat cuma makan 1%.' :
+          state.haunt.strikeReport||'begitu sinyal hilang, ikuti panah di kamera belakang lalu tekan FLASH.';
         dom.endingTip.classList.remove('hidden');
       }
     }

@@ -6,7 +6,9 @@ export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
   'archipelago-wild-gp':
     '3D Three.js Nusantara animal racing! Ride 5 Indonesian mounts (Sumatran Tiger, Sumbawa Stallion, Komodo Dragon) or drive 3 chariot teams across 5 iconic tracks from Bali to Raja Ampat.',
   'age-of-war-chronicles':
-    '3D tug-of-war strategy & tower defense across 6 eras—evolve from Stone Age Dino Riders & Alpha War-Rex to Future Age Titans, build 4 base turrets, and unleash era ultimates!',
+    '3D WebGL2 Studio Edition of Age of War: Chronicles! Command 30 articulated 3D units across 6 eras with PBR lighting, Bloom, 2.5D/3D/Wide cameras, 4 base turrets, and era ultimates.',
+  'age-of-war-chronicles-2d':
+    '2D Hand-Painted HD Edition of Age of War: Chronicles! 106 custom painted sprites & backdrops on an ultra-fast Canvas2D engine—evolve across 6 eras with zero WebGL overhead on any phone or PC.',
   '8-detik':
     'Watch over your father via a cheap home camera: live audio, but the picture updates only once every 8 seconds. The terror happens between frames.',
   genggam:
@@ -52,37 +54,37 @@ export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
   'sketsa-versi-1':
     'Classic pure-Canvas2D lightweight edition of Sketsa without WebGL for older phones—still featuring full voice acting, 6 endings, touch & gamepad controls, and a separate save slot.',
   'kamar-07-ketindihan':
-    'Found-phone OS horror (boarding-house chats, landlady DMs, fake calls) blended with sleep paralysis terror, flash-camera defense, and closing your eyes.',
+    'Rina calls from two numbers. Compare the boarding-house chat with the sounds in the room. Take the key off the wardrobe and keep the door bolted until dawn.',
   'kosan-meteran-mati':
-    'Darkwood-style top-down survival with 2D flashlight shadow raycasting. Keep the prepaid power meter alive, check door knocks, and obey boarding-house taboos.',
+    'Trace the power drain to an empty room. Cross a dark hall, switch the breakers and wait for the latch before leaving cover. Footsteps can fake a retreat.',
   'hp-hilang-kamar-07':
-    'You find a cracked phone left by a missing tenant. Crack the PIN, read final messages, wipe fogged photos, play voice notes, and repel entities with the flash.',
+    'Someone is answering messages on Raka’s missing phone. Wipe condensation from his photos, compare timestamps and decide who gets Laras’s files.',
   'cctv-pos-ronda':
-    'Monitor 6 grainy 12 FPS analog security cameras around a neighborhood night post while guarding the watchtower window from creeping anomalies.',
+    'Check six camera feeds against neighborhood reports. Choose a floodlight or a wooden alarm to drive intruders back. None of the cameras cover your window.',
   'gang-buntu-0200':
-    'Pure-code 2.5D first-person raycaster without WebGL! Walk home through a looping midnight alley, smack your flickering flashlight, and think twice before turning 180°.',
+    'The main road is only 160 meters away. Read the street signs, uncover marks in the dark and let the footsteps pass without looking back.',
   'ketindihan-0230':
-    'Awake at 02:30 AM and unable to move. Shift your gaze between door, wardrobe, window, and ceiling; hold to shut your eyes whenever a shadow closes in.',
+    'The clock in Grandma’s room reads 2:30. Move a finger, control your breathing and test the room each time you think you have woken up.',
   'gema-bunker-belanda':
-    '100% pitch darkness! Emit Lidar sonar pulses to map bunker walls and 3 rusted keys—but every echo lures a blind hunter. Throw pebbles and crouch to survive.',
+    'Clap to reveal a flooded bunker and its three steel keys. Every sound maps the route for you and gives a blind hunter a lead.',
   'sightjack-bangsal-13':
-    'Sneak through Hospital Ward 13 for 3 elevator fuses. Hold Sense to hijack the Faceless Nurse’s 2.5D vision—and see the exact second she looks at your back.',
+    'See the ward through the nurse’s eyes. Break contact and slip away before she reaches your last known position. Three fuses power the emergency lift.',
   'shift-kamar-jenazah':
-    '01:00–04:00 AM morgue shift at Melati Hospital. Inspect temperature tags, shrouds, and camphor across 3 tables to deduce which corpse is no longer empty.',
+    'Six cold lockers and one permanent seal. Check wristbands, scars and temperature readings before committing. A drawer can move while your back is turned.',
   'meja-jelangkung-lilin':
-    'Sit across from a hooded entity in a turn-based candle-wager ritual. Use incense, coarse salt, cracked mirrors, and charms across 3 rounds or Kliwon Mode!',
+    'Count the slats, watch the shadows and call a bluff by candlelight. Draw for yourself to steal a turn or risk a flame by passing the next draw across the table.',
   'kereta-terakhir-06':
-    'Wake aboard a midnight train bound for nowhere. Spot 10 terrifying window-reflection anomalies, duck during tunnel blackouts, and reach the locomotive brake!',
+    'Compare the carriage with its reflection. Check passengers who share a name, return lost belongings and reach the emergency brake in the locomotive.',
   'siaran-996fm-malam':
-    'Late-night forest radio operator (00:00–04:30). Tune an analog FM dial with live oscilloscope, filter 14 human vs spectral callers, and block hijacked broadcasts.',
+    'Two voices share one phone line. Match a reply to the code on the tape, put the right caller on air and talk them home before someone hijacks the frequency.',
   'lingkaran-lilin-coop':
-    'Pass-and-play co-op for 2–6 friends on one phone! One player is secretly Possessed and snuffs candles by night—debate, sense auras, and expose them in time.',
+    'Pass one device between 2–6 players or play solo against bots. Keep three candles burning, compare alibis and work out whose hand blackened the wick.',
   'alas-roban-0100':
-    'Drive at 1 AM through the fog-choked Alas Roban forest road (KM 0–10). Manage high beams, check the rearview mirror for a backseat figure, and avoid stalling!',
+    'Your car rolls downhill on its own. Watch the brakes and fuel, decide when to pull over and remember which back seat was occupied in the mirror.',
   'angkringan-0200':
-    'Run a midnight street-food cart beside a graveyard (00:00–04:30). Brew orders, peek under the table, inspect leaf-money—serve humans and banish ghosts with prayers!',
+    'Check shoes and banknotes before brewing an order by the cemetery. Make change, protect the salt and think twice before writing a customer’s name in the debt book.',
   'petak-umpet-boneka':
-    'Midnight hide-and-seek ritual against a cursed cloth doll in an empty house. Switch hiding spots, track tiny footsteps via 3D audio, gather 3 salt packs, and strike!',
+    'Tiny footsteps cross the hall. Wedge a door, gather salt and unravel the thread on Mother’s sewing machine. The doll remembers where you hide.',
   'taman-satwa-kalang':
     '3D midnight zoo horror powered by Three.js. Explore Kalang Wildlife Park enclosures, photograph 15 mutated beasts, fire UV flashes, and gather 30 secret archive tapes.',
   'jakarta-berdarah':

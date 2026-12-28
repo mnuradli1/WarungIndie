@@ -178,10 +178,36 @@ const senses17 = (() => {
       else key.innerHTML = desk17.icon("ear") + "<span>" + caption + "</span>";
     }
     hideElement17(contact,!(held||search)||!available());
-    if (contact.hidden) return;
-    if(enclosure?.answer&&!enclosure.done){
-      showText17(contact,enclosure.answer);
-      contact.classList.toggle("urgent",enclosure.beats===2);
+    const reply=!contact.hidden && enclosure?.answer && !enclosure.done;
+    const answering=!!(reply && enclosure.listening);
+    if(!answering && contact.hasAttribute("data-reply")){
+      contact.removeAttribute("data-reply");
+      contact.style.removeProperty("--beat");
+    }
+    if(contact.hidden)return;
+    const paired=classLine17.caption();
+    contact.classList.toggle("paired17",!!paired);
+    contact.classList.toggle("correction17",!!reply&&!answering);
+    if(paired){
+      contact.classList.remove("urgent");
+      showText17(contact,paired);
+      return;
+    }
+    if(reply){
+      const b=enclosure;
+      showText17(contact,b.answer);
+      contact.classList.toggle("urgent",b.beats===2);
+      if(answering){
+        if(contact.dataset.reply!==String(b.beats))contact.dataset.reply=b.beats;
+        const second=rollCall17.secondTap(b.id);
+        // Fill to the second tap. Let it run out over the real response
+        // interval. Steady mode uses two discrete lamp states instead.
+        const f=reduce?b.beats*.5:b.beats<2?b.hearing/second:
+          1-(b.hearing-second)/rollCall17.releaseWindow(run.difficulty);
+        const value=String(Math.max(0,Math.min(1,Math.round(f*100)/100)));
+        if(contact.style.getPropertyValue("--beat")!==value)
+          contact.style.setProperty("--beat",value);
+      }
       return;
     }
     const who = nearest(),
@@ -538,18 +564,22 @@ const borrowed17=(()=>{
     const hint=$("hint");
     const reading=fieldHands.reading && unlocked() && valid() &&
       !readout17.hint && !senses17.held && index<0;
-    ready=reading && n===size && stamina>=18 && !flareActive() && !survivalLure();
+    const free=reading&&classLine17.free(run.route);
+    ready=reading && n===size && (free||stamina>=18) && !flareActive() && !survivalLure();
     if(reading)readout17.hint=n<size?"FOOTSTEPS  "+n+" / 8":
-      stamina<18?"REST · 18 STAMINA":!ready?"LURE ACTIVE":usePrompt17()+" REPLAY STEPS";
+      !free&&stamina<18?"REST · 18 STAMINA":!ready?"LURE ACTIVE":usePrompt17()+" REPLAY STEPS"+(free?" · FREE":"");
     hint.classList.toggle("borrow17",!!reading);
     $("use").classList.toggle("echoReady",!!ready);
   }
   function cast(){
     if(!ready || !fieldHands.reading || !valid() || !unlocked() || n!==size ||
-       stamina<18 || flareActive() || survivalLure())return false;
+       (stamina<18&&!classLine17.free(run.route)) || flareActive() || survivalLure())return false;
     fieldHands.lower();ready=false;
     run.stats.rewinds=(run.stats.rewinds||0)+1;
-    stamina-=18;
+    if(classLine17.free(run.route)){
+      run.route.pairUsed17=true;
+      saveShift(true);
+    }else stamina-=18;
     index=size;next=time+.12;showing=0;
     witness=active && species!==2 && distance(p,hunter)<19
       ? {x:p.x,z:p.z,actor:hunter,range:distance(p,hunter)}:null;

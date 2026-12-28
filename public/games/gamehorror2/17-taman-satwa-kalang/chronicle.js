@@ -302,6 +302,16 @@ Object.assign(shots, {
     "“Thank you for waiting on the platform.”",
   ],
 });
+let ticketPlus17;
+function ticketReel17(){
+  if(!replayClip){
+    ticketPlus17=!!run?.plus;
+    try{localStorage.setItem("kalang.ticketPlus",JSON.stringify(ticketPlus17))}catch{}
+  }else ticketPlus17??=readLocal("kalang.ticketPlus");
+  cuts.true=ticketPlus17===true
+    ? ["rewind", "sever", "secondTicket", "sisterRoad", "empty"]
+    : ["rewind", "sever", "sisterRoad", "empty"];
+}
 cuts.true = ["rewind", "sever", "sisterRoad", "empty"];
 
 const keeperCenter = { x: 6, z: -251 },
@@ -336,9 +346,6 @@ function chronicleReset(retry, data) {
       defeated: false,
     };
   }
-  cuts.true = run.plus
-    ? ["rewind", "sever", "secondTicket", "sisterRoad", "empty"]
-    : ["rewind", "sever", "sisterRoad", "empty"];
 }
 function nextTape() {
   if (!run?.archive) return null;

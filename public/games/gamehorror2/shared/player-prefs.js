@@ -61,7 +61,7 @@ function check(name,label){
 function range([key,label]){
  return '<label class="np-range">'+label+'<input type="range" min="0" max="100" name="'+key+'" aria-label="'+label+'"><output></output></label>';
 }
-window.NightPlayerPrefs=function({trigger,options,fullscreen,save}){
+window.NightPlayerPrefs=function({trigger,options,fullscreen,save,captionsOnly}){
  if(dialog.open)return;
  const m=window.Malam,id=Number(m.id),[place,ink]=desk[id-1];
  const won=read('malam.relic.'+id)==='1'||window.Patrol?.stats(read,id)?.lastVictory?.won;
@@ -74,8 +74,9 @@ window.NightPlayerPrefs=function({trigger,options,fullscreen,save}){
   '<div class="np-scroll"><div>'+
     check('gentle','<span class="np-strong">Redam kejutan</span>')+
     '<p class="np-note">Mengurangi guncangan, kilatan dan suara kejut. Getaran ikut mati. Sebagian kilatan masih terlihat.</p>'+
-    '<div class="np-label">Suara</div>'+Object.entries(tracks).map(range).join('')+
-    check('subtitles','Teks dialog')+check('phone','Speaker HP · persempit stereo')+
+    '<div class="np-label">Suara</div>'+(captionsOnly?
+      '<p class="np-note" id="np-captions-only">Peramban ini tidak mendukung Web Audio. Teks dialog tetap menyala selama kamu main di sini.</p>':
+      Object.entries(tracks).map(range).join('')+check('subtitles','Teks dialog')+check('phone','Speaker HP · persempit stereo'))+
   '</div><div><div class="np-label">Gambar dan kontrol</div>'+
     '<label><select name="quality" aria-label="Kualitas gambar">'+
      '<option value="auto">Otomatis</option><option value="eco">Hemat · 30 fps</option>'+
@@ -107,7 +108,7 @@ window.NightPlayerPrefs=function({trigger,options,fullscreen,save}){
    return fields.quality.value!==initialQuality||fields.plus&&fields.plus.checked!==m.plus||fields.cut&&fields.cut.checked!==m.cut;
  }
  function display(){
-   for(const k of Object.keys(tracks))fields[k].nextElementSibling.value=fields[k].value;
+   if(!captionsOnly)for(const k of Object.keys(tracks))fields[k].nextElementSibling.value=fields[k].value;
    for(const name of ['still','dim','haptics'])fields[name].disabled=fields.gentle.checked;
    const reload=reloadRequired();
    note.textContent=reload?'Menu akan dimuat ulang.':'Berlaku di 16 kisah pada peramban ini.';

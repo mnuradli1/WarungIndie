@@ -10,7 +10,7 @@ night.volume = 0.42;
 cry.volume = 0.46;
 breath.volume = 0;
 function play(a) {
-  a.play().catch(() => {});
+  if(!a.muted)a.play().catch(() => {});
 }
 function roar(rate = 1) {
   cry.pause();
@@ -275,7 +275,7 @@ function resume() {
   $("hud").hidden = false;
   $("screen").hidden = $("sound").hidden = true;
   lock();
-  ambience.begin();
+  if(!muted)ambience.begin();
   play(night);
   play(breath);
   play(lament);
@@ -1031,6 +1031,7 @@ function update(dt) {
   }
   grid17.tick();
   borrowed17.tick();
+  classLine17.tick(dt);
   senses17.track();
   const chase = !bossActive() && !inRide() && !enclosure && active &&
     !hidden && stun <= 0 && grace <= 0;
@@ -1193,6 +1194,7 @@ function update(dt) {
       if (tell && (!readout17.hint || stalk17.state==="brace")) readout17.hint=tell;
       $("hint").classList.toggle("counter17",!!tell && readout17.hint===tell);
       borrowed17.hud();
+      classLine17.hud();
       senses17.hud();
       desk17.update();
     }
@@ -1324,6 +1326,7 @@ function render(yieldForMenu=false) {
   predatorsRender(t);
   trialRender(t);
   openingFrame(t);
+  line18.frame(t,menu);
   senses17.pose();
   // The lamp has a broad reflector. Anchor its throw at ten metres and
   // flatten the near falloff so the keeper can read wood, skin and fur.

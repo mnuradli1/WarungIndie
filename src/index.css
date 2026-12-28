@@ -2,6 +2,10 @@
 
 /* During a night game the achievement belongs in the fixed player rail.
    A full-size card covered both the flash and the hold-to-hide button. */
+body:has([data-night-covered]) [data-achievement] {
+  visibility: hidden;
+  pointer-events: none;
+}
 body:has([data-night-display]) [data-achievement],
 body:has([data-night-dock]) [data-achievement] {
   top: 8px;

@@ -98,6 +98,9 @@ const habitatLife17 = (() => {
         c.restore();
       }
     });
+    // Some polyhedra carry a seam past U=1. Decode the full [0,2]
+    // interval before sampling, preserving the original clamp at the edge.
+    atlas.repeat.set(2,2);
     const m = new T.MeshLambertMaterial({ vertexColors: true, map: atlas });
     m.onBeforeCompile = (s) => {
       s.uniforms.hlWind = wind;
@@ -109,19 +112,23 @@ const habitatLife17 = (() => {
           "#include <begin_vertex>",
           `
         #include <begin_vertex>
-        float angle = hlTime*1.72 + life.y;
-        transformed.z += life.x*hlWind*(sin(angle)+.31*sin(1.71*angle));
-        hlLamp = life.z*(1.+hlWind*.09*sin(angle*1.9));
+        // Keep positions precise. Decode bounded colour, sway and relay
+        // attributes once per vertex, before lighting and interpolation.
+        vec3 motion=life*vec3(1./32767.,1./512.,1./512.);
+        vColor.rgb*=2.;
+        float angle = hlTime*1.72 + motion.y;
+        transformed.z += motion.x*hlWind*(sin(angle)+.31*sin(1.71*angle));
+        hlLamp = motion.z*(1.+hlWind*.09*sin(angle*1.9));
         // Each side of the keeper lane has its own contact. One knock
         // closes one side. Two close both. The reply runs to the cabinet.
-        if(life.z>30.){
-          float state=life.z==hlSignal.x ? hlSignal.y : 0.;
-          bool lit=state>1.5 || (state>.5 && life.y<0.);
+        if(motion.z>30.){
+          float state=motion.z==hlSignal.x ? hlSignal.y : 0.;
+          bool lit=state>1.5 || (state>.5 && motion.y<0.);
           hlLamp=lit?1.7:0.;
           if(lit){
             vColor.rgb=state<2.5?vec3(1.,.45,.063):state==4.?vec3(.61,.29,.99):vec3(.08,.92,.63);
             if(state==3.&&hlWind>0.){
-              float f=fract(hlSignal.z*.79-abs(life.y)*.105);
+              float f=fract(hlSignal.z*.79-abs(motion.y)*.105);
               hlLamp=.81+2.35*smoothstep(.43,1.,f);
             }
           }
@@ -1306,15 +1313,28 @@ const habitatLife17 = (() => {
     }
     canopy();
     const g = new T.BufferGeometry();
-    for (const [key, array, n] of [
-      ["position", pos, 3],
-      ["color", rgb, 3],
-      ["uv", uv, 2],
-      ["life", life, 3],
-    ])
-      g.setAttribute(key, new T.Float32BufferAttribute(array, n));
+    // Use signed/unsigned 16-bit attributes for every static channel
+    // except positions. The bundled Three r160 exports only the float
+    // subclass, whose direct base is the generic BufferAttribute.
+    const Attribute=Object.getPrototypeOf(T.Float32BufferAttribute);
+    const channel=(key,src,Type,count,k,normalize=true)=>{
+      const dst=new Type(src.length);
+      for(let i=0;i<src.length;i++)dst[i]=Math.round(src[i]*k);
+      g.setAttribute(key,new Attribute(dst,count,normalize));
+    };
+    g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
     g.setIndex(main.concat(fine));
     g.computeVertexNormals();
+    channel("normal",g.attributes.normal.array,Int16Array,3,32767);
+    channel("color",rgb,Uint16Array,3,32767.5);
+    channel("uv",uv,Uint16Array,2,32767.5);
+    const motion=new Int16Array(life.length);
+    for(let i=0;i<life.length;i+=3){
+      motion[i]=Math.round(life[i]*32767);
+      motion[i+1]=Math.round(life[i+1]*512);
+      motion[i+2]=Math.round(life[i+2]*512);
+    }
+    g.setAttribute("life",new Attribute(motion,3));
     g.computeBoundingSphere();
     const mesh = new T.Mesh(g, (material ??= finish()));
     mesh.name = "Keeper rounds / " + names[id];
@@ -1355,5 +1375,13 @@ const habitatLife17 = (() => {
       );
     }
   }
-  return { frame };
+  function prepare(pen){
+    const site=pensides.find(s=>s.pen===pen);
+    if(!site.mesh){
+      build(site);
+      site.mesh.visible=false;
+    }
+    return site.mesh;
+  }
+  return { frame, prepare };
 })();

@@ -87,8 +87,28 @@ export function orientationLabel(game: Game, device: DeviceClass, lang: UiLang):
   return lang === 'en' ? 'Touch Ready' : 'Siap Sentuh';
 }
 
+const NIGHT_EN: Record<string, string> = {
+  'kamar-07-ketindihan': 'Tap the wardrobe key. Drag to look around or lift the phone to read your messages.',
+  'kosan-meteran-mati': 'Hold Maju to walk, tap Toleh to turn. When wet footsteps approach, turn off the torch and hold Sembunyi.',
+  'hp-hilang-kamar-07': 'Read the lock-screen alerts before entering the PIN. Wipe the fog from each photo to uncover writing.',
+  'cctv-pos-ronda': 'Tap any of the six camera feeds. When the glass rattles, switch to the window and hold the curtain shut.',
+  'gang-buntu-0200': 'Hold Jalan to walk. If you hear footsteps behind you, stop, kill the light and hold your breath.',
+  'ketindihan-0230': 'Tap Gerak Jari slowly. When pinned, hold Pejamkan and tap Atur Napas three times with your other thumb.',
+  'gema-bunker-belanda': 'Move with the stick. Tap Tepuk to map the walls, then face a side passage before throwing a stone.',
+  'sightjack-bangsal-13': 'Use the stick to move. Hold Sight-Jack for a quick look. The action button changes as you approach an object.',
+  'shift-kamar-jenazah': 'Select a locker and open it. Find two clues in the same drawer, then check the wristband again before sealing it.',
+  'meja-jelangkung-lilin': 'Tap Tanya to ask a question. Compare the reply with the shadow and the remaining slats before choosing a target.',
+  'kereta-terakhir-06': 'Tap Intip Kaca to check the reflection. Mark each mismatch. Hold Menunduk when the lights go out.',
+  'siaran-996fm-malam': 'Drag the tuner. Compare the call transcript with the waveform before tapping Terima On-Air.',
+  'lingkaran-lilin-coop': 'Choose Solo or pass one device among 2–6 players. Hold the seal to read your role privately, then cover it before passing.',
+  'alas-roban-0100': 'The car moves on its own. Hold Kiri or Kanan to steer, Rem to brake and Spion to check the back seat.',
+  'angkringan-0200': 'Tap Intip Kolong and Cek Bayar first. For human customers, prepare the order and count back the change.',
+  'petak-umpet-boneka': 'Tap a room name and collect the salt. Hold Sembunyi when the steps get close. Watch your remaining breath.',
+};
+
 /** Ringkasan 1 baris kontrol inti sesuai perangkat agar pemain langsung paham sebelum frame 1. */
 export function quickControlsHint(game: Game, device: DeviceClass, lang: UiLang): string {
+  if (NIGHT_EN[game.id] && (device !== 'desktop' || lang === 'en')) return lang === 'en' ? NIGHT_EN[game.id] : game.deviceNote;
   const orient = preferredOrientation(game);
   if (device === 'mobile' || device === 'tablet') {
     if (orient === 'portrait') {

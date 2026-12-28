@@ -50,6 +50,7 @@
     { match: 'gameshorror3/genggam', id: 'genggam' },
     { match: 'gameshorror3/8-detik', id: '8-detik', storage: '8detik.v1' },
     { match: 'senjustudio/archipelago-wild-gp', id: 'archipelago-wild-gp', storage: 'archipelago_wild_gp_save_v1' },
+    { match: 'senjustudio/age-of-war-chronicles-2d', id: 'age-of-war-chronicles-2d', storage: 'aow_chronicles_record_v1' },
     { match: 'senjustudio/age-of-war-chronicles', id: 'age-of-war-chronicles', storage: 'aow_chronicles_record_v1' }
   ];
 
@@ -66,18 +67,32 @@
   function post(payload) {
     if (!isEmbedded) return;
     try {
-      window.parent.postMessage(Object.assign({ source: 'warungindie-bridge', gameId: gameId }, payload), '*');
+      window.parent.postMessage(Object.assign({ source: 'warungindie-bridge', gameId: gameId }, payload),
+        night && location.origin !== 'null' ? location.origin : '*');
     } catch (e) {}
   }
 
   function wireBackLinks() {
-    if (!isEmbedded || (night && !playerConnected)) return;
-    var links = document.querySelectorAll('a[href*="../index.html"]');
+    if (!isEmbedded && !night) return;
+    var links = document.querySelectorAll('a[href*="../index.html"],a[data-wi-detail]');
     links.forEach(function (a) {
       if (a.getAttribute('data-wi-exit') === 'true') return;
-      a.setAttribute('data-wi-exit', 'true');
       a.textContent = night && a.closest('.start-top-row,.splash-top') ? '← Warung' : '← Kembali ke WarungIndie';
       a.setAttribute('aria-label','Kembali ke WarungIndie');
+      if (night) {
+        // Game files opened directly or in a third party embed do not have
+        // an anthology landing page. Fall back to the real catalog entry.
+        a.href = '/g/' + gameId + '/';
+        a.setAttribute('data-wi-detail','');
+        if (isEmbedded && !playerConnected) {
+          a.target = '_blank';
+          a.rel = 'noopener';
+        }
+        if (!isEmbedded || !playerConnected) return;
+        a.removeAttribute('target');
+        a.removeAttribute('data-wi-detail');
+      }
+      a.setAttribute('data-wi-exit', 'true');
       a.addEventListener('click', function (ev) {
         ev.preventDefault();
         post({ type: 'WI_EXIT_TO_STORE' });
@@ -180,6 +195,7 @@
       if (ev.source !== window.parent || ev.origin !== location.origin) return;
       if (!playerConnected) {
         playerConnected = true;
+        if (isEmbedded) document.documentElement.dataset.wiNight = 'active';
         wireBackLinks();
       }
     }
@@ -195,10 +211,14 @@
     }
     if (data.type === 'WI_CAPTURE_SNAPSHOT') {
       try {
-        var canvases = Array.prototype.slice.call(document.querySelectorAll('canvas'));
+        // Only a title's public scene is shareable. A large desktop backdrop
+        // must never win by area, nor a notebook, PIN clue or private roster.
+        var canvases = night && night.publicCanvas ? [night.publicCanvas()] :
+          Array.prototype.slice.call(document.querySelectorAll('canvas:not([data-room-side]):not([data-room-part])'));
         var best = null;
         var bestArea = 0;
         canvases.forEach(function (c) {
+          if (!c) return;
           var r = c.getBoundingClientRect();
           var area = r.width * r.height;
           if (area > bestArea && c.width > 0 && c.height > 0) {

@@ -1291,6 +1291,7 @@
       book.found=true;
       book.open=false;
       state.journey.lastTicket=index;
+      window.Malam?.reply?.(3,SEATS[index].pan);
       state.journey.taps[index]++;
       var stamp=book.order[state.carriage/2-1];
       book.stamps.push(stamp);
@@ -1640,10 +1641,11 @@
       return;
     }
 
-    var matched = null;
+    var matched = null, marked = null;
     for (var i = 0; i < state.anomalies.length; i++) {
       var a = state.anomalies[i];
-      if (a.spotted && state.anomalies.length > 1) continue;
+      // Prefer a new target where a strap overlaps a window. Keep the old
+      // mark for feedback if nothing else is under the fingertip.
       if (a.type === 'cursed_led') {
         if (sy >= 28 && sy <= 92 && wx >= 38 && wx <= 246) matched = a;
       } else if (a.type === 'inverted_strap') {
@@ -1657,7 +1659,7 @@
       } else {
         var seatX = SEATS[a.seatIndex].x;
         if (sy >= 84 && sy < 250 && Math.abs(wx - seatX) <= 44) {
-          if (!state.reflectMode && !(state.glassEcho>0)) {
+          if (!a.spotted && !state.reflectMode && !(state.glassEcho>0)) {
             state.tapPulse = { x: sx, y: sy, t: 0.45, ok: false };
             showBanner('tekan intip kaca dulu untuk memastikan bayangannya.', 'warn', 2.2);
             if (global.TrainAudio) global.TrainAudio.playFocusClick(false);
@@ -1666,9 +1668,11 @@
           matched = a;
         }
       }
+      if (matched && matched.spotted) { marked = matched; matched = null; }
       if (matched) break;
     }
 
+    if (!matched) matched=marked;
     if (matched) {
       state.tapPulse = { x: sx, y: sy, t: 0.72, ok: true };
       if (!matched.spotted) {
@@ -1679,6 +1683,7 @@
         state.anomaliesSpotted++;
         var info = ANOMALY_INFO[matched.type] || { name: 'anomali' };
         var pan = SEATS[matched.seatIndex] ? SEATS[matched.seatIndex].pan : 0;
+        if (occupant?.anomalyType && matched.type===occupant.anomalyType) window.Malam?.reply?.(1,pan);
         if (global.TrainAudio) {
           global.TrainAudio.playPelogNote(2, pan);
           global.TrainAudio.vibrate(45, 'light');
@@ -1694,7 +1699,8 @@
         showBanner('terdeteksi: ' + info.name + (remaining ? '. satu lagi bersembunyi.' : '. tekan usir di stasiun.'), 'danger', 3.4);
         setStatusText(remaining ? 'Belum semua ditandai.' : 'Entitas ditandai.');
       } else {
-        showBanner('sudah ditandai. tekan usir di stasiun agar ia turun.', 'warn', 2.0);
+        var more=state.anomalies.some(function(a){return !a.spotted;});
+        showBanner(more?'Sudah ditandai. Cari satu lagi sebelum usir.':'Sudah ditandai. Tekan usir di stasiun.', 'warn', 2);
       }
       updateHUD();
       return;
@@ -1703,7 +1709,13 @@
     state.tapPulse = { x: sx, y: sy, t: 0.42, ok: false };
     if (sy >= 84 && sy <= 284) {
       if (state.reflectMode || state.glassEcho>0) {
-        showBanner('pantulan di kursi ini terlihat wajar...', '', 1.6);
+        // A real commuter flinches at the knock, mirrored by the glass.
+        // This is only local feedback, never a verdict on the whole car.
+        var seat=SEATS.findIndex(function(item){return Math.abs(wx-item.x)<=41;});
+        var person=state.passengers[seat];
+        if(person && person.present && sy<250)person.knockAt=state.time;
+        showBanner(sy>=250?'Tidak ada jejak di situ. Periksa kaca dan pegangan.':
+          seat<0?'Ketuk tepat di kaca kursi.':'Pantulan '+SEATS[seat].label+' wajar. Periksa tanda lain.', '', 1.8);
       } else {
         showBanner('aktifkan intip kaca untuk memeriksa bayangan jendela.', '', 1.8);
       }
@@ -1773,6 +1785,7 @@
         if (hadSpotted) {
           state.sanity = Math.min(100, state.sanity + 12);
           showBanner('ia turun ke peron berkabut (+12 tenang). gerbong sekarang bersih.', 'safe', 3.4);
+          window.Malam?.reply?.(2,-.42);
         } else {
           state.sanity = Math.max(1, state.sanity - 12);
           showBanner('turun tanpa diperiksa (−12 tenang). ketuk tandanya dahulu lain kali.', 'warn', 3.4);
@@ -3495,7 +3508,7 @@
     var calm=trainMotion.matches||global.NightOptions?.still;
     var watch=state.reflectBlend>.52?1:0;
     var blink=calm?0:Math.max(0,1-Math.abs((state.time+p.phase)%4.3-.18)/.12);
-    var shut=brace>.6||blink>.46;
+    var shut=brace>.6||blink>.46||(!calm&&state.time-(p.knockAt??-1)<.16);
     // A saccade or a blink swaps one tiny cached cel. Six states per
     // passenger at most, shared between the seat and the window pane.
     var gaze=watch?1-p.seatIndex:0;
@@ -3538,6 +3551,7 @@
       : state.tunnelState==='blackout'?Math.max(0,Math.min(1,state.tunnelTimer/.7)):0;
     brace=brace*brace*(3-2*brace);
     if(still){breathe=0;brace=state.tunnelState==='open'?0:1;}
+    var startled=still?0:Math.max(0,1-(state.time-(p.knockAt??-1))/.78);
     var lead=p.seatIndex===0?-1:1;
     var startle=still?brace:Math.sin(brace*Math.PI)*.25+brace;
     var turn=lead*(startle*3+(still?0:Math.sin(state.swayPhase+p.phase)*.85));
@@ -3588,7 +3602,7 @@
     }
     // A glance toward the watching player, chin tucked before the blackout.
     g.save();
-    g.translate(turn-(p.seatIndex-1)*state.reflectBlend,2+breathe*.3+brace*3);
+    g.translate(turn-(p.seatIndex-1)*state.reflectBlend+lead*startled*3,2+breathe*.3+brace*3-startled*4);
     var lean=still?0:Math.sin(state.time*1.17+p.headTilt*33);
     g.rotate(p.headTilt*(1-state.reflectBlend)+lean*.038+brace*(p.phase>3?.21:-.21));
     showCommuterFace(g,p,brace);
@@ -3598,7 +3612,7 @@
     for(var arm=-1;arm<=1;arm+=2){
       g.save();g.scale(arm,1);g.lineCap='round';g.lineJoin='round';
       var front=arm===lead, ear=p.seatIndex!==1;
-      var raise=front?brace:0;
+      var raise=front?Math.max(brace,startled*.54):0;
       var arc=raise*(1-raise)*4;
       var wristX=8+(ear?6:-1)*raise+arc*9+(!front&&brace?(p.style.bag?0:7)*brace:0);
       var wristY=64-(ear?48:44)*raise-(!front&&p.style.bag?brace*11:0);
@@ -3939,6 +3953,10 @@
 
   // ==================== EVENT BINDINGS ====================
   function bindEvents() {
+    window.Malam?.dialogueWhen?.(()=>state.screen==='game' && !state.paused &&
+      state.carriage>1 && state.scarePhase==='none' && state.tunnelState==='open' &&
+      state.tunnelTimer>3 && !state.transitionLock && !state.isDucking && !state.reflectMode &&
+      !state.identity && !state.past && !state.ticket?.open && !state.ticket?.audit);
     window.Malam?.incident?.(function(event) {
       if (state.screen!=='game' || !state.journey || state.carriage===1) return;
       if(event.rare)state.journey.deadClerk=true;

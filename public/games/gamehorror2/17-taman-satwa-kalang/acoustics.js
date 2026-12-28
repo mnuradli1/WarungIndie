@@ -178,9 +178,16 @@ const ambience = (() => {
   }
   // A menu gesture can request its two small samples before the park loads.
   // Share the pending decode as well as the buffer across both audio contexts.
+  function unpack(data) {
+    if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data);
+    // Avoid an intermediate array of one JS value per compressed byte.
+    const bin=atob(data),bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return bytes;
+  }
   function decode(name, audio) {
     if (decoding[name]) return decoding[name];
-    const bytes = Uint8Array.from(atob(recordings[name]), (c) => c.charCodeAt(0));
+    const bytes = unpack(recordings[name]);
     delete recordings[name];
     decoding[name] = audio.decodeAudioData(bytes.buffer)
       .then((buf) => (samples[name] = buf))
@@ -695,7 +702,7 @@ const ambience = (() => {
     if(!ctx)return;
     const epoch = voiceEpoch;
     line = key;
-    const bytes = Uint8Array.from(atob(clip.data), (c) => c.charCodeAt(0));
+    const bytes = unpack(clip.data);
     ctx
       .decodeAudioData(bytes.buffer)
       .then((buf) => {
@@ -901,7 +908,7 @@ const ambience = (() => {
   }
   let previous = -1, side = 1;
   function frame() {
-    if (!ctx || mode !== "play") return;
+    if (!ctx || muted || mode !== "play") return;
     if (death || bossActive() || scare > 0) sequence = [];
     while (sequence.length && time >= sequence[0].at) {
       const cue = sequence.shift();

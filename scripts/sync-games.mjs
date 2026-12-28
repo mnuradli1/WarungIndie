@@ -294,7 +294,7 @@ function guardEarlyFit(gamesDir) {
 }
 guardEarlyFit(gh1Target);
 
-// 2b. Sync game 3D standalone di folder D:\SENJUSTUDIO (Archipelago Wild GP, Age of War: Chronicles, dll.)
+// 2b. Sync game standalone di folder D:\SENJUSTUDIO (Archipelago Wild GP, Age of War 3D & 2D HD, dll.)
 const SENJU_STANDALONE_GAMES = [
   {
     id: 'archipelago-wild-gp',
@@ -304,7 +304,13 @@ const SENJU_STANDALONE_GAMES = [
   },
   {
     id: 'age-of-war-chronicles',
-    sourceDir: 'War of The Worlds',
+    sourceDir: 'War of The Worlds/age-of-war-3d',
+    distSubdir: 'dist',
+    rewriteRootPaths: false,
+  },
+  {
+    id: 'age-of-war-chronicles-2d',
+    sourceDir: 'War of The Worlds/age-of-war-2d',
     distSubdir: 'dist',
     rewriteRootPaths: false,
   },

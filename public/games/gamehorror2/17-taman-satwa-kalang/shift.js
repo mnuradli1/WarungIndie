@@ -261,9 +261,11 @@ function saveShift(force = false) {
 function loadShift(data) {
   run = {
     ...data.notes,
-    traces: [...data.notes.traces],
+    traces: [...new Set(data.notes.traces.filter(i=>Number.isInteger(i)&&i>=0&&i<witnesses.length))],
+    plates17: Array.isArray(data.notes.plates17)?data.notes.plates17.slice(0,3):[],
     photos: new Map(data.notes.photos),
   };
+  run.read18=(run.read18|0)&run.traces.reduce((mask,i)=>mask|(1<<i),0);
   for (let [id, photo] of run.photos) {
     if (
       !pens.has(id) ||

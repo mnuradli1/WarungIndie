@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 import { GAMES, PLAYABLE_GAMES } from '../data/games';
+import { nightGame } from '../lib/useNightFrame';
 import { detectDeviceClass, type DeviceClass } from '../lib/device';
 import { fetchPublicStats, trackEvent } from '../lib/analytics';
 import {
@@ -174,6 +175,7 @@ const STORAGE_KEY = 'warungindie_store_v7';
 const defaultLibrary: Record<string, LibraryEntry> = {
   'archipelago-wild-gp': { gameId: 'archipelago-wild-gp', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'age-of-war-chronicles': { gameId: 'age-of-war-chronicles', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'age-of-war-chronicles-2d': { gameId: 'age-of-war-chronicles-2d', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
   '8-detik': { gameId: '8-detik', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   genggam: { gameId: 'genggam', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
   hitung: { gameId: 'hitung', addedAt: '2026-12-24', ownedEdition: 'web-free', playtimeSeconds: 0 },
@@ -410,9 +412,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Listen to WarungIndie Bridge SDK postMessage events from embedded games
   useEffect(() => {
+    const localGames = new Set(GAMES.filter(g => nightGame(g.playUrl)).map(g => g.id));
     const onMessage = (ev: MessageEvent) => {
       const data = ev.data;
       if (!data || data.source !== 'warungindie-bridge') return;
+      if (localGames.has(data.gameId)) {
+        if (ev.origin !== location.origin || !ev.source) return;
+        const frames = document.querySelectorAll<HTMLIFrameElement>('iframe[data-night-game]');
+        if (!Array.from(frames).some(f => f.contentWindow === ev.source && f.dataset.nightGame === data.gameId)) return;
+      }
 
       if (data.type === 'WI_EXIT_TO_STORE') {
         closeWebGame();

@@ -256,7 +256,7 @@
       speechOut.gain.value=visibility.gain.value;
       speechOut.connect(closeSpeech);
     }
-    var speech=null, bufferVO=null, waiting=false;
+    var speech=null, bufferVO=null, waiting=false,listening=false;
     var dialogue=prefs ? prefs.voice/100 : 1;
     var recording=global.MalamRecording;
     function stopSpeech(){
@@ -272,10 +272,22 @@
     var echoes=[],scoreGain=ctx.createGain();
     scoreGain.gain.value=0;
     scoreGain.connect(focus);
-    function startSpeech(outcome){
+    // When a useful footstep or attack begins under an incidental line, give
+    // back the centre of the mix quickly and keep its subtitle for the reader.
+    function makeSpace(){
+      if(!speech?.ambient)return;
+      var soft=quiet||listening||tension>=(speech.soft?.57:.76);
+      if(soft===speech.soft)return;
+      speech.soft=soft;
+      var gain=speech.volume.gain,now=ctx.currentTime;
+      gain.cancelScheduledValues(now);
+      gain.setTargetAtTime(speech.level*(soft?.19:1),now,soft?.041:.24);
+      global.dispatchEvent(new CustomEvent('malam:talking',{detail:!soft}));
+    }
+    function startSpeech(outcome,location){
       if(!dialogue || muted || inactive || document.hidden || ctx.state==='closed')return;
       const ambient=outcome>=2;
-      if(ambient && (quiet || waiting || ctx.state!=='running' || ctx.currentTime<silenceUntil))return;
+      if(ambient && (quiet || listening || waiting || ctx.state!=='running' || ctx.currentTime<silenceUntil))return;
       if(speech && speech.ambient && !ambient)stopSpeech();
       if(speech)return;
       var relay=Number.isInteger(outcome),buffer=relay?echoes[outcome]:bufferVO;
@@ -294,12 +306,13 @@
       const clearRoom=reflectSpeech(ctx,volume,visibility,ambience*(remote?.57:sheltered?.36:1),prefs?.phone);
       var pan=remote && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       if(pan){
-        var side=(ambient?(outcome%2?1:-1):id===5||id===15?-1:1)*(prefs?.phone?.24:1);
-        pan.pan.setValueAtTime((outcome===1?.84:.42)*side,ctx.currentTime);
-        pan.pan.linearRampToValueAtTime((id===6||outcome===1?-.32:.12)*side,ctx.currentTime+buffer.duration);
+        var placed=ambient&&Number.isFinite(location);
+        var side=(placed?location:ambient?(outcome%2?1:-1):id===5||id===15?-1:1)*(prefs?.phone?.24:1);
+        pan.pan.setValueAtTime((placed?.64:outcome===1?.84:.42)*side,ctx.currentTime);
+        pan.pan.linearRampToValueAtTime((placed?.45:id===6||outcome===1?-.32:.12)*side,ctx.currentTime+buffer.duration);
         volume.connect(pan);pan.connect(speechOut);
       }else volume.connect(speechOut);
-      speech={source:source,volume:volume,ambient};
+      speech={source:source,volume:volume,ambient,level:volume.gain.value,soft:false};
       global.dispatchEvent(new CustomEvent('malam:talking',{detail:true}));
       source.onended=function(){
         source.disconnect();tone.disconnect();volume.disconnect();
@@ -318,6 +331,7 @@
     // Keep fine detail when calm. Leave room for directional warnings under pressure.
     var lastLevel = -1;
     function update() {
+      makeSpace();
       var target = quiet ? 0 : ambience * profile.volume * (1 - tension * 0.72) * (sheltered ? 0.54 : 1);
       if(speech)target*=.29;
       var intensity=Math.max(tension,global.Malam?.pressure||0);
@@ -373,7 +387,10 @@
       });
     }
     if(gameplay && recording && entry){
-      var owner={start:startSpeech,stop:stopSpeech};
+      var owner={start:startSpeech,stop:stopSpeech,
+        get voiceless(){return muted||!dialogue},
+        listening(value){listening=value;makeSpace()}
+      };
       narrator=owner;
       if(dialogue)global.PatrolLines?.forEach((line,i)=>decode(line.data,b=>echoes[i]=b));
       if(dialogue)global.NightTakes?.[entry.dataset.encounter*1]?.forEach((line,i)=>decode(line.data,b=>echoes[2+i]=b));
@@ -606,5 +623,9 @@
       }
     };
   }
-  global.AntologiMix = { create: create, impactBus, impactLevel, stage, narrate: narrate, cut: cut, dialogueBed: dialogueBed,relay:i=>narrator?.start(i) };
+  global.AntologiMix = {create,impactBus,impactLevel,stage,narrate,cut,dialogueBed,
+    relay:(i,pan)=>narrator?.start(i,pan),
+    get voiceless(){return narrator?.voiceless},
+    listening:value=>narrator?.listening(value)
+  };
 })(window);

@@ -107,9 +107,11 @@ const gait17 = (() => {
     const posture = field17.stance;
     const fast = playerSprinting && !posture;
     const calm = campaignNight() === -2;
-    fraction +=
-      meters /
-      (fast ? (calm ? 1.86 : 2.36) : [calm ? 1.27 : 2.04, 1.64, 1.13][posture]);
+    // Listen shortens the stride along with the speed. At a quiet walk
+    // the next shoe lands after roughly half a second, even on a low FPS phone.
+    const stride = senses17.held ? [.84,.68,.51][posture] :
+      fast ? (calm ? 1.86 : 2.36) : [calm ? 1.27 : 2.04, 1.64, 1.13][posture];
+    fraction += meters / stride;
     if (fraction < 1) return false;
     fraction %= 1;
     last = time;
