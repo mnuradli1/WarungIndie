@@ -55,6 +55,381 @@
   // Relief portraits. Sculpt the facial planes in head space once per pose,
   // then light the surface normals with a single off-axis source.
   var portraitCache = Object.create(null);
+  // All accessories use head coordinates. This function is also passed to
+  // the portrait worker and must not read camera state, time or Math.random.
+  function dressActor(c,place,kind,pose,seed) {
+    if(kind==='pocong'&&place!==2)return;
+    c.lineJoin=c.lineCap='round';
+    var pi=Math.PI,i,j,x,y,a,s,t,u,dx,dy;
+    var bone='#ddcfab',soot='#120f10',iron='#6b7d7d',gold='#a17a41';
+    function bead(x,y,w,h,col,ang){
+      c.beginPath();c.ellipse(x,y,w,h,ang||0,0,pi*2);c.fillStyle=col;c.fill();
+    }
+    function band(x,y,X,Y,base,mid,edge){
+      var g=c.createLinearGradient(x,y,X,Y);
+      g.addColorStop(0,base);g.addColorStop(.43,mid);g.addColorStop(1,edge);return g;
+    }
+    function line(color,w,p,fill){
+      c.beginPath();c.moveTo(p[0],p[1]);
+      for(var n=2;n<p.length;n+=2)c.lineTo(p[n],p[n+1]);
+      if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+      if(w>0){c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+    }
+    function wire(color,w,p){
+      c.beginPath();c.moveTo(p[0],p[1]);
+      for(var n=2;n<p.length;n+=6)c.bezierCurveTo(p[n],p[n+1],p[n+2],p[n+3],p[n+4],p[n+5]);
+      c.strokeStyle=color;c.lineWidth=w;c.stroke();
+    }
+    function rivet(x,y,r){
+      bead(x,y,r*1.29,r*.77,soot);bead(x-.007,y-.011,r,r*.54,iron);
+      bead(x-.016,y-.022,r*.52,r*.22,bone);
+    }
+    switch(place){
+      // Tattered nightwear and the room key, threaded through one ear.
+      case 1:
+        for(i=0;i<58;i++){
+          x=-.8+i*.027;y=-.27-.12*x*x+.14*x+hash2(i,seed)*.041;
+          wire(i%7?'#090809ec':'#362922e0',.018+hash2(47,i)*.025,
+            [x*.61+.23,-.816,x+.1,-.67,x-.057,-.39,x,y]);
+        }
+        wire('#463127',.043,[-.79,-.18,-.98,-.27,-1,-.04,-.93,.08]);
+        c.save();c.translate(-.93,.08);c.rotate(.18-pose*.09);
+        wire(gold,.034,[.015,0,.13,.04,.078,.123,.006,.125,-.11,.117,-.083,.039,.015,0]);
+        line('#5f411e',.017,[0,.106,0,.39,.14,.399,.132,.331,.088,.324,.088,.292,.132,.288,.13,.255,.065,.255,.065,.115],band(-.02,0,.13,0,'#563420','#deaf61','#8b572d'));
+        line(bone,.012,[.014,.13,.014,.373]);c.restore();
+        // Edge of the pillow pressed into the cheek, uneven ladder stitch.
+        for(i=0;i<10;i++){x=.25+i*.058;y=.51*x-.044+Math.sin(x*8)*.019;
+          line('#956858a8',.018,[x-.022,y+.013,x+.018,y-.008])}
+        break;
+      // The shroud is held by the same two colours of frayed service wire
+      // that run into the meter box. The strands fan out at the winding.
+      case 2:
+        if(kind!=='pocong')break;
+        for(i=0;i<17;i++){
+          a=(i-8)*.049;t=i%3;
+          wire(i%4?'#96886172':'#352c2300',.015,[-.07,-.72,a*.58,-.97,a,-.98,a*1.17,-1.02-hash2(i,6)*.12]);
+        }
+        for(i=0;i<6;i++){
+          y=-.855+i*.029;
+          wire(i<3?'#0d1519':'#300c0aff',.054,[-.36,y,.01,y+.081,.21,y,.34,y-.023]);
+          wire(i<3?'#42575a':'#974622',.013,[-.32,y-.014,.01,y+.064,.17,y,.31,y-.039]);
+        }
+        s=[.17,-.72,.68,-.673,.99,-.09,1.033,.13,1.07,.35,.916,.529,.791,.409,.54,.17,.92,.07,1.113,.388];
+        wire('#140e0eea',.09,s);wire('#8b4129',.044,s);wire('#faae626e',.013,s);
+        for(i=0;i<6;i++)wire(i%2?'#a76841':'#ecae65',.011,[1.11,.387,1.19,.42,1.035+i*.041,.49,1.011+i*.053,.52+hash2(2,i)*.07]);
+        for(i=0;i<4;i++)wire(i%2?'#ac936577':'#383120ed',.022+i*.008,[-1,-.32+i*.022,-1.39,.3,-.39,.793+i*.021,.62,.588]);
+        break;
+      // The caller's image is fractured at the same corner as the phone.
+      case 3:
+        for(i=0;i<6;i++){
+          a=pi*i*.33+.16;
+          x=.74;y=.212;
+          for(j=0;j<5;j++){
+            dx=x+(.12+hash2(j,seed)*.05)*Math.cos(a);
+            dy=y+.085*Math.sin(a);
+            if(Math.abs(dx)>1.23||dx<.19||dy<.002)break;
+            line('#040811b8',.022,[x,y,dx,dy]);line('#bde4f2a0',.008,[x,y-.008,dx,dy-.007]);
+            if(j===2)line('#bde4f278',.009,[dx,dy,dx+.04,dy-.086,dx+.099,dy-.12]);
+            x=dx;y=dy;
+          }
+        }
+        for(i=0;i<18;i++){
+          y=-.57+hash2(i,168)*1.28;x=-1.09+hash2(i,14)*.92;dx=.38+hash2(i,127)*.77;
+          line(i%2?'#88b1ff42':'#d74b6c3d',i%3?.008:.018,[x,y,x+dx,y]);
+        }
+        c.save();c.globalCompositeOperation='source-atop';
+        for(i=0;i<3;i++){
+          y=[-.37,.206,.46][i];x=i%2?-.061:.043;
+          c.save();c.beginPath();c.rect(-1.42,y,2.84,.021+.024*i);c.clip();
+          c.resetTransform();c.drawImage(c.canvas,Math.round(x*c.canvas.width),0);c.restore();
+        }c.restore();
+        break;
+      // Analogue camera. A glass lens fits into the left orbit, the cable
+      // disappears under the parting and loops behind the right ear.
+      case 4:
+        s=[-.621,-.079,-.84,-.126,-.6,-.663,-.98,-.547,-1.22,-.486,-1.37,-.211,-1.15,.084,-.7,.76,-1.63,.271,-1.39,.944];
+        wire('#0a0909',.1,s);wire('#383637',.014,s);
+        wire('#77726b77',.022,[.49,-.585,.82,-.661,1.484,-.081,1.14,.477,.88,.98,.89,.345,1.22,.223]);
+        c.save();c.translate(-.442,-.054);c.scale(1,.57);
+        u=band(-.34,-.1,.285,.32,'#e2d8b4','#605f53','#140f0f');
+        bead(0,0,.306,.306,'#040305');bead(0,0,.272,.272,u);
+        bead(0,0,.213,.213,'#070909');
+        for(i=0;i<7;i++){a=2*pi*(i+.17)/7;bead(.17*Math.sin(a),.17*Math.cos(a),.023,.023,i===pose?'#f5eaad':'#6b897f')}
+        bead(-.061,-.073,.051,.021,'#ffffffab',-.38);
+        bead(.028,.03,.021,.021,'#f07344');c.restore();
+        break;
+      // The alley smells of jasmine. Five-petalled flowers darken from
+      // white to tobacco brown down the braid. Printed border on the hood.
+      case 5:
+        for(s=-1;s<=1;s+=2){
+          u=[-.04*s,-.77,.73*s,-.9,1.14*s,-.28,1.118*s,.054,1.144*s,.368,.98*s,.684,1.285*s,1.13];
+          wire('#141111',.335,u);wire('#433735',.224,u);wire('#1e1614',.172,u);
+          for(i=0;i<19;i++){
+            t=i/19;x=s*(t<.47?.035+1.08*Math.sin(t*pi*1.08):1.09+.12*t*t);
+            y=-.77+Math.pow(t,1.63)*1.82;
+            bead(x,y,.043,.019,i%3?'#a38c6195':'#ede4c788',s*(t-.18)*2);
+            bead(x,y,.019,.01,'#0e0d0d');
+          }
+        }
+        for(i=0;i<10;i++){
+          x=.882+.09*Math.sin(i*1.7)+i*.017;y=-.303+.113*i;
+          for(j=0;j<5;j++){
+            a=j*1.257+i;
+            bead(x+.085*Math.cos(a),y+.05*Math.sin(a),.064,.036,
+              ['#ede4ca','#b1ad99','#7b7359','#b4a07b','#705444'][Math.min(4,Math.floor(i*.34+hash2(i,j)*1.6))],a);
+          }
+          bead(x,y,.046,.023,i<6?'#aa7c41':'#352525');
+        }
+        break;
+      // The seamstress. A single tarnished needle, wound red thread and a
+      // seam gathered visibly tighter on the side of her crooked smile.
+      case 6:
+        for(i=0;i<32;i++){
+          t=hash2(i,22);x=-.62-.35*t;
+          wire(i%3?'#978d8374':'#cec5ad8e',.007+t*.011,
+            [-.11-.17*t,-.861+t*.1,x+.21,-.74,x-.12,-.39,x-.044,.23+.44*hash2(i,23)]);
+        }
+        s=[.64,-.284,1.77,-.61,.41,.56,1.18,.4,1.43,.351,1.487,-.303,1.159,-.476];
+        wire('#290b09',.035,s);wire('#b23521',.017,s);
+        line('#493733',.01,[1.15,-.534,1.208,-.516,.732,.216],band(1.17,-.526,.755,.17,'#565f68','#d5cfbc','#676e75'));
+        bead(1.16,-.492,.013,.035,soot,.56);
+        for(i=0;i<8;i++){
+          y=-.29+i*.105;x=.59-.2*y-.068*Math.sin(9*y);
+          if(i===2||i===3)continue;
+          bead(x-.089,y+.022,.023,.014,'#1d0d0a');bead(x+.106,y-.024,.023,.014,'#1d0d0a');
+          wire('#843328',.028,[x-.089,y+.022,x-.044,y-.039,x+.018,y-.063,x+.106,y-.024]);
+          line('#d9896385',.01,[x-.07,y+.005,x-.025,y-.032]);
+        }
+        break;
+      // Blind under the silt. The rusted diaphragm over his mouth has
+      // stopped lifting. The grille echoes the pump regulator in the bunker.
+      case 7:
+        if(kind!=='corpse')break;
+        for(i=-1;i<=1;i+=2){
+          wire('#1c2529',.13,[.38*i,.44,.93*i,.23,.8*i,-.04,.99*i,-.31]);
+          wire('#6c695b',.014,[.38*i,.407,.93*i,.204,.8*i,-.072,.99*i,-.344]);
+          for(j=0;j<6;j++){
+            x=i*(.247+j*.08);y=-.1+Math.sin(j*.9)*.028;
+            wire(j%2?'#677572c7':'#8b9a90c2',.029,[x,y,x+.065,.011,x-.02,.023,x+.04,.074+hash2(i,j)*.189]);
+          }
+          wire('#040a0b',.078,[.15*i,-.127,.32*i,-.015,.6*i,-.124,.746*i,-.052]);
+          rivet(.76*i,.154,.072);
+        }
+        c.save();c.translate(0,.406+.037*pose);c.scale(1,.565);
+        var brass=band(-.57,-.52,.31,.63,'#3f3427','#ae9060','#241c1a');
+        bead(0,0,.658,.596,'#141518');bead(0,0,.614,.537,brass);bead(0,0,.531,.481,'#302f2a');
+        bead(0,0,.433,.404,'#0d1111');
+        for(i=-3;i<=3;i++){
+          dx=Math.sqrt(.17-.012*i*i);
+          line('#7c7562',.032,[-dx,.108*i,dx,.108*i]);
+          line('#312620',.02,[-dx,.108*i+.025,dx,.108*i+.025]);
+        }
+        for(i=0;i<27;i++){
+          a=2*pi*i/27;
+          line('#554f42',.016,[.421*Math.cos(a),.395*Math.sin(a),.246*Math.cos(a),.219*Math.sin(a)]);
+        }
+        for(i=0;i<8;i++){
+          a=i*pi/4;x=.524*Math.cos(a);y=.461*Math.sin(a);
+          bead(x,y,.038,.038,'#201c17');bead(x-.011,y-.018,.02,.02,'#c1a16c');
+        }
+        for(i=0;i<41;i++){
+          a=hash2(398,i)*2*pi;t=.434+.135*hash2(392,i);
+          bead(t*Math.cos(a),t*.9*Math.sin(a),.037,.056,i%2?'#94451a6e':'#1428255b');
+        }
+        c.restore();break;
+      // Bleached gauze over both eyes. Crossed selvages, fraying selvage
+      // ends and a displaced cap pin are legible even in the 72px cast.
+      case 8:
+        if(kind!=='suster')break;
+        s=band(-1,0,1,0,'#231b17','#a9a794','#322224');
+        for(i=0;i<3;i++){
+          t=i===2?-.061:.083;y=-.15+i*.117;
+          line('#120d0e7a',.023,[-.98,y-t-.12,.945,y+t-.1,.943,y+t+.018,.03,y+.074,-.97,y-t+.033],s);
+          for(j=0;j<7;j++){
+            a=y-.111+j*.021;
+            wire(j%2?'#31252045':'#fff1cc32',.012,[-.947,a-t,-.24,a+.04,.42,a+.008,.917,a+t]);
+          }
+        }
+        for(i=0;i<74;i++){
+          x=.472+.22*(hash2(i,4)-hash2(i,21));y=-.1+hash2(i,87)*.218;
+          bead(x,y,.02+.05*hash2(i,44),.017+hash2(i,58)*.029,'#39131139');
+        }
+        for(i=0;i<8;i++)wire('#d8ceb497',.009,[-.92+i*.011,.128,-1,.228,-.82,.192,-.96+hash2(6,i)*.25,.258+hash2(2,i)*.181]);
+        line('#929481',.029,[-.83,-.588,-.088,-.62,.912,-.509]);
+        rivet(-.705,-.61,.07);break;
+      // Frost fans out from one temple. The lips still show the two ends
+      // of the mortuary thread when the jaw drops.
+      case 9:
+        if(kind!=='corpse')break;
+        for(i=0;i<18;i++){
+          a=-1.96+hash2(i,9)*3.49;x=-.764;y=-.243;
+          for(j=0;j<6;j++){
+            dx=x+Math.cos(a)*(.054+hash2(i,j)*.062);
+            dy=y+Math.sin(a)*.063;
+            if(dx<-.82||dy>-.117&&dx>-.66)break;
+            line('#b7dae5a3',.013,[x,y,dx,dy]);
+            line('#f6fefa84',.007,[x,y,x+.062*Math.cos(a-.83),y+.036*Math.sin(a-.83)]);
+            x=dx;y=dy;
+          }
+        }
+        for(i=0;i<4;i++){
+          x=i*.146-.22;y=.36+.17*x*x;
+          line('#191820',.024,[x-.04,y-.057,x+.01,y+(pose===2?.34:.116),x+.068,y-.039]);
+          bead(x-.04,y-.056,.027,.018,soot);bead(x+.011,y+(pose===2?.34:.116),.027,.017,soot);
+        }
+        break;
+      // Three turns of rattan and the red knot that binds the effigy.
+      case 10:
+        for(i=0;i<3;i++){
+          y=-.565+.073*i;
+          wire('#25180e',.102,[-1.054,y,-.66,y+.053,.13,y+.144,.956,y+.007]);
+          wire('#93622d',.065,[-1.054,y,-.66,y+.053,.13,y+.144,.956,y+.007]);
+          for(j=0;j<21;j++){
+            x=-1+j*.093;t=y+.078*(1-x*x);
+            line(j%3?'#dfb47898':'#30180fa6',.021,[x,t+.022,x+.058,t-.025]);
+          }
+        }
+        for(i=0;i<6;i++){
+          x=.63+i*.05;
+          wire(i%2?'#832a14':'#4a1107',.063,[x,-.571,x+.1,-.516,x-.03,-.385,x-.08,-.268]);
+        }
+        wire('#ab301b',.033,[.674,-.331,1.236,-.4,.67,.115,1.07,.487]);
+        for(i=0;i<39;i++){
+          y=-.91+.33*hash2(i,374);x=-.42+hash2(i,14)*.88;
+          line(i%4?'#5c341e':'#ba8751',.012,[x*.72,-.525,x,y,x+.18*(hash2(i,33)-.5),y-.084]);
+        }
+        break;
+      // The last ticket punch leaves a crescent of punched holes in a face
+      // with no reflection. Dirty water on the window splits the light.
+      case 11:
+        if(kind!=='corpse')break;
+        for(i=0;i<6;i++){
+          x=.5+.131*Math.cos(i*.715);y=.007+i*.073;
+          bead(x-.018,y+.009,.082,.043,'#a0aa99');
+          bead(x,y,.085,.044,'#03060a');
+          bead(x+.005,y-.012,.068,.028,'#101214');
+        }
+        c.save();c.globalCompositeOperation='source-atop';
+        for(i=0;i<14;i++){
+          x=-.6+i*.135;
+          line(i%3?'#d0eafe14':'#a8eaff31',i%3?.019:.071,[x-.076,-.817,x-.75,.91]);
+        }
+        c.restore();
+        wire('#21242a',.058,[-.83,-.22,-.797,-.482,-.493,-.71,.116,-.718]);
+        wire('#b692566c',.027,[-.83,-.245,-.797,-.507,-.493,-.738,.116,-.746]);
+        break;
+      // One worn studio cup. Oxide tape passes through the grinning
+      // mouth twice, with just one sharp reflection on its outer edge.
+      case 12:
+        wire('#181415',.124,[-1.144,.05,-1.38,-1.326,1.12,-1.4,1.13,-.085]);
+        wire('#574940',.024,[-1.163,.05,-1.392,-1.36,1.143,-1.395,1.176,-.085]);
+        c.save();c.translate(-1.029,-.063);c.rotate(.137);
+        bead(.02,.023,.257,.307,'#151111');
+        bead(0,0,.226,.263,band(-.23,.17,.124,-.193,'#4b362b','#171414','#9e937a'));
+        bead(-.03,0,.153,.207,'#191516');
+        for(i=-4;i<5;i++)line('#72594b',.012,[-.105,.032*i,.041,.032*i-.018]);
+        rivet(.008,-.225,.055);rivet(.011,.221,.049);c.restore();
+        u=[-1.14,.154,-1.231,.321,-1.483,.762,-1.014,.876,-.688,.955,-.839,.528,-1.283,.639,-1.512,.696,-1.012,1.259,-.741,1.28];
+        wire('#060607',.067,u);wire('#433626',.015,u);
+        u=[.161,.366,.294,.564,1.43,.29,1.177,.812,.909,1.268,.451,.658,.93,.54,1.544,.388,.646,1.051,.683,1.3];
+        wire('#030407',.091,u);wire('#452c21',.054,u);
+        wire('#cb9578aa',.009,[.32,.446,.615,.506,1.241,.438,1.205,.71]);
+        wire('#8c5e3ba8',.013,[.74,.912,.904,1.04,1.207,.853,1.169,.737]);
+        break;
+      // A wick burned flush with the skin. Milky rivulets carry little
+      // islands of soot down the left cheek, away from the two live coals.
+      case 13:
+        var tallow=band(-.71,.12,.7,-.37,'#554034','#bcac8a','#4e3e31');
+        line('#45342a57',.021,[-.681,-.49,-.532,-.661,-.311,-.755,-.227,-.81,.133,-.862,.229,-.746,.472,-.683,.685,-.481,.635,-.348,.437,-.366,.37,-.46,-.195,-.364,-.518,-.38],tallow);
+        for(i=0;i<11;i++){
+          x=[-.745,-.642,-.579,-.401,-.255,-.151,.026,.17,.364,.566,.706][i];t=hash2(i,211);
+          y=i===1?.687:i===6?.143:i===10?.267:-.18-.25*t;
+          u=[x*.682,-.605,x+.042,-.416,x-.047,y-.122,x,y];
+          wire('#3628224e',.056+.076*t,u);wire(tallow,.041+.067*t,u);
+          bead(x,y,.023+.032*t,.025+.019*t,tallow);
+          wire('#f7f1d596',.013,[x*.712,-.579,x+.007,-.416,x-.079,y-.122,x-.01-.018*t,y-.028]);
+          bead(x-.019,y-.005,.012,.013,'#fffcdd87');
+        }
+        wire('#a77a5280',.031,[-.47,.443,-.191,.459,.067,.412,.341,.41]);
+        bead(.022,-.814,.172,.044,'#33251d');
+        wire('#150f0e',.052,[0,-.812,-.097,-.927,.154,-.953,.093,-1.047]);
+        bead(.093,-1.043,.027,.021,'#86442c');bead(.078,-1.054,.015,.009,'#da8952');
+        for(i=0;i<55;i++){
+          x=hash2(i,521)-.5;y=.192*(.5-hash2(i,124));
+          bead(.02+.64*x,-.779+y,.01+.028*hash2(i,137),.009,'#2e24236b');
+        }
+        break;
+      // Light breaks inside embedded safety glass. One tiny double
+      // reflection catches the headlights as the passenger leans forward.
+      case 14:
+        for(i=0;i<19;i++){
+          x=(i-9)*.084;y=.63*x-.187+hash2(451,i)*.051;
+          dx=.028+.12*hash2(i,651);dy=.03+.097*hash2(i,67);
+          if(Math.abs(y+.077)<.065&&Math.abs(x-.37)<.23)continue;
+          line('#a8c9c44f',.011,[x,y,x+dx,y+.01,x+.4*dx,y+dy],i%2?'#85989244':'#3046538a');
+          if(i%3===0)line('#e9e1cda1',.014,[x,y,x+.45*dx,y+dy]);
+        }
+        for(i=0;i<24;i++){
+          x=hash2(i,37)*1.92-1;y=-.6+hash2(i,381)*1.19;
+          bead(x,y,.011+hash2(i,721)*.018,.018+hash2(i,774)*.04,'#6d8c9352',.085);
+          bead(x-.006,y+.012,.012,.005,'#e6ddc693');
+        }
+        for(i=0;i<2;i++){
+          x=-.687+.104*i;y=-.573+i*.029;
+          bead(x,y,.094,.051,'#f2b53324');bead(x,y,.044,.019,'#ecd7a5');
+        }
+        break;
+      // A singed headcloth. Other guests only carry the fly ash, not
+      // the regular midnight guest's batik.
+      case 15:
+        if(kind==='old_woman'){
+          u=[-1.114,-.205,-.66,-.78,.83,-.53,1.138,-.27];
+          wire('#12100e',.392,u);wire('#48301a',.295,u);
+          for(i=0;i<22;i++){
+            x=-1+i*.098;y=-.491+.219*x*x+.05*x;
+            line('#281b138f',.014,[x-.082,y,x,y-.062,x+.051,y,x,y+.06],i%2?'#9f7536':'#6a4226');
+            bead(x-.007,y,.029,.022,'#402616');
+          }
+          line('#241614',.015,[.832,-.41,1.29,-.715,1.32,-.462,1.166,-.273,1.475,-.047,.887,-.16],band(.998,-.22,1.306,-.514,'#281a12','#64442b','#2c1e19'));
+        }
+        for(i=0;i<26;i++){
+          x=.612+hash2(376,i)*.535;y=-.306+hash2(i,453)*1.023;
+          bead(x,y,.055,.031,'#f2812524');bead(x,y,.016,.008,i%5?'#a3441e':'#fcc485');
+        }
+        break;
+      // Porcelain fixed with brass staples. Velvet ribbon, machine-cut
+      // fringe and the last lengths of the missing eye's cross stitches.
+      case 16:
+        if(kind!=='boneka')break;
+        for(i=0;i<81;i++){
+          x=(i-40)*.022;t=hash2(i,719);
+          y=-.318+.043*Math.cos(4*x)-.024*t;
+          wire(i%7?'#160e0edc':'#4b3332',.026+t*.017,[x*.55,-.833,x*.98,-.724,x+.09,-.469,x,y]);
+          if(i%2)line('#d8c2ad2b',.011,[x+.02,-.465,x-.011,y-.021]);
+        }
+        c.save();c.translate(-.707,-.607);c.rotate(-.183);
+        for(i=-1;i<=1;i+=2){
+          c.save();c.scale(i,1);
+          line('#221115',.021,[0,0,.381,-.194,.497,-.091,.493,.104,.341,.147],band(.075,-.117,.41,.069,'#2f0e10','#962a2b','#490f16'));
+          wire('#42131a',.033,[.071,-.012,.15,-.012,.284,-.076,.436,-.046]);
+          wire('#c67b6e8c',.01,[.041,.021,.161,.024,.364,.098,.458,.085]);
+          c.restore();
+        }
+        bead(0,0,.133,.092,'#340e13');bead(.011,0,.105,.072,'#7c151c');
+        rivet(.008,-.012,.062);c.restore();
+        for(i=-1;i<=1;i+=2){
+          line('#442520',.03,[.248,-.08+i*.101,.646,-.08-i*.099]);
+          line('#a35f4e',.011,[.248,-.09+i*.101,.646,-.09-i*.099]);
+          bead(.248,-.08+i*.101,.032,.019,'#100f0d');bead(.646,-.08+i*.099,.032,.019,'#100f0d');
+        }
+        for(i=0;i<4;i++){
+          x=.55+.071*i;y=.183+.065*i;
+          line('#3a2726',.043,[x-.089,y+.046,x+.046,y-.039]);
+          line('#aa8768',.018,[x-.087,y+.045,x+.042,y-.042]);
+        }
+        break;
+    }
+  }
   function bakePortrait(archetype, frame, sizeOpts) {
     var kind = archetype || 'kuntilanak';
     var f = frame || 0;
@@ -63,11 +438,9 @@
     var place=(sizeOpts && sizeOpts.place)||encounter||0;
     var key = [kind, f, W, H].join('/')+(place && place!==encounter?'/'+place:'');
     if (portraitCache[key]) return portraitCache[key];
-    var canvas = typeof document==='undefined' ? new OffscreenCanvas(W,H) : document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    var ctx = canvas.getContext('2d');
-    var img = ctx.createImageData(W, H), data = img.data;
+    // The relief is numerical. A worker without OffscreenCanvas can still
+    // compute every texel and hand the buffer over without a copy.
+    var data = new Uint8ClampedArray(W*H*4);
     var doll = kind === 'boneka', veil = kind === 'pocong', old = kind === 'old_woman';
     var nurse = kind === 'suster', dead = kind === 'corpse', dark = kind === 'shadow';
     var beast = kind === 'genderuwo';
@@ -93,32 +466,54 @@
     if(place===13){span*=1.17;gape*=.15}
     if(place===14)eyeX=.37;
     if(place===15){span*=1.1;gape*=.6;eyeX=.47}
+    // Alter the planes under the skin, keeping the orbit centres in the same
+    // head coordinates that the tracking and flinch animation uses.
+    var jawSlope=doll?.03:beast?.13:old?.44:dead?.32:.36;
+    var crown=.87,chin=doll?.685:.8,cheek=.083,nasal=doll?.07:.17;
+    var snarl=beast?.16:-.047,smile=doll?.55:old?.59:dead?-.17:veil?.02:.1;
+    var browRidge=.118, noseWidth=1, chinOffset=0, lockLength=1;
+    if(!dark&&!beast)switch(place){
+      case 1: chin=.725;cheek=.114;jawSlope=.16;smile=.38;lockLength=.64;break;
+      case 2: jawSlope=.04;chin=.87;noseWidth=1.26;browRidge=.166;break;
+      case 3: chin=.94;chinOffset=.17;jawSlope=.51;smile=-.06;snarl=.14;lockLength=.83;break;
+      case 4: crown=.96;jawSlope=.6;chin=.98;nasal=.201;smile=.5;snarl=.18;break;
+      case 5: chin=.69;cheek=.151;jawSlope=.03;snarl=-.21;noseWidth=1.28;lockLength=.56;break;
+      case 6: chin=.92;chinOffset=-.22;jawSlope=.55;cheek=.146;nasal=.215;smile=.16;snarl=-.16;break;
+      case 7: jawSlope=.12;chin=.84;nasal=.22;browRidge=.186;break;
+      case 8: crown=.91;chin=.825;noseWidth=.79;smile=-.06;snarl=.06;lockLength=.6;break;
+      case 9: chin=.76;jawSlope=.06;browRidge=.086;cheek=.055;nasal=.134;break;
+      case 10: crown=.97;chin=.89;jawSlope=.14;browRidge=.182;smile=.68;snarl=.216;lockLength=.78;break;
+      case 11: crown=.81;chin=.96;jawSlope=.46;chinOffset=.17;noseWidth=.83;nasal=.249;snarl=.13;break;
+      case 12: crown=.91;chin=.75;smile=.61;snarl=.087;cheek=.135;noseWidth=.81;lockLength=.48;break;
+      case 13: crown=.84;chin=.86;jawSlope=.54;browRidge=.044;nasal=.097;smile=-.24;snarl=0;break;
+      case 14: crown=.8;chin=.79;jawSlope=.06;cheek=.133;smile=-.11;snarl=-.198;chinOffset=.3;break;
+      case 15: chin=.72;jawSlope=.12;nasal=.22;smile=.27;noseWidth=1.18;if(old)lockLength=.38;break;
+      case 16: if(doll){chin=.713;nasal=.043;cheek=.164;browRidge=.036;smile=.77;lockLength=.67}break;
+    }
     var rough = old ? 1.5 : dead || veil ? 1.25 : doll ? 0.26 : 0.72;
     function sq(x) { return x*x; }
     function hill(x, y) { return Math.exp(-x*x-y*y); }
     function lip(x) {
-      var arch = doll ? 0.55 : old ? 0.59 : dead ? -0.17 : veil ? 0.02 : 0.1;
-      return 0.364 - arch*x*x + 0.009*Math.cos(x*28) + (beast ? 0.16 : -0.047)*x;
+      return 0.364 - smile*x*x + 0.009*Math.cos(x*28) + snarl*x;
     }
     var x,y,i,u,v,a,b;
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       i = y*W+x;
       var dx = (x+0.5)/W*2-1, dy = ((y+0.5)/H-0.45)*2.5;
       v = rows[i] = dy*ct - dx*st + pitch;
-      u = cols[i] = (dx*ct + dy*st)/span + 0.033*Math.sin(v*6+seed) + (f===1 ? 0.055 : 0)*v;
-      a = Math.abs(u);
       var jaw = Math.max(0, v-0.08);
-      var hv = v < 0 ? 0.87 : (doll ? 0.685 : 0.8) + gape*0.62;
-      var angleJaw=doll?.03:beast?.13:old?.44:dead?.32:.36;
-      var radius = sq(u*(1+jaw*angleJaw))+sq(v/hv);
+      u = cols[i] = (dx*ct + dy*st)/span + 0.033*Math.sin(v*6+seed) + (f===1 ? 0.055 : 0)*v - chinOffset*jaw;
+      a = Math.abs(u);
+      var hv = v < 0 ? crown : chin + gape*0.62;
+      var radius = sq(u*(1+jaw*jawSlope))+sq(v/hv);
       if (radius >= 1) continue;
       var z = Math.sqrt(1-radius)*0.62;
       if (old || dead) z -= 0.074*hill((a-0.74)*7,(v+0.19)*6);
       if (beast) z += 0.19*hill(u*1.9,(v-0.26)*7) + 0.094*hill((a-0.45)*3,(v+0.07+a*0.34)*12);
       var ey = v+0.066+(u>0 ? 0.013 : -0.01)+(a-eyeX)*0.08;
-      var nose = u + 0.025*Math.sin(v*9);
+      var nose = (u + 0.025*Math.sin(v*9))/noseWidth;
       // Superciliary arch, orbital cavity, cheek, temporal hollow and chin.
-      z += 0.118*hill((a-0.42)*3.2,(ey+0.16-0.28*sq(a-0.46))*12);
+      z += browRidge*hill((a-0.42)*3.2,(ey+0.16-0.28*sq(a-0.46))*12);
       z -= 0.192*hill((a-eyeX)*3.5,ey*7.8);
       // Round the globe inside its orbit and raise the rim of the lower lid.
       if(a>.13 && a<.83 && Math.abs(ey)<.22 && !nurse){
@@ -127,11 +522,11 @@
         z+=.026*hill(orb,(ey-.074+.04*orb*orb)*38);
         z-=.015*hill(orb,(ey+.083-.038*orb*orb)*41);
       }
-      z += 0.083*hill((a-0.58)*3.8,(v-0.115)*9);
+      z += cheek*hill((a-0.58)*3.8,(v-0.115)*9);
       z -= (doll ? 0.01 : 0.095)*hill((a-0.55)*5,(v-0.29)*7);
       z += 0.072*hill(u*3.4,(v-0.6-gape*0.75)*11);
       // Nasal bridge, alae, columella, philtrum and nasolabial folds.
-      z += (doll ? 0.07 : 0.17)*hill(nose*7,(v-0.015)*4.4);
+      z += nasal*hill(nose*7,(v-0.015)*4.4);
       z += 0.136*hill(nose*7,(v-0.148)*16);
       z += 0.067*hill((a-0.15)*17,(v-0.174)*20);
       z -= 0.044*hill(u*18,(v-0.268)*18);
@@ -152,6 +547,7 @@
       var noise = grain*0.115 + stain*0.47;
       var edge = 1.31 - Math.max(0,-v-0.33)*0.56 + 0.075*Math.sin(v*5+seed) + stain*0.14;
       if (v > 0.7) edge += (v-0.7)*1.2;
+      if(lockLength<1)edge-=clamp((v-lockLength+.055+stain*.21)*9,0,1);
       var head = v > -0.989 + 0.31*sq(u) && a < edge;
       if (veil) {
         var wrap = 1.28-0.52*sq(v+0.01)+stain*0.15;
@@ -278,7 +674,11 @@
           var thread=Math.abs(Math.sin(32*u+my*8));
           if(thread<0.35) L=thread<0.18 ? 0.013 : 0.14;
         }
-        if(place===1){
+        if(doll){
+          var blush=hill((a-.62)*4.3,(v-.172)*8.7);
+          red+=.45*blush;green-=.55*blush;blue-=.28*blush;
+          if(ey2>-.5&&ey2<.5&&a<.65)L+=.065*(1-sockets);
+        }else if(place===1){
           // A crease runs from the corner of the pillow to the temple.
           var crease=v+.04-.51*u+.021*Math.sin(8*u)+.03*stain;
           if(u>.18&&almond>1.2&&Math.abs(crease)<.062){
@@ -294,6 +694,13 @@
           red*=.72;blue*=1.18;
           if(almond<1)L=.69-.45*almond;
           if(v>0 && v<.5 && Math.abs(a-eyeX+.04*Math.sin(v*12))<.036)L*=.12;
+        }else if(place===4){
+          if((y+f)%4===0)L*=.62;
+          if(almond<1&&u<0){L=iris>.74&&iris<1.24?.66:.011;green*=1.31}
+        }else if(place===5){
+          // Warm betel stains. A smile with a single dark gap.
+          if(a<.58&&my>-.071&&my<bottom+.047){green*=.46;blue*=.32;if(u>-.14&&u<-.018)L*=.16}
+          else if(v>-.08){red*=1.16;green*=.94;blue*=.75}
         }else if(place===6 && v>-.32 && u>.18 && almond>1.3){
           // A second set of seams, drawn tight along the cheek.
           var seam=u-.59+.2*v+.068*Math.sin(9*v);
@@ -304,23 +711,40 @@
           var ring=Math.abs(sq(u*1.6)+sq((v-.47)*2.27)-1);
           if(ring<.12&&v>.03){L*=.37;if(ring>.098)L+=.11}
           if(v>.16+stain*.3){green*=1.12;red*=.62}
+          if(almond<1.5)L*=.09;
+        }else if(place===9){
+          if(v<.03 && a>.11 && almond<1.1)L+=.24*(1-almond);
+          if(stain>.03&&v<.16&&a>.21){blue*=1.09;L+=Math.max(0,stain-.03)*(.72+grain)}
+        }else if(place===12){
+          red*=1.17;blue*=.82;
+          if(my>-.056&&my<bottom+.06&&a<.49){red*=1.3;green*=.59;blue*=.69}
         }else if(place===11){
           // Two horizontal pucker marks at the edge of the punched ticket.
           if(u<-.35 && v>.01 && v<.4 && Math.abs(Math.sin((v+u*.14)*25))<.23)L*=.4;
           if(almond<.9){L=.055+.26*almond;if(Math.abs(ey2+.005)<.009)L+=.29}
-        }else if(place===10 || place===13){
-          // Candle wax clings to the brow and runs down in uneven ridges.
+        }else if(place===10){
+          // Streaks along the grain of the shell under the table lamp.
+          var fibre=.24+.1*Math.sin(119*u-12*u*v*v+stain*7)+.11*Math.sin(65*u+4*v-stain*11);
+          L*=1+fibre;red*=1.31;green*=.79;blue*=.51;
+          if(v>-.4&&v<-.25&&grain>.46)L+=.16;
+        }else if(place===13){
+          // Solid tallow on the upper face. A long drip covers one cheek.
           var drip=v+.28-.11*stain-.19*u;
-          var rim=.46*hill((u+.59)*18,0)+.38*hill((u-.41)*23,0)+.15*hill(u*17,0);
-          if(drip<rim && v>-.74){
-            L=.34+.17*Math.sin(u*12)+noise*.48+(rim-drip<.02 ? .22 : 0);
-            red=1;green=.76;blue=.43;
+          var ridge=.82*hill((u+.61)*12,0)+.53*hill((u-.51)*16,0)+.22*hill(u*17,0);
+          if(drip<ridge && v>-.74){
+            L=.46+.092*Math.sin(u*12)+noise*.17+(ridge-drip<.02 ? .23 : 0);
+            red=1;green=.86;blue=.66;
           }
-          if(place===13 && almond<1)L=iris<.17 ? .85 : .002;
+          if(almond<1)L=iris<.17 ? .85 : .002;
+          if(Math.abs(u)<.59&&Math.abs(my)<.16){
+            var seal=Math.max(0,1-Math.abs(my)/.16);
+            L=lerp(L,.36-.236*u+.037*Math.sin(u*30)+noise*.071,seal*seal);
+            red=1;green=.86;blue=.64;
+          }
         }else if(place===14){
           // A diagonal belt of road grit crosses one eye.
           var smear=v+.21-u*.63+stain*.19;
-          if(Math.abs(smear)<.14){L*=.19+grain*.18;green*=.3}
+          if(Math.abs(smear)<.14){L*=.25+grain*.18;green*=.48;blue*=.33}
           if(u<0 && almond<1)L=.52*(1-almond);
         }else if(place===15){
           var soot=stain+.14*Math.sin(11*u)+.21*v;
@@ -342,7 +766,18 @@
       var n=i*4;
       data[n]=L*red*244;data[n+1]=L*green*244;data[n+2]=L*blue*244;data[n+3]=255*opacity;
     }
-    ctx.putImageData(img,0,0);
+    var planes={width:W,height:H,kind,f,place,key,seed,ct,st,span,pitch,lamp,lockLength,pixels:data};
+    if(sizeOpts?.pixelsOnly)return planes;
+    return finishPortrait(planes);
+  }
+  function finishPortrait(planes) {
+    var {width:W,height:H,kind,f,place,key,seed,ct,st,span,pitch,lamp,lockLength,pixels}=planes;
+    var doll=kind==='boneka',veil=kind==='pocong',old=kind==='old_woman',k;
+    var nurse=kind==='suster',dead=kind==='corpse',dark=kind==='shadow',beast=kind==='genderuwo';
+    var canvas=typeof document==='undefined'?new OffscreenCanvas(W,H):document.createElement('canvas');
+    canvas.width=W;canvas.height=H;
+    var ctx=canvas.getContext('2d');
+    ctx.putImageData(new ImageData(pixels,W,H),0,0);
     ctx.setTransform(ct*W/2,st*H/2.5,-st*W/2,ct*H/2.5,W/2,H*0.45);
     // Wet locks clump at the roots, separating into wisps below the jaw.
     if (!veil && !dead && !dark) {
@@ -357,7 +792,10 @@
         if (j<11 && !doll && !nurse) bend*=0.35;
         ctx.beginPath();
         ctx.moveTo(root,nurse ? -0.56 : -0.85+0.12*r);
-        ctx.bezierCurveTo(bend,-0.65,bend+(beast ? 0.27 : 0.14)*Math.sin(j),-0.16,tip,0.46+q*0.82);
+        var endY=lockLength<1 ? lockLength-.21+q*.36 : .46+q*.82;
+        if(place===14){tip+=.14+.17*q;bend+=.08}
+        if(place===6&&side===1){bend*=1.14;tip*=1.1}
+        ctx.bezierCurveTo(bend,-0.65,bend+(beast ? 0.27 : 0.14)*Math.sin(j),-0.16,tip,endY);
         ctx.strokeStyle=(j%13===0 && side===lamp) ? (old ? 'rgba(172,165,149,.31)' : 'rgba(115,129,129,.21)') : 'rgba(5,5,6,.77)';
         ctx.lineWidth=j<18 ? 0.009 : 0.009+q*0.028;
         ctx.stroke();
@@ -376,6 +814,31 @@
         }
         ctx.lineWidth=doll ? 0.011 : 0.006;ctx.stroke();
       }
+    }
+    ctx.globalCompositeOperation='source-over';
+    if(!dark&&place&&place<=16){
+      ctx.save();ctx.translate(0,-pitch);ctx.scale(span,1);
+      dressActor(ctx,place,kind,f,seed);
+      ctx.restore();
+      // Use the same falloff and emulsion on metal, thread, hair and skin.
+      // Make one small texture for all casts in this document or worker.
+      ctx.save();ctx.resetTransform();ctx.globalCompositeOperation='source-atop';
+      var tint=ctx.createLinearGradient(W*(lamp<0?.17:.87),0,W*(lamp<0?.99:.01),H*.52);
+      tint.addColorStop(0,'#ecdec707');tint.addColorStop(.56,'#06040609');tint.addColorStop(1,'#07080970');
+      ctx.fillStyle=tint;ctx.fillRect(0,0,W,H);
+      var tile=portraitCache.patina;
+      if(!tile){
+        tile=typeof document==='undefined'?new OffscreenCanvas(48,48):document.createElement('canvas');
+        tile.width=tile.height=48;
+        var ink=tile.getContext('2d'),dust=ink.createImageData(48,48);
+        for(var zt=0;zt<48*48;zt++){
+          var stamp=hash2(zt,193),bump=hash2(zt,171);
+          dust.data[4*zt]=dust.data[4*zt+1]=dust.data[4*zt+2]=stamp>.78?141:3;
+          dust.data[4*zt+3]=bump*bump*(stamp>.78?24:56);
+        }
+        ink.putImageData(dust,0,0);portraitCache.patina=tile;
+      }
+      ctx.fillStyle=ctx.createPattern(tile,'repeat');ctx.fillRect(0,0,W,H);ctx.restore();
     }
     ctx.resetTransform();
     ctx.globalCompositeOperation='source-over';
@@ -751,25 +1214,32 @@
   // One short-lived worker per game. Reuse exactly the same relief shader for
   // file:// builds, with synchronous baking as a fallback on older browsers.
   function prepareFaces(){
-    if(!global.Worker || !global.OffscreenCanvas || !OffscreenCanvas.prototype.transferToImageBitmap)return;
+    if(!global.Worker)return;
     var names=['','kuntilanak','pocong','kuntilanak','pocong','old_woman','old_woman',
       'corpse','suster','corpse','old_woman','corpse','kuntilanak','kuntilanak','kuntilanak','kuntilanak','boneka'];
     var pose=['','02','02','12','02','12','02','2','12','02','01','12','02','012','02','02','12'][encounter];
     if(!pose)return;
     var jobs=[];
+    // Close-ups can fill the 2x sensor. Only build larger reliefs off the
+    // main thread and only for the detail tier. Never block a scare on them.
+    var high=global.Malam?.fps!==30&&(global.Malam?.detail||
+      largeScreen?.matches&&global.navigator?.hardwareConcurrency>=4);
+    var w=high?288:160,h=high?360:200;
     function enqueue(kind){
-      for(var f of pose)if(!portraitCache[kind+'/'+f+'/160/200'])jobs.push([kind,Number(f)]);
+      for(var f of pose)if(!portraitCache[kind+'/'+f+'/'+w+'/'+h])jobs.push([kind,Number(f),w,h]);
     }
     enqueue(names[encounter]);
     if(encounter===13)enqueue('shadow');
-    if(encounter===6||encounter===10)enqueue('kuntilanak');
+    if(encounter===4||encounter===6||encounter===10)enqueue('kuntilanak');
     if(encounter===15)enqueue('corpse');
     if(!jobs.length)return;
     function run(event){
-      var tasks=event.data;
+      var {tasks,paint}=event.data;
+      var pixelsOnly=!paint||typeof OffscreenCanvas==='undefined'||!OffscreenCanvas.prototype.transferToImageBitmap;
       for(var pair of tasks){
-        var image=bakePortrait(pair[0],pair[1],{w:160,h:200}).transferToImageBitmap();
-        postMessage([pair.join('/')+'/160/200',image],[image]);
+        var face=bakePortrait(pair[0],pair[1],{w:pair[2],h:pair[3],pixelsOnly});
+        var image=pixelsOnly?face:face.transferToImageBitmap();
+        postMessage([pair.join('/'),image],[pixelsOnly?image.pixels.buffer:image]);
       }
       postMessage(null);
     }
@@ -780,7 +1250,7 @@
       global.removeEventListener('pagehide',stop);
     }
     try{
-      var src=[clamp,lerp,hash2,vnoise,fbm,bakePortrait].join('\n')+
+      var src=[clamp,lerp,hash2,vnoise,fbm,dressActor,bakePortrait,finishPortrait].join('\n')+
         '\nvar encounter='+encounter+',portraitCache=Object.create(null);onmessage='+run.toString();
       url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
       worker=new Worker(url);
@@ -789,13 +1259,60 @@
       worker.onmessage=function(e){
         if(!e.data){stop();return;}
         var key=e.data[0],bitmap=e.data[1];
-        if(portraitCache[key])bitmap.close();
+        if(portraitCache[key])bitmap.close?.();
+        else if(bitmap.pixels)finishPortrait(bitmap);
         else portraitCache[key]=bitmap;
       };
-      worker.postMessage(jobs);
+      worker.postMessage({tasks:jobs,paint:!!global.OffscreenCanvas?.prototype.transferToImageBitmap});
     }catch(e){stop()}
   }
   if(encounter)global.addEventListener('load',prepareFaces,{once:true});
+  function closeup(actor,frame){
+    return portraitCache[actor+'/'+frame+'/288/360']||bakePortrait(actor,frame,{w:160,h:200});
+  }
+  // Curved sclera and fibrous iris. Keep the vascular pattern anchored to
+  // the globe, with a separate catchlight that stays with the light source.
+  function cornea(k,dir,porcelain,aged){
+    var key='globe/'+dir+(porcelain?'/glass':aged?'/old':'');
+    if(portraitCache[key])return portraitCache[key];
+    var glass=document.createElement('canvas');glass.width=96;glass.height=64;
+    var g=glass.getContext('2d'),img=g.createImageData(96,64),p=img.data;
+    var cloud=k===3||k===14&&dir<0,coal=k===15||k===13;
+    var salt=k*31+dir,light=dir===(aged||k===3||k===15?1:-1)?1:.57;
+    var limbus=porcelain?.64:coal?.39:aged?.446:k===2?.48:.54;
+    for(var y=0;y<64;y++)for(var x=0;x<96;x++){
+      var i=(x+y*96)*4,u=(x-47.5)/32,v=(y-31.5)/32;
+      var noise=hash2(x+salt,y),R=Math.sqrt(u*u+v*v),angle=Math.atan2(v,u);
+      var rel=R/limbus,r=1,b=.79,m=.89;
+      var l=clamp(1.08-R*.73-.15*v,.13,1)*(102+noise*23);
+      if(coal){
+        l=(4+noise*12)*(1.5-R);
+        if(rel<1){
+          var ember=Math.sin(angle*24+salt+R*11);
+          l=(18+190*Math.max(0,1-rel*1.3))*(.63+noise*.53+.21*ember);
+          r=1.53;m=k===15?.84:1.12;b=k===15?.48:.97;
+        }
+      }else if(cloud){
+        l=clamp(1.12-R*.71,.08,1)*(128+noise*23+27*Math.sin(12*R+v*6));
+        r=.78;m=.92;b=1.03;
+      }else if(rel<1){
+        var t=angle*37+salt+rel*1.56;
+        var fibre=Math.sin(t)+.75*Math.sin(t*2.29-.9*rel)+.61*Math.cos(t*3.17);
+        var pupil=(porcelain?.72:aged?.49:.53)+fibre*.021;
+        var iris=clamp((rel-pupil)*15,0,1)*clamp((1-rel)*6,0,1);
+        l=3+noise*5+iris*(44+fibre*12+v*31+(noise-.5)*32);
+        r=porcelain?.78:1.04;m=porcelain?.72:.93;b=porcelain?1.12:.68;
+      }else if(!porcelain){
+        var abs=Math.abs(u),edge=clamp((abs-.52)*1.5,0,1);
+        var vein=Math.sin(v*29+u*15+Math.sin(u*9+v*26+salt)*2+noise*1.56);
+        m-=edge*(.2+.21*vein);b-=edge*(.19+.12*vein);
+        if(rel<1.08)l*=.28+.69*(rel-1)*12.5;
+      }
+      if(!coal)l*=light*(.77+.33*clamp(.84+v*1.4,0,1));
+      p[i]=l*r;p[i+1]=l*m;p[i+2]=l*b;p[i+3]=255;
+    }
+    g.putImageData(img,0,0);portraitCache[key]=glass;return glass;
+  }
   function capture(c, W, H, kind, time, still, cause) {
     var variant=global.Malam?.scareTake||0;
     var t = still ? 0.54 : time+(variant===1?-.085:variant===2?.062:0)*Math.sin(time*Math.PI);
@@ -812,7 +1329,8 @@
       c.fillStyle=col; c.fillText(s,x,y);
     }
     function face(x,y,width,angle,frame,alpha,other) {
-      var portrait=bakePortrait(other || kind,frame,{w:160,h:200});
+      var actor=other||kind;
+      var portrait=closeup(actor,frame);
       // Follow-through at impact, then settle. The camera stays fixed and
       // props remain in front of the figure. Keep the reduced-motion pose.
       if(!still && width>140){
@@ -829,12 +1347,13 @@
       c.globalAlpha=alpha == null ? 1 : alpha;
       // The jaw trails the skull. Anchor the hinge just under the nose, with
       // the lower lip and chin travelling together. Keep porcelain rigid.
-      var model=other||kind;
+      var model=actor;
       if(!still && width>120 && model!=='boneka' && frame===2){
         var catchUp=.5+.5*Math.sin(23*t+k*.8);
         var hinge=112, seam=width*(hinge/160-.53);
-        c.drawImage(portrait,0,0,160,hinge,-width/2,-width*.53,width,width*hinge/160);
-        c.drawImage(portrait,0,hinge-1,160,201-hinge,-width/2,seam-width/160,width,width*(201-hinge)/160*(1+.18*catchUp));
+        var scale=portrait.width/160;
+        c.drawImage(portrait,0,0,portrait.width,hinge*scale,-width/2,-width*.53,width,width*hinge/160);
+        c.drawImage(portrait,0,(hinge-1)*scale,portrait.width,(201-hinge)*scale,-width/2,seam-width/160,width,width*(201-hinge)/160*(1+.18*catchUp));
       }else c.drawImage(portrait,-width/2,-width*0.53,width,width*1.25);
       if(!still && width>150 && !['corpse','shadow','suster'].includes(model)){
         // Invert the portrait baker's head transform. The second eye catches
@@ -848,7 +1367,7 @@
         for(var ch=0;ch<model.length;ch++)seed=(seed*37+model.charCodeAt(ch))%997;
         seed+=k*13;
         for(var dir=-1;dir<=1;dir+=2){
-          if(porcelain && dir>0)continue;
+          if((porcelain&&dir>0) || (k===4&&dir<0&&model!=='pocong') || k===7)continue;
           var v=-.066-(dir>0?.013:-.01),dy=v-(frame===2?.035:0);
           var dx=(dir*socket-.033*Math.sin(v*6+seed)-(frame===1?.055:0)*v)*span;
           var focus=ease(.12+dir*.045,.36+dir*.045);
@@ -858,37 +1377,38 @@
           var blink=porcelain?0:ease(blinkAt-.04,blinkAt)-ease(blinkAt,blinkAt+.072);
           var aperture=(porcelain?.096:frame===2?.073:aged?.034:.048)*(dir>0?.76:1);
           c.rotate(-dir*.08/span);
-          c.beginPath();c.ellipse(0,0,span*.215,aperture*1.14,0,0,7);c.clip();
-          c.fillStyle='#1c1312';c.fill();
-          var half=span*.2,open=aperture*(1-.97*blink);
+          c.beginPath();c.ellipse(0,0,span*.235,aperture*1.26,0,0,7);c.clip();
+          var half=span*(porcelain?.199:.193),open=aperture*(1-.975*blink);
+          var orbit=c.createRadialGradient(0,0,.01,0,0,half*1.23);
+          orbit.addColorStop(0,'#060506');orbit.addColorStop(.64,'#0c0707ef');orbit.addColorStop(1,'#170a0900');
+          c.fillStyle=orbit;c.fill();
           c.translate(0,aperture*.48*blink);
           c.beginPath();
           if(porcelain)c.ellipse(0,0,half,open,0,0,7);
           else{
-            c.moveTo(-half,0);
-            c.bezierCurveTo(-half*.48,-open*1.18,half*.55,-open*1.42,half,0);
-            c.bezierCurveTo(half*.3,open,-half*.58,open*1.12,-half,0);
+            c.moveTo(-half,-.002*dir);
+            c.bezierCurveTo(-half*.44,-open*1.34,half*.53,-open*(aged?1.05:1.18),half,.006*dir);
+            c.bezierCurveTo(half*.42,open*.78,-half*.37,open*(aged?.74:1.18),-half,-.002*dir);
           }
           c.clip();
-          // Keep the same eyes as the baked face. The camera's blind caller
-          // has no pupils. The passenger can see through just one eye.
-          var cloud=k===3||k===14&&dir<0,coal=k===15||k===13;
-          var wet=c.createRadialGradient(-dir*half*.27,open*.33,0,0,0,half);
-          wet.addColorStop(0,cloud?'#cad7d6':coal?'#211913':porcelain?'#514558':aged?'#c4bba0':'#a7a08e');
-          wet.addColorStop(.63,cloud?'#718388':coal?'#070606':dir>0?'#605955':'#776957');wet.addColorStop(1,'#241916');
-          c.fillStyle=wet;c.fill();
-          c.beginPath();c.moveTo(-half,0);c.quadraticCurveTo(0,-open,half,0);
-          c.lineTo(half,-open);c.lineTo(-half,-open);c.fillStyle='#0e080b85';c.fill();
           var aim=skull+angle,ax=gazeX*Math.cos(aim)+gazeY*Math.sin(aim);
           var ay=gazeY*Math.cos(aim)-gazeX*Math.sin(aim);
-          c.translate(span*(ax*.073*focus-.05*(1-focus)),ay*.016*focus);
-          if(!cloud){
-            c.fillStyle=coal?(k===15?'#814628':'#3a3333'):porcelain?'#302339':'#403d30';
-            c.beginPath();c.arc(0,0,span*(coal?.07:.108),0,7);c.fill();
-            c.fillStyle=coal?(k===15?'#e79149':'#d6d0b5'):'#060508';
-            c.beginPath();c.arc(0,0,span*(coal?.039:.081),0,7);c.fill();
-          }
-          c.fillStyle=cloud?'#e1ffff9c':'#dcd3be';c.fillRect(.007,-.014,cloud?.037:.012,.009);c.restore();
+          // Look from the player's last touch to the camera at impact.
+          var settle=ease(hit+.088+dir*.019,hit+.147+dir*.019);
+          var offX=span*(ax*.069*focus*(1-.82*settle)-.047*(1-focus)+dir*.011*settle);
+          var offY=ay*.016*focus*(1-.82*settle)-aperture*(aged?.16:.05);
+          c.drawImage(cornea(k,dir,porcelain,aged),offX-half*1.5,offY-half,half*3,half*2);
+          var lid=c.createLinearGradient(0,-aperture,0,aperture);
+          lid.addColorStop(0,'#070304ed');lid.addColorStop(.42,'#07050657');
+          lid.addColorStop(.67,'#0d061608');lid.addColorStop(1,'#321510de');
+          c.fillStyle=lid;c.fillRect(-half,-aperture,2*half,aperture*2);
+          var glint=(aged||k===3?1:-1)*half*.26+offX*.31;
+          c.fillStyle=k===3?'#bacfd3b5':k===15?'#ed8e42a1':'#f3deb2c1';
+          c.beginPath();c.ellipse(glint,-.007,.009,porcelain?.013:.006,.3,0,7);c.fill();
+          c.fillStyle='#bfe2edad';c.fillRect(glint+.015,-.004,.006,.006);
+          c.strokeStyle='#af9f846b';c.lineWidth=.004;
+          c.beginPath();c.moveTo(-half*.59,open*.495);
+          c.quadraticCurveTo(-half*.33,open*.69,half*.16,open*.619);c.stroke();c.restore();
         }
       }
       if(!still && width>120 && ['kuntilanak','old_woman','closeup','suster'].includes(model)){
@@ -899,6 +1419,8 @@
           var side=lock%2?1:-1, root=side*(.22+.003*lock);
           var drift=Math.sin(t*13-lock*.24+k)*.048+Math.sin(angle)*.17;
           var drop=.19+(lock*11%17)*.018;
+          if(k===1||k===5||k===8||k===12||k===15&&model==='old_woman')drop*=.52;
+          if(k===14)drift+=Math.cos(t*8+lock*.032)*.107;
           c.beginPath();c.moveTo(root,-.24);
           c.bezierCurveTo(root+side*.09,-.13,root+drift*.5,.12,root+drift,drop);
           c.lineWidth=lock%3?.003:.009;
@@ -938,12 +1460,30 @@
         c.bezierCurveTo(21,-76,side*46+16,-59,side*112,-95);
         c.lineTo(side*96,-138);c.bezierCurveTo(side*71,-105,-14,-129,-13,-27);c.fill();
       }
-      c.save();if(sleeve<0)c.scale(-1,1);grip(c,hold,ivory);c.restore();
+      c.save();if(sleeve<0)c.scale(-1,1);grip(c,hold,ivory,k,sleeve);c.restore();
       if(sleeve){
         c.save();c.translate(-1,-30-(1-hold)*15);c.rotate(-.1*sleeve);
-        rect(-13,-11,26,15,fade(-13,0,13,0,'#130f13','#493735','#1b1719','#100e11'));
-        for(var j=0;j<7;j++)line(-12+j*4,-10,-11+j*4,2,'#140d0e79',1.1);
-        line(-13,3,13,3,'#937768',1.2);c.restore();
+        c.beginPath();c.moveTo(-14,-10);c.quadraticCurveTo(1,-7,13,-10);
+        c.lineTo(13,3);c.quadraticCurveTo(3,6,-13,3);c.closePath();
+        c.fillStyle=k===9?fade(-13,0,13,0,'#1b2429','#b1bab6','#647276','#252733'):
+          k===15?fade(-13,0,13,0,'#1a0a0a','#80421f','#45251e','#110c0a'):
+          fade(-13,0,13,0,'#130f13','#4a3437','#332229','#100e11');
+        c.fill();
+        if(k===9){
+          for(var bar=0;bar<11;bar++)rect(-10+bar*1.37,-5.5,bar%3?.61:1,6,'#11151ec9');
+          oval(8.7,-3,1.6,1.6,'#21171a');oval(8.5,-3.4,1,1,'#96a1a4');
+        }else if(k===6){
+          for(var thread=0;thread<5;thread++)line(-13,-6+thread*1.3,13,1-thread*1.34,
+            thread%2?'#d3311e':'#720f13',.93);
+          c.beginPath();c.moveTo(-6,-2);c.quadraticCurveTo(-21,6,-9,24);
+          c.strokeStyle='#801114';c.lineWidth=.94;c.stroke();
+        }else{
+          for(var j=0;j<7;j++){
+            line(-12+j*4,-9,-11+j*4,3,'#140d0e79',1.1);
+            oval(-11+j*4,-3+Math.sin(j),1.52,1.49,j%2?'#e3a5568e':'#140b0b90');
+          }
+        }
+        c.restore();
       }
       c.restore();
     }
@@ -1110,7 +1650,7 @@
           c.strokeStyle=i%2?'#140e1399':'#93777a33';c.lineWidth=3+hash2(i,1)*5;
           c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-i*8,330,x+i*9,386);c.stroke();
         }
-        for(i=-1;i<=1;i+=2)catchLip(120+i*76,293+(chest-308)*.31,i*.41,1.28,ease(.16+i*.044,.46+i*.044),false,i);
+        for(i=-1;i<=1;i+=2)catchLip(120+i*76,293+(chest-308)*.31+i*4,i*.41+.054,1.28,ease(.16+i*.044,.46+i*.044),false,i);
         glow(124,320,119,'#90241950');
         // The clock's digits are reflected in the wet varnish at the footboard.
         rect(97,342,45,13,'#100b0b88');label('02:30',105,351,'#ff624b');break;
@@ -1251,10 +1791,10 @@
         label('GERBONG 06',89,341,'#bdc9c5');break;
       }
       case 12: { // A voice reconstructed strip by strip from a failing transmission.
-        var signal=bakePortrait(kind,t<.45?0:2,{w:160,h:200});
+        var signal=closeup(kind,t<.45?0:2),stride=signal.height/200;
         for(i=0;i<200;i+=2){
           x=(hash2(i,Math.floor(t*17))-.5)*(8+85*(1-ease(.1,.54)));
-          c.drawImage(signal,0,i,160,2,-40+x,2*i,320,4);
+          c.drawImage(signal,0,i*stride,signal.width,2*stride,-40+x,2*i,320,4);
         }
         scan('#02060a82');
         for(x=0;x<240;x+=2) {
@@ -1374,7 +1914,7 @@
         // Fingers curl over the counter only when the second order arrives.
         for(i=-1;i<=1;i+=2){
           var curl=ease(.32+i*.052,.64+i*.052);
-          catchLip(120+102*i,254+36*curl,i*.38,1.26,curl,false,i);
+          catchLip(120+100*i,254+36*curl-i*5,i*.38-.076,1.26+i*.04,curl,false,i);
         }
         break;
       }
@@ -1490,9 +2030,155 @@
     }
   }
 
-  // Local origin is the lip of a table or hiding place. Each joint closes
-  // a little later than its neighbour, with a thumb opposed to the fingers.
-  function grip(c,amount,porcelain){
+  // The heel rests above the edge. As it bears weight, the proximal joint
+  // rises and the far joint folds under the nail. Index and thumb meet last.
+  function grip(c,amount,porcelain,actor,side){
+    if(!actor)return distantGrip(c,amount,porcelain);
+    amount=clamp(amount,0,1);
+    var ice=actor===9, ash=actor===15, clay=porcelain||actor===16;
+    var hx=ice?'#a3b6bc':clay?'#e8d7c6':ash?'#9b704b':'#ad9c82';
+    var mid=ice?'#576269':clay?'#a58479':ash?'#73422c':'#806553';
+    var deep=ice?'#2e303e':clay?'#5d383d':ash?'#301b19':'#483233';
+    var ink=ice?'#0d101a':'#150e12';
+    function grade(x,y,u,v,...hues){
+      var g=c.createLinearGradient(x,y,u,v);
+      for(var a=0;a<hues.length;a++)g.addColorStop(a/(hues.length-1),hues[a]);
+      return g;
+    }
+    function crease(col,w,x,y,k,l,u,v){
+      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(k,l,u,v);
+      c.strokeStyle=col;c.lineWidth=w;c.stroke();
+    }
+    function dot(x,y,r,h,col){
+      c.beginPath();c.ellipse(x,y,r,h,0,0,Math.PI*2);c.fillStyle=col;c.fill();
+    }
+    function roll(x,y,w){
+      var g=c.createRadialGradient(x-w*.24,y-w*.22,.03,x,y,w);
+      g.addColorStop(0,hx+'b7');g.addColorStop(.58,mid+'7b');g.addColorStop(1,deep+'00');
+      dot(x,y,w,w,g);
+    }
+    function nail(x,y,w,h,slant,f){
+      c.save();c.translate(x,y);c.rotate(slant);
+      dot(.18,-.16,w*1.14,h*1.02,'#1b0e158d');
+      // Curved cuticle, variable free edge and a chip on the outer corner.
+      var tone=clay?['#591e27','#ca4746','#86202c','#310e18']:
+        ice?['#353441','#8d9199','#565765','#26212a']:
+        ash?['#1c1215','#92664b','#4b2921','#140e12']:
+        ['#39302a','#ad9676','#735844','#2b1a18'];
+      c.beginPath();c.moveTo(-w*.82,-h*.55);
+      c.bezierCurveTo(-w*.72,-h*1.22,w*.85,-h*1.3,w*.94,-h*.55);
+      c.quadraticCurveTo(w*1.15,.4,w*.57,h*.92);
+      c.lineTo(w*.17,h*1.1);c.lineTo(-w*.08,h*(f%2?.69:.94));
+      c.lineTo(-w*.49,h*1.21);c.quadraticCurveTo(-w*1.13,h*.67,-w*.82,-h*.55);
+      c.closePath();c.fillStyle=grade(-w,0,w,0,...tone);c.fill();
+      c.strokeStyle='#190d11';c.lineWidth=.33;c.stroke();c.clip();
+      c.fillStyle=grade(0,-h,0,h,'#260d187a','#31252500','#13090fc9');
+      c.fillRect(-w,-h,w*2,h*2.4);
+      crease('#e0cdaf94',.22,-w*.72,-h*.7,-.25,-h*.99,w*.58,-h*.69);
+      crease('#f5edd59e',.36,-w*.42,-h*.66,-w*.68,-.3,-w*.55,h*.36);
+      crease('#12070dab',.28,w*.26,-h*.52,w*.33,h*.38,-.11,h);
+      crease('#1c1412cd',.5,-w,h*.26,0,h*.83,w,h*.45);
+      if(ash||f===1)dot(.3,h*.72,w*.58,1.1,'#0c0709ba');
+      c.restore();
+    }
+    function digit(f){
+      var thumb=f===-1;
+      var q=clamp(amount*1.42-(thumb?.41:[.38,.16,.13,.03][f])+(side||0)*.023*f,0,1);
+      var span=thumb?17:[24.8,29.5,27.4,20.2][f]*(1+(side||0)*.05*Math.cos(f*2));
+      var r=thumb?3.65:[3.58,3.85,3.39,2.73][f];
+      var startX=thumb?-12:(f-1.5)*7.3;
+      var startY=thumb?-9:[1.8,2.6,1.8,-1.4][f];
+      var drift=thumb?-10+q*5:(f-1.45)*(6.2-4.45*q)+[.3,-.28,.46,-.7][f]+(side||0)*(.42+Math.sin(f*2));
+      var bend=thumb?5.5:((1.5-f)*1.1+Math.sin(f*7+1.8)*1.3)*q;
+      var a=thumb?startX-4:startX+drift*.58+bend*.5, b=startY+span*(.45-.067*q);
+      var u=startX+drift, v=startY+span*(.77-.144*q);
+      var tip=u+bend, end=startY+span*(.99-.246*q);
+      if(thumb){a=startX-5;b=startY+5;u=startX+drift;v=startY+11;tip=u+bend*.61;end=v+3-q}
+      var baseX=thumb?-8:startX*.89, baseY=startY-(thumb?5:6.7);
+      c.save();
+      // Contact darkens at the inside of the second joint as it closes.
+      crease('#090609a8',r*2.22,startX+1,startY+1,a+.9,b+3,tip+1,end+2.2);
+      c.beginPath();c.moveTo(baseX-r*.45,baseY);
+      c.quadraticCurveTo(startX-r*1.2,startY-3,startX-r,startY+1);
+      c.bezierCurveTo(startX-r*.64,startY+4,a-r*1.26,b-3,a-r*.94,b+.27);
+      c.quadraticCurveTo(u-r*.73,v-1,tip-r*.78,end);
+      c.bezierCurveTo(tip-r*.51,end+r*1.34,tip+r*.69,end+r*1.13,tip+r*.76,end-.31);
+      c.quadraticCurveTo(u+r*.75,v,a+r*.94,b+.28);
+      c.bezierCurveTo(a+r*1.16,b-2,startX+r*.77,startY+5,startX+r,startY+1);
+      c.quadraticCurveTo(startX+r*1.18,startY-4,baseX+r*.5,baseY);
+      c.quadraticCurveTo(baseX,baseY-4.6,baseX-r*.45,baseY);
+      c.fillStyle=grade(a-r,b,a+r,b-(u-startX)*.2,deep,mid,hx,mid,deep,ink);
+      c.fill();c.save();c.clip();
+      c.fillStyle=grade(0,baseY,0,end+r,deep+'85',mid+'22',deep+'39',ink+'5b',ink+'bd');
+      c.fillRect(-32,-25,65,68);
+      roll(startX-.44,startY,r*1.13);roll(a-.5,b,r*1.07);
+      // Bone, creases, bruise and polish each have a different highlight.
+      crease(hx+'91',r*.41,baseX-1,baseY,startX-r*.69,startY-3,startX-1,startY-.1);
+      crease(ink+'73',.53,startX-r*.89,startY-.65,startX,startY-1.7,startX+r*.51,startY-1.2);
+      crease(ink+'bf',.53,a-r,b+.54,a-.23,b-1.25,a+r*.95,b+.25);
+      crease(hx+'74',.36,a-r*.53,b+.82,a-.21,b-.41,a+r*.42,b+.31);
+      crease(ink+'8d',.46,a-r*.85,b+1.67,a-.5,b+.3,a+r*.88,b+1.51);
+      crease(ink+'93',.44,u-r*.7,v-2,u,v-2.66,u+r*.71,v-1.65);
+      if(ice)dot(a+.71,b+3,1.33,2.51,'#3f2c5066');
+      if(ash){
+        dot(a+.46,b+2.1,r*.54,2.13,'#2710109c');
+        crease('#eb753aab',.56,a-.76,b-3,a+.38,b-1,a,b+1);
+      }
+      if(clay){
+        crease('#47212a',.39,startX-2,startY-3,startX+1,startY,startX-.71,startY+2);
+        crease('#47212a',.39,startX-.71,startY+2,a+.22,b-4,a+r,b-2);
+      }
+      if(actor===6&&f===2){
+        for(var thread=0;thread<3;thread++)
+          crease(thread===0?'#b82b20':'#731018',.91,startX-r,startY+2+thread,startX,startY+4+thread*.89,startX+r,startY+2-thread*.5);
+      }
+      c.restore();
+      if(thumb)c.translate(.33,.2);
+      nail(tip,end-.38,r*.66,(thumb?.92:1.04)*r*(1.12-q*.23),-Math.atan2(tip-u,end-v)*.66,f);
+      c.restore();
+    }
+    c.save();c.translate(0,-16+amount*15);
+    c.lineJoin=c.lineCap='round';
+    c.beginPath();c.moveTo(-9,-34);
+    c.bezierCurveTo(-8,-23,-12,-21,-15,-11);c.bezierCurveTo(-16,-6,-14,2,-11,4);
+    c.quadraticCurveTo(-2,8,11,3.2);c.bezierCurveTo(20,-6,8,-17,8,-32);
+    c.lineTo(8,-34);
+    var palm=grade(-15,0,16,0,ink,deep,mid,hx,mid,deep,ink);
+    c.fillStyle=palm;c.fill();
+    digit(-1);digit(3);digit(2);digit(0);digit(1);
+    c.save();c.beginPath();c.moveTo(-9,-30);c.bezierCurveTo(-9,-19,-17,-12,-13,-4);
+    c.lineTo(-11,0);c.lineTo(11,0);c.quadraticCurveTo(17,-10,8,-25);c.clip();
+    // Blend the base of each finger back into the knuckles. No straight
+    // seam where the hand tapers into its sleeve.
+    var opa=c.globalAlpha;
+    c.fillStyle=palm;
+    for(var strip=0;strip<12;strip++){
+      c.globalAlpha=opa*(1-strip/12)*.88;
+      c.fillRect(-16,-13+strip,34,1.2);
+    }
+    c.globalAlpha=opa*.83;
+    for(var tendon=0;tendon<4;tendon++){
+      var j=(tendon-1.5)*6.4;
+      crease('#1b172163',1.1,j*.36-1.2,-29,j*.54-1,-13,j-2,1);
+      crease(hx+'73',.81,j*.36,-26,j*.54,-16,j,-2);
+    }
+    c.restore();
+    crease(ice?'#3436539c':'#3129386b',.81,-7,-19,3,-14,-5,-4);
+    crease('#402f3c75',.48,-3,-11,-3.1,-7,6,-5);
+    for(var spot=0;spot<19;spot++){
+      var sx=(hash2(spot,actor)-.5)*18,sy=-.52-hash2(actor,spot+3)*19;
+      dot(sx,sy,.12+spot%3*.11,.29,spot%2?'#150c1145':'#e0c5a551');
+    }
+    if(actor===6&&side>0){
+      crease('#771514',.77,-8,-27,-13,-6,5,7);
+      crease('#b32e17',.34,-6,-24,-8,-9,4,6);
+    }
+    if(ash){dot(7,-12,4.4,6.11,'#350c0d81');dot(-4,-17,2.15,1.68,'#2a11128a')}
+    c.restore();
+  }
+
+  // The silhouettes in patrols are under 12 pixels wide.
+  function distantGrip(c,amount,porcelain){
     c.save();
     c.lineJoin=c.lineCap='round';
     var bone=porcelain?'#d6c2a8':'#998b75',shade=porcelain?'#574544':'#443731';

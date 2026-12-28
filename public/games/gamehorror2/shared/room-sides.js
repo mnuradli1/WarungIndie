@@ -320,16 +320,83 @@ function draw(c,room,left,parts){
        cord(-15,571+j*53,x,394+j*60,W+10,583+j*37,2,'#b5937948');
      }
    }
-   if(room===16){
+   if(room===16&&!left){
+     // The treadle faces the doll. Red thread runs up to the rafters.
+     timber();box(0,0,W,H,'#0b161a80');
+     for(let j=0;j<12;j++)cord(0,105+j*8,102+j*4,65+j*14,350,0,1,'#b6aea01c');
+     line(0,98,W,98,18,'#19130f');drape(355,94,123,666,false);
+     box(0,519,W,241,'#0e0c0b');box(0,550,W,36,grad(0,550,0,586,'#764e31','#2f1f1b','#130e0c'));
+     box(0,483,W,69,grad(0,483,0,552,'#2c1d18','#76553b','#38201a'));
+     for(let j=0;j<201;j++)box(rnd()*W,483+rnd()*68,rnd()*76,.53,j%3?'#24181072':'#d1a98e60');
+     line(0,551,W,551,2,'#b4946b');wear(0,552,W,33,320,'#2417106d');
+     for(const a of [72,307]){rail(a,581,19,231);line(a+8,586,184,748,6,'#211a15')}
+     for(const a of [327,347])line(a,373,a-75,H,4,'#211811');
+     dot(194,509,174,17,'#090604a8');
+     const black=grad(160,303,165,475,'#76756a','#262525','#0a0c10','#171919','#0c0909','#332c25');
+     const brass=grad(46,276,281,436,'#40301c','#e8cc89','#836038','#c7ae76','#342419');
+     const cold=grad(41,317,117,319,'#161514','#767062','#c7bfaa','#524f46','#17191a');
+     box(27,481,298,27,'#161314');box(30,484,294,9,'#494136');
+     box(28,492,296,2,'#b79a64');box(28,498,296,1,'#a8834f');
+     box(42,478,92,11,cold);box(59,479,34,2,ink);box(72,484,25,1.5,ink);
+     g.save();g.translate(322,363);g.scale(.66,1);
+     for(let j=0;j<8;j++){
+       g.rotate(Math.PI/4);cord(0,0,-8,47,0,75,8,'#191716');cord(-2,10,-10,47,-2,74,1.5,'#b3a687');
+     }
+     for(const [r,w,col] of [[74,15,ink],[80,2,'#837258'],[68,2,'#98836a'],[17,10,'#625645']]){
+       g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle=col;g.lineWidth=w;g.stroke();
+     }
+     bolt(0,0,13);g.restore();line(288,360,319,362,13,'#29241c');
+     // Arched cast iron throat and hand-painted vine.
+     g.beginPath();g.moveTo(61,324);g.bezierCurveTo(98,290,163,328,251,298);
+     g.quadraticCurveTo(299,286,293,349);g.lineTo(284,440);
+     g.quadraticCurveTo(283,463,309,470);g.lineTo(309,482);
+     g.lineTo(190,482);g.bezierCurveTo(225,466,235,371,188,362);
+     g.bezierCurveTo(140,348,112,350,98,390);g.lineTo(62,398);
+     g.closePath();g.fillStyle=black;g.fill();g.lineWidth=2;g.strokeStyle='#957a53';g.stroke();
+     cord(91,323,186,333,275,303,1.6,brass);cord(95,361,154,323,225,366,2,brass);
+     for(let j=0;j<7;j++){
+       const a=126+14*j,b=339+Math.sin(j*.85)*3;
+       dot(a,b,8,3,brass,-.37);dot(a,b+4,6,1.9,'#7a5c38',.49);
+     }
+     for(let j=0;j<8;j++)dot(257+Math.sin(.785*j)*13,387+Math.cos(.785*j)*32,6,14,brass,-j*.785);
+     bolt(257,387,7);box(221,462,72,2,brass);box(214,471,83,3,'#9c875d');
+     wear(227,339,54,111,215,'#cab18829');
+     line(67,293,67,451,6,cold);box(47,312,56,93,cold);box(49,403,52,7,'#15110e');
+     for(let j=0;j<6;j++)line(60+6*j,323,60+6*j,392,1.6,'#453e34');
+     for(const [a,b] of [[75,330],[95,390],[108,359],[240,325]])bolt(a,b,a===108?11:4);
+     line(233,233,233,310,5,'#9c957d');
+     box(214,252,39,49,grad(214,0,253,0,'#210c0b','#af3321','#68140e','#370b0c'));
+     for(let j=0;j<37;j++)line(214,252+rnd()*40,252,256+rnd()*44,1,'#db685448');
+     for(const b of [250,301])dot(233,b,24,6,brass);
+     cord(237,254,238,145,196,0,1.7,'#bb3c30');cord(211,272,147,272,68,299,1.5,'#b63b2b');
+     line(68,299,106,355,1.4,'#79180f');line(106,355,77,411,1.6,'#911315');
+     poly([30,474,146,472,188,510,196,573,170,617,26,587,37,529,11,501],
+       grad(34,473,62,610,'#213031','#42605a','#314a43','#131d1d','#2b3f39'));
+     for(let j=0;j<15;j++)cord(40+j*7,477,27+j*11,517,53+j*8,592+j,1+j%5,'#000a0f44');
+     for(let j=0;j<21;j++){
+       const a=32+j*7,b=583+j*1.48;
+       line(a,b,a+5,b+.4,1.2,'#d39e62');line(a,b+5,a-3+rnd()*12,b+14+rnd()*31,.94,'#88917b');
+     }
+     cord(90,514,135,538,94,572,2,'#821f14');cord(94,572,40,612,244,689,1.7,'#ae3326');
+     for(const [a,b,r] of [[259,520,15],[304,538,10],[224,543,9]]){
+       dot(a+3,b+3,r*1.25,r*.71,ink);dot(a,b,r*1.15,r*.71,brass);
+       dot(a,b,r*.92,r*.53,'#715236');dot(a-r*.37,b,r*.19,r*.14,ink);dot(a+r*.37,b,r*.19,r*.14,ink);
+     }
+     box(57,441,8,29,cold);box(50,468,24,6,'#988a6e');
+     glow(88,445,179,'#dc924343');glow(230,275,213,'#744b311f');
+     piece('stitch',70,410,19,67,78,414,()=>{
+       line(78,410,78,453,6,'#57483c');line(76,410,76,453,2,'#beb699');
+       bolt(78,451,4);line(78,455,78,472,1.65,'#f4ecdc');line(81,411,81,470,1.4,'#ba3525');
+     });
+   }
+   if(room===16&&left){
      timber();box(0,0,W,H,'#10171990');
-     const sx=left?250:175,y=left?261:348;
+     const sx=250,y=261;
      glow(sx+51,y,245,'#8c67484d');
      for(let j=0;j<3;j++)cord(sx+106*(j-1),0,sx+(j-1)*81,131,sx+(j-1)*42,y+67,1.4,j===1?'#a94136':'#90755b');
-     g.save();g.translate(sx,y);g.rotate(left?-.11:.12);if(!left)g.scale(-.85,.85);
-     const hollow={x:sx,y:y};
-     const scale=left?1:.85,angle=left?-.37:-.23;
-     hollow.x+=scale*(left?1:-1)*(20*Math.cos(angle)+3*Math.sin(angle));
-     hollow.y+=scale*(20*Math.sin(angle)-3*Math.cos(angle));
+     g.save();g.translate(sx,y);g.rotate(-.11);
+     const angle=-.37;
+     const hollow={x:sx+20*Math.cos(angle)+3*Math.sin(angle),y:y+20*Math.sin(angle)-3*Math.cos(angle)};
      piece('pupil',hollow.x-9,hollow.y-9,18,18,hollow.x,hollow.y,()=>{
        dot(hollow.x,hollow.y,6,6,'#604936');dot(hollow.x,hollow.y,4,4,ink);
        dot(hollow.x-2,hollow.y-2,1.8,1.4,'#eee3be');
@@ -364,7 +431,7 @@ function draw(c,room,left,parts){
      }
      // Sewn bodice and frayed hem, with one row of faded flower printing.
      poly([-35,39,31,39,43,62,27,79,59,163,-58,154,-29,81,-46,66],
-       grad(-50,0,56,0,'#241216',left?'#71332c':'#244043','#291c1b',left?'#672c2c':'#314641','#170f14'));
+       grad(-50,0,56,0,'#241216','#71332c','#291c1b','#672c2c','#170f14'));
      for(let j=-7;j<=7;j++){
        line(j*3,81,j*7,151+j*.7,j%3?2:5,'#10091161');
        cord(j*7,153+j*.7,j*8,166,j*6+5,151+rnd()*23,1,'#967967');
@@ -373,7 +440,7 @@ function draw(c,room,left,parts){
      line(-31,86,32,88,5,'#2c1d17');line(-31,85,32,87,1,'#b59875');
      poly([-35,38,-3,66,0,43,13,62,31,41],'#ad9776');
      dot(3,65,6,5,'#2b1814');bolt(3,65,3);
-     g.save();g.rotate(left?-.26:.35);
+     g.save();g.rotate(-.26);
      for(let j=0;j<115;j++){
        const d=j%2?-1:1;
        cord(d*rnd()*26,-57,d*(55+rnd()*44),-28,d*(34+rnd()*45),39+rnd()*88,1+rnd()*5,j%9?'#100c0e':'#46332c');
@@ -414,7 +481,7 @@ function draw(c,room,left,parts){
      g.restore();
      cord(-40,210,-15,252,52,252,1.5,'#952f26');
      g.restore();
-     if(left){box(0,563,W,35,'#221c14');box(0,563,W,4,'#95826a');box(0,598,W,162,ink)}
+     box(0,563,W,35,'#221c14');box(0,563,W,4,'#95826a');box(0,598,W,162,ink);
      glow(x,263,219,'#b97b3c1d');
    }
  }
@@ -797,6 +864,7 @@ function action(name,n){
    case 'retrace':return [drift([[0,0,1,0],[0,13,1,.53],[0,126,1,.74],[0,149,1,0]]),5310+n*1160,'linear'];
    case 'moth':return [drift([[-8,0,.4,.7],[16,-10,.7,.9],[37,5,.44,1],[14,21,.85,.8],[-27,26,.38,.6],[-8,0,.4,.7]]),4400];
    case 'seconds':return [swings([218,578]),60000,'steps(60,end)'];
+   case 'stitch':return [[0,0,0,0,0,0,0,0,0,0,0,13,0,12,0,0,0,0].map(y=>({transform:'translateY('+y+'px)'})),4870];
    case 'leak':return [drift([[0,0,.16,.1],[0,0,.42,.63],[0,1,.72,.7],[0,3,.92,.75],[0,102,.85,.42],[0,235,.74,0]]),2900,'cubic-bezier(.46,0,.9,.4)'];
    case 'iv':return [drift([[0,0,.51,.12],[0,0,.68,.85],[0,3,.75,.95],[0,17,.72,.12]]),1260+n*412];
    case 'tag':return [swings([0,1,0,0,0,0,-7,3,-1,0]),7400];
@@ -946,7 +1014,9 @@ function bindRoom(){
      break;
    }
    case 16:
-     dial('hud-room',()=>play(i=>move([[0,0,0],[0,0,.65],[i?-3:3,1,1],[i?-4:4,1,.73],[0,-1,0]]),2110,false,122));
+     dial('hud-room',room=>play(i=>nodes[i].dataset.roomPart==='stitch'?
+       (/JAHIT/i.test(room)?[0,13,0,12,0,14,0,12,0,13,0,0]:[0,3,11,0,0]).map(y=>({transform:'translateY('+y+'px)'})):
+       move([[0,0,0],[0,0,.65],[3,1,1],[4,1,.73],[0,-1,0]]),2110,false,122));
      break;
  }
  for(const c of panels)c.style.transition='opacity 320ms ease-out';

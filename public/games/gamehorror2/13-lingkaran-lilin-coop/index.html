@@ -60,9 +60,9 @@
           </div>
 
           <div class="pass-center-block">
-            <p class="pass-eyebrow">serahkan hp ke</p>
+            <p class="pass-eyebrow" id="pass-to">serahkan hp ke</p>
             <h2 id="pass-player-name" class="pass-name">RAKA</h2>
-            <p class="pass-subline">jangan biarkan api padam. pastikan layar tidak terlihat dari samping.</p>
+            <p class="pass-subline" id="pass-instruction">jangan biarkan api padam. pastikan layar tidak terlihat dari samping.</p>
           </div>
 
           <div class="pass-bottom-block">
@@ -94,11 +94,12 @@
 
           <!-- Lowercase Indonesian Folk-Horror Whisper / Ritual Dare -->
           <div id="secret-whisper-box" class="ritual-whisper-box">
-            <span class="rw-kicker">bisikan lingkaran</span>
+            <span class="rw-kicker" id="whisper-label">bisikan lingkaran</span>
             <p id="secret-whisper-text" class="rw-text">jangan menoleh ke belakang bahu kirimu sampai giliranmu selesai.</p>
           </div>
 
           <div class="word-ring" id="private-words"></div>
+          <button type="button" id="burn-knot" class="choice-btn" hidden>Ulang ketukan · bakar benangmu</button>
           <!-- Private Seer Aura Vision -->
           <div id="secret-vision-box" class="secret-vision-box" aria-live="polite" hidden></div>
 
@@ -114,6 +115,13 @@
             </div>
           </div>
 
+          <button type="button" id="red-knot" aria-pressed="false" hidden>
+            <svg aria-hidden="true" viewBox="0 0 58 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M2 35Q10 40 20 26C45-14 61 7 45 20Q36 28 27 17C8-9-2 12 15 20Q23 25 29 19Q42 41 55 31"/>
+              <path d="M23 21Q25 15 31 14M26 25Q30 18 34 17M42 32L46 28M10 36L7 31" stroke-width="3"/>
+            </svg>
+            <span><strong id="knot-title"></strong><small id="knot-rule"></small></span>
+          </button>
           <label id="claim-box" class="word-ring">Alibi yang dibacakan saat diskusi
             <select id="public-alibi">
               <option value="auto">Sesuai jejak tangan</option>
@@ -292,8 +300,14 @@
           </div>
           <div class="help-body">
             <p class="help-lead">satu ponsel diedarkan melingkar. tiga lilin menyala di atas tikar. salah satu di antara kalian sudah tidak sendiri.</p>
+            <div class="help-item warm">
+              <span class="help-tag">DUEL SUMBU · 2 KURSI</span>
+              <p>Rebut dua malam. Pilih diam-diam satu dari dua sumbu. Kalau pilihannya sama, orang pintar menang. Kalau berbeda, yang kesurupan menang. Kalian punya satu benang merah per orang. Tarik untuk merebut satu malam. Kalau keduanya menarik, dua benang putus dan sumbu yang menentukan.</p>
+              <p>Saat main sendiri, hitung bunyi “tuk” dari bawah tikar. Ganjil berarti lawan memilih bekas kuku, genap berarti sebaliknya. Tahan api sampai angin reda supaya asap membocorkan niat lawan menarik benang di malam berikutnya.</p>
+              <p>Di Normal dan Sulit, kalau asap pecah, ketukan berikutnya ikut hilang. Bakar sisa benangmu untuk mendengarnya lagi, atau baca kebiasaan lawan dan simpan benangmu.</p>
+            </div>
             <div class="help-item danger">
-              <span class="help-tag">YANG KESURUPAN</span>
+              <span class="help-tag">YANG KESURUPAN · 3–6 KURSI</span>
               <p>padamkan ketiga lilin ritual atau bertahan hingga lingkaran runtuh. gunakan bau melati untuk memfitnah orang lain.</p>
             </div>
             <div class="help-item seer">

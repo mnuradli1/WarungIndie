@@ -1483,7 +1483,7 @@
     state.nightmare = !!window.Malam?.nightmare;
     state.archive = {};
     state.plus=!!window.Malam?.plus;
-    state.journey={lastTicket:-1,lastThief:-1,taps:[0,0,0],falseNames:0,caught:[],checked:0,shadowUntil:0};
+    state.journey={lastTicket:-1,lastThief:-1,taps:[0,0,0],falseNames:0,caught:[],unchecked:[],checked:0,shadowUntil:0};
     state.past = null;
     clearRunTimers();
     if (global.TrainAudio) {
@@ -1557,6 +1557,29 @@
     showBanner('Intip kaca. Ketuk kursi yang beda di pantulan.', '', 3.6);
   }
 
+  function overhead(a) {
+    return a.type==='cursed_led' || a.type==='inverted_strap';
+  }
+
+  function anomalyPan(a) {
+    if(a.type==='inverted_strap')return (a.strapIndex-2)*.5;
+    if(a.type==='cursed_led')return 0;
+    return SEATS[a.seatIndex].pan;
+  }
+
+  function signalAnomaly(a,whisper) {
+    if(overhead(a)){state.radarTop=.85;state.radarTopDanger=true;}
+    else pulseSideRadar(anomalyPan(a),whisper);
+  }
+
+  function nextInspection() {
+    var next=state.anomalies.find(a=>!a.spotted);
+    if(!next)return '';
+    if(overhead(next))return 'Periksa papan dan pegangan.';
+    if(next.type==='wet_footprints')return 'Lihat lantai di bawah kursi.';
+    return 'Intip kaca. Hitung lagi penumpangnya.';
+  }
+
   function toggleReflect() {
     if (state.screen !== 'game' || state.paused || state.transitionLock || state.tunnelState === 'blackout' || state.scarePhase !== 'none') return;
     if (state.isDucking) return;
@@ -1568,7 +1591,8 @@
     if (global.TrainAudio) global.TrainAudio.playFocusClick(state.reflectMode);
 
     if (state.reflectMode && state.anomalies.length > 0) {
-      var a = state.anomalies[0];
+      var a = state.anomalies.find(item=>!item.spotted);
+      if(!a){updateHUD();return;}
       // Only spend the coin when a seat itself can be tapped, never on
       // a strap, the sign or a puddle sharing its horizontal coordinate.
       if (global.Malam?.carry==='koin gang' && state.tunnelState==='open') {
@@ -1582,7 +1606,9 @@
           showBanner('Koin di '+seat.label+'. Ketuk bayangannya.', 'safe', 3);
         }
       }
-      var pan = SEATS[a.seatIndex] ? SEATS[a.seatIndex].pan : 0;
+      // A sign's red glint can land on any passenger. The sound and
+      // accessible radar must point at the fitting, not at that passenger.
+      var pan = anomalyPan(a);
       if (Math.random() < 0.65) {
         if (proAudio) {
           proAudio.playVocalHorror(Math.random() < 0.5 ? 'distant_sob' : 'whisper_close', pan, 0, -0.5, 0.55);
@@ -1590,7 +1616,7 @@
           global.TrainAudio.playWhisper(pan);
         }
       }
-      pulseSideRadar(pan, true);
+      signalAnomaly(a,true);
     }
     updateHUD();
   }
@@ -1659,12 +1685,9 @@
       } else {
         var seatX = SEATS[a.seatIndex].x;
         if (sy >= 84 && sy < 250 && Math.abs(wx - seatX) <= 44) {
-          if (!a.spotted && !state.reflectMode && !(state.glassEcho>0)) {
-            state.tapPulse = { x: sx, y: sy, t: 0.45, ok: false };
-            showBanner('tekan intip kaca dulu untuk memastikan bayangannya.', 'warn', 2.2);
-            if (global.TrainAudio) global.TrainAudio.playFocusClick(false);
-            return;
-          }
+          // Unfocused seats all give the same response. A handle can
+          // still be inspected where it crosses a closed window.
+          if (!a.spotted && !state.reflectMode && !(state.glassEcho>0)) continue;
           matched = a;
         }
       }
@@ -1679,10 +1702,10 @@
         matched.spotted = true;
         // A cold answering tap comes from the wrong side of the marked pane.
         var occupant = state.passengers[matched.seatIndex];
-        if (occupant && occupant.anomalyType) occupant.markedAt = state.time;
+        if (occupant?.anomalyType===matched.type) occupant.markedAt = state.time;
         state.anomaliesSpotted++;
         var info = ANOMALY_INFO[matched.type] || { name: 'anomali' };
-        var pan = SEATS[matched.seatIndex] ? SEATS[matched.seatIndex].pan : 0;
+        var pan = anomalyPan(matched);
         if (occupant?.anomalyType && matched.type===occupant.anomalyType) window.Malam?.reply?.(1,pan);
         if (global.TrainAudio) {
           global.TrainAudio.playPelogNote(2, pan);
@@ -1694,13 +1717,13 @@
             : 'distant_sob';
           proAudio.playVocalHorror(vKind, pan, 0, -0.5, 0.85);
         }
-        pulseSideRadar(pan, false);
-        var remaining = state.hardMode && state.anomalies.some(function (target) { return !target.spotted; });
-        showBanner('terdeteksi: ' + info.name + (remaining ? '. satu lagi bersembunyi.' : '. tekan usir di stasiun.'), 'danger', 3.4);
+        signalAnomaly(matched,false);
+        var remaining = state.hardMode && nextInspection();
+        showBanner(info.name + (remaining ? '. Satu lagi! '+remaining : '. Tekan Usir di Stasiun.'), 'danger', 3.4);
         setStatusText(remaining ? 'Belum semua ditandai.' : 'Entitas ditandai.');
       } else {
-        var more=state.anomalies.some(function(a){return !a.spotted;});
-        showBanner(more?'Sudah ditandai. Cari satu lagi sebelum usir.':'Sudah ditandai. Tekan usir di stasiun.', 'warn', 2);
+        var more=nextInspection();
+        showBanner(more?'Cari satu lagi. '+more:'Sudah ditandai. Tekan Usir di Stasiun.', 'warn', 2);
       }
       updateHUD();
       return;
@@ -1714,7 +1737,10 @@
         var seat=SEATS.findIndex(function(item){return Math.abs(wx-item.x)<=41;});
         var person=state.passengers[seat];
         if(person && person.present && sy<250)person.knockAt=state.time;
-        showBanner(sy>=250?'Tidak ada jejak di situ. Periksa kaca dan pegangan.':
+        var glint=person?.present && sy<250 && state.anomalies.find(a=>a.type==='cursed_led' && a.seatIndex===seat);
+        showBanner(glint ? (glint.spotted?'Cahaya papan yang tadi kau tandai. ':'Kilau merah dari papan di atas kaca. ')+
+          (glint.spotted?nextInspection()||'Usir di stasiun.':'Periksa tulisannya.') :
+          sy>=250?'Tidak ada jejak di situ. Periksa kaca dan pegangan.':
           seat<0?'Ketuk tepat di kaca kursi.':'Pantulan '+SEATS[seat].label+' wajar. Periksa tanda lain.', '', 1.8);
       } else {
         showBanner('aktifkan intip kaca untuk memeriksa bayangan jendela.', '', 1.8);
@@ -1727,7 +1753,7 @@
     if (state.screen !== 'game' || state.paused || state.transitionLock || state.scarePhase !== 'none') return;
     if (state.tunnelState === 'blackout' || state.carriage === 1) return;
     if (state.hardMode && (!hasSpottedAnomaly() || state.anomalies.some(function (a) { return !a.spotted; }))) {
-      showBanner(hasSpottedAnomaly() ? 'masih ada satu tanda lain. lihat lantai, LED dan pegangan.' : 'ketuk semua tanda ganjil dulu. jika aman, langsung pindah.', 'warn', 2.8);
+      showBanner(hasSpottedAnomaly() ? 'Cari satu lagi. '+nextInspection() : 'ketuk semua tanda ganjil dulu. jika aman, langsung pindah.', 'warn', 2.8);
       return;
     }
 
@@ -1787,8 +1813,12 @@
           showBanner('ia turun ke peron berkabut (+12 tenang). gerbong sekarang bersih.', 'safe', 3.4);
           window.Malam?.reply?.(2,-.42);
         } else {
-          state.sanity = Math.max(1, state.sanity - 12);
-          showBanner('turun tanpa diperiksa (−12 tenang). ketuk tandanya dahulu lain kali.', 'warn', 3.4);
+          state.mistakesMade++;
+          state.journey.unchecked.push('G0'+state.carriage);
+          var before=Math.round(state.sanity);
+          state.sanity=Math.max(1,state.sanity-12);
+          var cost=before-Math.round(state.sanity);
+          showBanner('Cap G0'+state.carriage+' kosong'+(cost>0?' (−'+cost+' tenang)':'')+'. Lain kali, tandai dulu.', 'warn', 3.4);
         }
         setStatusText('gerbong 0' + state.carriage + ' bersih — pindah ke depan.');
       } else {
@@ -2075,9 +2105,12 @@
           ' Pak Yus membagi telur dadar dengan anaknya di peron. Dari dasar rantang tertutup, peluit panjang menyuruh kereta berangkat.':
           ' Anak Pak Yus membuka rantang itu. “Lho, tadi Bapak sudah antar yang ini.” Di meja ada dua rantang dengan penyok yang sama.';
         if(state.ticket.correction)dom['victory-dispatch-body'].textContent+=' Salinan karbon dari '+state.ticket.correction+' kupulangkan ke loket. Petugasnya tak punya tangan.';
-        if(state.journey.platform) dom['victory-dispatch-body'].textContent+=' Ibu melambaikan tangan dari peron '+state.journey.platform+'. Besoknya ada bekas lima jari di luar kaca kamarku.';
-        dom['victory-dispatch-body'].textContent += ' Nama yang kembali ke daftar pagi itu — ' + state.journey.caught.join(', ') + '.';
+        if(state.journey.platform) dom['victory-dispatch-body'].textContent+=' Dari jendela '+state.journey.platform+' kulihat Ibu melambai di peron. Besoknya ada bekas lima jari di luar kaca kamarku.';
+        var names=[...new Set(state.journey.caught)];
+        dom['victory-dispatch-body'].textContent += ' Nama yang kembali ke daftar pagi itu — ' + names.join(', ') + '.';
+        if(names.length<state.journey.caught.length)dom['victory-dispatch-body'].textContent+=' Satu nama tercetak lagi di balik kertas.';
       }
+      if(state.journey.unchecked.length)dom['victory-dispatch-body'].textContent+=' Cap kosong di '+state.journey.unchecked.join(', ')+'. Di rekaman pintu, ada yang turun tanpa menyentuh peron.';
       if (dom['victory-endings-bar']) {
         dom['victory-endings-bar'].innerHTML = '';
         for (var e = 0; e < ENDINGS_META.length; e++) {
@@ -2372,15 +2405,13 @@
     if (state.anomalies.length > 0 && state.tunnelState === 'open' && !state.transitionLock) {
       state.ambientWhisperTimer -= dt;
       if (state.ambientWhisperTimer <= 0) {
-        var pickA = pickRandom(state.anomalies);
-        var aPan = SEATS[pickA.seatIndex] ? SEATS[pickA.seatIndex].pan : 0;
-        if (pickA.type === 'cursed_led' || pickA.type === 'inverted_strap') {
-          state.radarTop = 0.85;
-          state.radarTopDanger = true;
+        var waiting=state.anomalies.filter(a=>!a.spotted);
+        var pickA = pickRandom(waiting.length?waiting:state.anomalies);
+        signalAnomaly(pickA,true);
+        if (overhead(pickA)) {
           if (global.TrainAudio) global.TrainAudio.playLightSpark();
         } else {
-          pulseSideRadar(aPan, true);
-          if (global.TrainAudio) global.TrainAudio.playWhisper(aPan);
+          if (global.TrainAudio) global.TrainAudio.playWhisper(anomalyPan(pickA));
         }
         state.ambientWhisperTimer = state.hardMode ? (4.0 + Math.random() * 3.5) : (6.0 + Math.random() * 4.5);
       }

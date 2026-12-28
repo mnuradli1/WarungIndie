@@ -169,11 +169,11 @@
 
         <!-- Token Input / Hold Bypass Keypad -->
         <div class="meter-token-wrap">
-          <button id="btn-token-hold" class="btn-token-hold" type="button">
+          <button id="btn-token-hold" class="btn-token-hold" type="button" aria-keyshortcuts="T">
             <span id="token-hold-fill" class="token-hold-fill"></span>
             <span class="token-hold-content">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span id="token-hold-lbl">TAHAN: INPUT TOKEN DARURAT</span>
+              <span id="token-hold-lbl">TAHAN UNTUK ISI TOKEN [T]</span>
             </span>
           </button>
         </div>
@@ -304,6 +304,7 @@
   <script src="../shared/audio/presence.js" defer></script>
   <script src="../shared/audio/jejak-rantai.js" defer></script>
   <script src="../shared/audio/vo4.js" defer></script>
+  <script src="../shared/audio/vo2.js" defer></script>
   <script src="../shared/soundscape.js" data-presence="rantai" data-volume="0.26" data-rate="0.88" data-cutoff="4900" data-clips="kain kertas kunci petir radio" defer></script>
   <script src="../shared/horror-audio-pro.js" defer></script>
   <script src="../shared/horror-mic.js" defer></script>

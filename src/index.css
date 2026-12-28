@@ -22,6 +22,25 @@ body:has([data-night-display], [data-night-dock]) [data-achievement] > div:first
   height: 26px;
   font-size: 16px;
 }
+body:has([data-award-margin="bottom"]) [data-achievement] {
+  top: auto;
+  bottom: 8px;
+}
+body:has([data-award-margin="outside"], [data-night-display="full"]) [data-achievement] {
+  display: none;
+}
+@media (max-width: 650px) {
+  [data-night-display="full"]:has([data-night-award]) > div:has([data-night-award]) > button {
+    width: 44px;
+    padding-inline: 0;
+    justify-content: center;
+    overflow: hidden;
+    font-size: 0;
+    gap: 0;
+  }
+  [data-night-display="full"]:has([data-night-award]) button > span { display: none }
+  [data-night-award] { overflow-wrap: anywhere }
+}
 body:has([data-night-display], [data-night-dock]) [data-achievement] > div:nth-child(2) > div:not(:nth-child(2)) {
   position: absolute;
   width: 1px;

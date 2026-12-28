@@ -1669,7 +1669,7 @@ body:has(#intake17) #sound { display:none }
    aspect ratios put the cue between the compass and the action. */
 #hud.checking17 #note:not(:empty) { top:36%; line-height:1.18 }
 @media (orientation:portrait) {
-  #hud.checking17 #note:not(:empty) { top:33% }
+  #hud.checking17 #note:not(:empty) { top:max(33%,185px) }
 }
 @media (max-height:525px) and (orientation:landscape) {
   #hud.checking17 #hint.borrow17:not(:empty):not(.trialPrompt) { top:32% }
@@ -2186,3 +2186,19 @@ body.always17 #hud #wind17 #check17[aria-pressed=true] {border-color:#77e9ba}
 }
 #film.atWindow17 #tapGlass17:disabled{opacity:.5}
 #film.atWindow17 #tapGlass17:active{background-color:#8cdfc7}
+
+/* Programmatic focus after a mouse click is not always :focus-visible. */
+body.padFocus17 #screen #card :is(button,input,select):focus{
+  outline:3px solid #ffdc93;outline-offset:-3px;
+  box-shadow:inset 0 0 0 5px #312311;scroll-margin:8px;
+}
+
+body.padFocus17 #screen.panel .terminal17 > button[data-pad]::before{
+  content:attr(data-pad);
+  display:inline-grid;place-items:center;
+  width:1.32em;height:1.32em;margin-right:.32em;
+  font:bold .95em/1 monospace;border:1px solid currentColor;border-radius:50%;
+}
+@media(max-width:365px){
+  body.padFocus17 #screen.panel .terminal17 > button[data-pad]{font-size:10px;letter-spacing:0}
+}

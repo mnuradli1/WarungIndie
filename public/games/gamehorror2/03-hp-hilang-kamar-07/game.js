@@ -662,7 +662,9 @@
     var save = loadSave();
     if (!save.plays) return;
     var msg = '';
-    if (hasEnding(save, 'archive')) {
+    if (save.sariMissing) {
+      msg='Sari (k.05) mengirim pin lokasi dari kamar 07. Di foto profilnya, bangku halte itu kosong.';
+    } else if (hasEnding(save, 'archive')) {
       msg='Sari mengirim lampiran. Isinya rekaman layar saat kamu menghapus akun Laras.';
     } else if (hasEnding(save, 'escape')) {
       msg = 'catatan sistem: kamu pernah keluar dari kamar 07. tapi ponsel ini kembali menyala di tanganmu pukul ' + localHHMM() + '.';
@@ -1360,7 +1362,8 @@
       return;
     }
     if(a.sent){
-      if(state.haunt.archive)row('span','Sari • Kok fotonya gerak? Dia tadi membelakangi kita.');
+      if(a.sent==='sari'&&sariMissing())row('span','Sari • Dibaca di perangkat baru. Lokasi masuk terakhir: Kamar 07.');
+      else if(state.haunt.archive)row('span','Sari • Kok fotonya gerak? Dia tadi membelakangi kita.');
       else row('span',a.sent==='sari'?'Sari • udah kusimpan. keluar pelan aja. hp-nya tinggal di situ, ya.':'Kamar 07 • Berbagi lokasi aktif. Jarak ke penerima 0 m.');
       return;
     }
@@ -1389,8 +1392,13 @@
       return;
     }
     row('span','Sinkronisasi terputus. Teruskan arsip Laras ke satu penerima. Pilihan ini permanen.');
-    action('sari','Sari • simpan bukti di luar kos',function(){
+    action('sari',sariMissing()?'Sari • perangkat baru di kamar 07':'Sari • simpan bukti di luar kos',function(){
       a.sent='sari';state.clues.chat=true;
+      if(sariMissing()){
+        a.leaks++;
+        if(state.haunt.phase==='idle')state.haunt.timer=Math.min(5,state.haunt.timer);
+        triggerGlitch(240);updateHomeHUD();return;
+      }
       // On the diary shortcut the first photograph can leave before the first
       // haunting. Let Sari see it. Never replace an encounter already underway.
       if(state.haunt.phase==='idle'){
@@ -3905,6 +3913,10 @@
   });
 
   // ==================== ENDINGS & RESET ====================
+  function sariMissing(){
+    return !!state.chapter?.done && !state.chapter.saved;
+  }
+
   function triggerEnding(type, description) {
     dockNotes(false);
     if (state.ended) return;
@@ -3923,7 +3935,8 @@
       d.lastSeen = localHHMM();
       if (!Array.isArray(d.endings)) d.endings = normalizeEndings(d.endings);
       if (type === 'escape') {
-        var outcome=state.account.sent==='sari'?'archive':'escape';
+        d.sariMissing=sariMissing();
+        var outcome=state.account.sent==='sari'&&!d.sariMissing?'archive':'escape';
         if (!d.endings.includes(outcome)) d.endings.push(outcome);
         d.wins = (d.wins || 0) + 1;
       } else if (type === 'trap') {
@@ -3948,7 +3961,7 @@
         dom.endingTitle.textContent = 'pesan terakhir raka';
         description = 'kilat kamera membelah lorong. di balik sosok itu ada raka, menahan gagang pintu supaya kamu bisa lewat. saat azan terdengar, ponsel di tanganmu bergetar. empat foto yang kamu bersihkan sudah kosong. di grup kos ada satu pesan dari raka. “makasih udah baca semuanya. sekarang fotoku boleh kamu hapus.”';
       }
-      if(state.account.sent==='sari'){
+      if(state.account.sent==='sari'&&!sariMissing()){
         dom.endingBadge.textContent='ENDING 4/4 • ARSIP LARAS';
         dom.endingTitle.textContent='salinan di luar kos';
         description='Sari menunggumu di warung bubur. Di hp-nya ada dua puluh enam surel dari Laras tentang kunci duplikat. Sari membalik layar. “Ini tulisannya bener. Dulu dia selalu salah nulis namaku jadi Sira.”';
@@ -3980,7 +3993,8 @@
       }
     }
 
-    if(state.chapter?.done&&!state.chapter.saved&&state.account.sent==='sari'&&type==='escape'){
+    if(sariMissing()&&state.account.sent==='sari'&&type==='escape'){
+      dom.endingBadge.textContent='ENDING 1/4 • 04:30 WIB';
       dom.endingTitle.textContent='penerima tak dikenal';
       description='Di warung bubur hanya ada ponsel Sari. Seluruh arsip Laras sudah dibuka oleh orang lain.';
     }

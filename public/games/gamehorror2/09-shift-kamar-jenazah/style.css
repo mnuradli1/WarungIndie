@@ -1526,32 +1526,32 @@ html, body {
 }
 
 /* Screen shake classes */
-.shake-sm { animation: skSm 0.24s linear; }
-.shake-md { animation: skMd 0.36s linear; }
-.shake-lg { animation: skLg 0.48s linear; }
+.shake-sm #stage-wrap > canvas { animation: skSm 0.24s linear; }
+.shake-md #stage-wrap > canvas { animation: skMd 0.36s linear; }
+.shake-lg #stage-wrap > canvas { animation: skLg 0.48s linear; }
 
 @keyframes skSm {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-2px, 1px); }
-  50% { transform: translate(3px, -1px); }
-  75% { transform: translate(-2px, 2px); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 2px) calc(50% + 1px); }
+  50% { object-position: calc(50% + 3px) calc(50% - 1px); }
+  75% { object-position: calc(50% - 2px) calc(50% + 2px); }
 }
 
 @keyframes skMd {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-5px, 2px); }
-  40% { transform: translate(5px, -3px); }
-  60% { transform: translate(-4px, -2px); }
-  80% { transform: translate(3px, 2px); }
+  0%, 100% { object-position: 50% 50%; }
+  20% { object-position: calc(50% - 5px) calc(50% + 2px); }
+  40% { object-position: calc(50% + 5px) calc(50% - 3px); }
+  60% { object-position: calc(50% - 4px) calc(50% - 2px); }
+  80% { object-position: calc(50% + 3px) calc(50% + 2px); }
 }
 
 @keyframes skLg {
-  0%, 100% { transform: translate(0, 0); }
-  15% { transform: translate(-7px, 4px); }
-  30% { transform: translate(8px, -5px); }
-  45% { transform: translate(-6px, -3px); }
-  60% { transform: translate(6px, 5px); }
-  80% { transform: translate(-3px, 2px); }
+  0%, 100% { object-position: 50% 50%; }
+  15% { object-position: calc(50% - 7px) calc(50% + 4px); }
+  30% { object-position: calc(50% + 8px) calc(50% - 5px); }
+  45% { object-position: calc(50% - 6px) calc(50% - 3px); }
+  60% { object-position: calc(50% + 6px) calc(50% + 5px); }
+  80% { object-position: calc(50% - 3px) calc(50% + 2px); }
 }
 
 .cold-chain { padding:9px; font:12px/1.4 var(--mono); color:#242321;

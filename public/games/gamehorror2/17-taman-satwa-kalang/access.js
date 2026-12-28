@@ -1,8 +1,9 @@
 "use strict";
-const pad17 = { x: 0, y: 0, run: false, old: [], connected: false, using:false };
+const pad17 = { x: 0, y: 0, run: false, old: [], connected: false, using:false, slot:-1 };
 function padPrompts17(value) {
   if(pad17.using===value)return;
   pad17.using=value;
+  document.body.classList.toggle("padFocus17",value);
   refreshKeys17();
 }
 window.addEventListener("gamepadconnected", () => (pad17.connected = true));
@@ -11,7 +12,17 @@ window.addEventListener("keydown",()=>padPrompts17(false),true);
 function rumble17(ms, heavy, light) {
   if (!pad17.connected || reduce || !config.rumble || mode !== "play") return;
   try {
-    const motor=Array.from(navigator.getGamepads?.() || []).find(Boolean)?.vibrationActuator;
+    const pads=navigator.getGamepads?.();
+    let target=pads?.[pad17.slot];
+    // A feedback event may land after connection but before the first
+    // input poll. Route it only if there is one unambiguous recipient.
+    if(pad17.slot<0&&!pad17.awaitNeutral&&pads){
+      for(const g of pads)if(g&&g.connected!==false){
+        if(target)return;
+        target=g;
+      }
+    }
+    const motor=target?.vibrationActuator;
     motor?.playEffect?.("dual-rumble", {
       duration: ms, strongMagnitude: heavy, weakMagnitude: light
     })?.catch(()=>{});
@@ -55,15 +66,67 @@ function menuMove17(key) {
   if(key==="Enter") next.click();
   return true;
 }
+// Ignore an already tilted stick when a menu interrupts movement. One
+// repeat delay for a deliberate hold, with a lower release threshold so a
+// small hand tremor near centre cannot cycle through neighbouring items.
+function menuAxis17(dt, x, y, button) {
+  const k=pad17;
+  const mag=Math.max(Math.abs(x),Math.abs(y));
+  if(button||mode==="play"||mode==="film"){
+    k.locked=mag>.32;
+    k.arrow="";
+    return "";
+  }
+  if(mag<.32){
+    k.locked=false;
+    k.arrow="";
+    return "";
+  }
+  if(k.locked||mag<.56)return "";
+  const horiz=Math.abs(x)-Math.abs(y)>(k.arrow?(k.arrow==="ArrowLeft"||k.arrow==="ArrowRight"?-.13:.13):0);
+  const key=horiz?(x<0?"ArrowLeft":"ArrowRight"):(y<0?"ArrowUp":"ArrowDown");
+  if(k.arrow!==key){
+    k.arrow=key;k.wait=.42;
+  }else{
+    k.wait-=dt;
+    if(k.wait>0)return "";
+    k.wait=.14;
+  }
+  return key;
+}
 function gamepad17(dt) {
   const k = pad17;
   if (!k.connected) return;
-  const g = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+  let pads;
+  try{pads=navigator.getGamepads?.()}catch{/* A host frame can withdraw gamepad access. */}
+  const live=g=>g&&g.connected!==false;
+  const busy=g=>g.buttons.some(b=>b.pressed)||g.axes.some(a=>Math.abs(a)>.38);
+  if(k.awaitNeutral){
+    if(pads?.some(g=>live(g)&&busy(g)))return;
+    k.awaitNeutral=false;
+  }
+  let selected=pads?.[k.slot];
+  const dropped=k.using&&!live(selected);
+  if(!dropped&&pads&&(!k.using||!selected)){
+    // A plugged-in but idle pad must not own the first input or rumble.
+    let choice=-1;
+    for(let i=0;i<pads.length;i++){
+      const g=pads[i];
+      if(!live(g))continue;
+      if(choice<0)choice=i;
+      if(busy(g)){choice=i;break}
+    }
+    if(k.slot!==choice)k.old=[];
+    k.slot=choice;
+    selected=pads[choice];
+  }
+  const g=live(selected)?selected:null;
   k.x = k.y = 0;
   k.run = k.listen = false;
   if (!g) {
     const driving=k.using;
-    k.connected = false;
+    k.connected = !!pads?.some(live);
+    k.slot=-1;k.arrow="";k.locked=false;k.awaitNeutral=driving&&k.connected;
     k.old = [];
     padPrompts17(false);
     if(driving && mode==="play" && !death)pause();
@@ -80,6 +143,7 @@ function gamepad17(dt) {
     };
   if(!k.using && (btn.some((_,i)=>pressed(i)) || Math.abs(axis(0))>.16 || Math.abs(axis(1))>.16 ||
       Math.abs(axis(2))>.16 || Math.abs(axis(3))>.16))padPrompts17(true);
+  const direction=menuAxis17(dt,g.axes[0]||0,g.axes[1]||0,btn.some(Boolean));
   if (mode === "play" && !death) {
     if(field17.cam>=0) {
       if(pressed(0)||pressed(1)||pressed(9))endMonitor();
@@ -124,9 +188,15 @@ function gamepad17(dt) {
     }else if (pressed(0) || pressed(9)) skipFilm();
   } else {
     if (mode==="gallery") {
-      const index=pressed(14)?0:pressed(15)?4:pressed(12)?2:pressed(13)?1:
+      const index=pressed(14)||direction==="ArrowLeft"?0:pressed(15)||direction==="ArrowRight"?4:
+        pressed(12)||direction==="ArrowUp"?2:pressed(13)||direction==="ArrowDown"?1:
         pressed(0)?3:pressed(1)||pressed(9)?5:-1;
       if (index>=0) $("previewButtons")?.children[index]?.click();
+      k.old=btn;
+      return;
+    }
+    if(mode==="panel"&&(pressed(2)||pressed(3))&&$("suggestKey17")){
+      (pressed(2)?$("undo17"):$("suggestKey17")).click();
       k.old=btn;
       return;
     }
@@ -140,7 +210,7 @@ function gamepad17(dt) {
       }
     }
     const key=pressed(12)?"ArrowUp":pressed(13)?"ArrowDown":pressed(14)?"ArrowLeft":
-      pressed(15)?"ArrowRight":pressed(0)?"Enter":"";
+      pressed(15)?"ArrowRight":pressed(0)?"Enter":direction;
     if(key) {
       if(!line17.key(key))menuMove17(key);
     }

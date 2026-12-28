@@ -2463,12 +2463,14 @@
     var inWindow = state.viewMode === 'window';
     var showPowerOff = !inWindow && !state.monitorOn;
     var showOsd = !inWindow && state.monitorOn;
+    const chair=chairOn(),recall=chair&&state.chair.phase==='blind';
+    const tape=!!state.spool?.active;
 
     dom.poweroffLayer.toggleAttribute('hidden', !showPowerOff);
     dom.osdLayer.toggleAttribute('hidden', !showOsd);
     dom.windowHud.toggleAttribute('hidden', !inWindow);
 
-    if (showPowerOff) {
+    if (showPowerOff && !recall) {
       readout(dom.poweroffText, state.blackout ? 'AKI POS HABIS • BLACKOUT' : 'MONITOR PADAM • POS GELAP');
       readout(dom.poweroffSub, state.gamelan.phase !== 'idle'
         ? 'tetap gelap dan diam... suara masih berputar di luar.'
@@ -2482,7 +2484,7 @@
     dom.edgeRight.classList.toggle('active', knockWarn && state.windowThreat.side > 0);
     dom.edgeTop.classList.toggle('active', gamelanWarn);
 
-    if (showOsd) {
+    if (showOsd && !chair && !tape) {
       syncDecoy();
       syncWatch();
       var cam = CAMERAS[state.currentCam];
@@ -2563,6 +2565,8 @@
       }
     }
 
+    // CAM-07 cuts the six normal feeds. During recall every selector must
+    // look equally available, even if a frozen feed had an alarm lit.
     // Camera BNC LEDs
     for (var i = 0; i < dom.camBtns.length; i++) {
       var btn = dom.camBtns[i];
@@ -2572,20 +2576,21 @@
       var isPresentCam = (state.stalker.active && state.stalker.cam === i) ||
                          (state.prowler.active && state.prowler.cam === i);
 
-      btn.classList.toggle('active', !inWindow && state.currentCam === i);
+      btn.toggleAttribute('disabled',chair&&!recall);
+      btn.classList.toggle('active', !chair && !inWindow && state.currentCam === i);
       btn.classList.toggle('pinned-tape',!!state.spool?.active&&state.spool.mark===i);
       btn.classList.toggle('disabled-view', !state.monitorOn&&!chairOn());
       var logged = !!(state.patrol.seen & (1 << i));
-      btn.classList.toggle('logged', logged);
+      btn.classList.toggle('logged', !chair && logged);
       var dwell = !logged && state.patrol.cam === i ? state.patrol.dwell : 0;
       var previous=btn.style.getPropertyValue('--dwell');
       var progress=dwell ? Math.round(dwell * 100) + '%' : '';
       if(previous!==progress)btn.style.setProperty('--dwell',progress);
-      btn.classList.toggle('has-threat', isUrgentCam || gamelanWarn);
-      btn.classList.toggle('has-anomaly', !isUrgentCam && isAnomalyCam);
+      btn.classList.toggle('has-threat', !chair && !tape && (isUrgentCam || gamelanWarn));
+      btn.classList.toggle('has-anomaly', !chair && !tape && !isUrgentCam && isAnomalyCam);
 
       var led = dom.camLeds[i];
-      var status=isUrgentCam||gamelanWarn?' threat':isAnomalyCam?' anomaly':
+      var status=recall?' online':chair||tape?'':isUrgentCam||gamelanWarn?' threat':isAnomalyCam?' anomaly':
         isPresentCam?' distortion':state.monitorOn?' online':'';
       setClass(led,'cam-led'+status);
     }
@@ -2604,7 +2609,7 @@
     }
     dom.btnFlood.classList.toggle(
       'ready-flash',
-      !inWindow && state.monitorOn && state.stalker.active && state.stalker.cam === state.currentCam
+      !chair && !tape && !inWindow && state.monitorOn && state.stalker.active && state.stalker.cam === state.currentCam
     );
 
     // Striking back remains possible, but never signal a safe reply while he listens.
@@ -2621,19 +2626,19 @@
       (!state.monitorOn || state.prowler.cam === state.currentCam)
     );
 
-    var highlightReset = !inWindow && state.monitorOn && state.anomaly.active && state.anomaly.cam === state.currentCam;
+    var highlightReset = !chair && !tape && !inWindow && state.monitorOn && state.anomaly.active && state.anomaly.cam === state.currentCam;
     dom.btnReset.toggleAttribute('disabled', inWindow || !state.monitorOn || state.resettingTimer > 0 || state.power < 6);
     dom.btnReset.classList.toggle('highlight', highlightReset);
 
     dom.btnWindow.classList.toggle('active-mode', inWindow);
     dom.btnWindow.classList.toggle('knock-alert', knockWarn);
     readout(dom.btnWindowTitle, inWindow ? 'KEMBALI CCTV' : 'JENDELA POS');
-    readout(dom.btnWindowSub, knockWarn ? 'ketukan kaca!' : (inWindow ? 'pantau 6 cam' : 'cek kaca'));
+    readout(dom.btnWindowSub, chair||tape?'sinyal terkunci':knockWarn ? 'ketukan kaca!' : (inWindow ? 'pantau 6 cam' : 'cek kaca'));
 
     dom.btnPower.classList.toggle('power-is-off', !state.monitorOn);
     dom.btnPower.classList.toggle('gamelan-alert', gamelanWarn);
-    readout(dom.btnPowerTitle, state.monitorOn ? 'PADAMKAN CRT' : 'NYALAKAN CRT');
-    readout(dom.btnPowerSub, state.monitorOn
+    readout(dom.btnPowerTitle, recall?'PILIH CAM':state.monitorOn ? 'PADAMKAN CRT' : 'NYALAKAN CRT');
+    readout(dom.btnPowerSub, recall?'sesuai angka':chair?'ingat nomor kursi':state.monitorOn
       ? (gamelanWarn ? 'gelapkan pos!' : 'gelap & isi aki')
       : (state.blackout ? 'isi darurat...' : 'kembali pantau'));
 
@@ -2652,25 +2657,33 @@
         : (state.curtainClosed ? 100 : 0);
       dom.curtainHoldBar.style.width = holdPct + '%';
     }
-    dom.btnPower.disabled=dom.btnWindow.disabled=!!state.spool?.active;
-    if(state.spool?.active){
+    dom.btnPower.toggleAttribute('disabled',tape||recall);
+    dom.btnWindow.toggleAttribute('disabled',tape||chair);
+    if(tape){
       const s=state.spool;
+      setClass(dom.osdSignal,'osd-signal');
+      dom.radarPill.hidden=true;
+      readout(dom.osdCamId,CAMERAS[state.currentCam].id);
       readout(dom.osdCamName, s.era?(s.era<0?'LALU • ':'NANTI • ')+(s.era<0?s.past:s.future).map(n=>'0'+(n+1)).join(' / '):'PITA RUSAK');
       readout(dom.osdTime, Math.ceil(27-s.age)+' dtk');
       readout(dom.osdSignal, s.mark===undefined?'VHS':'★ 0'+(s.mark+1));
       dom.osdWarning.hidden=dom.osdStareWrap.hidden=dom.vhsDecoy.hidden=dom.watch.hidden=true;
       dom.btnFlood.disabled=dom.btnKentongan.disabled=dom.btnReset.disabled=false;
     }
-    if(chairOn()){
+    if(chair){
+      const left=Math.max(0,Math.ceil((state.plus?9:13)-state.chair.time));
+      setClass(dom.osdSignal,'osd-signal');
+      dom.radarPill.hidden=true;
       readout(dom.osdCamId, 'CAM-07');
       readout(dom.osdCamName, 'KURSI PIKET');
-      readout(dom.osdSignal, 'LIVE');
+      readout(dom.osdTime,'2005-11-07 '+clockStr+':'+pad2(Math.floor(state.animTime*2.5)%60));
+      readout(dom.osdSignal, 'LIVE '+left+'s');
       dom.osdWarning.hidden=dom.osdStareWrap.hidden=dom.vhsDecoy.hidden=true;
       dom.watch.toggleAttribute('hidden', true);
       dom.btnFlood.disabled=dom.btnKentongan.disabled=dom.btnReset.disabled=true;
-      if(state.chair.phase==='blind'){
-        readout(dom.btnPowerTitle, 'PILIH CAM');
-        readout(dom.btnPowerSub, 'sesuai angka');
+      if(recall){
+        readout(dom.poweroffText,'RELAI CAM-07 • '+left+' dtk');
+        readout(dom.poweroffSub,'Tekan tombol CAM sesuai nomor kursi tadi.');
       }
     }
   }

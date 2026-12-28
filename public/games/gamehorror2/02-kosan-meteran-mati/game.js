@@ -312,6 +312,7 @@
   var holdStep = false;
   var holdCrouch = false;
   var holdToken = false;
+  var tokenKey = '';
   var keys = {};
   var dragAim = { active: false, pointerId: null, lastX: 0, lastY: 0 };
   var parentPaused = false;
@@ -633,7 +634,7 @@
         ? 'km 05 terputus • pengisian lebih cepat 35%'
         : 'tahan tombol token sambil dengarkan suara di belakangmu.';
       btnTokenHold.disabled = false;
-      elTokenHoldLbl.textContent = 'TAHAN: INPUT TOKEN DARURAT';
+      elTokenHoldLbl.textContent = 'TAHAN UNTUK ISI TOKEN [T]';
     }
 
     elPanelMeter.classList.toggle('overload',!!state.theft?.active);
@@ -670,6 +671,7 @@
       btnTokenHold.disabled=true;
       elTokenHoldLbl.textContent='SEGEL • '+state.theft.round+' / '+(state.pursuit.plus?4:3);
     }
+    if(btnTokenHold.disabled)cancelTokenInput();
   }
 
   function openMeterPanel() {
@@ -749,7 +751,7 @@
     state.meterOpen = false;
     elBehindWarn.hidden=true;
     if(meterGlass)meterGlass.hidden=true;
-    holdToken = false;
+    cancelTokenInput();
     elPanelMeter.hidden = true;
     elCorridorDeck.hidden = false;
     if (turnBack) {
@@ -796,7 +798,7 @@
   }
 
   btnTokenHold.addEventListener('pointerdown', function (e) {
-    if (btnTokenHold.disabled || state.phase !== 'playing') return;
+    if (btnTokenHold.disabled || state.phase !== 'playing' || !state.meterOpen) return;
     e.preventDefault();
     holdToken = true;
     if (btnTokenHold.setPointerCapture) {
@@ -804,6 +806,10 @@
     }
   });
   function releaseTokenHold() { holdToken = false; }
+  function cancelTokenInput() { holdToken=false;tokenKey=''; }
+  btnTokenHold.addEventListener('blur',function(){
+    if(tokenKey!=='KeyT')tokenKey='';
+  });
   btnTokenHold.addEventListener('pointerup', releaseTokenHold);
   btnTokenHold.addEventListener('pointercancel', releaseTokenHold);
   btnTokenHold.addEventListener('lostpointercapture', releaseTokenHold);
@@ -1124,6 +1130,13 @@
   // Desktop keyboard convenience
   window.addEventListener('keydown', function (e) {
     if (state.phase === 'playing') {
+      if(state.meterOpen && !e.altKey && !e.ctrlKey && !e.metaKey &&
+          (e.code==='KeyT'||(e.target===btnTokenHold&&['Enter','NumpadEnter','Space'].includes(e.code)))){
+        e.preventDefault();
+        if(!e.repeat && !btnTokenHold.disabled && !tokenKey &&
+           !document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]:not([hidden])'))tokenKey=e.code;
+        return;
+      }
       keys[e.code] = true;
       if(state.meterOpen&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&/^(Digit|Numpad)[1-4]$/.test(e.code)&&
          !document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]:not([hidden])')){
@@ -1145,10 +1158,13 @@
       else if (!e.repeat) openNotesModal();
     }
   });
-  window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+  window.addEventListener('keyup', function (e) {
+    keys[e.code] = false;
+    if(tokenKey===e.code)tokenKey='';
+  });
 
   function releaseInputs() {
-    holdStep = false; holdCrouch = false; holdToken = false;
+    holdStep = false; holdCrouch = false; cancelTokenInput();
     keys = {};
     dragAim.active = false;
     dragAim.pointerId = null;
@@ -1417,7 +1433,7 @@
     };
 
     state.fakeout.active = false;
-    holdStep = false; holdCrouch = false; holdToken = false;
+    holdStep = false; holdCrouch = false; cancelTokenInput();
 
     setupTrip(1);
 
@@ -1652,7 +1668,7 @@
     checkTokenKeeper(previousTime);
 
     // Meter Panel Token Hold Progress
-    if (state.meterOpen && holdToken && !btnTokenHold.disabled && !state.tripNeedReturn) {
+    if (state.meterOpen && (holdToken||tokenKey) && !btnTokenHold.disabled && !state.tripNeedReturn) {
       var fillSpeed = state.nightmare ? 0.25 : 0.30;
       if (!state.mcb[3]) fillSpeed *= 1.35;
       state.tokenHoldProg = clamp(state.tokenHoldProg + dt * fillSpeed, 0, 1);
@@ -1668,7 +1684,7 @@
         state.tripNeedReturn = true;
         state.tripsFixed++;
         state.fluoPower = state.tripStage === 1 ? 0.72 : (state.tripStage === 2 ? 0.38 : 0.22);
-        holdToken = false;
+        cancelTokenInput();
         Audio.playPowerRestore();
         syncMeterPanelUI();
         showCaption('token masuk! sekarang balik dan masuk ke kamar 04!', 3.6, false);
@@ -1681,9 +1697,10 @@
       } else {
         elTokenHoldFill.style.width = Math.round(state.tokenHoldProg * 100) + '%';
       }
-    } else if (state.meterOpen && !holdToken && state.tokenHoldProg > 0 && !state.tripNeedReturn) {
+    } else if (state.tokenHoldProg > 0 && !state.tripNeedReturn) {
       state.tokenHoldProg = Math.max(0, state.tokenHoldProg - dt * 0.22);
-      elTokenHoldFill.style.width = Math.round(state.tokenHoldProg * 100) + '%';
+      state.tokenHoldStep = Math.floor(state.tokenHoldProg * 8);
+      if(state.meterOpen)elTokenHoldFill.style.width = Math.round(state.tokenHoldProg * 100) + '%';
     }
 
     // Peripheral shadow fake-outs (psychological dread)

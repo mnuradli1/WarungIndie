@@ -520,7 +520,10 @@
       showWhisper('pedal bergerak sendiri. dia mendengar mesin ibu.', 'doll', 2);
     } else {
       state.snare = true;
-      showWhisper('“Ningsih.” benang lepas dari pergelanganmu. siram dia di sini untuk mengakhiri permainan ibu.', 'salt', 5);
+      var hint = state.saltCount >= 3 ? 'Tunggu di sini. Begitu dia masuk, siram!' :
+        state.saltCount ? 'Sembunyi dulu. Pasang jerat TV di ruang tamu atau cari '+(3-state.saltCount)+' garam lagi.' :
+        'Sembunyi dulu. Cari garam setelah dia pergi.';
+      showWhisper('“Ningsih.” Benangnya lepas. '+hint, 'salt', 5);
       renderLoreScraps();
     }
     refreshSpools();
@@ -1557,7 +1560,12 @@
       noteHead='PAGI • REKAMAN POS RONDA';
       noteBody='Pak RT membawa kaset. di ruang tamu kosong, seorang anak mengetuk kaca dari dalam TV. ia memakai baju tidurmu dan memanggil Ibu.';
     }
-    if(state.plus && state.disarmed && !state.threads){
+    var reversed = state.plus && state.disarmed && !state.threads;
+    if(reversed && state.reflected){
+      // The TV took her. Preserve the actual finale and credit both discoveries.
+      if (!memory.endings.includes('balik')) memory.endings.push('balik');
+      noteBody+=' Di balik pola jahit Ibu ada peta rumah. Semua jalur benangnya berakhir di layar.';
+    } else if(reversed){
       endingId='balik';kicker=formatGameClock()+' WIB • ENDING VI';
       title='POLA TERBALIK';
       desc='di balik pola jahit ibu ada peta rumah. setiap kali kamu kembali ke pintu yang sama, satu tusukan jarum menembus kertas.';

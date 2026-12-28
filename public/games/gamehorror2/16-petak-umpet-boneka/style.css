@@ -1223,23 +1223,23 @@ html, body {
 }
 
 /* Screen shake feedback */
-.shake-mild { animation: skMild 0.2s linear; }
-.shake-hard { animation: skHard 0.38s linear; }
+.shake-mild #stage-wrap > canvas { animation: skMild 0.2s linear; }
+.shake-hard #stage-wrap > canvas { animation: skHard 0.38s linear; }
 
 @keyframes skMild {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-2px, 1px, 0); }
-  50% { transform: translate3d(2px, -1px, 0); }
-  75% { transform: translate3d(-1px, -2px, 0); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 2px) calc(50% + 1px); }
+  50% { object-position: calc(50% + 2px) calc(50% - 1px); }
+  75% { object-position: calc(50% - 1px) calc(50% - 2px); }
 }
 
 @keyframes skHard {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  15% { transform: translate3d(-6px, 4px, 0); }
-  30% { transform: translate3d(7px, -4px, 0); }
-  45% { transform: translate3d(-5px, -3px, 0); }
-  60% { transform: translate3d(5px, 4px, 0); }
-  80% { transform: translate3d(-2px, 2px, 0); }
+  0%, 100% { object-position: 50% 50%; }
+  15% { object-position: calc(50% - 6px) calc(50% + 4px); }
+  30% { object-position: calc(50% + 7px) calc(50% - 4px); }
+  45% { object-position: calc(50% - 5px) calc(50% - 3px); }
+  60% { object-position: calc(50% + 5px) calc(50% + 4px); }
+  80% { object-position: calc(50% - 2px) calc(50% + 2px); }
 }
 
 /* Jahitan di rumah jahit */

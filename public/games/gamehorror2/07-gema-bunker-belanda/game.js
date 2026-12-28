@@ -3061,6 +3061,9 @@
     } else {
       unlockEnding('lolos_gelap');
     }
+    // Keeping the keys quiet shouldn't erase the papers recovered at the gate.
+    const carriedArchive=endingId==='sunyi_ekstrem' && notesFoundCount>=3;
+    if(carriedArchive)unlockEnding('arsip_1942');
     saveStats(stats);
 
     resetInputState();
@@ -3093,6 +3096,12 @@
       vicDesc.textContent = 'daun pintu baja menutup keras tepat saat cakaran menyambar dari balik gelap. kamu selamat keluar dari sektor empat — meski di dalam sana, masih ada catatan 1942 yang belum sempat kamu baca.';
     }
 
+    if(carriedArchive){
+      vicSubtitle.textContent='Kuncinya tak berdenting. Arsip Sektor IV ikut keluar.';
+      vicDesc.textContent+=notesList.some(note=>note.id==='n1'&&note.collected)?
+        ' Di lembar 1942 tertulis, “Kunci dari luar.” Bekas tekanannya masih baru di kertas yang paling bawah.':
+        ' Di balik catatan ekspedisi 2019 ada foto gerbang. Yang memegang tiga kunci di situ ternyata kamu.';
+    }
     if(player.dive?.vents)vicDesc.textContent+=' Setiap kali bernapas kau mendengar '+player.dive.vents+' gelembung pecah di dalam dada.';
     vicDesc.textContent+=chapter.result;
     if(player.muster.passed)vicDesc.textContent+=player.muster.turned?

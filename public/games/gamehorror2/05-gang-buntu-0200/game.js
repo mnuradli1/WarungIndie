@@ -575,7 +575,7 @@
     state.chapter=window.Saksi.chapter();
     state.passage={active:false,done:false,age:0,wrong:0,walk:0,step:0,seen:false,rare:Math.random()<.12||state.chapter.haunted};
     window.Malam?.voice?.();
-    state.neighbors={index:0,visit:null,helped:0,wrong:0,last:null,recognized:'',tricked:'',
+    state.neighbors={index:0,visit:null,helped:0,wrong:0,last:null,recognized:'',tricked:'',skipped:[],
       ripple:0,phase:0,falseDoor:1+Math.floor(Math.random()*2)};
     crossings=state.plus?returnCrossings():firstCrossings;
     resident.hidden=true;
@@ -774,8 +774,9 @@
       n.wrong++;
       triggerCloseCallOrScare('old_woman','nomor rumahnya berganti. yang membalas ketukan ada di belakangku.','padamkan senter. lewati rumah yang nomornya berubah.',true);
     }else{
+      n.skipped.push(person);
       state.huntCooldown=Math.min(6,state.huntCooldown);
-      showCaption('sebuah daun pintu menutup pelan. langkah di belakangku makin cepat.',true,3);
+      showCaption('Nomor '+person.no+' tetap sama. '+person.name+' mengetuk dari dalam. Tiga ketukan lagi, persis di belakangku.',true,4);
     }
   }
   knockDoor.addEventListener('click',function(){answerResident(true);});
@@ -971,6 +972,10 @@
     }
     if(state.neighbors.tricked)epi+=' Yang membuka gerbang menyebut dirinya '+state.neighbors.tricked+'. Kali ini dia mengenali ketukanku.';
     else if(state.neighbors.recognized)epi+=' Di kolom tanda tangan, nama '+state.neighbors.recognized+' ditulis dua kali dengan tulisan yang sama.';
+    if(state.neighbors.skipped.length){
+      const names=state.neighbors.skipped.map(person=>person.name).join(' dan ');
+      epi+=' Pesan di pos ronda buat '+names+' belum diambil. Dari bawah meja terdengar tiga ketukan.';
+    }
     epi += state.route.misses ? ' Di sakumu ada kunci rumah yang salah. Nomornya berubah tiap kali kau melihat.' :
       ' Di balik kartu Pak RT, tiga tikungan itu kini mengarah ke rumahmu.';
     if (saveData.endings.indexOf(endingId) === -1) saveData.endings.push(endingId);

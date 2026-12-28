@@ -19,6 +19,13 @@ if(captionsOnly)options.subtitles=true;
 // Do not overwrite a player's independent preferences on the home screen.
 if(!hub&&options.gentle){options.still=true;options.dim=true}
 window.NightOptions=options;
+// A long press can hide the control before the finger lifts. Mobile browsers
+// may then send a second, synthetic click to a new button at that position.
+// Keep ordinary taps, drag controls and keyboard activation intact.
+if(!hub)document.addEventListener('touchend', event=>{
+  const button=event.target.closest?.('button');
+  if(event.cancelable && button?.closest('[hidden]')) event.preventDefault();
+},{capture:true,passive:false});
 // Keep opt-in tactile feedback short, including older game-specific patterns.
 // Returning a boolean preserves each game's visual fallback on unsupported devices.
 let nextPulse=0;
@@ -60,9 +67,13 @@ css.textContent=`
  #voice-check select{min-width:0;max-width:100%;flex-basis:160px}
  #voice-check #voice-example{flex-basis:100%}
  :is(.quiet-night,.dimmed) :is(#fx-flash,#flash-overlay,#damage-flash,.fx-flash,#glitch-overlay,.damage-flash,.flash-overlay){opacity:.06!important;animation:none!important}
- :is(.quiet-night,.steady) :is(.shake-light,.shake-heavy,.shake-hard,.shake-mild,.shake-soft,.shake-sm,.shake-md,.shake-lg,.shake,.shaking,.ghost-glitch){animation:none!important}
+ /* Impact keyframes pan the image within its fixed canvas. The shell, focus
+    rings, held controls and their scroll ancestors stay at rest. */
+ :is(.quiet-night,.steady) :is(.shake-light,.shake-heavy,.shake-hard,.shake-mild,.shake-soft,.shake-sm,.shake-md,.shake-lg,.shake,.shaking,.ghost-glitch),
+ :is(.quiet-night,.steady) :is(#stage-wrap>canvas,#bg-stage-canvas,#cam-canvas,#scare-canvas){animation:none!important}
  @media(prefers-reduced-motion:reduce){
-   :is(.shake-light,.shake-heavy,.shake-hard,.shake-mild,.shake-soft,.shake-sm,.shake-md,.shake-lg,.shake,.shaking,.ghost-glitch){animation:none!important}
+   :is(.shake-light,.shake-heavy,.shake-hard,.shake-mild,.shake-soft,.shake-sm,.shake-md,.shake-lg,.shake,.shaking,.ghost-glitch),
+   :is(#stage-wrap>canvas,#bg-stage-canvas,#cam-canvas,#scare-canvas){animation:none!important}
  }
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row){direction:rtl}
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row)>*{direction:ltr}
@@ -112,14 +123,13 @@ if(hub){
  const roles=document.createElement('select');
  roles.id='voice-role';roles.setAttribute('aria-label','Pilih suara');
  sample.after(roles);
- const oldIds=new Set(Array.from(sample.options,o=>+o.value));
  const titles=['Kamar 07','Meteran Mati','HP Hilang','CCTV Pos Ronda','Gang Buntu','Ketindihan','Gema Bunker','Bangsal 13','Kamar Jenazah','Meja Jelangkung','Gerbong 06','Radio 99.6','Lingkaran Lilin','Alas Roban','Angkringan','Petak Umpet'];
  sample.replaceChildren(...titles.map((title,i)=>new Option(String(i+1).padStart(2,'0')+' · '+title,i+1)));
  sample.value='8';
  function choices(){
    const n=+sample.value;
    roles.replaceChildren();
-   if(oldIds.has(n))roles.add(new Option('Dialog utama','original'));
+   roles.add(new Option('Dialog utama','original'));
    window.MalamSpeakers[n-1].forEach((name,i)=>roles.add(new Option(name,i)));
  }
  choices();
@@ -145,6 +155,7 @@ if(hub){
      script.onload=()=>{
        script.remove();
        if(extra&&window.NightTakes?.[n])resolve(window.NightTakes[n]);
+       else if(!extra&&window.MalamOpening?.game===n)resolve(window.MalamOpening);
        else if(!extra&&window.MalamRecording?.game===n)resolve(window.MalamRecording);
        else reject();
      };

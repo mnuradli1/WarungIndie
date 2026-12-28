@@ -1010,8 +1010,8 @@ html, body {
 }
 
 /* ==================== SCREEN SHAKE & SHARE BUTTON ALIGNMENT ==================== */
-.shake-light { animation: skLight 0.22s linear; }
-.shake-hard { animation: skHard 0.46s linear; }
+.shake-light #stage-wrap > canvas { animation: skLight 0.22s linear; }
+.shake-hard #stage-wrap > canvas { animation: skHard 0.46s linear; }
 
 .btn-share-nyali {
   border-radius: 3px !important;
@@ -1023,19 +1023,19 @@ html, body {
 }
 
 @keyframes skLight {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-3px, 1px); }
-  50% { transform: translate(3px, -2px); }
-  75% { transform: translate(-2px, 2px); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 3px) calc(50% + 1px); }
+  50% { object-position: calc(50% + 3px) calc(50% - 2px); }
+  75% { object-position: calc(50% - 2px) calc(50% + 2px); }
 }
 
 @keyframes skHard {
-  0%, 100% { transform: translate(0, 0); }
-  15% { transform: translate(-7px, 4px); }
-  30% { transform: translate(8px, -5px); }
-  45% { transform: translate(-6px, -3px); }
-  60% { transform: translate(6px, 5px); }
-  80% { transform: translate(-3px, 2px); }
+  0%, 100% { object-position: 50% 50%; }
+  15% { object-position: calc(50% - 7px) calc(50% + 4px); }
+  30% { object-position: calc(50% + 8px) calc(50% - 5px); }
+  45% { object-position: calc(50% - 6px) calc(50% - 3px); }
+  60% { object-position: calc(50% + 6px) calc(50% + 5px); }
+  80% { object-position: calc(50% - 3px) calc(50% + 2px); }
 }
 
 /* ==================== COMPACT MOBILE VIEWPORTS (360x640 / <=700px) ==================== */

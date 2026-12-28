@@ -56,28 +56,28 @@ html, body {
   border-right: 1px solid #101513;
 }
 
-.phone-shell.shake-sm {
+.phone-shell.shake-sm #stage-wrap > canvas {
   animation: shakeSm 0.22s linear;
 }
 
-.phone-shell.shake-lg {
+.phone-shell.shake-lg #stage-wrap > canvas {
   animation: shakeLg 0.42s linear;
 }
 
 @keyframes shakeSm {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-3px, 2px); }
-  50% { transform: translate(3px, -2px); }
-  75% { transform: translate(-2px, 1px); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 3px) calc(50% + 2px); }
+  50% { object-position: calc(50% + 3px) calc(50% - 2px); }
+  75% { object-position: calc(50% - 2px) calc(50% + 1px); }
 }
 
 @keyframes shakeLg {
-  0%, 100% { transform: translate(0, 0); }
-  15% { transform: translate(-7px, 4px); }
-  30% { transform: translate(7px, -5px); }
-  45% { transform: translate(-6px, -3px); }
-  65% { transform: translate(5px, 4px); }
-  80% { transform: translate(-3px, 2px); }
+  0%, 100% { object-position: 50% 50%; }
+  15% { object-position: calc(50% - 7px) calc(50% + 4px); }
+  30% { object-position: calc(50% + 7px) calc(50% - 5px); }
+  45% { object-position: calc(50% - 6px) calc(50% - 3px); }
+  65% { object-position: calc(50% + 5px) calc(50% + 4px); }
+  80% { object-position: calc(50% - 3px) calc(50% + 2px); }
 }
 
 /* ==================== FULL-BLEED HOSPITAL STAGE ==================== */

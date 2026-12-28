@@ -1,9 +1,35 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 // Only the first 16 games implement the pause / resume contract. The other
 // catalog entries keep their existing iframe size, clock and shortcut behavior.
 export function nightGame(url?: string) {
   return /^\/games\/gamehorror2\/(?:0[1-9]|1[0-6])-/.test(url ?? '');
+}
+
+// The store toast is fixed to the viewport. A scrolled inline player can be
+// underneath it, so use the opposite margin while a badge is on screen.
+export function useNightAwardMargin(ref: RefObject<HTMLDivElement | null>, active: boolean) {
+  useLayoutEffect(() => {
+    const stage = ref.current;
+    if (!active || !stage) return;
+    const place = () => {
+      const rect = stage.getBoundingClientRect();
+      const bottom = window.innerHeight - rect.bottom;
+      const side = rect.top >= 64 ? 'top' : bottom >= 64 ? 'bottom' : 'outside';
+      if (stage.dataset.awardMargin !== side) stage.dataset.awardMargin = side;
+    };
+    place();
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    resize?.observe(stage);
+    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
+    return () => {
+      delete stage.dataset.awardMargin;
+      resize?.disconnect();
+      window.removeEventListener('scroll', place);
+      window.removeEventListener('resize', place);
+    };
+  }, [active, ref]);
 }
 
 export function useNightFrame(

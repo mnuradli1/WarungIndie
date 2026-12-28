@@ -58,23 +58,23 @@ html, body {
 
 /* ==================== SCREEN SHAKE ==================== */
 @keyframes shakeMild {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-2px, 1px, 0); }
-  50% { transform: translate3d(2px, -1px, 0); }
-  75% { transform: translate3d(-1px, -2px, 0); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 2px) calc(50% + 1px); }
+  50% { object-position: calc(50% + 2px) calc(50% - 1px); }
+  75% { object-position: calc(50% - 1px) calc(50% - 2px); }
 }
 
 @keyframes shakeHard {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  15% { transform: translate3d(-6px, 4px, 0); }
-  30% { transform: translate3d(6px, -4px, 0); }
-  45% { transform: translate3d(-5px, -3px, 0); }
-  65% { transform: translate3d(5px, 4px, 0); }
-  85% { transform: translate3d(-2px, 1px, 0); }
+  0%, 100% { object-position: 50% 50%; }
+  15% { object-position: calc(50% - 6px) calc(50% + 4px); }
+  30% { object-position: calc(50% + 6px) calc(50% - 4px); }
+  45% { object-position: calc(50% - 5px) calc(50% - 3px); }
+  65% { object-position: calc(50% + 5px) calc(50% + 4px); }
+  85% { object-position: calc(50% - 2px) calc(50% + 1px); }
 }
 
-.shake-mild { animation: shakeMild 0.18s linear; }
-.shake-hard { animation: shakeHard 0.34s linear; }
+.shake-mild #stage-wrap > canvas { animation: shakeMild 0.18s linear; }
+.shake-hard #stage-wrap > canvas { animation: shakeHard 0.34s linear; }
 
 /* ==================== FULL-BLEED CORRIDOR STAGE ==================== */
 .stage-wrap {

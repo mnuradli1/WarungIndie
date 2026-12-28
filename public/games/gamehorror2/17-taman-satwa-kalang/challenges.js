@@ -565,7 +565,7 @@ function consolePen(b) {
     trail=reset?"":trail.slice(0,-1);
     replay();remember();draw();
     ambience.paper(reset?"deny":"select");
-    if(!trail)grid.firstChild.focus({preventScroll:true});
+    if(!trail||pad17.using)grid.firstChild.focus({preventScroll:true});
   }
   const step = rollCall17.calm(b)?"NAME READY":rollCall17.tracked(b)?"NO NAME":
     expedition && count() < 6 ? "RELAY " + (count() + 1) + "/6" : "CONTAINMENT";
@@ -598,7 +598,12 @@ function consolePen(b) {
     ],
   );
   $("screen").className = "panel";
-  const undo=$("card").querySelectorAll(":scope > button")[1];
+  const actions=$("card").querySelectorAll(":scope > button");
+  const undo=actions[1];
+  actions[0].dataset.pad="B";
+  undo.dataset.pad="X";
+  actions[3].dataset.pad="Y";
+  actions[3].id="suggestKey17";
   undo.id="undo17";undo.disabled=!trail;
   $("card").classList.add("terminal17");
   const grid = $("switches");
@@ -637,11 +642,14 @@ function consolePen(b) {
         ? game.tip
         : suggested === -1
           ? "Dead end. Try UNDO."
+          : pad17.using ? "Press A on the marked key."
+          : mobile ? "Tap the marked key."
           : "Press key " + (suggested + 1) + " · " + list[suggested];
     $("readout").textContent = game.info();
     if(feedback){const tip=document.createElement("em");tip.textContent=feedback;$("readout").append(tip)}
   }
   draw();
+  if(pad17.using)grid.firstChild.focus({preventScroll:true});
 }
 function secure(b) {
   if(b.done)return;

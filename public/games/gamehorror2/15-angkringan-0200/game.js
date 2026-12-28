@@ -755,8 +755,12 @@
     var warm=clamp(state.bulbIntensity,.03,1);
     var blink=calm?0:Math.max(0,1-Math.abs((t+portrait.phase)%(3.1+portrait.phase*.5)-.12)/.105);
     var opening=(1-blink)*(.95-frown*.35-served*.48);
-    var glance=checking?.15:calm?0:Math.sin(t*.78+portrait.phase)*(.45+frown*.65);
-    var down=checking?.52:served;
+    // Both an ordinary neighbour and a convincing imitation first look at
+    // the payment, then lift their eyes just before the spoken-text cue.
+    var looking=checking?paymentLook():0;
+    var meets=calm?Number(looking>=1.45):clamp((looking-1.1)/.35,0,1);
+    var glance=checking?.42*(1-meets):calm?0:Math.sin(t*.78+portrait.phase)*(.45+frown*.65);
+    var down=checking?.62-.84*meets:served;
     g.save();g.translate(x+portrait.width*.5,y+portrait.height*.78);
     g.rotate(breath*.014+(calm?0:frown*portrait.tilt));
     g.translate(-portrait.width*.5,-portrait.height*.78);
@@ -1328,7 +1332,10 @@
       }
       var uncannyMoney = c.isGhost && (!c.hideMoneyTell || c.salted);
       if (uncannyMoney && c.moneyType === 'leaf') window.WarungIndieSDK?.achieve?.('ak-leaf-money');
-      elInspectNote.textContent = c.inked ? 'Tinta karcis luntur. Uang palsu! Tutup terpal.' : 'lepek: ' + c.moneyNote;
+      elInspectNote.textContent = c.inked ? 'Tinta karcis luntur. Uang palsu! Tutup terpal.' :
+        uncannyMoney ? 'lepek: ' + c.moneyNote :
+        'Lepek: ' + ({rp5k:'Rp5.000 terlipat.',rp10k:'Rp10.000 masih hangat.',rp20k:'Rp20.000 bau solar.'}[c.moneyType] || c.moneyNote) +
+        (state.inspectedFeet?'':' Cek juga kolong.');
       elInspectNote.className = 'inspect-note' + (uncannyMoney ? ' uncanny' : '');
       elInspectNote.hidden = false;
       if (!silent && window.WarungAudio) {
@@ -1344,6 +1351,38 @@
       updateHUD();
     } else {
       elInspectNote.hidden = true;
+    }
+  }
+
+  // A real customer can also look up from the saucer. Until the disguise
+  // breaks, leave the same time to check under the table in either case.
+  function paymentLook(){
+    return state.current?.isGhost?state.moneyStareTime:state.politeLook||0;
+  }
+  function watchPayment(c,dt) {
+    var clock=c.isGhost?'moneyStareTime':'politeLook';
+    var gaze=state[clock]||0;
+    if(state.camMode!=='money'){
+      if(gaze)state[clock]=Math.max(0,gaze-dt*(state.camMode==='feet'?3:1.6));
+      return;
+    }
+    gaze=state[clock]=Math.min(4,gaze+dt*(state.nightmare?1.17:window.Malam?.easy?.78:1));
+    if(gaze<1.45)return;
+    if(c.isGhost && gaze>=2.6){
+      var original=GHOST_POOL.find(g=>g.id===c.id);
+      c.hideMoneyTell=false;c.gazeCaught=true;
+      if(original){c.moneyType=original.moneyType;c.moneyNote=original.moneyNote}
+      state.sanity=Math.max(0,state.sanity-3);
+      elInspectNote.textContent='Uangnya berubah! −3 tenang. Lepas dan tutup terpal.';
+      elInspectNote.className='inspect-note uncanny';
+      elCamBadge.textContent='LEPAS SEKARANG';
+      window.WarungAudio?.playInspectSound('money',true);
+      updateHUD();
+      if(!state.sanity)triggerGameOver('terhipnotis tatapan kosong','ia lupa berkedip. kamu juga.',
+        'saat dia menatap balik, segera lihat kolong.',c.portraitKind);
+    }else if(elCamBadge.textContent!=='JANGAN TATAP BALIK'){
+      elCamBadge.textContent='JANGAN TATAP BALIK';
+      elInspectNote.textContent='Dia melirikmu. Cepat, lihat kolong!';
     }
   }
 
@@ -1421,6 +1460,7 @@
     state.inspectedFeet = false;
     state.inspectedMoney = false;
     state.moneyStareTime = 0;
+    state.politeLook = 0;
     state.saltRevealTimer = 0;
     state.followUpShown = false;
     state.humanFakeFlickerDone = false;
@@ -2635,7 +2675,10 @@
           }
         }
         // A sustained look gets noticed. Looking under the bench breaks eye contact faster.
-        if(state.camMode!=='money'){
+        if(state.current.hideMoneyTell && !state.current.salted && !state.current.inked){
+          watchPayment(state.current,dt);
+          if(state.phase!=='playing')return;
+        }else if(state.camMode!=='money'){
           var under=state.camMode==='feet';
           state.moneyStareTime=Math.max(0,state.moneyStareTime-dt*(under?3:1.6));
           // Once it has seen the player, a quick glance away is not a reset.
@@ -2647,8 +2690,7 @@
             if(elCamBadge.textContent!==recovery)elCamBadge.textContent=recovery;
             if(!remaining)state.current.gazeCaught=false;
           }
-        }
-        if (state.camMode === 'money') {
+        }else{
           var before=state.moneyStareTime;
           var safe=state.saltRevealTimer>0 || state.current.inked;
           if(!safe)state.moneyStareTime=Math.min(4,before+dt*(state.nightmare?1.17:window.Malam?.easy?.78:1));
@@ -2676,7 +2718,7 @@
             }
           }
         }
-      }
+      }else if(state.current)watchPayment(state.current,dt);
 
       if (state.patience <= 0) {
         onPatienceExpired();
@@ -3861,7 +3903,7 @@
 
     var cust = state.current;
     if (cust) {
-      if (cust.isGhost && (!cust.hideMoneyTell || cust.salted || state.moneyStareTime>=1.45) && HA && HA.bakePortrait) {
+      if (cust.isGhost && (!cust.hideMoneyTell || cust.salted) && HA && HA.bakePortrait) {
         // Close-up 2-frame 6 FPS anatomical chiaroscuro ghost portrait!
         var fr = state.moneyStareTime > 2.2 ? 2 : (Math.floor(t * 6) % 2);
         var pSp = HA.bakePortrait(cust.portraitKind || 'kuntilanak', fr, { w: 120, h: 150 });
@@ -3912,7 +3954,7 @@
         g.beginPath();g.arc(-19,2,5,0,Math.PI*2);g.fill();g.restore();
       }
       // Fingers creep over the counter from opposite sides of the payment.
-      if(cust.isGhost && state.moneyStareTime>1.1 && !state.saltRevealTimer){
+      if(cust.isGhost && !cust.hideMoneyTell && state.moneyStareTime>1.1 && !state.saltRevealTimer){
         var bend=clamp((state.moneyStareTime-1.1)/1.65,0,1);
         if(lowMotion.matches||window.NightOptions?.still)bend=.62;
         for(var side=-1;side<=1;side+=2){
@@ -3931,7 +3973,7 @@
   // window a crust of coarse grains crawls over the enamel and tarnishes.
   function drawSaucer(g,t){
     var salted=state.saltRevealTimer>0;
-    var wet=clamp((state.moneyStareTime||0)/2.6,0,1);
+    var wet=clamp(paymentLook()/2.6,0,1);
     g.save();
     g.lineWidth=2.5;g.strokeStyle='#201208b3';
     g.beginPath();g.ellipse(-69,9,32,14,-.12,1.3,5.7);g.stroke();

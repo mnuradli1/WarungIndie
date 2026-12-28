@@ -144,4 +144,5 @@ function selectDuty17(kind, back = home) {
       ambience.paper("select");
     };
   select(chosen);
+  if(pad17.using)$("difficulty17").querySelector('[aria-pressed="true"]').focus();
 }

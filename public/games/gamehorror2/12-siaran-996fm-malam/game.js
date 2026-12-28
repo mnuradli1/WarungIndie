@@ -2115,16 +2115,28 @@
         }
       };
 
+      // Maps and emergency relays are separate rescues. Keep the map
+      // achievement, but give the missing SOS callers a place in the ending.
+      var calls = st.relaysDone + (st.relay ? 1 : 0);
+      var unanswered = calls - st.rescued;
       var em = ENDING_META[endingId];
+      if (endingId === 'jalan_pulang' && unanswered > 0) {
+        em.title = unanswered === 1 ? 'SATU SUARA TERTINGGAL' : 'DUA SUARA TERTINGGAL';
+        em.story = 'Warga yang kau pandu lewat peta sudah berkumpul di halaman. Dari ruang siaran terdengar desis, lalu seseorang memanggil namamu. Kau duduk lagi di depan mikrofon.';
+        em.logBody = 'Di belakang peta, Wawan menulis, “Jangan matikan pemancar dulu, Mas.”';
+      }
+      var sosLog = calls === 2 ? [
+        ' Dua panggilan darurat masih berulang di pita kosong.',
+        ' Satu orang pulang. Satu nama masih dibacakan di udara.',
+        ' Kedua korban selamat. Mereka sama-sama menyebut Wawan sebagai penunjuk jalan.'
+      ][st.rescued] : calls === 1 ? (st.rescued ?
+        ' Pos melapor, satu orang ditemukan. Dia bilang Wawan yang mengantar.' :
+        ' Satu panggilan darurat masih berulang di pita kosong.') : '';
       this.dom.victoryKicker.textContent = em.kicker;
       this.dom.victoryTitle.textContent = em.title;
       this.dom.victoryStory.textContent = em.story;
       this.dom.victoryLogHead.textContent = em.logHead;
-      this.dom.victoryLogBody.textContent = em.logBody + [
-        ' Dua panggilan darurat masih berulang di pita kosong.',
-        ' Satu orang pulang. Satu nama masih dibacakan di udara.',
-        ' Kedua korban selamat. Mereka sama-sama menyebut Wawan sebagai penunjuk jalan.'
-      ][this.state.rescued];
+      this.dom.victoryLogBody.textContent = em.logBody + sosLog;
 
       if(st.district.retno!==undefined)this.dom.victoryLogBody.textContent+=st.district.retno ?
         ' Bu Retno datang membawa gelang bayi. “Wawan itu anak pertama yang saya bantu lahir. Harusnya hari ini dia seumur Mas.”' :

@@ -3415,7 +3415,8 @@ export const GAMES: Game[] = [
       { key: 'F', touchKey: 'Senter', action: 'Nyalakan atau padamkan senter' },
       { key: 'Tahan Shift', touchKey: 'Sembunyi', action: 'Merunduk dan bersembunyi' },
       { key: 'E', touchKey: 'Aksi', action: 'Gunakan benda terdekat' },
-      { key: 'Tahan Input Token', touchKey: 'Input Token', action: 'Isi daya dari panel' },
+      { key: '1–4', touchKey: 'Sakelar MCB', action: 'Atur sakelar di panel' },
+      { key: 'Tahan T', touchKey: 'Tahan Input Token', action: 'Isi daya setelah sakelar siap' },
     ],
     achievements: [
       { id: 'kosan-first-step', title: 'Senter Menyala', description: 'Keluar ke lorong kos untuk pertama kalinya.', rarity: 'Umum', icon: '⚡' },
@@ -4427,7 +4428,7 @@ export const GAMES: Game[] = [
     preferredViewport: 'mobile',
     deviceOptimization: 'mobile',
     bothDevices: true,
-    deviceNote: 'Pilih Solo atau oper satu HP untuk 2–6 pemain. Tahan segel saat giliranmu dan sembunyikan peran sebelum mengoper.',
+    deviceNote: 'Pilih Solo atau oper satu HP. Dua kursi membuka Duel Sumbu. Untuk diskusi dan tuduhan, pilih 3–6 kursi.',
     coverImage: '/art/lingkaran-lilin-coop.jpg',
     screenshots: [
       { src: '/art/lingkaran-lilin-coop.jpg', caption: 'Key Art — Enam sahabat mengelilingi lilin tengah malam saat satu di antaranya mulai kesurupan.', badge: 'KEY ART' },
@@ -4448,12 +4449,13 @@ export const GAMES: Game[] = [
     contentWarning: 'Peran rahasia, tipu daya antarpemain dan gambaran kerasukan.',
     languages: ID_LANG,
     accentColor: 'amber',
-    shortDescription: 'Oper satu HP untuk 2–6 pemain atau tantang bot sendirian. Jaga tiga lilin dan cocokkan alibi temanmu. Seseorang sengaja membiarkan sumbu menghitam.',
+    shortDescription: 'Duel dua kursi dengan satu benang merah per orang, atau cocokkan kesaksian hingga enam pemain. Main bergantian di satu layar atau tantang bot sendirian.',
     fullDescription: [
       'Jaga rahasia peran selama perangkat berpindah tangan. Penyintas bisa menjaga api, membersihkan sumbu dan memeriksa alibi. Pemain yang kesurupan perlu menutupi sabotase sampai lilin ketiga padam.',
     ],
     rulesOrFeatures: [
       'Tentukan jumlah pemain dan nama sebelum mulai. Pilih Solo untuk bermain bersama bot.',
+      'Di Duel Sumbu, pilihan yang sama memenangkan orang pintar. Pilihan berbeda memenangkan yang kesurupan. Tarik benang sekali untuk merebut satu malam. Dua tarikan saling membatalkan. Menangi dua malam lebih dulu.',
       'Hanya pemilik giliran yang boleh menahan tombol buka segel. Tutup rahasia sebelum mengoper HP.',
       'Saat angin menyapu meja, tahan api. Periksa sumbu yang kena minyak sebelum malam berikutnya.',
       'Buka buku alibi, bandingkan kata rahasia lalu putuskan apakah akan mengeluarkan seseorang atau menunggu.',
@@ -4468,7 +4470,7 @@ export const GAMES: Game[] = [
     reviewLabel: 'Belum ada ulasan',
     reviewCount: 0,
     activePlayers: 0,
-    estimatedDuration: '5–10 menit per ronde',
+    estimatedDuration: '1–2 menit untuk duel, 5–10 menit untuk diskusi',
     scareLevel: 4,
     difficultyLabel: 'Santai',
     endingsLabel: 'Penyintas atau Inang',
@@ -4483,9 +4485,10 @@ export const GAMES: Game[] = [
     },
     keymaps: [
       { key: '2–6 atau Solo', touchKey: '2–6 / Solo', action: 'Atur peserta lewat tombol di layar' },
-      { key: 'Tahan buka segel', touchKey: 'Buka Segel', action: 'Baca peranmu secara pribadi' },
+      { key: 'Tahan Spasi', touchKey: 'Buka Segel', action: 'Baca peranmu secara pribadi' },
       { key: 'Ketuk lilin', touchKey: 'Lilin', action: 'Pilih sumbu untuk tindakan malam' },
-      { key: 'Tahan api', touchKey: 'Tahan Api', action: 'Jaga nyala saat angin lewat' },
+      { key: 'Tahan Spasi', touchKey: 'Tahan Api', action: 'Jaga nyala saat angin lewat' },
+      { key: 'Klik benang', touchKey: 'Benang', action: 'Dalam duel, tarik sekali untuk merebut satu malam atau bakar untuk mendengar ketukan yang hilang' },
       { key: 'Pilih kursi', touchKey: 'Pilih kursi', action: 'Periksa alibi atau tentukan suara saat diskusi' },
     ],
     achievements: [

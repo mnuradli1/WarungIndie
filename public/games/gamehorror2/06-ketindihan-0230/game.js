@@ -1171,8 +1171,9 @@
     if(!m||motorBox.hidden||S.paused||S.wake||S.mode!=='playing')return;
     if(!m.ready||m.next!==i){
       m.miss++;m.reach=1.25;m.last=i;
-      S.panic=M.min(96,S.panic+5);
-      S.entityDist=M.min(.94,S.entityDist+.05);
+      // A nonlethal penalty must never heal a player already past its cap.
+      S.panic=M.max(S.panic,M.min(96,S.panic+5));
+      S.entityDist=M.max(S.entityDist,M.min(.94,S.entityDist+.05));
       audio?.playMattressCreak(i-1,false);
       showCaption(m.ready?'Bukan yang itu. Ada tangan lain di bawah kain. Ikuti yang menyala.':'Nadinya belum pas. Tunggu tulisan KETUK.', 'urgent',2,3);
       return;
@@ -1259,6 +1260,10 @@
 
   // A second weight under the cloth moves toward the pillow. Only the brief
   // instant when its knuckles bear weight is safe for pulling the blanket taut.
+  function syncClothCue(b){
+    E.btnFinger.classList.toggle('urgent',b.contact);
+    hudText(E.fingerSub,b.contact?'TARIK '+(b.grips+1)+'/'+b.need:b.withdraw>0?'lepas':'tunggu');
+  }
   function pullCloth(){
     var b=S.under;
     if(!b.active||b.withdraw>0||b.age-b.last<.32)return;
@@ -1267,7 +1272,10 @@
       b.contact=false;b.grips++;b.planted=true;
       flashBtn(E.btnFinger,'tap-ok');vib(18);
       audio?.playFingerTwitch(S.nerve/100,false);
-      if(b.grips>=b.need)b.withdraw=.92;
+      if(b.grips>=b.need){
+        b.withdraw=.92;
+        showCaption('Lepas. Jari-jarinya mundur ke ujung kasur.', 'dawn',1,3);
+      }
       else if(W.Malam?.carry==='kancing baju'&&W.Malam.useCarry()){
         b.pinnedStep=b.step+1;
         audio?.playMattressCreak(-b.side*.55,false);
@@ -1276,10 +1284,11 @@
       else showCaption('Selimutnya menegang. Tunggu sampai buku jarinya menonjol lagi.', '',1.8,3);
     }else if(b.age>1.25&&!b.planted){
       b.misses++;b.age+=.24;
-      S.panic=M.min(92,S.panic+4);
+      S.panic=M.max(S.panic,M.min(92,S.panic+4));
       flashBtn(E.btnFinger,'tap-warn');
       showCaption('Dia merayap lebih cepat. Tunggu tanda TARIK.', 'urgent',1.7,3);
     }
+    syncClothCue(b);
   }
   function underCloth(dt){
     var b=S.under;
@@ -1302,7 +1311,7 @@
       b.progress=clamp(b.age/(1.2+interval*(b.need+1)),0,1);
       if(step!==b.step){
         b.step=step;b.planted=false;
-        if(step>=0){
+        if(step>=0 && b.progress<1){
           b.side*=-1;
           if(b.pinnedStep===step)showCaption('TARIK • kainnya masih tersangkut. Gerakkan jarimu.','urgent',interval*.92,3);
           else showCaption('TARIK • ketuk GERAK JARI sekarang','urgent',interval*.53,3);
@@ -1310,11 +1319,13 @@
           vib(14);
         }
       }
-      b.contact=step>=0&&!b.planted&&beat-step<(step===b.pinnedStep ? .92 : .53);
+      const open=b.progress<1&&step>=0&&!b.planted&&beat-step<(step===b.pinnedStep ? .92 : .53);
+      if(b.contact&&!open&&b.progress<1)
+        showCaption('Kainnya kempis. Tunggu sampai menonjol lagi.','',1.1,3);
+      b.contact=open;
     }
     updateHUD();
-    E.btnFinger.classList.toggle('urgent',b.contact);
-    hudText(E.fingerSub,b.contact?'TARIK '+(b.grips+1)+'/'+b.need:b.withdraw?'lepas':'tunggu');
+    syncClothCue(b);
 
     if((b.grips>=b.need&&b.withdraw<=0)||b.progress>=1){
       b.done=true;b.active=false;b.contact=false;

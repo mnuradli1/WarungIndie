@@ -140,6 +140,7 @@
   var btnStart      = $('btn-start');
 
   var elCallOverlay = $('overlay-call');
+  var elCallNet = elCallOverlay.querySelector('.call-net');
   var elCallName    = $('call-caller-name');
   var elCallSub     = $('call-caller-sub');
   var elCallWhisper = $('call-active-whisper');
@@ -1296,6 +1297,15 @@
     showChore(currentZone(state.pan));
   });
 
+  const connectionSeconds=5.4;
+  function connectionClock(){
+    return '0:'+String(Math.floor(connectionSeconds-Math.max(0,state.callTimer))).padStart(2,'0');
+  }
+  function syncCallStatus(){
+    readout(elCallNet,state.callConnected?'terhubung • '+connectionClock():
+      'panggilan masuk • '+Math.ceil(state.callTimer)+' dtk');
+  }
+
   function triggerFakeCall() {
     if (state.callActive || state.mode !== 'playing') return;
     stopBoltHold();
@@ -1314,12 +1324,13 @@
     elCallBtnsR.hidden = false;
     elCallBtnsC.hidden = true;
     elCallOverlay.hidden = false;
+    syncCallStatus();
 
     AudioEng.startCallRing();
     vibrate([200, 120, 200, 120, 200]);
   }
 
-  function closeFakeCall(accepted) {
+  function closeFakeCall(accepted, expired) {
     if (!state.callActive) return;
     state.callActive = false;
     state.callConnected = false;
@@ -1329,7 +1340,11 @@
     var r=state.ritual, genuine=r.real===state.callsTriggered;
     accepted=accepted||r.answered;
     r.answered=false;
-    if(accepted===genuine){
+    const unanswered=expired&&!accepted;
+    if(unanswered){
+      showCaption(genuine?'Panggilan Rina terlewat. “Tadi aku mau nyalain lampu lorong.”':
+        'Panggilan terlewat. Ponsel berhenti, tapi dari lemari masih terdengar nada panggil.',3);
+    }else if(accepted===genuine){
       r.verified++;
       state.nextThreatIn+=6;
       showCaption(genuine?'Rina menyalakan lampu lorong. bayangan di dinding memendek.':'dari balik lemari terdengar nada sibuk.',3);
@@ -1341,7 +1356,7 @@
     }else showCaption('ada pesan dari Rina. “kok dimatiin? tadi ada yang naruh gelas di depan kamarmu.”',3);
     state.callLog.push({
       name: (genuine?'Rina • 06':'Nomor lama • 07'),
-      meta: accepted ? 'Terjawab • 0:04' : 'Ditolak',
+      meta: accepted ? 'Terjawab • '+connectionClock() : unanswered?'Tak terjawab':'Ditolak',
       time: formatGameClock(state.gameMin),
       missed: !accepted
     });
@@ -2057,7 +2072,8 @@
       if(!state.callConnected && state.callsTriggered!==state.ritual.real && state.callTimer<2.3){
         elCallOverlay.querySelector('.call-avatar').textContent='07';
       }
-      if (state.callTimer <= 0) closeFakeCall(false);
+      if (state.callTimer <= 0) closeFakeCall(false,true);
+      else syncCallStatus();
     }
 
     // 6. False Acoustic Cues & Peripheral Hallucinations (Loop 6!)
@@ -3342,9 +3358,10 @@
 
   });
   btnCallAccept.addEventListener('click', function () {
-    if (!state.callActive) return;
+    if (!state.callActive || state.callConnected) return;
     state.callConnected = true;
-    state.callTimer = 5.4;
+    state.callTimer = connectionSeconds;
+    syncCallStatus();
     AudioEng.stopCallRing();
     AudioEng.playVocal('whisper_close', 0, 0, -0.1);
     elCallBtnsR.hidden = true;

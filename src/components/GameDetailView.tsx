@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { nightGame, useNightFrame } from '../lib/useNightFrame';
+import { nightGame, useNightAwardMargin, useNightFrame } from '../lib/useNightFrame';
+import { AchievementMark } from './AchievementMark';
 import {
   AlertTriangle,
   Camera,
@@ -125,6 +126,7 @@ export const GameDetailView: React.FC = () => {
     pinnedGames,
     togglePinnedGame,
     searchCatalogTag,
+    achievementToast,
     showToast,
     getGameAchievementProgress,
     library,
@@ -178,6 +180,7 @@ export const GameDetailView: React.FC = () => {
   const inlineIframeRef = useRef<HTMLIFrameElement>(null);
   const playTrigger = useRef<HTMLButtonElement>(null);
   const night = nightGame(game?.playUrl);
+  useNightAwardMargin(inlineStageRef, night && inlinePlaying && !isStageFullscreen && Boolean(achievementToast));
   const heldByPage = useNightFrame(inlineIframeRef, night && inlinePlaying && inlineLoaded && inlineSwReady, inlineControlsOpen);
   const controlsPopoverRef = useRef<HTMLDivElement>(null);
   const nightGuide = useRef<HTMLDialogElement>(null);
@@ -838,7 +841,8 @@ export const GameDetailView: React.FC = () => {
                 )}
                 {isStageFullscreen && night && (
                   <div className="absolute inset-x-3 top-[calc(env(safe-area-inset-top,0px)+4px)] flex h-11 items-center gap-2 text-sm text-teks">
-                    <button type="button" className="btn-2 flex h-11 items-center gap-2 rounded-full px-4"
+                    <button type="button" className="btn-2 flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4"
+                      aria-label={t('Kontrol', 'Controls')}
                       onClick={() => setInlineControlsOpen(true)} aria-keyshortcuts="Alt+H" aria-haspopup="dialog">
                       <Gamepad2 className="h-4 w-4" />{t('Kontrol', 'Controls')}
                     </button>
@@ -848,7 +852,12 @@ export const GameDetailView: React.FC = () => {
                       aria-label={inlineMuted ? t('Nyalakan suara', 'Unmute audio') : t('Bisukan suara', 'Mute audio')}>
                       {inlineMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                     </button>
-                    <span className="ml-1 hidden min-w-0 truncate sm:block">{game.title}</span>
+                    {achievementToast ? (
+                      <span role="status" data-night-award="" className="flex min-w-0 items-center gap-1 text-xs font-semibold leading-tight text-lampu">
+                        <span className="flex h-7 w-7 shrink-0"><AchievementMark achievement={achievementToast.achievement} /></span>
+                        {achievementToast.achievement.title}
+                      </span>
+                    ) : <span className="ml-1 hidden min-w-0 truncate sm:block">{game.title}</span>}
                     <button type="button" onClick={handleInlineFullscreen} aria-keyshortcuts="Alt+F"
                       aria-label={t('Keluar layar penuh', 'Exit fullscreen')}
                       className="btn-2 ml-auto flex h-11 shrink-0 items-center gap-2 rounded-full px-4">

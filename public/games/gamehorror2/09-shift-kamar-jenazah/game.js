@@ -931,10 +931,11 @@
 
       // Seal Button
       var verify=state.transfer&&state.lockers.some(function(row){return row.changed&&(state.plus||row.anomaliesFound.length>=2);});
-      var readySeal = clueN >= 2&&!verify;
+      var alarm=lockerAlarm();
+      var readySeal = clueN >= 2&&!verify&&!alarm;
       hudClass(btnSeal, 'tac-btn tac-seal' + (readySeal ? '' : ' locked'));
       hudText(lblSealMain, 'SEGEL');
-      hudText(lblSealSub, verify?'cek ulang RM':readySeal ? 'pilih loker' : '2 bukti • 1 loker');
+      hudText(lblSealSub, alarm?(state.bang?'kunci dulu':'tunggu laci'):verify?'cek ulang RM':readySeal ? 'pilih loker' : '2 bukti • 1 loker');
     }
 
     // Threat Strip & Directional Edge Cues
@@ -1429,8 +1430,26 @@
     hudHidden(elDosSmudge,!state.bang);
   }
 
+  function lockerAlarm(){
+    return !!(state.bang||state.procession?.active||state.procession?.pending&&state.viewMode==='wall');
+  }
+
+  function checkLockerAlarm(){
+    if(!lockerAlarm())return false;
+    if(state.sealOpen)closeSealModal();
+    if(state.dossierOpen)closeDossier();
+    setCaption(state.bang?(state.viewMode==='inspect'?'Tutup laci. ':'')+'Pilih loker 0'+(state.bang.lockerIdx+1)+' dan tahan KUNCI PAKSA.':
+      'Tunggu. Cari satu laci yang tetap tertutup.', 'anomaly',3);
+    return true;
+  }
+
   function openDossier() {
     if (state.phase !== 'playing' || state.paused) return;
+    if(state.sealOpen||checkLockerAlarm())return;
+    if(state.viewMode==='inspect'&&state.corpseEyeOpen){
+      setCaption('Tutup laci dulu. Matanya sudah terbuka.', 'anomaly',3);
+      return;
+    }
     state.dossierOpen = true;
     var moved=state.transfer;
     if(moved&&state.lockers[moved.to].changed&&window.Malam?.carry==='kartu SIM'&&window.Malam.useCarry()){
@@ -1455,11 +1474,8 @@
   }
 
   function openSealModal() {
-    if(state.procession?.active){
-      setCaption('Kunci dulu laci yang menggedor. Baru kita segel.', 'anomaly',3);
-      return;
-    }
     if (state.phase !== 'playing' || state.paused) return;
+    if(checkLockerAlarm()||state.dossierOpen||state.viewMode!=='wall')return;
     if(state.transfer&&state.lockers.some(function(l){return l.changed&&(state.plus||l.anomaliesFound.length>=2);})){
       var remaining=state.lockers.filter(function(l){return l.changed;}).map(function(l){return l.code;});
       setCaption('Nomor gelang berubah. Cek label '+(state.plus?'keduanya di ':'di ')+remaining.join(' dan ')+'. Cari '+state.transfer.rm+'.','anomaly',6);
@@ -1521,6 +1537,7 @@
 
   function confirmSeal() {
     if (!state.sealOpen || state.paused || state.selectedSealIdx < 0 || state.phase !== 'playing') return;
+    if(checkLockerAlarm())return;
     var chosen = state.selectedSealIdx;
     var binding=Number(rune.value);
     if((binding!==-1&&!state.lockers[chosen].marked)||(binding===-1&&state.nightmare)) {
@@ -1530,7 +1547,6 @@
     }
     closeSealModal();
     closeDossier();
-    state.bang = null;
     clearEdges();
     elThreatStrip.hidden = true;
 
@@ -1867,6 +1883,8 @@
     // Waking corpse stare danger when shroud is peeled back on possessed cadaver
     var curLk = state.lockers[state.activeLocker];
     if (state.viewMode === 'inspect' && state.corpseEyeOpen && curLk && curLk.isPossessed) {
+      // A scan can complete after the dossier opens.
+      if(state.dossierOpen)closeDossier();
       state.corpseWakeTimer += dt;
       state.calm = Math.max(0, state.calm - dt * 5.2);
       // Only the breathing anomaly exhales through the exposed lips. The
@@ -1965,6 +1983,10 @@
           maxAge: state.hardMode ? 11.8 : window.Malam?.easy ? 21 : 15.2,
           lastBangAt: 0
         };
+        // The clock keeps ticking while reading. Return the physical controls
+        // on the first scrape, before any of the response window is spent.
+        if(state.dossierOpen)closeDossier();
+        if(state.sealOpen)closeSealModal();
         Audio.playNailScrape(LOCKER_RECTS[candidate].pan);
         if (proAudio) proAudio.playVocalHorror('whisper_close', LOCKER_RECTS[candidate].pan * 1.1, 0, -0.3, 0.78);
         setCaption('terdengar kuku menggaruk baja dari dalam loker 0' + (candidate + 1) + '...', 'anomaly', 5.0);

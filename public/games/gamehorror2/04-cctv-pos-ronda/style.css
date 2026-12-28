@@ -59,26 +59,26 @@ html, body {
   border-right: 1px solid #121713;
 }
 
-.phone-shell.shake-light {
+.phone-shell.shake-light #stage-wrap > canvas {
   animation: shakeLight 0.22s linear;
 }
-.phone-shell.shake-heavy {
+.phone-shell.shake-heavy #stage-wrap > canvas {
   animation: shakeHeavy 0.34s linear;
 }
 
 @keyframes shakeLight {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-2px, 1px); }
-  50% { transform: translate(2px, -2px); }
-  75% { transform: translate(-1px, -1px); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 2px) calc(50% + 1px); }
+  50% { object-position: calc(50% + 2px) calc(50% - 2px); }
+  75% { object-position: calc(50% - 1px) calc(50% - 1px); }
 }
 
 @keyframes shakeHeavy {
-  0%, 100% { transform: translate(0, 0); }
-  18% { transform: translate(-6px, 3px); }
-  36% { transform: translate(6px, -4px); }
-  54% { transform: translate(-5px, -3px); }
-  72% { transform: translate(5px, 4px); }
+  0%, 100% { object-position: 50% 50%; }
+  18% { object-position: calc(50% - 6px) calc(50% + 3px); }
+  36% { object-position: calc(50% + 6px) calc(50% - 4px); }
+  54% { object-position: calc(50% - 5px) calc(50% - 3px); }
+  72% { object-position: calc(50% + 5px) calc(50% + 4px); }
 }
 
 /* ==================== FULL-BLEED LIVE STAGE ==================== */
@@ -664,6 +664,7 @@ html, body {
 .cam-btn.disabled-view {
   opacity: 0.52;
 }
+.cam-btn:disabled,.sys-btn:disabled {cursor:default;opacity:.58;box-shadow:none}
 
 .cam-btn.has-threat {
   border-color: rgba(223, 50, 61, 0.72);

@@ -606,6 +606,24 @@
     mctx.fillText('BANGSAL B', 16.0 * TILE, 7.6 * TILE);
     mctx.fillText('RUANG BEDAH', 10.0 * TILE, 1.7 * TILE);
 
+    // The old theatre supply is surface-mounted. Follow the cracked yellow
+    // insulation through the actual gap, rather than walking into the bulkhead.
+    mctx.save();
+    mctx.beginPath();mctx.moveTo(192,164);mctx.lineTo(192,119);
+    mctx.bezierCurveTo(191,105,177,107,177,91);
+    mctx.lineTo(177,59);mctx.quadraticCurveTo(177,48,166,48);mctx.lineTo(144,48);
+    mctx.strokeStyle='#191b17';mctx.lineWidth=5;mctx.stroke();
+    mctx.strokeStyle='#d3a344';mctx.lineWidth=2.5;mctx.stroke();
+    mctx.fillStyle='#585345';
+    for(var clipY=118;clipY<163;clipY+=18)mctx.fillRect(188,clipY,8,3);
+    mctx.fillRect(173,73,8,3);mctx.fillRect(160,44,3,8);
+    mctx.fillStyle='#cab981';mctx.fillRect(190,117,4,1);mctx.fillRect(175,73,4,1);
+    mctx.fillStyle='#332c22';mctx.fillRect(168,127,48,12);
+    mctx.fillStyle='#c3a363';mctx.fillRect(168,127,48,1);
+    mctx.fillStyle='#f9dc90';mctx.font='bold 8px monospace';mctx.fillText('SEKRING',192,136);
+    mctx.fillRect(170,132,1,2);mctx.fillRect(212,132,1,2);
+    mctx.restore();
+
     mctx.save();
     mctx.font='bold 8px monospace';
     sills.forEach(function(s){
@@ -1046,13 +1064,13 @@
       window.Malam?.reply?.(3,0);
       monster.stunnedFor=Math.max(monster.stunnedFor,1.9);
       window.HospitalAudio.playPagingChime();
-      showToast(row.name+' dibawa turun. Petugas meninggalkan isolasi. Suster mengikutinya sebentar.',false,4);
+      showToast(row.name+' dibawa turun. Dapat isolasi. Suster berhenti sebentar.',false,4);
     }else{
       tr.missed++;player.drag=1.2;monster.linkSenseBoost=3;
       alertMonsterAt(player.x,player.y,false);
       window.HospitalAudio.playGurneySqueak(.62);
       var urgent=tr.rows.find(r=>r.urgent);
-      tr.lastMissed=urgent.name;
+      tr.lastMissed=tr.lastMissed?tr.lastMissed+' dan '+urgent.name:urgent.name;
       showToast(row?.fake?'Stempel palsu. Ranjang kembali membawa Suster. Ia mengenal suaramu.':
         (timeout?'Waktu habis. ':'')+'R'+urgent.bed+' butuh ranjang lebih dulu. Alarm membocorkan posisimu.',true,4);
     }
@@ -1248,6 +1266,7 @@
     player.reverseCount = 0;
     player.reverseHold = 0;
     monster.stunnedFor = 0;
+    monster.rising=0;
     dom.btnSightjack.classList.remove('reverse-ready');
     monster.trail = [];
     elevatorUnlocked = false;
@@ -1379,7 +1398,7 @@
       sheet.className='ward-blueprint';
       sheet.innerHTML='<figcaption>DENAH LISTRIK · LT. 13 <small>XI / 1998</small></figcaption>'+
         '<canvas id="ward-plan" width="530" height="548" role="img" aria-label="Dari kamar mayat, koridor selatan menuju dua bangsal. Pos perawat menghubungkan keduanya ke bedah di utara. Lift di tenggara."></canvas>'+
-        '<p><b>×</b> Sekring padam　<strong>✓</strong> Tersambung<br>Pelat kuningan di lantai. OK itu ruang bedah. PB dan PT itu pos jaga barat dan timur.</p>';
+        '<p><b>×</b> Sekring padam　<strong>✓</strong> Tersambung<br>PB dan PT itu pos barat dan timur. Di pintu OK, kabel kuning masuk ke panel bedah.</p>';
       dom.modalHelp.querySelector('.crumpled-note').before(sheet);
       map=sheet.querySelector('canvas');
     }
@@ -2109,7 +2128,7 @@
     if (dom.btnSightjack) dom.btnSightjack.classList.toggle('hot', isHot);
     var reverseReady = canReverseLink()||canCastRustle();
     dom.btnSightjack.classList.toggle('reverse-ready',reverseReady);
-    var hint = canCastRustle()?'lepas • alihkan':player.hiding&&monster.sawPlayerHide?'keluar sekarang!':
+    var hint = monster.rising>0?'menjauh sekarang!':canCastRustle()?'lepas • alihkan':player.hiding&&monster.sawPlayerHide?'keluar sekarang!':
       player.hiding&&player.hideSpot?.rustle?(rustleInReach()?'tahan • alihkan':'pindah tempat'):
       reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
       'buta '+monster.stunnedFor.toFixed(1)+' dtk' : isHot ? 'lepas! terlalu panas' :
@@ -2258,11 +2277,23 @@
 
   function updateMonsterAI(dt) {
     if (monster.stunnedFor > 0) {
+      monster.rising=0;
       monster.stunnedFor = Math.max(0,monster.stunnedFor-dt);
       if (!monster.stunnedFor) {
         monster.linkSenseBoost = 1 + player.reverseCount*.6;
         if (!monster.path.length) pickNextPatrol();
+        // A patient transfer or reversed link can end with both bodies on
+        // the same tile. Give one visible push-off before contact is lethal.
+        if(!player.hiding&&dist(player.x,player.y,monster.x,monster.y)<32&&
+            hasLineOfSight(monster.x,monster.y,player.x,player.y)){
+          monster.rising=.48;
+          showToast('Jarinya bergerak. Menjauh!',true,1.1);
+        }
       }
+      return;
+    }
+    if(monster.rising>0){
+      monster.rising=Math.max(0,monster.rising-dt);
       return;
     }
     var dPlayer = dist(monster.x, monster.y, player.x, player.y);
@@ -2845,6 +2876,7 @@
       for (var side=-1;side<=1;side+=2) {
         var elbow=side*(17+brace*5)+stride*3-lag*4;
         var wrist=18+side*stride*7+side*lag*8-brace*10;
+        if(monster.rising>0)wrist+=still?7:9*Math.sin(Math.PI*monster.rising/.48);
         if(monster.sweep)wrist+=side*monster.sweep.sign*Math.sin(monster.sweep.t*2.45)*5;
         if(side===1)var cuffX=wrist;
         var palmLoad=monster.waitTimer>0||brace?1:Math.max(0,-side*Math.cos(monster.walkPhase));

@@ -55,26 +55,26 @@ html, body {
   border-right: 1px solid #101211;
 }
 
-.phone-shell.shake-soft {
+.phone-shell.shake-soft #stage-wrap > canvas {
   animation: shellShakeSoft 0.24s ease-out;
 }
-.phone-shell.shake-hard {
+.phone-shell.shake-hard #stage-wrap > canvas {
   animation: shellShakeHard 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes shellShakeSoft {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-4px, 2px, 0); }
-  55% { transform: translate3d(4px, -2px, 0); }
-  80% { transform: translate3d(-2px, 1px, 0); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 4px) calc(50% + 2px); }
+  55% { object-position: calc(50% + 4px) calc(50% - 2px); }
+  80% { object-position: calc(50% - 2px) calc(50% + 1px); }
 }
 
 @keyframes shellShakeHard {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  15% { transform: translate3d(-9px, 5px, 0); }
-  35% { transform: translate3d(8px, -6px, 0); }
-  55% { transform: translate3d(-6px, 4px, 0); }
-  75% { transform: translate3d(5px, -3px, 0); }
+  0%, 100% { object-position: 50% 50%; }
+  15% { object-position: calc(50% - 9px) calc(50% + 5px); }
+  35% { object-position: calc(50% + 8px) calc(50% - 6px); }
+  55% { object-position: calc(50% - 6px) calc(50% + 4px); }
+  75% { object-position: calc(50% + 5px) calc(50% - 3px); }
 }
 
 /* ==================== FULL-BLEED COCKPIT STAGE ==================== */

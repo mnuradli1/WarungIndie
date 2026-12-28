@@ -193,10 +193,32 @@
 
   // Some games call the story cue just before creating their audio context.
   // Bind only the gameplay master. A preview or test mixer must not double it.
+  // In dB, measured on decoded mono clips. Main or partner, both calls,
+  // the three local roles, and a separate local opening where applicable.
+  // Regenerate with node tests/studio-loudness.cjs --print after recasting.
+  const speechTrim=[
+    [0.3,-1.1,-0.4,-0.5,-1.4,-0.4,0],
+    [-0.2,-2.7,-0.2,0.1,-0.5,-0.2,1],
+    [-0.6,-1.8,-0.9,0.7,-2.3,0.6,0],
+    [-0.2,-2.7,-0.2,0.1,-0.5,1,0],
+    [1.2,-0.4,-0.1,0.1,0.3,-0.6,0.5],
+    [0,-1.9,-0.6,-0.9,-0.4,-0.9,0.8],
+    [0.7,-1.7,-0.1,-0.1,-2,-1.3,0],
+    [0.1,-1.7,-0.1,0.4,-2.7,-0.7,0],
+    [-0.4,-1.8,-0.9,-0.1,-0.4,-0.6,0],
+    [-1,-1.9,-0.1,-0.1,-1.9,-1.3,0],
+    [1.2,-0.4,-0.1,0,0,-0.1,0],
+    [0.1,-1.1,-0.4,0.1,-0.5,-1.6,0],
+    [0.6,-1.9,-0.1,1,-1,-0.4,0],
+    [0.5,-1,-0.6,-1.5,-1.4,-0.1,0],
+    [0.5,-1,-0.6,-0.5,-1.3,-0.5,0.4],
+    [0,-1.9,-0.6,-0.4,0.2,-0.4,0]
+  ];
   var narrator=null, requested=false;
-  function narrate(){
-    if(narrator)narrator.start();
-    else requested=true;
+  function narrate(which){
+    const cue=which==='opening'?'opening':'recording';
+    if(narrator)narrator.start(cue);
+    else requested=cue;
   }
   function cut(){
     requested=false;
@@ -256,7 +278,7 @@
       speechOut.gain.value=visibility.gain.value;
       speechOut.connect(closeSpeech);
     }
-    var speech=null, bufferVO=null, waiting=false,listening=false;
+    var speech=null, bufferVO=null, bufferOpen=null, waiting=false,listening=false;
     var dialogue=prefs ? prefs.voice/100 : 1;
     var recording=global.MalamRecording;
     function stopSpeech(){
@@ -294,23 +316,35 @@
       const ambient=outcome>=2;
       if(ambient && (quiet || listening || waiting || ctx.state!=='running' || ctx.currentTime<silenceUntil))return;
       if(speech && speech.ambient && !ambient)stopSpeech();
+      // A message from the other location supersedes a late local decode.
+      if(speech?.opening && outcome==='recording')stopSpeech();
       if(speech)return;
-      var relay=Number.isInteger(outcome),buffer=relay?echoes[outcome]:bufferVO;
-      if(!buffer){if(!relay)waiting=true;return}
+      var relay=Number.isInteger(outcome),opening=outcome==='opening';
+      var buffer=relay?echoes[outcome]:opening?bufferOpen:bufferVO;
+      if(!buffer){if(!relay)waiting=opening?'opening':'recording';return}
       waiting=false;
       var source=ctx.createBufferSource(), volume=ctx.createGain();
-      var id=Number(entry.dataset.encounter), remote=relay||id!==recording.game;
+      var id=Number(entry.dataset.encounter), remote=relay||(!opening&&id!==recording.game);
       source.buffer=buffer;
       // Radio and intercom are bandwidth limited. Keep direct whispers clear.
       var tone=ctx.createBiquadFilter();
       tone.type='lowpass';
       tone.frequency.value=ambient?(sheltered?2600:[3,4,12,14].includes(id)?5200:9800):remote?4100:[3,4,12,14].includes(id)?5800:11000;
       tone.Q.value=.4;
-      volume.gain.value=dialogue*(remote ? .86 : .95);
+      const slot=opening?6:relay?outcome+1:0;
+      const trim=speechTrim[id-1]?.[slot]||0;
+      volume.gain.value=dialogue*(remote ? .86 : .95)*Math.pow(10,trim/20);
       source.connect(tone);tone.connect(volume);
       const clearRoom=reflectSpeech(ctx,volume,visibility,ambience*(remote?.57:sheltered?.36:1),prefs?.phone);
-      var pan=remote && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-      if(pan){
+      var pan=(remote||opening) && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if(pan&&opening){
+        // Kos door, voice crossing the alley, mother at the bedside, stall.
+        var move=({2:[.42,.31],5:[-.52,.26],6:[.28,.08],15:[-.27,-.32]})[id];
+        var width=prefs?.phone?.24:1;
+        pan.pan.setValueAtTime(move[0]*width,ctx.currentTime);
+        pan.pan.linearRampToValueAtTime(move[1]*width,ctx.currentTime+buffer.duration);
+        volume.connect(pan);pan.connect(speechOut);
+      }else if(pan){
         var placed=ambient&&Number.isFinite(placement);
         var side=placed ? placement : ambient ? (outcome%2?1:-1) : id===5||id===15 ? -1 : 1;
         if(prefs?.phone)side*=.24;
@@ -318,7 +352,7 @@
         pan.pan.linearRampToValueAtTime((placed ? .45 : id===6||outcome===1 ? -.32 : .12)*side,ctx.currentTime+buffer.duration);
         volume.connect(pan);pan.connect(speechOut);
       }else volume.connect(speechOut);
-      speech={source:source,volume:volume,ambient,level:volume.gain.value,soft:false};
+      speech={source:source,volume:volume,ambient,opening,level:volume.gain.value,soft:false};
       global.dispatchEvent(new CustomEvent('malam:talking',{detail:true}));
       source.onended=function(){
         source.disconnect();tone.disconnect();volume.disconnect();
@@ -415,9 +449,14 @@
       ctx.addEventListener('statechange',()=>{if(ctx.state==='closed')global.removeEventListener('malam:pulse',refreshScore)});
       if(dialogue)decode(recording.data,function(buffer){
         bufferVO=buffer;
-        if(waiting && narrator===owner)startSpeech();
+        if(waiting==='recording' && narrator===owner)startSpeech('recording');
       });
-      if(requested){requested=false;startSpeech()}
+      if(dialogue && global.MalamOpening?.game===Number(entry.dataset.encounter))
+        decode(global.MalamOpening.data,function(buffer){
+          bufferOpen=buffer;
+          if(waiting==='opening' && narrator===owner)startSpeech('opening');
+        });
+      if(requested){const cue=requested;requested=false;startSpeech(cue)}
       ctx.addEventListener('statechange',function(){
         if(ctx.state==='closed' && narrator===owner)narrator=null;
       });

@@ -211,7 +211,7 @@
   var ENDINGS_META = [
     { id: 'pantura', label: 'I. Lampu Pantura' },
     { id: 'bersih',  label: 'II. Tata Krama' },
-    { id: 'senyap',  label: 'III. Tanpa Menoleh' },
+    { id: 'senyap',  label: 'III. Tetap di Jalur' },
     { id: 'kliwon',  label: 'IV. Jumat Kliwon' },
     { id:'nota', label:'V. Nota Ayah' }
   ];
@@ -1204,14 +1204,16 @@
       nota:'NOTA TERAKHIR AYAH',
       pantura: 'LAMPU PANTURA',
       bersih:  'PENJAGA TATA KRAMA',
-      senyap:  'TANPA MENOLEH',
+      senyap:  'TETAP DI JALUR',
       kliwon:  'SUBUH DI BATANG'
     };
     var reasonMap = {
       nota:'Di depan bengkel pertama di Pantura, Ayah duduk di atas ban bekas. Kemejanya masih basah oleh gerimis malam ia hilang. Di tangannya ada dua gelas kopi.',
       pantura: 'lampu jalan oranye pantura akhirnya memecah kabut hutan jati. kamu menepi di depan warung kopi terang dengan tangan masih gemetar di kemudi.',
       bersih:  'mesin tidak pernah mati sekalipun, dan setiap tikungan keramat kamu hormati dengan klakson. gerbang pantura terbuka tanpa ada yang mengikutimu keluar.',
-      senyap:  'mobil melaju stabil menembus kabut paling rapat. bahkan saat embun menebal di spion tengah, kamu tidak pernah melepaskan pandangan dari garis kuning aspal.',
+      senyap:  'tanganmu masih mantap di setir. mesin berdengung pelan. '+(state.backseatBanished ?
+        'jok belakang sudah kosong. di kaca, bekas jari muncul satu per satu dari sisi dalam.' :
+        'garis kuning di aspal berakhir di gerbang. satu garis lagi terus memanjang di kaca depan, digores kuku dari dalam.'),
       kliwon:  'malam jumat kliwon di alas roban berhasil kamu tembus. saat keluar dari pepohonan jati, jam dasbor mendadak melompat dari 01:00 ke 04:32.'
     };
     var noteMap = {

@@ -124,7 +124,7 @@
     if(n===10 && s.bestStreak>=3)award('mj-win');
     if(n===11 && s.deaths>0)award('kt-left');
     if(n===13 && Array.isArray(s.endings)){
-      if(s.endings.includes('inang_menang'))award('ll-dark-win');
+      if(s.endings.includes('inang_menang') || s.duelDark===true)award('ll-dark-win');
       if(s.endings.includes('subuh_bersih')||s.endings.includes('subuh_redup'))award('ll-unmask');
     }
     if(n===14 && s.banishedTotal>0)award('ar-backseat');

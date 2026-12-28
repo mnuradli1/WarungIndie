@@ -689,6 +689,7 @@ const transmission={
  15:'Radio gerobak · Jalur Alas Roban'
 };
 const recording=window.MalamRecording;
+const opening=window.MalamOpening?.game===id?window.MalamOpening:null;
 const takes=window.NightTakes?.[id]||[],takeKey='malam.take.'+id;
 let cast=[],nextLine=0,holdLine=0;
 // Story calls take precedence over background voices. Only remember the
@@ -728,14 +729,15 @@ function voice(relay=false){
  if(!running || (relay ? relayed : spoken))return;
  if(relay)relayed=true;else spoken=true;
  holdLine=elapsed+12;
- const clip=recording && (relay ? recording.game===partner : recording.game===id);
- if(clip)window.AntologiMix?.narrate();
+ const local=!relay&&opening;
+ const clip=local || (recording?.game===(relay?partner:id) ? recording : null);
+ if(clip)window.AntologiMix?.narrate(local?'opening':undefined);
  if(prefs.subtitles===false)return;
- caption.dataset.source=relay?transmission[id]:chapter[1];
- caption.textContent='“'+(clip?recording.text:warnings[id-1])+'”';
+ caption.dataset.source=relay?transmission[id]:(local?.role||chapter[1]);
+ caption.textContent='“'+(clip?clip.text:warnings[id-1])+'”';
  caption.hidden=false;
  clearTimeout(captionTimer);
- const ms=clip?Math.max(2600,recording.duration*1000+180):4800;
+ const ms=clip?Math.max(2600,clip.duration*1000+180):4800;
  captionTimer=setTimeout(()=>caption.hidden=true,ms);
 }
 function blocked(){

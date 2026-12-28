@@ -43,7 +43,9 @@
     { id: 'subuh_redup', label: 'Sisa Bara' },
     { id: 'api_padam', label: 'Lilin Padam' },
     { id: 'lingkaran_runtuh', label: 'Lingkaran Runtuh' },
-    { id: 'inang_menang', label: 'Inang Berkuasa' }
+    { id: 'inang_menang', label: 'Inang Berkuasa' },
+    { id: 'duel_nyala', label: 'Kuku Sari' },
+    { id: 'duel_bayang', label: 'Simpul Ketiga' }
   ];
 
   var ROLE_SVGS = {
@@ -67,6 +69,7 @@
           saveData.deaths = Number(parsed.deaths) || 0;
           saveData.gamesPlayed = Number(parsed.gamesPlayed) || 0;
           saveData.muted = !!parsed.muted;
+          saveData.duelDark = parsed.duelDark === true;
           saveData.endings = Array.isArray(parsed.endings) ? parsed.endings.slice(0, 12) : [];
         }
       }
@@ -228,6 +231,7 @@
   var state = {
     phase: 'setup', // 'setup' | 'pass' | 'night' | 'vote' | 'scare' | 'ended'
     playerCount: 4,
+    duel: null,
     soloMode: false,
     savedNames: DEFAULT_NAMES.slice(),
     players: [],
@@ -460,7 +464,9 @@
       scare: 'PADAM',
       ended: 'SELESAI'
     };
-    el.hudPhase.textContent = pMap[state.phase] || 'RITUAL';
+    el.hudPhase.textContent = state.duel && ['pass','night'].includes(state.phase)
+      ? (state.phase==='night' && state.nightStage<2 ? 'DUEL SUMBU' : 'DUEL '+state.duel.score.join('–'))
+      : pMap[state.phase] || 'RITUAL';
 
     var lit = 0;
     var dots = el.hudCandles.querySelectorAll('.candle-flame');
@@ -1301,6 +1307,25 @@
       g.fillStyle=isLit?'#f0b15a':'#1b1212';g.beginPath();
       g.ellipse(cp.x,candleTopY,5,2,0,0,6.29);g.fill();
 
+      // The tied candle is public, and rotates once each night. Never mark a
+      // chosen wick or reveal a pull before both players have locked in.
+      if (state.duel && state.duel.tied===ci) {
+        var yBand=candleTopY+waxH*.48;
+        var tug=state.phase==='night'&&state.nightStage>=2&&state.duel.pulls;
+        g.save();
+        g.translate(cp.x,yBand);
+        g.strokeStyle='#4b0c09';g.lineWidth=3;
+        g.beginPath();g.moveTo(-6,-2);g.lineTo(5,2);g.lineTo(-6,3);g.lineTo(6,-2);g.stroke();
+        g.lineWidth=1.2;g.strokeStyle='#ff502d';g.stroke();
+        for (var knot=-1;knot<=1;knot+=2) {
+          var ext=tug ? Math.min(1,(state.nightAnimTime-3.6)*6) : 0;
+          g.beginPath();g.moveTo(0,1);g.bezierCurveTo(knot*9,5,knot*13,14-ext*9,knot*(16+ext*9),10-ext*6);
+          g.strokeStyle='#8e2217';g.stroke();
+          g.beginPath();g.ellipse(knot*3,1,3.5,1.7,knot*.45,0,6.29);g.strokeStyle='#ff8b54';g.stroke();
+        }
+        g.restore();
+      }
+
       if (state.oil === ci && isLit) {
         g.fillStyle='#120d11';g.beginPath();g.ellipse(cp.x,candleTopY,5,2,0,0,6.29);g.fill();
         for (var drop=0;drop<3;drop++) {
@@ -1473,7 +1498,7 @@
           'lingkaran ini sudah padam ' + saveData.deaths + ' kali. apinya masih ingat namamu.';
       } else {
         el.startMemoryFlavor.textContent =
-          saveData.wins + 'x selamat • ' + saveData.deaths + 'x padam • ' + saveData.endings.length + '/5 akhir terbuka.';
+          saveData.wins + 'x selamat • ' + saveData.deaths + 'x padam • ' + saveData.endings.length + '/' + ENDINGS_META.length + ' akhir terbuka.';
       }
     } else {
       el.startMemoryFlavor.hidden = true;
@@ -1489,7 +1514,7 @@
 
     var n = state.playerCount;
     if (n === 2) {
-      el.roleCompHint.textContent = 'Duel • 1 kesurupan dan 1 orang pintar';
+      el.roleCompHint.textContent = 'Duel Sumbu • Menangi 2 malam. Satu benang per orang.';
     } else {
       el.roleCompHint.textContent = '1 kesurupan • 1 orang pintar • ' +
         (n === 3 ? '1 juru tulis atau perantara' : '1 juru tulis • 1 perantara') +
@@ -1600,6 +1625,15 @@
     $('cellar').hidden=true;
     $('view-vote').classList.remove('find-sari');
     state.nightmare = !!window.Malam?.nightmare;
+    state.duel = state.playerCount===2 ? {
+      score:[0,0], spent:[false,false], first:Math.floor(Math.random()*3),
+      lastHuman:-1, steady:0, readNext:false, pulls:0
+    } : null;
+    el.passSecret.classList.toggle('two-wicks',!!state.duel);
+    $('claim-box').hidden=!!state.duel;
+    $('red-knot').hidden=!state.duel;
+    $('burn-knot').hidden=true;
+    $('whisper-label').textContent='bisikan lingkaran';
     state.hardRitual = !!window.Malam?.hard || state.nightmare;
     state.plus=!!window.Malam?.plus;
     state.inquiries={count:0, suspects:{}, last:null, swayed:0, echo:0};
@@ -1787,8 +1821,185 @@
     });
   }
 
+  // A two-seat vote reveals the other role by elimination. Here the secret is
+  // the next wick and when each person will spend their only length of thread.
+  var WIND_NAMES = ['Utara','Timur','Selatan'];
+  function prepareDuel() {
+    var d = state.duel;
+    d.tied = (d.first + state.night - 1) % 3;
+    d.lostBeats = state.soloMode && state.night>1 && !window.Malam?.easy && !d.readNext;
+    d.wicks = [0,1,2].filter(function(i){ return i !== d.tied; });
+    d.pulling = false;
+    state.candles = [true,true,true];
+    state.resolution = null;
+    if (!state.soloMode) return;
+
+    // Commit before the human opens the seal. There is no reaction to hover,
+    // choice, timing, clicks, or a still-private move by another player.
+    var bot = state.players[1];
+    var old = d.wicks.indexOf(d.lastHuman);
+    var predicted = old < 0 ? Math.floor(Math.random()*2) :
+      (Math.random() < .64 ? old : 1-old);
+    var wick = d.wicks[bot.role==='kesurupan' ? 1-predicted : predicted];
+    var urgent = d.score[0] > d.score[1];
+    var chance = window.Malam?.easy ? .08 :
+      state.hardRitual ? (urgent ? .85:.45) : (urgent ? .66:.23);
+    var use = !d.spent[1] && (state.night===3 || Math.random()<chance);
+    state.nightActions[bot.id] = Object.freeze({
+      type:bot.role==='kesurupan'?'padamkan':'jaga', target:wick, pull:use
+    });
+    var count = window.Malam?.easy ? 1 : 1+Math.floor(Math.random()*(state.hardRitual?4:2));
+    d.mark = count%2 ? wick : d.wicks[1-d.wicks.indexOf(wick)];
+    d.beats = Array(count).fill('tuk');
+    if (state.hardRitual) d.beats.splice(Math.floor(Math.random()*(count+1)),0,'srek');
+  }
+
+  function knotLabel() {
+    var d=state.duel, exhausted=d.spent[state.passIndex], button=$('red-knot');
+    button.disabled=exhausted;
+    button.setAttribute('aria-pressed',String(d.pulling));
+    $('knot-title').textContent=exhausted?'Benangmu putus':d.pulling?'Tarik malam ini · batal?':'Tarik benang merah · 1×';
+    $('knot-rule').textContent=exhausted?'Pilih sumbu dengan hati-hati.':
+      'Tarik sendiri, kau menang. Kalau berdua, sumbu yang menentukan.';
+  }
+
+  function duelClue(p) {
+    var d=state.duel;
+    $('burn-knot').hidden=!d.lostBeats||d.spent[0];
+    if (d.lostBeats) {
+      el.secretWhisperText.textContent='Bekas kuku di '+WIND_NAMES[d.mark]+'. Asap pecah. Tak ada ketukan.';
+      var last=d.wicks.includes(d.lastHuman) ?
+        'Tadi kau di '+WIND_NAMES[d.lastHuman]+'. Lawan sering mengira kau akan mengulang pilihanmu.' :
+        'Sumbu yang kau pilih tadi sudah terikat. Lawan terpaksa menebak gerakmu.';
+      $('private-words').textContent=last+(d.spent[0]?' Benangmu habis.':' Bakar benang untuk mendengar ketukan lagi atau simpan untuk merebut malam.');
+      return;
+    }
+    var plan=state.nightActions[state.players[1].id];
+    el.secretWhisperText.textContent='Bekas kuku di '+WIND_NAMES[d.mark]+'. '+d.beats.join(' · ')+'.';
+    var rule=window.Malam?.easy?'Lawan memilih '+WIND_NAMES[plan.target]+'.':
+      'Hitung “tuk”. Ganjil, lawan di bekas kuku. Genap, lawan di sumbu satunya.';
+    var thread=d.spent[1]?'Benang lawan sudah putus.':d.readNext?
+      (plan.pull?'Asap tadi jelas. Lawan akan menarik benang.':'Asap tadi jelas. Lawan menyimpan benangnya.'):
+      'Tahan api sampai angin reda agar ketukan besok tak hilang.';
+    $('private-words').textContent=rule+' '+thread;
+    d.beats.forEach(function(sound,n){
+      scheduleRun(function(){
+        if (state.duel!==d || state.passQueue[state.passIndex]!==p || state.phase!=='pass' ||
+          state.nightActions[state.players[1].id]!==plan || el.passSecret.hidden || state.paused) return;
+        if (sound==='tuk') window.RitualAudio?.playTap(118);
+        else window.RitualAudio?.playFalseCue('creak');
+      },170+270*n);
+    });
+  }
+
+  function renderDuelTurn(p) {
+    var d=state.duel, i=state.passIndex, evil=p.role==='kesurupan';
+    el.secretRoleTitle.textContent='Kau '+d.score[i]+' · Lawan '+d.score[1-i]+' · Kejar 2';
+    el.secretRoleDesc.textContent=evil?
+      'Tiup sumbu yang BERBEDA dari pilihan lawan untuk menang.':
+      'Jaga sumbu yang SAMA dengan pilihan lawan untuk menang.';
+    $('whisper-label').textContent='Suara Sari dari kolong rumah';
+    $('private-words').textContent='';
+    if (state.soloMode) {
+      duelClue(p);
+    } else {
+      el.secretWhisperText.textContent=[
+        '“Coba bilang mau ke mana. Nggak harus jujur, kok.”',
+        '“Dengar baik-baik. Tadi ada yang pura-pura menarik benang.”',
+        '“Dari sini aku lihat tiga tangan. Kalian cuma berdua, kan?”'
+      ][state.night-1];
+      $('private-words').textContent=(d.spent[1-i]?'Benang lawan sudah putus.':'Lawan masih punya benang.')+
+        ' Tutup pilihanmu sebelum mengoper HP.';
+    }
+    el.actionPrompt.textContent=WIND_NAMES[d.tied]+' terikat. '+(evil?'Tiup':'Jaga')+' sumbu mana?';
+    el.actionChoices.replaceChildren();
+    el.actionChoices.classList.remove('single-col');
+    d.wicks.forEach(function(w){
+      var button=document.createElement('button');
+      button.type='button';button.className='choice-btn';
+      button.dataset.wick=String(w);
+      button.setAttribute('aria-pressed','false');
+      button.innerHTML='<span class="wick-drawing" aria-hidden="true"></span><span class="choice-title">'+WIND_NAMES[w]+'</span>';
+      button.addEventListener('click',function(){
+        if (state.paused || state.phase!=='pass' || state.passQueue[state.passIndex]!==p || el.passSecret.hidden) return;
+        state.currentActionType=evil?'padamkan':'jaga';
+        state.currentTarget=w;
+        el.btnPassNext.disabled=false;
+        for(var b of el.actionChoices.children)b.setAttribute('aria-pressed',String(b===button));
+        window.RitualAudio?.playTap(210);
+      });
+      el.actionChoices.appendChild(button);
+    });
+    d.pulling=false;
+    knotLabel();
+    el.btnPassNext.textContent=state.soloMode||i===1?'KUNCI & LIHAT API':'KUNCI & OPER HP';
+  }
+
+  function resolveDuel() {
+    var d=state.duel, players=state.players;
+    var a=players.map(function(p){return state.nightActions[p.id];});
+    var dark=players[0].role==='kesurupan'?0:1;
+    var same=a[0].target===a[1].target;
+    var natural=same?1-dark:dark;
+    var single=a[0].pull!==a[1].pull;
+    var winner=single?(a[0].pull?0:1):natural;
+    var snuffed=winner===dark;
+    var pullText=single?'Benang kursi '+(winner+1)+' merebut malam ini.':
+      a[0].pull?'Dua benang putus bersamaan. Pilihan sumbu berlaku.':
+      same?'Sumbu yang sama. Tiupan tertahan.':'Sumbu berbeda. Angin lolos.';
+    // Resolve after both locks. No pending private choice is drawn to the room.
+    d.lastHuman=a[0].target;
+    d.score[winner]++;
+    d.winner=winner;
+    d.spent=d.spent.map(function(used,i){return used||a[i].pull;});
+    d.pulls=Number(a[0].pull)+Number(a[1].pull);
+    state.lastWard=snuffed?-1:a[dark].target;
+    return {outcome:snuffed?'snuffed':'blocked', targetCandle:a[dark].target,
+      ghostKind:state.night===2?'kuntilanak':'old_woman',cursedPlayer:null,
+      captionText:pullText, clues:[
+        {tone:'mystic',text:'Kursi 1 · '+WIND_NAMES[a[0].target]+' / Kursi 2 · '+WIND_NAMES[a[1].target]+'.'},
+        {tone:snuffed?'danger':'safe',text:'Malam untuk kursi '+(winner+1)+'. Skor '+d.score.join(' – ')+'.'}
+      ]};
+  }
+
+  function readDuelSmoke(res) {
+    var d=state.duel;
+    state.draftShieldSuccess=d.readNext=state.flameStability>=.72;
+    if(d.readNext)d.steady++;
+    var last=d.score[d.winner]===2;
+    var hint=state.soloMode&&!last&&!d.spent[1]?
+      (d.readNext?'Asap utuh. Besok kau bisa membaca benang lawan.':'Asap pecah. Tahan api sampai angin reda untuk membaca benang.'):
+      d.readNext?(d.steady>=2?'Di bawah tikar, Sari menjawab dua kali.':'Kuku Sari menembus tikar dari bawah.'):
+        'Asap pecah. Suara Sari makin jauh.';
+    if(state.soloMode&&!window.Malam?.easy&&!last&&!d.readNext)
+      hint='Asap pecah. Ketukan besok ikut hilang.'+(!d.spent[0]?' Bakar benang untuk mengulangnya.':'');
+    res.clues.push({tone:'mystic',text:hint});
+  }
+
+  function nextDuelNight() {
+    var d=state.duel;
+    el.btnToDiscuss.hidden=true;
+    if (d.score[d.winner]<2) {
+      state.night++;
+      window.RitualAudio?.playMatchStrike();
+      beginPassPhase();
+      return;
+    }
+    var dark=state.players[d.winner].role==='kesurupan';
+    var won=!state.soloMode || d.winner===0;
+    var kicker='DUEL SUMBU · '+d.score.join(' – ');
+    var title=state.soloMode?(won?'KAU MENANG':'KAU KALAH'):'KURSI '+(d.winner+1)+' MENANG';
+    var tail=d.steady>=2?' Sari merangkak keluar dari kolong. Kukunya habis.':
+      ' Ada yang mengetuk-ngetuk dari bawah tikar. Kali ini pakai buku jari.';
+    var desc=dark?'Benang di jariku putus. Di leher orang yang bangun menggantikanku ada tiga simpul merah.':
+      'Kutahan tiupan terakhirnya. Di dalam lilin bening ada kuku kecil, masih merah oleh kuteks Sari.';
+    function finish(){endGame(won,dark?'duel_bayang':'duel_nyala',kicker,title,desc+tail);}
+    if(!won)triggerArtisanalScare(dark?'old_woman':'kuntilanak',finish);
+    else finish();
+  }
+
   function beginPassPhase() {
-    dealWhispers();
+    if (!state.duel) dealWhispers();
     state.claims = {};
     state.inquiries.used=false;
     $('ledger').open = false;
@@ -1796,6 +2007,7 @@
     state.nightActions = {};
     state.passQueue = alivePlayers().filter(function (p) { return !p.isBot; });
     state.passIndex = 0;
+    if (state.duel) prepareDuel();
 
     setActiveView('pass');
     updateHUD();
@@ -1824,6 +2036,10 @@
         'PEMAIN ' + (state.passIndex + 1) + ' DARI ' + state.passQueue.length + ' • MALAM ' + state.night;
     }
     el.passPlayerName.textContent = p.name.toUpperCase();
+    $('pass-to').textContent = state.soloMode?'giliranmu':'serahkan hp ke';
+    $('pass-instruction').textContent = state.duel
+      ? 'Duel Sumbu · Rebut 2 malam. Sari mengikat sumbu '+WIND_NAMES[state.duel.tied]+'. Pilih satu dari dua yang tersisa.'
+      : 'Jangan biarkan api padam. Pastikan layar tak terlihat dari samping.';
     el.holdFill.style.width = '0%';
     el.holdHint.textContent = 'pegang ponsel stabil saat giliranmu terbuka.';
     el.btnRevealRole.classList.remove('holding');
@@ -1831,7 +2047,7 @@
 
   function startHoldReveal(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
-    if (state.phase !== 'pass' || el.passShield.hidden) return;
+    if (state.phase !== 'pass' || el.passShield.hidden || state.paused) return;
     if (holdState.active) return;
 
     try {
@@ -1897,6 +2113,10 @@
     el.targetChoices.innerHTML = '';
     el.btnPassNext.disabled = true;
 
+    if (state.duel) {
+      renderDuelTurn(p);
+      return;
+    }
     // Pick authentic Indonesian whisper/dare prompt for this turn
     var wIdx = (state.night * 3 + p.seat + state.passIndex) % RITUAL_WHISPERS.length;
     el.secretWhisperText.textContent = RITUAL_WHISPERS[wIdx];
@@ -2121,14 +2341,21 @@
   }
 
   function onPassNext() {
+    if (state.phase!=='pass' || state.paused || el.passSecret.hidden) return;
     var p = state.passQueue[state.passIndex];
     if (!p || !state.currentActionType || state.currentTarget === null) return;
 
-    state.claims[p.id] = $('public-alibi').value;
+    if (!state.duel) state.claims[p.id] = $('public-alibi').value;
     state.nightActions[p.id] = {
       type: state.currentActionType,
       target: state.currentTarget
     };
+    if (state.duel) {
+      state.nightActions[p.id].pull=state.duel.pulling;
+      el.actionChoices.replaceChildren();
+      $('red-knot').setAttribute('aria-pressed','false');
+      state.duel.pulling=false;
+    }
 
     if (window.RitualAudio) window.RitualAudio.playTap(230);
 
@@ -2138,7 +2365,7 @@
     state.passIndex += 1;
     if (state.passIndex < state.passQueue.length) {
       showShieldForCurrentPlayer();
-    } else if (state.soloMode) {
+    } else if (state.soloMode && !state.duel) {
       runBotsAndEnterNight();
     } else {
       enterNightResolution();
@@ -2470,7 +2697,7 @@
 
   function enterNightResolution() {
     state.phase = 'night';
-    state.resolution = computeNightResolution();
+    state.resolution = state.duel ? resolveDuel() : computeNightResolution();
     state.nightAnimTime = 0;
     state.nightStage = 0;
     state.wardPulse = 0;
@@ -2501,6 +2728,8 @@
     el.nightClueList.hidden = true;
     el.nightClueList.innerHTML = '';
     el.btnToDiscuss.hidden = true;
+    el.btnToDiscuss.textContent = state.duel ? (state.duel.score[state.duel.winner]===2?
+      'BUKA SIMPUL TERAKHIR':'NYALAKAN MALAM '+(state.night+1)) : 'BUKA MATA — MULAI DISKUSI';
     el.nightCaption.textContent = 'api lilin merendah. sesuatu berjalan pelan di luar garis kapur.';
 
     if (window.RitualAudio) {
@@ -2542,6 +2771,7 @@
     el.nightCaption.textContent = aimed>=0 ? 'Jarinya mengarah ke '+CANDLE_NAMES[aimed]+'. Tahan api!' :
       'angin dingin menyapu belakang lingkaran — tahan api sekarang.';
     el.flameSub.textContent = 'tahan dan jaga ponsel tetap tenang';
+    if(state.duel)el.nightCaption.textContent='Tahan api. Ada ketukan dari bawah tikar.';
     updateHUD();
 
     if (window.RitualAudio) {
@@ -2564,7 +2794,12 @@
     el.draftEdge.classList.remove('active', 'blood');
 
     // Reward steady flame holding: if stability stayed high, reveal a bonus seating clue!
-    if (state.flameStability >= 0.72) {
+    if (state.duel) {
+      readDuelSmoke(res);
+      updateHUD();
+      if (state.duel.pulls===2) window.RitualAudio?.playKnock(-.36,2);
+      else if (state.duel.pulls) window.RitualAudio?.playKnock(.48,1);
+    } else if (state.flameStability >= 0.72) {
       state.draftShieldSuccess = true;
       window.Malam?.reply?.(3,0);
       var evilP = getPossessedPlayer();
@@ -3401,6 +3636,7 @@
   }
 
   function getGameOverTip(endingId, title) {
+    if(state.duel)return 'Ganjil berarti lawan memilih bekas kuku. Genap berarti sebaliknya. Simpan benang untuk membalas tarikan lawan.';
     if (endingId === 'api_padam') {
       return 'catatan: bagi penjagaan lilin yang tersisa dan tahan tombol api saat angin dingin lewat agar asap kemenyan menyingkap arah kursi sosok.';
     }
@@ -3439,17 +3675,20 @@
       saveData.deaths += 1;
       state.dawnFactor = 0;
     }
+    if(isVictory && endingId==='duel_bayang')saveData.duelDark=true;
     unlockEnding(endingId);
     persistSave();
     // Only the public outcome leaves the table. Never transmit a seat or role.
     if (!state.soloMode) window.WarungIndieSDK?.achieve?.('ll-first-match');
     if (isVictory && (endingId === 'subuh_bersih' || endingId === 'subuh_redup')) window.WarungIndieSDK?.achieve?.('ll-unmask');
-    if (isVictory && endingId === 'inang_menang') window.WarungIndieSDK?.achieve?.('ll-dark-win');
+    if (isVictory && (endingId === 'inang_menang' || endingId==='duel_bayang')) window.WarungIndieSDK?.achieve?.('ll-dark-win');
 
     var rolesHtml = buildRolesHTML();
     var endingsHtml = buildEndingsHTML();
     var statsText = 'bisikan terungkap ' + state.repaired + ' • salah jejak ' + state.fractures + ' • lilin tersisa: ' + litCandleIndices().length + '/3 • malam ke-' + state.night +
       ' • menang ' + saveData.wins + 'x • akhir ' + saveData.endings.length + '/' + ENDINGS_META.length;
+    if(state.duel) statsText='Api terjaga '+state.duel.steady+'/'+state.night+' malam · '+
+      saveData.endings.length+'/'+ENDINGS_META.length+' akhir terbuka';
 
     if (isVictory) {
       el.victoryKicker.textContent = kicker;
@@ -3479,6 +3718,7 @@
       window.RitualAudio.setPaused(false);
     }
     state.phase = 'setup';
+    state.duel = null;
     state.dawnFactor = 0;
     state.draftActive = false;
     state.draftIntensity = 0;
@@ -3753,10 +3993,29 @@
       }
     });
 
+    $('burn-knot').addEventListener('click', function(){
+      var d=state.duel;
+      if(!d || !d.lostBeats || d.spent[0] || state.phase!=='pass' || state.paused || el.passSecret.hidden)return;
+      d.pulling=false;
+      d.spent[0]=true;
+      d.lostBeats=false;
+      window.RitualAudio?.playMatchStrike();
+      knotLabel();
+      duelClue(state.players[0]);
+    });
+    $('red-knot').addEventListener('click', function(){
+      if (!state.duel || state.phase!=='pass' || state.paused || el.passSecret.hidden ||
+        state.duel.spent[state.passIndex])return;
+      state.duel.pulling=!state.duel.pulling;
+      knotLabel();
+      window.RitualAudio?.playTap(210);
+    });
     el.btnPassNext.addEventListener('click', onPassNext);
 
     el.btnToDiscuss.addEventListener('click', function () {
+      if(state.phase!=='night' || state.paused || el.btnToDiscuss.hidden)return;
       if (window.RitualAudio) window.RitualAudio.playTap(245);
+      if (state.duel) { nextDuelNight(); return; }
       enterVotePhase();
     });
 
@@ -3860,7 +4119,6 @@
     // Minimal diagnostic handle for headless QA verification
     window.__G13_QA = {
       getState: function () {
-        var evil = getPossessedPlayer();
         return {
           phase: state.phase,
           night: state.night,
@@ -3870,24 +4128,8 @@
           playerCount: state.players.length,
           soloMode: state.soloMode,
           paused: state.paused,
-          pendingTimers: runTimers.length,
-          evilId: evil ? evil.id : null,
-          evilName: evil ? evil.name : null
+          pendingTimers: runTimers.length
         };
-      },
-      triggerScareDemo: function () {
-        triggerCandleOutEnding();
-      },
-      triggerGameOverDemo: function () {
-        triggerPossessedOutlastEnding('lilin ketiga mati dalam sekali hembusan. di dalam gelap, seseorang di sampingmu berhenti bernapas.');
-      },
-      triggerVictoryDemo: function () {
-        var evil = getPossessedPlayer();
-        endGame(true, 'subuh_bersih',
-          '04:30 WIB — SUBUH BERSIH',
-          'SUBUH TANPA KORBAN',
-          (evil ? evil.name : 'Sosok itu') + ' terusir dari lingkaran. ketiga lilin tetap menyala sampai azan subuh terdengar dari jauh.'
-        );
       }
     };
 

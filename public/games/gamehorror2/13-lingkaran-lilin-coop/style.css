@@ -64,28 +64,28 @@ html, body {
   border-right: 1px solid #141110;
 }
 
-.phone-shell.shake {
+.phone-shell.shake #stage-wrap > canvas {
   animation: skLight 0.28s linear;
 }
 
-.phone-shell.shake-heavy {
+.phone-shell.shake-heavy #stage-wrap > canvas {
   animation: skHeavy 0.45s linear;
 }
 
 @keyframes skLight {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-3px, 2px); }
-  50% { transform: translate(3px, -2px); }
-  75% { transform: translate(-2px, 1px); }
+  0%, 100% { object-position: 50% 50%; }
+  25% { object-position: calc(50% - 3px) calc(50% + 2px); }
+  50% { object-position: calc(50% + 3px) calc(50% - 2px); }
+  75% { object-position: calc(50% - 2px) calc(50% + 1px); }
 }
 
 @keyframes skHeavy {
-  0%, 100% { transform: translate(0, 0); }
-  15% { transform: translate(-7px, 4px); }
-  30% { transform: translate(8px, -5px); }
-  45% { transform: translate(-6px, -3px); }
-  60% { transform: translate(6px, 4px); }
-  80% { transform: translate(-3px, 2px); }
+  0%, 100% { object-position: 50% 50%; }
+  15% { object-position: calc(50% - 7px) calc(50% + 4px); }
+  30% { object-position: calc(50% + 8px) calc(50% - 5px); }
+  45% { object-position: calc(50% - 6px) calc(50% - 3px); }
+  60% { object-position: calc(50% + 6px) calc(50% + 4px); }
+  80% { object-position: calc(50% - 3px) calc(50% + 2px); }
 }
 
 /* ==================== FULL-BLEED CANDLE STAGE ==================== */
@@ -1932,6 +1932,43 @@ html, body {
 /* Leave room for the active SOLO+5 label on compact screens. */
 .setup-bar .count-row { min-width:0 }
 .setup-bar .count-btn { min-width:0 }
+
+/* One length of cotton thread, and two stubs of wax to choose from. */
+#red-knot {
+  display:flex; align-items:center; gap:10px; width:100%; padding:9px;
+  border:1px solid #914630; background:repeating-linear-gradient(92deg,#29110a 0 1px,#210e09 2px 4px);
+  text-align:left; color:#ffdec5; cursor:pointer
+}
+#red-knot svg { width:48px; flex:none; color:#ec553b; filter:drop-shadow(1px 2px 0 #150504) }
+#red-knot strong { display:block; font:600 15px/1.25 var(--serif); color:#ffd49d }
+#red-knot small { display:block; font:13px/1.35 var(--serif); margin-top:2px }
+#red-knot:disabled { filter:grayscale(1); opacity:.74; cursor:default }
+#red-knot[aria-pressed=true] { background:#6c201a; border-color:#ffaf83 }
+#red-knot[aria-pressed=true] svg { transform:scaleX(1.15) scaleY(.72); color:#ffd0af }
+#pass-secret.two-wicks .action-choices { grid-template-columns:1fr 1fr }
+.two-wicks .choice-btn { min-height:52px; flex-direction:row; align-items:center; justify-content:center; gap:10px }
+.two-wicks .choice-btn[aria-pressed=true] { border-color:#f8d78e; background:linear-gradient(110deg,#723c16,#2b180d); box-shadow:inset 0 -3px #c88633 }
+.wick-drawing { display:block; width:10px; height:15px; margin-top:11px; position:relative;
+  background:linear-gradient(90deg,#825734,#f6cc88 38%,#f9e6a4 44%,#b89254); box-shadow:0 1px 0 1px #553621 }
+[data-wick="0"] .wick-drawing { background:linear-gradient(90deg,#793326,#e34c29 38%,#ffbd83 45%,#ba4226) }
+.wick-drawing:before { content:""; position:absolute; bottom:16px; left:2px; width:6px; height:12px;
+  background:#d29751; border-radius:100% 20% 65% 50%; transform:rotate(-10deg) }
+.wick-drawing:after { content:""; position:absolute; top:0; left:1px; width:2px; height:7px; border-radius:50%; background:#ffdd9b90; box-shadow:5px 4px #ffdd9b60 }
+[aria-pressed=true] .wick-drawing:before { background:#fff9c8; box-shadow:0 0 5px 2px #ffa637,0 -3px 16px 5px #ef6d28 }
+#pass-secret.two-wicks .word-ring { margin:0; font:14px/1.35 var(--serif) }
+#pass-secret.two-wicks .secret-role-title { text-transform:none; letter-spacing:.02em }
+#pass-secret.two-wicks .rw-text { margin:3px 0 0 }
+#pass-secret.two-wicks .mono-prompt { font:600 13px/1.25 var(--serif); text-transform:none; color:#ecdcbf; letter-spacing:normal }
+#pass-secret.two-wicks .choice-btn { gap:10px }
+#pass-secret.two-wicks .choice-title { font:600 15px/1.2 var(--serif) }
+#pass-secret #burn-knot { justify-content:center; text-align:center; min-height:42px; font:600 13px/1.25 var(--serif); border-color:#b68557; color:#ffdb8f }
+@media (max-height:680px) {
+  #pass-secret.two-wicks { gap:6px; padding:7px }
+  .two-wicks .secret-role-box,.two-wicks .ritual-whisper-box { padding:6px }
+  .two-wicks .secret-role-desc { margin:3px 0 0 }
+  #red-knot { padding:5px 7px }
+  #red-knot svg { width:34px }
+}
 @media (max-width:355px) {
   .setup-bar { gap:4px }
   .setup-bar .setup-lbl { font-size:9px; letter-spacing:.2px }
@@ -1978,6 +2015,9 @@ html, body {
   #pass-secret .word-ring { margin:0; padding:4px 7px; line-height:1.25 }
   #pass-secret .action-section { grid-area:1/2; align-self:center; margin-top:43px }
   #pass-secret #claim-box { grid-area:2/2; display:flex; align-items:center; gap:5px }
+  #pass-secret.two-wicks { padding:0 8px 5px 0 }
+  #pass-secret #red-knot { grid-area:2/2 }
+  #pass-secret.two-wicks .action-section { align-self:center }
   #pass-secret #public-alibi { margin:0; width:60% }
   #pass-secret #btn-pass-next { grid-area:3/2; margin:0 }
   #pass-secret .action-choices { grid-template-columns:repeat(auto-fit,minmax(95px,1fr)); gap:4px }

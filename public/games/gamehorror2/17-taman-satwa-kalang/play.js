@@ -891,6 +891,10 @@ let huntPhase = 0;
 let winded = false;
 let lastTask = "";
 function visitorCanWalk(x, z, r = 0.36) {
+  // Allow the visitor to brush past a locker at 1 m. Use the route
+  // planner's wider radius for these fixtures too, so a waypoint never
+  // sends a moving player along the exact tangent of a cabinet.
+  const fitting2=(.64+r)**2;
   return (
     !keepsakes17.solid(x,z,r) &&
     !(campaignNight()===-2 && penAt(x,z)) &&
@@ -915,8 +919,8 @@ function visitorCanWalk(x, z, r = 0.36) {
     !lamps.some((l) => (x - l.x) ** 2 + (z - l.z) ** 2 < r * r) &&
     !benchSolid17(x,z,r) &&
     Math.hypot(x - 1.55, z) > 1.22 &&
-    !spots.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < 1) &&
-    !relays.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < 1) &&
+    !spots.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < fitting2) &&
+    !relays.some((a) => (x - a.x) ** 2 + (z - a.z) ** 2 < fitting2) &&
     !(z > 66 && Math.abs(x) < 6)
   );
 }
