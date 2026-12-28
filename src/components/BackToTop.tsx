@@ -22,7 +22,7 @@ export const BackToTop: React.FC = () => {
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       aria-label={t('Kembali ke atas', 'Back to top')}
       title={t('Kembali ke atas', 'Back to top')}
-      className="wi-pop-in fixed right-4 bottom-20 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-garis/70 bg-panel/95 text-krem shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-lampu hover:bg-panel2 hover:text-lampu md:right-6 md:bottom-6"
+      className="wi-pop-in fixed bottom-20 left-3 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-garis/70 bg-panel/95 text-krem shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-lampu hover:bg-panel2 hover:text-lampu md:bottom-5 md:left-4 lg:right-6 lg:bottom-6 lg:left-auto"
     >
       <ArrowUp className="h-5 w-5" />
     </button>

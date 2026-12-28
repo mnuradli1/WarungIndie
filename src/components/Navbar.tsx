@@ -188,14 +188,14 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
     (activePage === 'store' && !activeCollectionSlug && !activeStudioSlug) || activePage === 'detail';
 
   const navClass = (active: boolean) =>
-    `h-11 rounded-full px-2.5 text-[14px] font-semibold transition lg:px-3.5 lg:text-[15px] ${
+    `h-11 rounded-full px-2.5 text-[14px] font-semibold transition lg:px-3.5 lg:text-[15px] [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9! [@media(max-height:500px)]:text-[13px] ${
       active ? 'bg-panel2 text-krem' : 'text-teks hover:text-krem'
     }`;
 
   return (
     <header className="relative z-30">
       <div className="bg-kayu">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-1.5 gap-y-2.5 px-3 py-3 sm:gap-x-2 sm:px-4 md:flex-nowrap md:gap-x-2 lg:gap-x-3 xl:gap-x-3.5">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-1.5 gap-y-2 px-3 py-2 sm:gap-x-2 sm:gap-y-2.5 sm:px-4 sm:py-2.5 md:flex-nowrap md:gap-x-2 md:py-3 lg:gap-x-3 xl:gap-x-3.5 [@media(max-height:500px)]:py-1.5">
           <button
             type="button"
             onClick={goHome}
@@ -433,7 +433,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
               onClick={toggleLang}
               aria-label={t('Ganti bahasa ke Inggris', 'Switch language to Indonesian')}
               title={t('Bahasa Indonesia / English', 'Indonesian / English')}
-              className="inline-flex h-11 min-w-10 items-center justify-center rounded-full bg-panel2 px-2 text-[13px] font-bold tracking-wide text-krem hover:bg-garis sm:px-2.5"
+              className="inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-panel2 px-2 text-[12.5px] font-bold tracking-wide text-krem hover:bg-garis sm:h-11 sm:px-2.5 sm:text-[13px] [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9! [@media(max-height:500px)]:min-w-9!"
             >
               {lang.toUpperCase()}
             </button>
@@ -452,7 +452,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                     aria-haspopup="menu"
                     title={user.displayName}
                     aria-label={t(`Akun ${user.displayName}`, `Account ${user.displayName}`)}
-                    className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-lampu/40 bg-panel2 px-2.5 text-[14px] font-bold text-krem transition hover:border-lampu lg:px-3"
+                    className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-lampu/40 bg-panel2 px-2.5 text-[14px] font-bold text-krem transition hover:border-lampu sm:h-11 sm:min-w-11 lg:px-3 [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9! [@media(max-height:500px)]:min-w-9!"
                   >
                     <span className="text-[17px] leading-none" aria-hidden="true">
                       {user.avatarEmoji}
@@ -554,7 +554,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                 <button
                   type="button"
                   onClick={() => openAuthModal('login')}
-                  className="btn-main inline-flex h-11 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold sm:px-3.5 sm:text-[14px]"
+                  className="btn-main inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-bold sm:h-11 sm:px-3.5 sm:text-[14px] [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9! [@media(max-height:500px)]:px-3"
                 >
                   <LogIn className="h-4 w-4 shrink-0" />
                   <span>{t('Masuk', 'Log in')}</span>
@@ -564,7 +564,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
 
           <div
             ref={wrapRef}
-            className="relative w-full min-w-0 md:ml-auto md:w-44 md:shrink lg:w-56 xl:w-72"
+            className="relative w-full min-w-0 md:ml-auto md:w-48 md:shrink lg:w-56 xl:w-72"
           >
             <div className="flex w-full items-center rounded-full bg-panel px-3 focus-within:ring-2 focus-within:ring-lampu lg:px-3.5">
               <Search className="h-4 w-4 shrink-0 text-redup" aria-hidden="true" />
@@ -607,7 +607,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                   }
                 }}
                 placeholder={t(`Cari dari ${games.length} game`, `Search ${games.length} games`)}
-                className="h-11 w-full min-w-0 bg-transparent px-2 text-[16px] text-krem placeholder-redup outline-none md:text-[14px] lg:text-[15px]"
+                className="h-10 w-full min-w-0 bg-transparent px-2 text-[16px] text-krem placeholder-redup outline-none sm:h-11 md:text-[14px] lg:text-[15px] [@media(max-height:500px)]:h-9"
               />
               {searchQuery ? (
                 <button
@@ -737,7 +737,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
           </div>
         </div>
       </div>
-      <div className="terpal" aria-hidden="true" />
+      <div className="terpal [@media(max-height:500px)]:h-2!" aria-hidden="true" />
     </header>
   );
 };

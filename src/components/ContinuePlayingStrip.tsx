@@ -31,7 +31,7 @@ export const ContinuePlayingStrip: React.FC = () => {
               onMouseEnter={() => prefetchGameUrl(g.playUrl)}
               onFocus={() => prefetchGameUrl(g.playUrl)}
               aria-label={`${t('Lanjutkan', 'Continue')} ${g.title}`}
-              className="surface-card group flex w-72 shrink-0 items-center gap-3 rounded-xl p-2.5 text-left transition-all duration-150 hover:border-lampu/60! hover:shadow-[0_10px_28px_-10px_rgba(245,177,61,0.3)]! lg:w-auto"
+              className="surface-card group flex w-[296px] shrink-0 items-center gap-3 rounded-xl p-2.5 text-left transition-all duration-150 hover:border-lampu/60! hover:shadow-[0_10px_28px_-10px_rgba(245,177,61,0.3)]! sm:w-72 lg:w-auto"
             >
               <span className="relative h-15 w-22 shrink-0 overflow-hidden rounded-lg bg-kayu ring-1 ring-garis/45">
                 <img
@@ -42,7 +42,7 @@ export const ContinuePlayingStrip: React.FC = () => {
                 />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold text-krem transition-colors group-hover:text-lampu">
+                <span className="line-clamp-2 text-[13.5px] leading-[1.2] font-bold text-krem transition-colors group-hover:text-lampu sm:text-[14.5px]">
                   {g.title}
                 </span>
                 <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-redup tabular-nums">

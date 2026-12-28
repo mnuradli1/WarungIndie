@@ -387,7 +387,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         </div>
       </div>
 
-      <div className="sticky top-0 z-30 mt-3 mb-4 max-w-full overflow-x-hidden border-b border-panel2/70 bg-malam/95 py-1.5 backdrop-blur-md md:rounded-b-xl">
+      <div className="sticky top-0 z-30 mt-3 mb-4 max-w-full overflow-x-hidden border-b border-panel2/70 bg-malam/95 py-1.5 backdrop-blur-md md:rounded-b-xl [@media(max-height:500px)]:static">
         <div
           role="group"
           aria-label={t('Filter genre dan kategori', 'Genre and category filters')}

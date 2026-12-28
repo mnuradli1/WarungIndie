@@ -108,7 +108,7 @@ export const AuthModal: React.FC = () => {
       aria-modal="true"
       aria-label={mode === 'login' ? t('Masuk akun', 'Log in') : t('Daftar akun', 'Sign up')}
       onClick={closeAuthModal}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-4 [@media(max-height:500px)]:p-2"
     >
       <div
         ref={panelRef}
@@ -138,7 +138,7 @@ export const AuthModal: React.FC = () => {
           </button>
         </div>
 
-        <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] [@media(max-height:500px)]:p-3.5">
           <div role="tablist" className="mb-4 grid grid-cols-2 gap-1.5 rounded-full bg-panel p-1">
             <button
               type="button"

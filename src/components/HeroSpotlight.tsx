@@ -342,7 +342,7 @@ export const HeroSpotlight: React.FC = () => {
 
               <h1
                 title={game.title}
-                className="mt-1 truncate font-papan text-[34px] leading-[1.02] text-krem xl:text-[38px]"
+                className="mt-1 line-clamp-2 font-papan text-[28px] leading-[1.04] text-krem xl:text-[32px]"
               >
                 {game.title}
               </h1>
@@ -509,7 +509,7 @@ export const HeroSpotlight: React.FC = () => {
         </div>
 
         {/* ================= MOBILE & TABLET (< 1024px): Super Compact Single-Column / Slim Overlay ================= */}
-        <div className="relative lg:hidden md:flex md:min-h-[285px] md:max-h-[308px] md:items-end">
+        <div className="relative lg:hidden md:flex md:min-h-[285px] md:max-h-[308px] md:items-end [@media(max-height:500px)]:min-h-[205px]! [@media(max-height:500px)]:max-h-[225px]!">
           <div className="relative aspect-[16/9] max-h-[195px] w-full overflow-hidden md:static md:aspect-auto md:max-h-none md:w-0 md:overflow-visible">
             <img
               key={`mob-${game.id}`}
@@ -550,7 +550,7 @@ export const HeroSpotlight: React.FC = () => {
             </div>
           )}
 
-          <div className="relative -mt-12 w-full px-3.5 pt-2 pb-3.5 md:mt-0 md:w-[64%] md:px-6 md:py-5">
+          <div className="relative -mt-12 w-full px-3.5 pt-2 pb-3.5 md:mt-0 md:w-[64%] md:px-6 md:py-5 [@media(max-height:500px)]:py-3">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="text-[12px] font-semibold text-lampu sm:text-[13px]">{kickerText}</p>
               <span className="inline-flex items-center rounded-full border border-garis/60 bg-panel/90 px-2 py-0.5 text-[10.5px] font-semibold text-krem backdrop-blur-xs">
@@ -571,15 +571,15 @@ export const HeroSpotlight: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="mt-1 truncate font-papan text-[28px] leading-[1.03] text-krem sm:text-[36px] md:text-[42px]">
+            <h1 className="mt-1 line-clamp-2 font-papan text-[24px] leading-[1.06] text-krem sm:text-[32px] md:text-[36px] [@media(max-height:500px)]:text-[26px]">
               {game.title}
             </h1>
 
-            <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-teks sm:text-[14px]">
+            <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-teks sm:text-[14px] [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:line-clamp-1">
               {gameSummary(game, lang)}
             </p>
 
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex items-center gap-2 [@media(max-height:500px)]:mt-2">
               {game.playUrl ? (
                 <button
                   type="button"

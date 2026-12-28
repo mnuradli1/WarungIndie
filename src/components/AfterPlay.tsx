@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Ghost, Image as ImageIcon, MessageCircle, SkipForward, ThumbsUp, X } from 'lucide-react';
+import { CheckCircle2, Flame, Ghost, Image as ImageIcon, MessageCircle, SkipForward, ThumbsUp, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { isHorrorGame } from '../lib/collections';
 import { readUserReactions, toggleGameReaction, writeUserReaction } from '../lib/communityApi';
 import { activeStreakCount } from '../lib/dailyChallenge';
 import { prefetchGameUrl } from '../lib/device';
@@ -19,6 +20,7 @@ export const AfterPlay: React.FC = () => {
     nextMarathonGame,
     clearMarathon,
     activePlayerGameId,
+    authModalOpen,
     selectedGameSlug,
     activePage,
     isMobileDevice,
@@ -56,8 +58,9 @@ export const AfterPlay: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePlayerGameId]);
 
-  if (!done || activePlayerGameId) return null;
+  if (!done || activePlayerGameId || authModalOpen) return null;
   const { game, next, sessionSeconds } = done;
+  const horror = isHorrorGame(game);
   const ach = getGameAchievementProgress(game.id);
 
   const sessionDurationLabel = (() => {
@@ -83,7 +86,9 @@ export const AfterPlay: React.FC = () => {
     if (!undo) {
       showToast(
         kind === 'scare'
-          ? t('Ditandai seram!', 'Marked as scary!')
+          ? horror
+            ? t('Ditandai seram!', 'Marked as scary!')
+            : t('Ditandai seru!', 'Marked as awesome!')
           : t('Terima kasih rekomendasinya!', 'Thanks for your recommendation!')
       );
     }
@@ -99,10 +104,14 @@ export const AfterPlay: React.FC = () => {
     });
     showToast(
       mode === 'shared'
-        ? t('Kartu Nyali dibagikan!', 'Horror Card shared!')
+        ? horror
+          ? t('Kartu Nyali dibagikan!', 'Horror Card shared!')
+          : t('Kartu Skor dibagikan!', 'Score Card shared!')
         : mode === 'downloaded'
-          ? t('Kartu Nyali diunduh (PNG)', 'Horror Card downloaded (PNG)')
-          : t('Gagal membuat Kartu Nyali', 'Failed to create Horror Card')
+          ? horror
+            ? t('Kartu Nyali diunduh (PNG)', 'Horror Card downloaded (PNG)')
+            : t('Kartu Skor diunduh (PNG)', 'Score Card downloaded (PNG)')
+          : t('Gagal membuat kartu bagikan', 'Failed to create share card')
     );
   };
 
@@ -119,7 +128,7 @@ export const AfterPlay: React.FC = () => {
   return (
     <section
       aria-label={t('Setelah main', 'After play')}
-      className="surface-card wi-pop-in fixed inset-x-3 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 rounded-2xl border-garis/75! p-4 shadow-[0_16px_48px_rgba(0,0,0,0.72)]! md:right-6 md:bottom-6 md:left-auto md:w-[410px]"
+      className="surface-card wi-pop-in fixed inset-x-3 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 max-h-[84dvh] overflow-y-auto rounded-2xl border-garis/75! p-4 shadow-[0_16px_48px_rgba(0,0,0,0.72)]! md:right-6 md:bottom-6 md:left-auto md:w-[410px] [@media(max-height:500px)]:bottom-2 [@media(max-height:500px)]:max-h-[92dvh] [@media(max-height:500px)]:p-3"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -185,8 +194,8 @@ export const AfterPlay: React.FC = () => {
               : 'border-garis/55 bg-panel text-teks hover:border-cabe/60 hover:text-krem'
           }`}
         >
-          <Ghost className="h-4 w-4" />
-          {t('Seram!', 'Scary!')}
+          {horror ? <Ghost className="h-4 w-4" /> : <Flame className="h-4 w-4" />}
+          {horror ? t('Seram!', 'Scary!') : t('Seru!', 'Awesome!')}
         </button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -204,7 +213,7 @@ export const AfterPlay: React.FC = () => {
           className="btn-2 flex h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold"
         >
           <ImageIcon className="h-4 w-4 shrink-0 text-lampu" />
-          {t('Kartu Nyali', 'Share Card')}
+          {horror ? t('Kartu Nyali', 'Horror Card') : t('Kartu Skor', 'Score Card')}
         </button>
       </div>
       <p className="mt-4 mb-2 text-[13.5px] font-medium text-redup">

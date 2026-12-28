@@ -129,7 +129,7 @@ export const SubmitGameModal: React.FC = () => {
       aria-modal="true"
       aria-label={t('Kirim game kamu', 'Submit your game')}
       onClick={resetAndClose}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-4 [@media(max-height:500px)]:p-2"
     >
       <div
         ref={panelRef}

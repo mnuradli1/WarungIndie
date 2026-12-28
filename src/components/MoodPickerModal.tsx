@@ -115,7 +115,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
       aria-modal="true"
       aria-label={t('Cari game sesuai mood', 'Find a game by mood')}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 sm:p-4 [@media(max-height:500px)]:p-2"
     >
       <div
         ref={panelRef}
@@ -137,7 +137,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
           </button>
         </div>
 
-        <div className="overflow-y-auto p-5">
+        <div className="overflow-y-auto p-5 [@media(max-height:500px)]:p-3.5">
           {step === 0 && (
             <div className="space-y-3">
               <p className="text-[13px] font-bold text-lampu uppercase">{t('Langkah 1 dari 3', 'Step 1 of 3')}</p>

@@ -823,7 +823,9 @@ export const GameDetailView: React.FC = () => {
         </div>
       )}
 
-      <div className="mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
+      <div className={`mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8 ${
+        isTheaterLayout ? '' : '[@media(max-height:500px)]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] [@media(max-height:500px)]:gap-4'
+      }`}>
         <div className={isTheaterLayout ? 'lg:col-span-2' : ''}>
           {inlinePlaying && game.playUrl ? (
             <>
@@ -1171,7 +1173,7 @@ export const GameDetailView: React.FC = () => {
                   type="button"
                   onClick={() => setZoomed(true)}
                   aria-label={t('Perbesar gambar', 'Zoom image')}
-                  className="block aspect-video w-full cursor-zoom-in"
+                  className="block aspect-video w-full cursor-zoom-in [@media(max-height:500px)]:max-h-[215px]"
                 >
                   <img
                     src={slideImage(slide.src)}
@@ -1229,7 +1231,7 @@ export const GameDetailView: React.FC = () => {
                   ))}
               </div>
               {slides.length > 1 && (
-                <div className="tanpa-gulir mt-2.5 flex gap-2.5 overflow-x-auto p-1 md:mt-3 md:gap-3">
+                <div className="tanpa-gulir mt-2.5 flex gap-2.5 overflow-x-auto p-1 md:mt-3 md:gap-3 [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:gap-2">
                   {slides.map((s, i) => (
                     <button
                       key={`${s.src}-${i}`}
@@ -1237,7 +1239,7 @@ export const GameDetailView: React.FC = () => {
                       onClick={() => setSlideIdx(i)}
                       aria-label={t(`Gambar ${i + 1}: ${s.caption}`, `Image ${i + 1}: ${s.caption}`)}
                       aria-current={i === slideIdx}
-                      className={`aspect-video w-24 shrink-0 overflow-hidden rounded-lg transition sm:w-28 md:w-36 ${
+                      className={`aspect-video w-24 shrink-0 overflow-hidden rounded-lg transition sm:w-28 md:w-36 [@media(max-height:500px)]:w-20 ${
                         i === slideIdx ? 'ring-3 ring-lampu' : 'opacity-60 hover:opacity-100'
                       }`}
                     >
@@ -1258,15 +1260,15 @@ export const GameDetailView: React.FC = () => {
           }
         >
           <div className={isTheaterLayout ? 'lg:col-start-1' : ''}>
-            <h1 className="font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px]">
+            <h1 className="font-papan text-[34px] leading-[1.04] break-words text-krem sm:text-[42px] md:text-[52px] [@media(max-height:500px)]:text-[26px]">
               {game.title}
             </h1>
-            <p className="mt-3 text-[16px] leading-relaxed text-teks md:text-[17px]">
+            <p className="mt-3 text-[16px] leading-relaxed text-teks md:text-[17px] [@media(max-height:500px)]:mt-1.5 [@media(max-height:500px)]:line-clamp-2 [@media(max-height:500px)]:text-[13.5px]">
               {gameSummary(game, lang)}
             </p>
 
             {/* Steam Review Sentiment Summary Row */}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2 [@media(max-height:500px)]:mt-2">
               <button
                 type="button"
                 onClick={scrollToComments}
@@ -1400,12 +1402,12 @@ export const GameDetailView: React.FC = () => {
           </div>
 
           <div
-            className={`mt-5 space-y-2.5 ${
+            className={`mt-5 space-y-2.5 [@media(max-height:500px)]:mt-2.5 ${
               isTheaterLayout ? 'lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-0' : ''
             }`}
           >
             {(game.playUrl || game.externalPlayUrl) && (
-              <div className="surface-card space-y-3 rounded-2xl p-3.5 sm:p-4">
+              <div className="surface-card space-y-3 rounded-2xl p-3.5 sm:p-4 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[12px] leading-snug font-semibold text-redup">
                     {t('Main langsung di browser · Tanpa install', 'Play right in browser · No install')}
@@ -1439,7 +1441,7 @@ export const GameDetailView: React.FC = () => {
                     <button
                       type="button"
                       onClick={handlePlay}
-                      className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold"
+                      className="btn-main flex h-14 w-full items-center justify-center gap-2.5 rounded-full text-[18px] font-bold [@media(max-height:500px)]:h-11 [@media(max-height:500px)]:text-[15px]"
                     >
                       <Play className="h-5 w-5 fill-current" />
                       {seconds >= 60 ? t('Lanjut main', 'Continue playing') : t('Main sekarang', 'Play now')}

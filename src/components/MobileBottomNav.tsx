@@ -22,7 +22,7 @@ export const MobileBottomNav: React.FC<{ onHome: () => void }> = ({ onHome }) =>
   const missionPending = Boolean(dailyChallenge && streak.lastCompletedDay !== dailyChallenge.dayKey);
 
   const itemClass = (active: boolean) =>
-    `relative flex min-h-[56px] flex-col items-center justify-center gap-1 transition active:scale-95 ${
+    `relative flex min-h-[56px] flex-col items-center justify-center gap-1 transition active:scale-95 [@media(max-height:450px)]:min-h-[42px]! [@media(max-height:450px)]:flex-row [@media(max-height:450px)]:gap-1.5 ${
       active ? 'text-lampu' : 'text-teks hover:text-krem'
     }`;
 

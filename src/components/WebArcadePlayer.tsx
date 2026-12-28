@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nightGame, useNightFrame } from '../lib/useNightFrame';
 import {
   Activity,
+  ArrowLeftRight,
   Bell,
   BellOff,
   Bug,
@@ -65,7 +66,7 @@ const BAR_BUTTON =
   'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition';
 
 const SHEET_ACTION =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-3.5 text-[14px] font-semibold transition active:scale-[0.98]';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-3.5 text-[14px] font-semibold transition active:scale-[0.98] [@media(max-height:500px)]:min-h-[40px] [@media(max-height:500px)]:rounded-xl [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:text-[13px]';
 
 export const WebArcadePlayer: React.FC = () => {
   const {
@@ -116,6 +117,25 @@ export const WebArcadePlayer: React.FC = () => {
   const [uiSfx, setUiSfx] = useState(() => isUiSoundEnabled());
   const [pillDimmed, setPillDimmed] = useState(false);
   const [pillWakeSeq, setPillWakeSeq] = useState(0);
+  const [dockSide, setDockSide] = useState<'left' | 'right'>(() => {
+    try {
+      return localStorage.getItem('wi_dock_side') === 'right' ? 'right' : 'left';
+    } catch {
+      return 'left';
+    }
+  });
+
+  const toggleDockSide = useCallback(() => {
+    setDockSide((prev) => {
+      const next = prev === 'left' ? 'right' : 'left';
+      try {
+        localStorage.setItem('wi_dock_side', next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const hideTopBar = isMobileDevice || immersive;
   const showFloatingDock = hideTopBar || (isFullscreen && deviceClass !== 'desktop');
@@ -349,7 +369,7 @@ export const WebArcadePlayer: React.FC = () => {
     ) {
       return;
     }
-    const timer = window.setTimeout(() => setPillDimmed(true), 4000);
+    const timer = window.setTimeout(() => setPillDimmed(true), 3000);
     return () => window.clearTimeout(timer);
   }, [
     activePlayerGameId,
@@ -514,6 +534,25 @@ export const WebArcadePlayer: React.FC = () => {
       .slice(0, 3);
   }, [game, recentlyPlayed, games]);
 
+  const gameOrient = game ? preferredOrientation(game) : 'any';
+  const showOrientBanner = Boolean(
+    game &&
+      game.playUrl &&
+      deviceClass === 'mobile' &&
+      gameOrient === 'landscape' &&
+      isPortrait &&
+      !orientDismissed &&
+      !dockOpen &&
+      !switcherOpen &&
+      !helpOpen
+  );
+
+  useEffect(() => {
+    if (!showOrientBanner) return;
+    const timer = window.setTimeout(() => setOrientDismissed(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [showOrientBanner]);
+
   if (!game || !game.playUrl) return null;
 
   const horrorGame = isHorror(game);
@@ -522,18 +561,10 @@ export const WebArcadePlayer: React.FC = () => {
   const telemetry = liveTelemetry?.gameId === game.id ? liveTelemetry : null;
   /** Game khusus HP yang dibuka di PC/tablet tetap berbentuk layar HP. */
   const phoneFrame = !isMobileDevice && game.preferredViewport !== 'desktop' && !suitsDevice(game, 'desktop');
-  const gameOrient = preferredOrientation(game);
   const orientBadge = orientationLabel(game, deviceClass, lang);
   const controlsHint = quickControlsHint(game, deviceClass, lang);
   const showPcOnMobileWarn = isMobileDevice && !suitsDevice(game, 'mobile') && !warnClosed;
-  const showOrientBanner =
-    deviceClass === 'mobile' &&
-    gameOrient === 'landscape' &&
-    isPortrait &&
-    !orientDismissed &&
-    !dockOpen &&
-    !switcherOpen &&
-    !helpOpen;
+  const effectiveDockSide: 'left' | 'right' = night ? 'left' : dockSide;
 
   const handleShare = async () => {
     const mode = await shareGameChallenge({
@@ -789,7 +820,7 @@ export const WebArcadePlayer: React.FC = () => {
       )}
 
       <div ref={stageRef} data-night-dock={night && showFloatingDock ? 'reserved' : undefined} className="relative flex min-h-0 min-w-0 w-full flex-1 items-center justify-center overflow-hidden bg-black">
-        {/* Floating Dock Pill tunggal (kiri atas) untuk HP & mode layar lega Tablet */}
+        {/* Floating Dock Pill tunggal (kiri/kanan atas, bisa dipindah sudutnya) untuk HP & mode layar lega Tablet */}
         {showFloatingDock && (
           <button
             type="button"
@@ -803,24 +834,28 @@ export const WebArcadePlayer: React.FC = () => {
             aria-expanded={dockOpen}
             aria-haspopup="dialog"
             aria-label={t('Buka menu cepat WarungIndie', 'Open WarungIndie quick menu')}
-            className={`absolute left-2.5 z-30 inline-flex h-9 items-center gap-1.5 rounded-full border border-garis/50 bg-kayu/80 px-3 text-[13px] font-bold text-krem shadow-lg backdrop-blur-md transition duration-300 hover:border-lampu/60 hover:bg-kayu/95 active:scale-95 motion-reduce:transition-none ${
-              pillDimmed ? 'opacity-40 hover:opacity-100 focus-visible:opacity-100' : 'opacity-100'
+            className={`absolute z-30 inline-flex h-8 min-h-8! items-center gap-1 rounded-full border border-garis/45 bg-kayu/75 px-2.5 text-[12px] font-bold text-krem shadow-lg backdrop-blur-md transition duration-300 hover:border-lampu/60 hover:bg-kayu/95 active:scale-95 motion-reduce:transition-none ${
+              effectiveDockSide === 'right' ? 'right-2.5' : 'left-2.5'
+            } ${
+              pillDimmed ? 'opacity-35 hover:opacity-100 focus-visible:opacity-100' : 'opacity-95'
             } ${
               showPcOnMobileWarn ? 'top-2' : 'top-[max(0.5rem,env(safe-area-inset-top))]'
             }`}
           >
-            <span className="h-2 w-2 rounded-full bg-lampu" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-lampu" aria-hidden="true" />
             <span>Warung</span>
-            {muted && <VolumeX className="h-3.5 w-3.5 text-cabe" aria-hidden="true" />}
-            <ChevronDown className="h-3.5 w-3.5 text-redup" aria-hidden="true" />
+            {muted && <VolumeX className="h-3 w-3 text-cabe" aria-hidden="true" />}
+            <ChevronDown className="h-3 w-3 text-redup" aria-hidden="true" />
           </button>
         )}
 
-        {/* Optional Live FPS / Performance HUD Pill (kanan atas, non-blocking) */}
+        {/* Optional Live FPS / Performance HUD Pill (sudut berlawanan dari dock pill, non-blocking) */}
         {showFps && (
           <div
             aria-label={t(`Performa ${fps} FPS`, `Performance ${fps} FPS`)}
-            className={`wi-pop-in pointer-events-none absolute right-2.5 z-30 inline-flex h-8 items-center gap-1.5 rounded-full border border-garis/55 bg-kayu/80 px-2.5 text-[11px] font-bold tracking-wide text-krem shadow-lg backdrop-blur-md tabular-nums ${
+            className={`wi-pop-in pointer-events-none absolute z-30 inline-flex h-8 items-center gap-1.5 rounded-full border border-garis/55 bg-kayu/80 px-2.5 text-[11px] font-bold tracking-wide text-krem shadow-lg backdrop-blur-md tabular-nums ${
+              effectiveDockSide === 'right' ? 'left-2.5' : 'right-2.5'
+            } ${
               showFloatingDock && !showPcOnMobileWarn
                 ? 'top-[max(0.5rem,env(safe-area-inset-top))]'
                 : 'top-2'
@@ -902,35 +937,31 @@ export const WebArcadePlayer: React.FC = () => {
           />
         )}
 
-        {/* Smart Orientation Helper Banner (non-blocking & dismissible untuk game landscape di HP tegak) */}
+        {/* Smart Orientation Helper Pill (1 baris ramping di sudut atas agar tidak menutupi tombol kontrol bawah game) */}
         {showOrientBanner && (
           <div
             role="status"
-            className="wi-pop-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-2xl border border-lampu/40 bg-kayu/92 px-3 py-2.5 shadow-2xl backdrop-blur-md"
+            className={`wi-pop-in absolute z-30 inline-flex items-center gap-1 rounded-full border border-lampu/45 bg-kayu/90 py-1 pr-1 pl-2.5 shadow-xl backdrop-blur-md ${
+              effectiveDockSide === 'right' ? 'left-2.5' : 'right-2.5'
+            } ${showPcOnMobileWarn ? 'top-2' : 'top-[max(0.5rem,env(safe-area-inset-top))]'}`}
           >
-            <div className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-krem">
-              <RotateCw className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
-              <span className="truncate">
-                {t('Miringkan HP biar layar lega', 'Rotate phone for a wider view')}
-              </span>
-            </div>
-            <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => void handleLandscapeHelper()}
-                className="btn-main inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-bold whitespace-nowrap"
-              >
-                <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('Layar Miring', 'Landscape')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setOrientDismissed(true)}
-                className="btn-2 inline-flex h-9 items-center rounded-full px-3 text-[12px] font-semibold whitespace-nowrap text-redup hover:text-krem"
-              >
-                {t('Tetap tegak', 'Keep portrait')}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => void handleLandscapeHelper()}
+              className="inline-flex h-6 min-h-6! min-w-0! items-center gap-1.5 rounded-full px-1 text-[11.5px] font-bold whitespace-nowrap text-lampu transition hover:text-krem"
+            >
+              <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('Miringkan', 'Rotate')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrientDismissed(true)}
+              aria-label={t('Tetap tegak', 'Keep portrait')}
+              title={t('Tetap tegak', 'Keep portrait')}
+              className="flex h-6 w-6 min-h-6! min-w-6! items-center justify-center rounded-full bg-panel2/80 text-redup transition hover:bg-garis hover:text-krem"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
         )}
 
@@ -946,19 +977,19 @@ export const WebArcadePlayer: React.FC = () => {
               aria-modal="true"
               aria-label={t('Menu cepat permainan', 'Quick game menu')}
               onClick={(e) => e.stopPropagation()}
-              className="wi-pop-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-h-[85dvh] max-w-md overflow-y-auto rounded-3xl border border-garis/70 bg-panel p-4 shadow-2xl touch-pan-y overscroll-contain"
+              className="wi-pop-in fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-h-[85dvh] max-w-md overflow-y-auto rounded-3xl border border-garis/70 bg-panel p-4 shadow-2xl touch-pan-y overscroll-contain [@media(max-height:500px)]:bottom-2 [@media(max-height:500px)]:max-h-[94dvh] [@media(max-height:500px)]:max-w-xl [@media(max-height:500px)]:rounded-2xl [@media(max-height:500px)]:p-3"
             >
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-garis/80" aria-hidden="true" />
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-garis/80 [@media(max-height:500px)]:hidden" aria-hidden="true" />
 
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-3 flex items-center justify-between gap-2 [@media(max-height:500px)]:mb-2">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img
                     src={thumb(game.coverImage)}
                     alt=""
-                    className="h-10 w-14 shrink-0 rounded-xl bg-kayu object-cover"
+                    className="h-10 w-14 shrink-0 rounded-xl bg-kayu object-cover [@media(max-height:500px)]:h-9 [@media(max-height:500px)]:w-12"
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-[15px] font-bold text-krem">{game.title}</p>
+                    <p className="truncate text-[15px] font-bold text-krem [@media(max-height:500px)]:text-[14px]">{game.title}</p>
                     <p className="flex items-center gap-1.5 text-[12px] text-redup tabular-nums">
                       <span>{clock}</span>
                       <span aria-hidden="true">·</span>
@@ -967,6 +998,31 @@ export const WebArcadePlayer: React.FC = () => {
                   </div>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  {!night && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleDockSide();
+                        showToast(
+                          dockSide === 'left'
+                            ? t('Tombol Warung dipindah ke kanan atas.', 'Warung pill moved to top-right.')
+                            : t('Tombol Warung dipindah ke kiri atas.', 'Warung pill moved to top-left.')
+                        );
+                      }}
+                      title={
+                        dockSide === 'left'
+                          ? t('Pindah tombol Warung ke kanan atas', 'Move Warung pill to top-right')
+                          : t('Pindah tombol Warung ke kiri atas', 'Move Warung pill to top-left')
+                      }
+                      aria-label={t('Pindah posisi tombol Warung', 'Move Warung pill corner')}
+                      className="btn-2 inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9!"
+                    >
+                      <ArrowLeftRight className="h-3.5 w-3.5 text-lampu" aria-hidden="true" />
+                      <span className="hidden min-[380px]:inline">
+                        {dockSide === 'left' ? t('Kanan', 'Right') : t('Kiri', 'Left')}
+                      </span>
+                    </button>
+                  )}
                   {!isMobileDevice && (
                     <button
                       type="button"
@@ -974,7 +1030,7 @@ export const WebArcadePlayer: React.FC = () => {
                         setImmersive(false);
                         setDockOpen(false);
                       }}
-                      className="btn-2 inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold"
+                      className="btn-2 inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9!"
                     >
                       <PanelTop className="h-3.5 w-3.5 text-lampu" />
                       <span>{t('Tampilkan bar', 'Show bar')}</span>
@@ -984,7 +1040,7 @@ export const WebArcadePlayer: React.FC = () => {
                     type="button"
                     aria-label={t('Tutup menu', 'Close menu')}
                     onClick={() => setDockOpen(false)}
-                    className="btn-2 flex h-10 w-10 items-center justify-center rounded-full"
+                    className="btn-2 flex h-10 w-10 items-center justify-center rounded-full [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9! [@media(max-height:500px)]:w-9! [@media(max-height:500px)]:min-w-9!"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -998,7 +1054,7 @@ export const WebArcadePlayer: React.FC = () => {
                     setDockOpen(false);
                     nextMarathonGame();
                   }}
-                  className={`${SHEET_ACTION} mb-2.5 w-full border border-lampu/40 bg-panel2 text-lampu hover:bg-garis/70`}
+                  className={`${SHEET_ACTION} mb-2.5 w-full border border-lampu/40 bg-panel2 text-lampu hover:bg-garis/70 [@media(max-height:500px)]:mb-1.5`}
                 >
                   <SkipForward className="h-4 w-4 shrink-0" />
                   <span>
@@ -1009,17 +1065,8 @@ export const WebArcadePlayer: React.FC = () => {
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={openSwitcher}
-                className={`${SHEET_ACTION} btn-main mb-2.5 w-full text-[15px] font-bold`}
-              >
-                <LayoutGrid className="h-5 w-5 shrink-0" />
-                <span>{t('Ganti Game Cepat', 'Quick Switch Game')}</span>
-              </button>
-
               {recentSwitchGames.length > 0 && (
-                <div className="mb-2.5 rounded-2xl border border-garis/50 bg-kayu/60 px-3 py-2">
+                <div className="mb-2.5 rounded-2xl border border-garis/50 bg-kayu/60 px-3 py-2 [@media(max-height:500px)]:hidden">
                   <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-redup">
                     {t('Terakhir dimainkan:', 'Recently played:')}
                   </p>
@@ -1049,7 +1096,7 @@ export const WebArcadePlayer: React.FC = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 [@media(max-height:500px)]:grid-cols-3 [@media(max-height:500px)]:gap-1.5">
                 <button
                   type="button"
                   onClick={() => setMuted((v) => !v)}
@@ -1128,14 +1175,24 @@ export const WebArcadePlayer: React.FC = () => {
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={closeWebGame}
-                className={`${SHEET_ACTION} mt-2.5 w-full bg-cabe text-[15px] font-bold text-white hover:bg-[#dd5a43]`}
-              >
-                <X className="h-5 w-5 shrink-0" />
-                <span>{t('Keluar Game', 'Exit Game')}</span>
-              </button>
+              <div className="mt-2.5 flex flex-col gap-2 [@media(max-height:500px)]:mt-2 [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-2 [@media(max-height:500px)]:gap-1.5">
+                <button
+                  type="button"
+                  onClick={openSwitcher}
+                  className={`${SHEET_ACTION} btn-main w-full text-[15px] font-bold`}
+                >
+                  <LayoutGrid className="h-5 w-5 shrink-0 [@media(max-height:500px)]:h-4 [@media(max-height:500px)]:w-4" />
+                  <span>{t('Ganti Game Cepat', 'Quick Switch Game')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={closeWebGame}
+                  className={`${SHEET_ACTION} w-full bg-cabe text-[15px] font-bold text-white hover:bg-[#dd5a43]`}
+                >
+                  <X className="h-5 w-5 shrink-0 [@media(max-height:500px)]:h-4 [@media(max-height:500px)]:w-4" />
+                  <span>{t('Keluar Game', 'Exit Game')}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -28,7 +28,7 @@ export const AmbienceButton: React.FC = () => {
       aria-label="Suara suasana malam"
       title="Suara hujan dan jangkrik"
       onClick={() => setOn(!on)}
-      className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold transition ${
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full px-0 text-[14px] font-semibold transition sm:h-11 sm:w-auto sm:gap-2 sm:px-3.5 [@media(max-height:500px)]:h-9! [@media(max-height:500px)]:min-h-9! [@media(max-height:500px)]:w-9! [@media(max-height:500px)]:min-w-9! [@media(max-height:500px)]:px-0 ${
         on ? 'bg-lampu text-[#1c1305]' : 'bg-panel2 text-krem hover:bg-garis'
       }`}
     >
@@ -41,7 +41,7 @@ export const AmbienceButton: React.FC = () => {
       ) : (
         <CloudRain className="h-[18px] w-[18px]" />
       )}
-      Suasana
+      <span className="hidden sm:inline [@media(max-height:500px)]:hidden">Suasana</span>
     </button>
   );
 };

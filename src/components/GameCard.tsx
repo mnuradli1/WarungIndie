@@ -104,6 +104,18 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
   const isExternalOnly = game.playMode === 'external-web' && !game.playUrl && Boolean(game.externalPlayUrl);
   const isFree = game.webPlayFree || game.priceIdr === 0;
   const devicePill = orientationLabel(game, deviceClass, lang);
+  const shortDevicePill =
+    devicePill === 'Layar Miring'
+      ? 'Miring'
+      : devicePill === 'HP Tegak'
+        ? 'Tegak'
+        : devicePill === 'Siap Sentuh'
+          ? 'Sentuh'
+          : devicePill === 'Landscape'
+            ? 'Wide'
+            : devicePill === 'Touch Ready'
+              ? 'Touch'
+              : devicePill;
   const rawGenre =
     game.genres.find((g) => !/^horor$|^horror$/i.test(g.trim())) ?? game.genres[0] ?? null;
   const genreText = rawGenre ? localizeGenre(rawGenre, lang) : null;
@@ -212,7 +224,8 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
             )}
 
             <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-garis/45 bg-kayu/85 px-2 py-0.5 text-[10px] font-semibold text-krem backdrop-blur-xs sm:px-2.5 sm:text-[11px]">
-              <span className="truncate">{devicePill}</span>
+              <span className="truncate sm:hidden">{shortDevicePill}</span>
+              <span className="hidden truncate sm:inline">{devicePill}</span>
               {minutes ? (
                 <span className="shrink-0 text-redup tabular-nums">
                   · {minutes} {t('mnt', 'min')}
@@ -237,7 +250,7 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
         <span className="block px-0.5 pt-2">
           <span
             title={game.title}
-            className="line-clamp-1 text-[14.5px] leading-snug font-bold text-krem transition-colors group-hover:text-lampu sm:text-[15px] lg:text-[15.5px]"
+            className="line-clamp-2 text-[13.5px] leading-snug font-bold text-krem transition-colors group-hover:text-lampu sm:line-clamp-1 sm:text-[15px] lg:text-[15.5px]"
           >
             {game.title}
           </span>
