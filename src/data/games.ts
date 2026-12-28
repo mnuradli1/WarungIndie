@@ -20,11 +20,11 @@ const ID_TEXT_LANG = [
 export const FEATURED_GAME_ID = 'sketsa';
 
 /** Game yang disembunyikan sementara. Hapus id dari daftar ini untuk menampilkannya lagi. */
-export const HIDDEN_GAME_IDS: string[] = ['sky-train-nomad'];
+export const HIDDEN_GAME_IDS: string[] = [];
 
 /** Urutan rilis dari yang paling baru ke paling lama (untuk default sort "Terbaru"). */
 export const NEWEST_GAME_ORDER: string[] = [
-  // 'sky-train-nomad', // Disembunyikan sementara di HIDDEN_GAME_IDS sampai siap rilis
+  'sky-train-nomad',
   'age-of-war-chronicles-2d',
   'age-of-war-chronicles',
   'archipelago-wild-gp',
@@ -142,7 +142,7 @@ export const GAMES: Game[] = [
     fullDescription: [
       'Sky-Train Nomad — Iron & Aether memadukan aksi side-scrolling 2D cepat dengan simulasi markas berjalan yang dalam di atas rel langit. Setiap gerbong bukan sekadar hiasan—kamu bisa masuk ke dalamnya, menata 13 perabot utilitas pada grid 16×6, memadamkan kebakaran, dan mengatur daya serta perisai kereta.',
       'Di luar gerbong, aksi langsung meledak: pilih 6 senjata kapten, pasang 4 turret atap otomatis, ayunkan Sky-Grapple (lengkap dengan Emergency Auto-Belay), dan lompat langsung ke kapal udara musuh untuk menghancurkan mesin mereka.',
-      'Dibangun dengan PixiJS v8, pixel-art 32px prosedural, musik adaptif 5-fase, autosave lokal + kode ekspor Base64, serta kontrol lengkap Keyboard+Mouse, Gamepad, dan layar sentuh HP/Tablet (~268 kB gzipped).',
+      'Dibangun dengan PixiJS v8, 27 aset lukisan tangan HD WebP (lokomotif, interior cutaway, jembatan rel langit, 6 bos puncak, kapal musuh & pulau melayang), musik adaptif 5-fase, autosave lokal + kode ekspor Base64, serta kontrol lengkap Keyboard+Mouse, Gamepad, dan layar sentuh HP/Tablet.',
     ],
     rulesOrFeatures: [
       '16 gerbong modular + editor interior 16×6 dengan transisi cutaway mulus dan fisika moving-frame 60 Hz.',
@@ -211,10 +211,11 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
-        version: 'v1.0.0 (WarungIndie Web Release)',
+        version: 'v1.1.0 (HD Hand-Painted Art Update)',
         date: '28 Des 2026',
         highlights: [
-          'Rilis perdana Sky-Train Nomad — Iron & Aether: 6 bioma langit, 16 gerbong modular, 6 Apex Boss, 7 peran kru AI, 4 mode main, dan kontrol penuh PC/Gamepad/HP.',
+          'Upgrade visual HD penuh dengan 27 aset lukisan tangan WebP (lokomotif eksterior & interior, gerbong workshop & greenhouse, 6 Apex Boss, kapal bajak udara, jembatan rel langit, & parallax awan).',
+          '6 bioma langit, 16 gerbong modular, 7 peran kru AI, 4 mode main, dan kontrol penuh PC/Gamepad/HP.',
         ],
       },
     ],

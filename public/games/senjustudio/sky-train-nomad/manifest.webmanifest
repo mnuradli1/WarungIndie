@@ -9,9 +9,9 @@
   "theme_color": "#141824",
   "icons": [
     {
-      "src": "./assets/game-icon.jpg",
-      "sizes": "512x512",
-      "type": "image/jpeg"
+      "src": "./assets/hd/game-icon.webp",
+      "sizes": "256x256",
+      "type": "image/webp"
     }
   ]
 }
