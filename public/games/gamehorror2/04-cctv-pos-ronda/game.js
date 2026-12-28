@@ -2465,6 +2465,10 @@
     var showOsd = !inWindow && state.monitorOn;
     const chair=chairOn(),recall=chair&&state.chair.phase==='blind';
     const tape=!!state.spool?.active;
+    // Leaving the feed still costs report time. Carry the deadline over
+    // the radio only while it is running, never during a mandatory defence.
+    const radioReport=!showOsd&&!chair&&!tape&&state.watch.event&&watchQuiet()
+      ? 'Laporan warga · '+Math.ceil(state.watch.event.life)+' dtk' : '';
 
     dom.poweroffLayer.toggleAttribute('hidden', !showPowerOff);
     dom.osdLayer.toggleAttribute('hidden', !showOsd);
@@ -2474,6 +2478,7 @@
       readout(dom.poweroffText, state.blackout ? 'AKI POS HABIS • BLACKOUT' : 'MONITOR PADAM • POS GELAP');
       readout(dom.poweroffSub, state.gamelan.phase !== 'idle'
         ? 'tetap gelap dan diam... suara masih berputar di luar.'
+        : radioReport ? radioReport+' · isi aki '+p+'%'
         : 'mengisi aki pos (' + p + '%)... dengarkan kaca jendela.');
     }
 
@@ -2558,7 +2563,7 @@
           setClass(dom.windowHint, 'window-hint danger');
         }
       } else {
-        readout(dom.windowHint, state.curtainClosed
+        readout(dom.windowHint, radioReport ? radioReport+' · kembali ke CCTV' : state.curtainClosed
           ? 'gorden tertutup. hujan rintik di luar pos.'
           : 'kaca dingin. gerimis turun di halaman pos.');
         setClass(dom.windowHint, 'window-hint');

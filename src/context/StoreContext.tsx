@@ -42,7 +42,7 @@ import {
   type LiveTelemetry,
 } from '../types/game';
 
-export type ActivePage = 'store' | 'library' | 'detail' | 'analytics';
+export type ActivePage = 'store' | 'library' | 'detail' | 'analytics' | 'profile';
 export type LibraryTab = 'pustaka' | 'wishlist';
 
 interface Route {
@@ -50,6 +50,7 @@ interface Route {
   slug: string | null;
   collectionSlug: string | null;
   studioSlug: string | null;
+  profileUsername: string | null;
   tab: LibraryTab;
 }
 
@@ -57,25 +58,31 @@ function parsePage(page: string): Route {
   if (page.startsWith('#game/')) {
     const slug = page.slice('#game/'.length);
     if (PLAYABLE_GAMES.some((g) => g.slug === slug)) {
-      return { page: 'detail', slug, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
+      return { page: 'detail', slug, collectionSlug: null, studioSlug: null, profileUsername: null, tab: 'pustaka' };
+    }
+  }
+  if (page.startsWith('#u/')) {
+    const username = page.slice('#u/'.length).trim().toLowerCase();
+    if (/^[a-z0-9._-]{3,24}$/.test(username) && !username.includes('..')) {
+      return { page: 'profile', slug: null, collectionSlug: null, studioSlug: null, profileUsername: username, tab: 'pustaka' };
     }
   }
   if (page.startsWith('#koleksi/')) {
     const col = page.slice('#koleksi/'.length);
     if (findCollectionBySlug(col)) {
-      return { page: 'store', slug: null, collectionSlug: col, studioSlug: null, tab: 'pustaka' };
+      return { page: 'store', slug: null, collectionSlug: col, studioSlug: null, profileUsername: null, tab: 'pustaka' };
     }
   }
   if (page.startsWith('#studio/')) {
     const st = page.slice('#studio/'.length);
     if (findStudioBySlug(PLAYABLE_GAMES, st)) {
-      return { page: 'store', slug: null, collectionSlug: null, studioSlug: st, tab: 'pustaka' };
+      return { page: 'store', slug: null, collectionSlug: null, studioSlug: st, profileUsername: null, tab: 'pustaka' };
     }
   }
-  if (page === '#library') return { page: 'library', slug: null, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
-  if (page === '#wishlist') return { page: 'library', slug: null, collectionSlug: null, studioSlug: null, tab: 'wishlist' };
-  if (page === '#analytics') return { page: 'analytics', slug: null, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
-  return { page: 'store', slug: null, collectionSlug: null, studioSlug: null, tab: 'pustaka' };
+  if (page === '#library') return { page: 'library', slug: null, collectionSlug: null, studioSlug: null, profileUsername: null, tab: 'pustaka' };
+  if (page === '#wishlist') return { page: 'library', slug: null, collectionSlug: null, studioSlug: null, profileUsername: null, tab: 'wishlist' };
+  if (page === '#analytics') return { page: 'analytics', slug: null, collectionSlug: null, studioSlug: null, profileUsername: null, tab: 'pustaka' };
+  return { page: 'store', slug: null, collectionSlug: null, studioSlug: null, profileUsername: null, tab: 'pustaka' };
 }
 
 export interface LiveGameStat {
@@ -97,6 +104,7 @@ interface StoreState {
   selectedGameSlug: string | null;
   activeCollectionSlug: string | null;
   activeStudioSlug: string | null;
+  activeProfileUsername: string | null;
   activePlayerGameId: string | null;
   wishlist: string[];
   pinnedGames: string[];
@@ -152,6 +160,7 @@ interface StoreContextValue extends StoreState {
   navigateStore: () => void;
   navigateCollection: (slug: string) => void;
   navigateStudio: (slug: string) => void;
+  navigateProfile: (username: string) => void;
   navigateLibrary: () => void;
   navigateWishlist: () => void;
   openGameDetail: (slug: string) => void;
@@ -239,6 +248,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     slug: selectedGameSlug,
     collectionSlug: activeCollectionSlug,
     studioSlug: activeStudioSlug,
+    profileUsername: activeProfileUsername,
     tab: libraryTab,
   } = route;
   const pendingScroll = useRef<number | null>(null);
@@ -518,6 +528,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const navigateStudio = (slug: string) => {
     if (findStudioBySlug(PLAYABLE_GAMES, slug)) goTo(`#studio/${slug}`);
     else goTo('#store');
+  };
+  const navigateProfile = (username: string) => {
+    const clean = username.trim().toLowerCase();
+    if (/^[a-z0-9._-]{3,24}$/.test(clean) && !clean.includes('..')) {
+      goTo(`#u/${clean}`);
+    } else {
+      goTo('#store');
+    }
   };
   const navigateLibrary = () => goTo('#library');
   const navigateWishlist = () => goTo('#wishlist');
@@ -896,6 +914,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         selectedGameSlug,
         activeCollectionSlug,
         activeStudioSlug,
+        activeProfileUsername,
         activePlayerGameId,
         wishlist,
         pinnedGames,
@@ -908,6 +927,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         navigateStore,
         navigateCollection,
         navigateStudio,
+        navigateProfile,
         navigateLibrary,
         navigateWishlist,
         openGameDetail,

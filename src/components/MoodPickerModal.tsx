@@ -1,8 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Monitor, Play, RefreshCw, Smartphone, Sparkles, X } from 'lucide-react';
+import {
+  Camera,
+  Compass,
+  Flag,
+  Flame,
+  Headphones,
+  Monitor,
+  Play,
+  RefreshCw,
+  Smartphone,
+  Sparkles,
+  Swords,
+  X,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { gameSummary } from '../data/gamesEn';
-import { matchCatalogFilter } from '../lib/collections';
+import { isHorrorGame, matchCatalogFilter } from '../lib/collections';
 import { thumb } from '../lib/thumb';
 import { useFocusTrap } from '../lib/useFocusTrap';
 import { maxMinutes, suitsDevice, type Game } from '../types/game';
@@ -14,7 +27,7 @@ interface Props {
 
 type DevicePick = 'mobile' | 'desktop' | 'any';
 type TimePick = 'short' | 'long' | 'any';
-type VibePick = '3d' | 'cctv' | 'story' | 'scary';
+type VibePick = 'racing' | 'strategy' | '3d' | 'cctv' | 'story' | 'scary';
 
 export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
   const { games, isMobileDevice, launchWebGame, openGameDetail, lang, t } = useStore();
@@ -41,14 +54,34 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
   const ranked = useMemo(() => {
     const scored = games.map((g) => {
       let score = 0;
+      const horror = isHorrorGame(g);
       if (device !== 'any' && suitsDevice(g, device)) score += 6;
       const mins = maxMinutes(g) ?? 25;
       if (duration === 'short' && mins <= 20) score += 4;
       if (duration === 'long' && mins > 20) score += 4;
-      if (vibe === '3d' && matchCatalogFilter('3d', g)) score += 5;
-      if (vibe === 'cctv' && matchCatalogFilter('cctv', g)) score += 5;
-      if (vibe === 'story' && matchCatalogFilter('story', g)) score += 5;
-      if (vibe === 'scary') score += g.scareLevel * 1.5;
+
+      if (vibe === 'racing') {
+        const isRacingOrArcade = g.genres.some((gn) => /Balap|Arkade 3D/i.test(gn));
+        const isAction = g.genres.some((gn) => /Aksi/i.test(gn));
+        if (isRacingOrArcade) score += 14;
+        else if (isAction) score += 8;
+        if (!horror && (isRacingOrArcade || isAction)) score += 4;
+      } else if (vibe === 'strategy') {
+        const isTowerDef = g.genres.some((gn) => /Pertahanan Menara/i.test(gn));
+        const isStrategy = g.genres.some((gn) => /Strategi/i.test(gn));
+        if (isTowerDef) score += 14;
+        else if (isStrategy) score += 9;
+        if (!horror && (isTowerDef || isStrategy)) score += 4;
+      } else if (vibe === '3d') {
+        if (matchCatalogFilter('3d', g)) score += horror ? 10 : 5;
+      } else if (vibe === 'cctv') {
+        if (matchCatalogFilter('cctv', g)) score += 10;
+      } else if (vibe === 'story') {
+        if (matchCatalogFilter('story', g)) score += 10;
+      } else if (vibe === 'scary') {
+        if (horror) score += g.scareLevel * 2.5;
+      }
+
       return { game: g, score };
     });
     return scored.sort((a, b) => b.score - a.score).map((x) => x.game);
@@ -63,8 +96,10 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
     if (device === 'mobile') parts.push(t('nyaman di HP', 'mobile-friendly'));
     else if (device === 'desktop') parts.push(t('optimal di PC', 'great on PC'));
     if (duration === 'short') parts.push(t('durasi ringkas', 'quick session'));
-    else if (duration === 'long') parts.push(t('eksplorasi mendalam', 'deep session'));
-    if (vibe === '3d') parts.push(t('atmosfer 3D', '3D atmosphere'));
+    else if (duration === 'long') parts.push(t('sesi lebih dalam', 'deep session'));
+    if (vibe === 'racing') parts.push(t('balapan & aksi 3D', '3D racing & action'));
+    else if (vibe === 'strategy') parts.push(t('strategi & evolusi zaman', 'strategy & cross-era war'));
+    else if (vibe === '3d') parts.push(t('horor 3D & bertahan hidup', '3D horror & survival'));
     else if (vibe === 'cctv') parts.push(t('ketegangan pantau CCTV', 'CCTV tension'));
     else if (vibe === 'story') parts.push(t('cerita & audio kuat', 'strong story & audio'));
     else parts.push(t('tingkat seram tinggi', 'high scare level'));
@@ -72,7 +107,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
   };
 
   const optionBtn =
-    'flex w-full items-center justify-between rounded-xl bg-panel px-4 py-3.5 text-left text-[15px] font-semibold text-krem transition hover:bg-panel2 hover:text-lampu';
+    'flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl bg-panel px-4 py-3 text-left text-[14.5px] font-semibold text-krem transition hover:bg-panel2 hover:text-lampu sm:text-[15px]';
 
   return (
     <div
@@ -85,12 +120,12 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
       <div
         ref={panelRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-garis/60 bg-malam shadow-2xl"
+        className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-garis/60 bg-malam shadow-2xl"
       >
-        <div className="flex items-center justify-between bg-kayu px-5 py-3.5">
+        <div className="flex shrink-0 items-center justify-between bg-kayu px-5 py-3.5">
           <span className="inline-flex items-center gap-2 text-[15px] font-bold text-krem">
             <Sparkles className="h-4 w-4 text-lampu" />
-            {t('Pilihkan sesuai mood', 'Pick by mood')}
+            {t('Pilihkan game sesuai mood', 'Pick an indie game by mood')}
           </span>
           <button
             type="button"
@@ -102,7 +137,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
           </button>
         </div>
 
-        <div className="p-5">
+        <div className="overflow-y-auto p-5">
           {step === 0 && (
             <div className="space-y-3">
               <p className="text-[13px] font-bold text-lampu uppercase">{t('Langkah 1 dari 3', 'Step 1 of 3')}</p>
@@ -195,9 +230,41 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
             <div className="space-y-3">
               <p className="text-[13px] font-bold text-lampu uppercase">{t('Langkah 3 dari 3', 'Step 3 of 3')}</p>
               <h3 className="font-papan text-[26px] leading-tight text-krem">
-                {t('Lagi pengen horor gaya apa?', 'What kind of horror vibe?')}
+                {t('Lagi pengen genre atau gaya apa?', 'What genre or vibe are you in the mood for?')}
               </h3>
-              <div className="space-y-2 pt-1">
+              <p className="text-[13px] leading-snug text-redup">
+                {t(
+                  'Pilih dari balapan satwa, strategi lintas zaman, hingga horor khas Indonesia.',
+                  'Pick from animal racing and cross-era strategy to Indonesian horror.'
+                )}
+              </p>
+              <div className="space-y-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVibe('racing');
+                    setStep(3);
+                  }}
+                  className={optionBtn}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Flag className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
+                    {t('Balapan & Aksi 3D', '3D Racing & Action')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVibe('strategy');
+                    setStep(3);
+                  }}
+                  className={optionBtn}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Swords className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
+                    {t('Strategi & Evolusi Zaman', 'Strategy & Cross-Era War')}
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -206,7 +273,10 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('3D Eksplorasi & Bertahan Hidup', '3D Exploration & Survival')}
+                  <span className="inline-flex items-center gap-2.5">
+                    <Compass className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
+                    {t('Horor 3D Eksplorasi & Bertahan Hidup', '3D Horror Exploration & Survival')}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -216,7 +286,10 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('CCTV, Pos Ronda & Tangkap Anomali', 'CCTV, Night Watch & Anomalies')}
+                  <span className="inline-flex items-center gap-2.5">
+                    <Camera className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
+                    {t('CCTV, Pos Ronda & Tangkap Anomali', 'CCTV, Night Watch & Anomalies')}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -226,7 +299,10 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('Cerita, Chat HP & Teror Audio', 'Story, Phone Chat & Audio Terror')}
+                  <span className="inline-flex items-center gap-2.5">
+                    <Headphones className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
+                    {t('Cerita, Chat HP & Teror Audio', 'Story, Phone Chat & Audio Terror')}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -236,7 +312,10 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('Yang paling bikin merinding!', 'Give me the scariest one!')}
+                  <span className="inline-flex items-center gap-2.5">
+                    <Flame className="h-4 w-4 shrink-0 text-[#f0715b]" aria-hidden="true" />
+                    {t('Horor paling bikin merinding!', 'Give me the scariest horror!')}
+                  </span>
                 </button>
               </div>
             </div>
@@ -246,7 +325,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
             <div className="space-y-4">
               <div>
                 <p className="text-[12px] font-bold tracking-wide text-lampu uppercase">
-                  {t('Paling cocok buat kamu malam ini', 'Best match for you tonight')}
+                  {t('Rekomendasi paling pas di WarungIndie', 'Best arcade match for you')}
                 </p>
                 <p className="mt-0.5 text-[13px] text-redup">{reasonText()}</p>
               </div>

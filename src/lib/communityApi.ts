@@ -102,6 +102,9 @@ export async function submitPartnerGame(payload: {
   deviceOptimization: 'desktop' | 'mobile';
   externalUrl: string;
   supportUrl?: string;
+  coverUrl?: string;
+  genre?: string;
+  priceLabel?: string;
   enableOnSiteBuy: boolean;
   pitch: string;
   website?: string;
@@ -270,6 +273,9 @@ export interface ApprovedPartnerGame {
   deviceOptimization: string;
   externalUrl: string;
   supportUrl: string;
+  coverUrl?: string;
+  genre?: string;
+  priceLabel?: string;
   pitch: string;
   createdAt: number;
 }

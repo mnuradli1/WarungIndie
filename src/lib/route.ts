@@ -10,6 +10,8 @@ export function pageFromUrl(): string {
   const { hash, pathname } = window.location;
   if (hash) return hash;
   if (/^\/admin\/?$/.test(pathname)) return '#analytics';
+  const prof = pathname.match(/^\/u\/([^/]+)\/?$/)?.[1];
+  if (prof) return `#u/${decodeURIComponent(prof)}`;
   const col = pathname.match(/^\/koleksi\/([^/]+)\/?$/)?.[1];
   if (col && findCollectionBySlug(col)) return `#koleksi/${col}`;
   const studio = pathname.match(/^\/studio\/([^/]+)\/?$/)?.[1];
@@ -20,6 +22,7 @@ export function pageFromUrl(): string {
 
 export function urlForPage(page: string): string {
   if (page.startsWith('#game/')) return `/g/${page.slice('#game/'.length)}/`;
+  if (page.startsWith('#u/')) return `/u/${encodeURIComponent(page.slice('#u/'.length))}/`;
   if (page.startsWith('#koleksi/')) return `/koleksi/${page.slice('#koleksi/'.length)}/`;
   if (page.startsWith('#studio/')) return `/studio/${page.slice('#studio/'.length)}/`;
   if (page === '#analytics') return '/admin/';
@@ -34,3 +37,5 @@ export const gamePageTitle = (g: Pick<Game, 'title' | 'genres'>) =>
 export const collectionPageTitle = (title: string) => `${title} | WarungIndie`;
 
 export const studioPageTitle = (studioName: string) => `Game karya ${studioName} | WarungIndie`;
+
+export const profilePageTitle = (username: string) => `Profil @${username} | WarungIndie`;

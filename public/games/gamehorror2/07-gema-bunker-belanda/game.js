@@ -1114,6 +1114,9 @@
     var dist = Math.hypot(predator.x - nx, predator.y - ny);
     if (dist > effectiveR) return;
     if (predator.graceTimer > 0 && priority < 2) return;
+    // For the few seconds that he is tearing the pack apart it masks
+    // escape footfalls, including wet boots. Deliberate shouts still carry.
+    if (pack?.run>0 && (noiseType==='puddle'||noiseType==='step')) return;
 
     var isDecoy = (noiseType === 'pebble');
     // A soft sound on the other side of the wall can make him check the
@@ -1792,7 +1795,7 @@
   // Mirror the hunter's actual sensing states under the player's thumb.
   // The lung meter below remains independent, including during recovery.
   function updateBreathCue() {
-    var cue = player.gaspedCooldown > 0 ? '' : predator.inhale > 0
+    var cue = player.gaspedCooldown > 0 ? '' : pack?.run>0&&pack.run<=1.1 ? (player.sneaking?'hold':'brace') : predator.inhale > 0
       ? (player.sneaking && !player.moving ? 'hold' : 'wait')
       : predator.scentLost > 0 && predator.state === 'SEARCH' ? 'back' : '';
     if ((btnSneak.dataset.sniff || '') !== cue) {
@@ -1800,6 +1803,7 @@
       else delete btnSneak.dataset.sniff;
     }
     hudText(sneakSubEl, player.gaspedCooldown > 0 ? 'terengah' :
+      cue==='brace' ? 'tahan!' :
       cue==='wait' ? (player.moving ? 'berhenti' : 'tahan!') :
       cue==='hold' ? 'diam' : cue==='back' ? 'mundur' : player.sneaking ? 'senyap' : 'tahan');
   }
@@ -2339,7 +2343,7 @@
     }
 
     if (player.sneaking) {
-      var drainRate = (hardMode ? (1 / 5.6) : (1 / 7.2))*(footing()==='BANJIR'?1.35:1)*(player.nightmare?1.2:1);
+      var drainRate = (hardMode ? (1 / 5.6) : pack ? (1 / 8.3) : (1 / 7.2))*(footing()==='BANJIR'?1.35:1)*(player.nightmare?1.2:1);
       player.breath = Math.max(0, player.breath - drainRate * dt);
       if (player.breath <= 0) {
         // Forced involuntary gasp!
@@ -2403,7 +2407,7 @@
       }
     }
 
-    if (player.moving) {
+    if (player.moving && travelled>.03) {
       player.stepTimer -= dt;
       if (player.stepTimer <= 0) {
         if (player.sneaking) {
@@ -2666,8 +2670,10 @@
     var pan = getStereoPan(predator.x, predator.y);
     var sp = getSpatialCoords(predator.x, predator.y);
 
-    var keyBoost = 1 + player.keys * (hardMode ? 0.1 : 0.065);
-    var hardMult = hardMode ? 1.2 : window.Malam?.easy ? .78 : 1.0;
+    // On Easy the last key still leaves a narrow lead on dry ground.
+    // Water remains dangerous and losing him requires a turn or a decoy.
+    var keyBoost = 1 + player.keys * (hardMode ? .1 : pack ? .03 : .065);
+    var hardMult = hardMode ? 1.2 : pack ? .74 : 1.0;
 
     // First faint breath: stop to sample the air. Loud noise bypasses this
     // hesitation. A player who crouches in time can let the sniff pass.
@@ -2869,6 +2875,8 @@
     pack.t=0;
     pack.loose=.36;
     pack.run=3.6;
+    pack.heading=-1;
+    pack.turnIn=0;
     delete btnPebble.dataset.pack;
     window.BunkerAudio?.playBuckle(true,pack.side);
     window.BunkerAudio?.vibrate(18,'light');
@@ -2877,10 +2885,53 @@
     emitWave(predator.x,predator.y,135,182,30,'predator',.85);
     paintPredatorEcho(predator.x,predator.y,predator.angle,.7);
     player.pebbleCd=Math.max(.65,player.pebbleCd);
-    setWhisper('Ia mencabik tas kosong. Lari, cari tikungan!','good',3.25);
+    setWhisper('Ia mencabik tas kosong. Lari, cari tikungan!','good',2.5);
     hudHidden(wirePanel,false);
     // Clear the release action immediately, even on a low-rate display.
     updateHudAndTension(0);
+  }
+
+  // The split buckle rings from the catch point. Show one nearby opening
+  // in that flash, not a route to the next key. Check the full width of a
+  // step so the arrow does not point into a corner or through a narrow gap.
+  function escapeBearing(){
+    if(pack.heading>=0&&pack.turnIn>0)return pipeArrows[pack.heading];
+    const probe={r:player.r,x:0,y:0};
+    const dx=player.x-predator.x,dy=player.y-predator.y;
+    const range=Math.max(1,Math.hypot(dx,dy));
+    let best=-Infinity,pick=0;
+    for(let i=0;i<8;i++){
+      const x=Math.cos(i*Math.PI/4),y=Math.sin(i*Math.PI/4);
+      let reach=0;
+      for(let d=12;d<=132;d+=12){
+        const px=probe.x=player.x+x*d,py=probe.y=player.y+y*d;
+        circleRectResolve(probe);
+        if(Math.abs(px-probe.x)+Math.abs(py-probe.y)>.1)break;
+        reach=d;
+      }
+      const separation=(dx*x+dy*y)/range;
+      // On the perimeter, running straight away may lead to a blind
+      // corner. Prefer the exit with the largest eventual separation.
+      const away=Math.hypot(dx+x*reach,dy+y*reach);
+      const score=away+.38*reach+(i===pack.heading?14:0)-
+        (reach<36?160:0)-(separation<-.86?95:0);
+      if(score>best){best=score;pick=i}
+    }
+    pack.turnIn=.28;
+    pack.heading=pick;
+    return pipeArrows[pick];
+  }
+
+  function updateEscape(dt){
+    if(!(pack?.run>0))return;
+    const before=pack.run;
+    pack.run=Math.max(0,pack.run-dt);
+    pack.loose=Math.max(0,pack.loose-dt);
+    pack.turnIn-=dt;
+    if(before>1.1&&pack.run<=1.1){
+      setWhisper('Kainnya putus. Tahan napas sekarang.','alert',2.15);
+      window.BunkerAudio?.playBuckle(false,Math.sign(predator.x-player.x),true);
+    }
   }
 
   function pullPack(dt){
@@ -3200,7 +3251,7 @@
       hudText(hudBearing,'LEPAS • '+(Math.ceil(pack.t*10)/10).toFixed(1)+' dtk');
       tone='danger';
     }else if(pack?.run>0){
-      hudText(hudBearing,'LARI • '+(Math.ceil(pack.run*10)/10).toFixed(1)+' dtk');
+      hudText(hudBearing,pack.run<=1.1?'TAHAN NAPAS':'LARI '+escapeBearing()+' '+(Math.ceil(pack.run*10)/10).toFixed(1)+' dtk');
       tone='silent';
     }else if(predator.inhale>0){
       hudText(hudBearing, player.moving?'BERHENTI • TAHAN':
@@ -4107,10 +4158,7 @@
         }
         return;
       }
-      if(pack?.run>0){
-        pack.run=Math.max(0,pack.run-dt);
-        pack.loose=Math.max(0,pack.loose-dt);
-      }
+      updateEscape(dt);
       updatePlayer(dt);
       if (gameState === 'playing') {
         updatePebbles(dt);

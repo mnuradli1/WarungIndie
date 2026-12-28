@@ -4,13 +4,14 @@ import { useStore } from '../context/StoreContext';
 import { NEWEST_GAME_ORDER } from '../data/games';
 import { gameSummary, genreLabel as localizeGenre } from '../data/gamesEn';
 import { orientationLabel, prefetchGameUrl } from '../lib/device';
+import { isHorrorGame } from '../lib/collections';
 import { maxMinutes, type Game } from '../types/game';
 import { thumb, webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
 const NEW_BADGE_IDS = new Set(NEWEST_GAME_ORDER.slice(0, 4));
-const PREVIEW_INITIAL_DELAY_MS = 550;
-const PREVIEW_CYCLE_MS = 1600;
+const PREVIEW_INITIAL_DELAY_MS = 650;
+const PREVIEW_CYCLE_MS = 1400;
 
 function formatCompactPlayed(seconds: number, lang: 'id' | 'en'): string {
   const mins = Math.max(1, Math.round(seconds / 60));
@@ -46,13 +47,13 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
   } = useStore();
   const lastTouchRef = useRef(0);
   const [hovered, setHovered] = useState(false);
-  const [loadPreviews, setLoadPreviews] = useState(false);
   const [frameIdx, setFrameIdx] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
   const previewFrames = useMemo(() => {
+    if (game.screenshots.length <= 1) return [thumb(game.coverImage)];
     const seen = new Set<string>([game.coverImage]);
     const frames: string[] = [thumb(game.coverImage)];
     for (const shot of game.screenshots) {
@@ -60,20 +61,23 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
         seen.add(shot.src);
         frames.push(webpImg(shot.src));
       }
-      if (frames.length >= 3) break;
     }
     return frames;
   }, [game.coverImage, game.screenshots]);
 
+  const canCyclePreviews = game.screenshots.length > 1 && previewFrames.length > 1 && !reducedMotion;
+
   useEffect(() => {
-    if (!hovered || previewFrames.length <= 1) {
-      setFrameIdx(0);
-      return;
-    }
-    const prefersReduced =
-      typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setReducedMotion(prefersReduced);
-    if (prefersReduced) {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReducedMotion(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!hovered || !canCyclePreviews) {
       setFrameIdx(0);
       return;
     }
@@ -90,8 +94,9 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
       window.clearTimeout(timeoutId);
       if (intervalId !== null) window.clearInterval(intervalId);
     };
-  }, [hovered, previewFrames.length]);
+  }, [hovered, canCyclePreviews, previewFrames.length]);
 
+  const horror = isHorrorGame(game);
   const minutes = maxMinutes(game);
   const plays = liveGameStats[game.id]?.plays ?? 0;
   const isNew = NEW_BADGE_IDS.has(game.id);
@@ -120,7 +125,6 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
   const handleMouseEnter = () => {
     if (Date.now() - lastTouchRef.current < 800) return;
     prefetchGameUrl(game.playUrl);
-    setLoadPreviews(true);
     setHovered(true);
   };
 
@@ -129,13 +133,29 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
     setFrameIdx(0);
   };
 
+  const handleFocus = (e: React.FocusEvent<HTMLElement>) => {
+    prefetchGameUrl(game.playUrl);
+    if (Date.now() - lastTouchRef.current < 800) return;
+    if (e.target instanceof HTMLElement && e.target.matches(':focus-visible')) {
+      setHovered(true);
+    }
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setHovered(false);
+      setFrameIdx(0);
+    }
+  };
+
   return (
     <article
       className="group relative flex flex-col"
       onTouchStart={handleTouchStart}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onFocus={() => prefetchGameUrl(game.playUrl)}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
     >
       <GameLink slug={game.slug} className="flex flex-1 flex-col">
         <span className="relative block aspect-video w-full overflow-hidden rounded-xl bg-kayu ring-1 ring-panel2/80 transition duration-200 group-hover:ring-lampu/60 group-hover:shadow-[0_10px_28px_-10px_rgba(245,177,61,0.35)]">
@@ -145,15 +165,16 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
-          {loadPreviews &&
+          {hovered &&
+            canCyclePreviews &&
             previewFrames.slice(1).map((src, i) => (
               <img
                 key={src}
                 src={src}
                 alt=""
                 aria-hidden="true"
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-500 group-hover:scale-[1.04] ${
-                  hovered && frameIdx === i + 1 ? 'opacity-100' : 'opacity-0'
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 group-hover:scale-[1.04] ${
+                  frameIdx === i + 1 ? 'opacity-100' : 'opacity-0'
                 }`}
               />
             ))}
@@ -173,29 +194,31 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
             </span>
           )}
 
-          {hovered && previewFrames.length > 1 && !reducedMotion && (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-3 right-12 z-10 flex items-center gap-1 rounded-full bg-kayu/80 px-1.5 py-1 backdrop-blur-xs"
-            >
-              {previewFrames.map((_, i) => (
-                <span
-                  key={i}
-                  className={`block h-1.5 rounded-full transition-all duration-300 ${
-                    i === frameIdx ? 'w-3 bg-lampu' : 'w-1.5 bg-krem/45'
-                  }`}
-                />
-              ))}
-            </span>
-          )}
-
-          <span className="pointer-events-none absolute bottom-2 left-2 z-10 inline-flex max-w-[calc(100%-3.75rem)] items-center gap-1 rounded-full border border-garis/45 bg-kayu/85 px-2 py-0.5 text-[10px] font-semibold text-krem backdrop-blur-xs sm:px-2.5 sm:text-[11px] md:max-w-[calc(100%-6rem)]">
-            <span className="truncate">{devicePill}</span>
-            {minutes ? (
-              <span className="shrink-0 text-redup tabular-nums">
-                · {minutes} {t('mnt', 'min')}
+          <span className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-3.75rem)] flex-col items-start gap-1 md:max-w-[calc(100%-6rem)]">
+            {hovered && canCyclePreviews && (
+              <span
+                aria-hidden="true"
+                className="flex items-center gap-1 rounded-full bg-kayu/80 px-1.5 py-1 backdrop-blur-xs"
+              >
+                {previewFrames.map((_, i) => (
+                  <span
+                    key={i}
+                    className={`block h-1.5 rounded-full transition-all duration-300 ${
+                      i === frameIdx ? 'w-3 bg-lampu' : 'w-1.5 bg-krem/45'
+                    }`}
+                  />
+                ))}
               </span>
-            ) : null}
+            )}
+
+            <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-garis/45 bg-kayu/85 px-2 py-0.5 text-[10px] font-semibold text-krem backdrop-blur-xs sm:px-2.5 sm:text-[11px]">
+              <span className="truncate">{devicePill}</span>
+              {minutes ? (
+                <span className="shrink-0 text-redup tabular-nums">
+                  · {minutes} {t('mnt', 'min')}
+                </span>
+              ) : null}
+            </span>
           </span>
 
           {hasPlayed && (
@@ -220,8 +243,15 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
           </span>
           <span className="mt-1 flex items-center justify-between gap-1.5 text-[12px] text-redup sm:text-[12.5px]">
             <span className="flex min-w-0 items-center gap-1.5">
-              {genreText && <span className="truncate">{genreText}</span>}
-              {game.scareLevel >= 4 && (
+              {genreText &&
+                (horror ? (
+                  <span className="truncate">{genreText}</span>
+                ) : (
+                  <span className="inline-flex shrink-0 items-center rounded-md border border-lampu/35 bg-lampu/12 px-1.5 py-0.5 text-[10.5px] leading-none font-bold text-lampu sm:text-[11px]">
+                    {genreText}
+                  </span>
+                ))}
+              {horror && game.scareLevel >= 4 && (
                 <span
                   aria-label={t(`Tingkat seram ${game.scareLevel} dari 5`, `Scare level ${game.scareLevel} of 5`)}
                   className={`inline-flex shrink-0 items-center gap-0.5 font-semibold tabular-nums ${
@@ -328,6 +358,7 @@ export const GameListRow: React.FC<{ game: Game }> = ({ game }) => {
     getGameAchievementProgress,
   } = useStore();
 
+  const horror = isHorrorGame(game);
   const minutes = maxMinutes(game);
   const plays = liveGameStats[game.id]?.plays ?? 0;
   const isNew = NEW_BADGE_IDS.has(game.id);
@@ -406,7 +437,11 @@ export const GameListRow: React.FC<{ game: Game }> = ({ game }) => {
             {listGenres.map((genre, idx) => (
               <span
                 key={genre}
-                className={`${idx > 0 ? 'hidden sm:inline-flex' : 'inline-flex'} max-w-full items-center truncate rounded-md bg-panel2/80 px-1.5 py-0.5 text-[11px] font-medium text-teks`}
+                className={`${idx > 0 ? 'hidden sm:inline-flex' : 'inline-flex'} max-w-full items-center truncate rounded-md px-1.5 py-0.5 text-[11px] ${
+                  idx === 0 && !horror
+                    ? 'border border-lampu/35 bg-lampu/12 font-semibold text-lampu'
+                    : 'bg-panel2/80 font-medium text-teks'
+                }`}
               >
                 {localizeGenre(genre, lang)}
               </span>
@@ -419,7 +454,7 @@ export const GameListRow: React.FC<{ game: Game }> = ({ game }) => {
                 {minutes} {t('mnt', 'min')}
               </span>
             ) : null}
-            {game.scareLevel >= 1 && (
+            {horror && game.scareLevel >= 1 && (
               <span
                 aria-label={t(`Tingkat seram ${game.scareLevel} dari 5`, `Scare level ${game.scareLevel} of 5`)}
                 className={`inline-flex shrink-0 items-center gap-0.5 font-semibold tabular-nums ${

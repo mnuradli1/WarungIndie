@@ -36,7 +36,7 @@ export function ensureCleanGameServiceWorkers(): Promise<void> {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(
           regs
-            .filter((reg) => reg.scope.includes('/games/gamehorror2/17-taman-satwa-kalang'))
+            .filter((reg) => reg.scope.includes('/games/'))
             .map((reg) => reg.unregister().catch(() => false))
         );
         try {
@@ -50,4 +50,26 @@ export function ensureCleanGameServiceWorkers(): Promise<void> {
     }
   })();
   return cleanupPromise;
+}
+
+/** Mendaftarkan Service Worker ringan milik host WarungIndie (untuk PWA installable & cache aset hashed). */
+export function registerHostServiceWorker(): void {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  const okProto =
+    window.location.protocol === 'https:' ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
+  if (!okProto) return;
+
+  window.addEventListener(
+    'load',
+    () => {
+      ensureCleanGameServiceWorkers()
+        .catch(() => {})
+        .finally(() => {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        });
+    },
+    { once: true }
+  );
 }

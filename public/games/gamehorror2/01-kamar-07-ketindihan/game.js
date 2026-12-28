@@ -1673,8 +1673,6 @@
     if(pattern && state.encountersSurvived%3!==0){
       kind=blind;
       w.blind=blind;
-      w.evaded++;
-      showCaption('biasanya aku mengecek '+zoneLabel(favorite).toLowerCase()+' dulu. kali ini bunyinya dari '+zoneLabel(blind).toLowerCase()+'.',3);
     }
     if (state.key.place==='pocket' && !state.key.called) {
       w.blind='';
@@ -1682,6 +1680,13 @@
       state.key.called=true;
     }
     if(state.gameMin>=47&&!state.fold.heard&&!state.fold.done&&kind!=='door')kind='ceiling';
+    // The first key turn and ceiling encounter can supersede the ambush.
+    // Only name the blind spot when that is where the attack really starts.
+    if(kind!==w.blind)w.blind='';
+    if(w.blind){
+      w.evaded++;
+      showCaption('biasanya aku mengecek '+zoneLabel(favorite).toLowerCase()+' dulu. kali ini bunyinya dari '+zoneLabel(blind).toLowerCase()+'.',3);
+    }
     if(kind==='ceiling')state.fold.heard=true;
     state.key.step=0;
     state.lastThreatKind = kind;

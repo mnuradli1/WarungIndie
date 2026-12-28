@@ -573,24 +573,27 @@
     })();
 
     for (var i = 0; i < 2; i++) {
-      var t = now + i * 0.21;
+      var t = now + i * (.18 + Math.random()*.054);
       var src = ctx.createBufferSource();
       src.buffer = noiseBuffer;
       var bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(580 + i * 160, t);
-      bp.frequency.linearRampToValueAtTime((covered?855:1420) + i * 220, t + 0.14);
-      bp.Q.value = 4.0;
+      bp.frequency.setValueAtTime(535 + i * 120, t);
+      bp.frequency.linearRampToValueAtTime((covered?795:1360) + i * 190, t + 0.089);
+      bp.frequency.linearRampToValueAtTime(615+ i*35, t+.205);
+      bp.Q.value = 1.62;
 
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.045);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+      g.gain.linearRampToValueAtTime(vol*(i?.42:.68), t + 0.032);
+      g.gain.linearRampToValueAtTime(vol*.23, t+.071);
+      g.gain.linearRampToValueAtTime(vol*(i?.42:.27), t+.086);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (i?.238:.193));
 
       src.connect(bp);
       bp.connect(g);
       g.connect(dest);
-      src.start(t, Math.random() * 1.3, 0.19);
+      src.start(t, Math.random() * 1.3, 0.24);
     }
 
     // Wet throat click (blind echolocator click!)
@@ -598,11 +601,11 @@
     clickSrc.buffer = noiseBuffer;
     var clickBp = ctx.createBiquadFilter();
     clickBp.type = 'bandpass';
-    clickBp.frequency.value = 1650;
-    clickBp.Q.value = 9.0;
+    clickBp.frequency.value = covered?720:1650;
+    clickBp.Q.value = 4.7;
     var clickG = ctx.createGain();
     clickG.gain.setValueAtTime(0.001, now + 0.44);
-    clickG.gain.linearRampToValueAtTime(vol * 0.55, now + 0.445);
+    clickG.gain.linearRampToValueAtTime(vol * 0.26, now + 0.445);
     clickG.gain.exponentialRampToValueAtTime(0.001, now + 0.475);
     clickSrc.connect(clickBp);
     clickBp.connect(clickG);
@@ -622,19 +625,25 @@
     var bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.setValueAtTime(covered?710:1750, now);
-    bp.frequency.exponentialRampToValueAtTime(covered?1150:3100, now + 0.25);
-    bp.Q.value = 8.0;
+    bp.frequency.exponentialRampToValueAtTime(covered?1150:3100, now + 0.17);
+    bp.frequency.linearRampToValueAtTime(covered?570:1350, now + 0.32);
+    bp.Q.value = 4.6;
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    const jitter=.015*Math.random();
+    g.gain.linearRampToValueAtTime(vol*.58, now + .017);
+    g.gain.linearRampToValueAtTime(vol*.12, now + .046+jitter);
+    g.gain.linearRampToValueAtTime(vol*.81, now + .067+jitter);
+    g.gain.linearRampToValueAtTime(vol*.22, now + .123);
+    g.gain.linearRampToValueAtTime(vol*.30, now + .165+jitter);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
 
     src.connect(bp);
     bp.connect(g);
     g.connect(p);
     g.connect(echoInput);
-    src.start(now, Math.random() * 1.2, 0.30);
+    src.start(now, Math.random() * 1.2, 0.35);
   }
 
   function playPredatorAlert(pan, intensity) {
@@ -727,32 +736,67 @@
 
   // A short fabric yank and two parts of a brass clasp coming apart. The
   // cable rattle stays off-centre, the last spring trails into the tunnel.
-  function playBuckle(opened,side){
-    if(!canPlay())return;
-    var now=ctx.currentTime;
-    var p=createPanner((opened?.34:.21)*side);
+  function playBuckle(opened,side,tearing){
+    if(!canPlay()||!noiseBuffer)return;
+    const now=ctx.currentTime,p=createPanner((opened?.34:.21)*side);
     p.connect(masterGain);
-    for(var i=0;i<3;i++){
-      var src=ctx.createBufferSource(),tap=ctx.createGain(),bp=ctx.createBiquadFilter();
-      var t=now+(opened?[0,.045,.13]:[0,.075,.168])[i];
+    const wall=ctx.createGain();
+    wall.gain.value=.25;
+    wall.connect(echoInput);
+    // Webbing dragging over a rough coat. The start and end of the pull
+    // catch on the seam. No pitched sweep when the buckle releases.
+    function rub(offset,freq,width,attack,tail,gain){
+      const t=now+offset,src=ctx.createBufferSource(),amp=ctx.createGain(),band=ctx.createBiquadFilter();
       src.buffer=noiseBuffer;
-      bp.type='bandpass';bp.Q.value=opened?3:1.12;
-      bp.frequency.setValueAtTime((opened?2100:820)*(1-i*.19),t);
-      bp.frequency.exponentialRampToValueAtTime(opened?680:260,t+.09);
-      tap.gain.setValueAtTime(.0001,t);
-      tap.gain.linearRampToValueAtTime(opened?.16:.24,t+.004);
-      tap.gain.exponentialRampToValueAtTime(.0001,t+(opened?.08:.23));
-      src.connect(bp);bp.connect(tap);tap.connect(p);
-      src.start(t,.04*i);src.stop(t+.25);
+      band.type='bandpass';band.Q.value=width;
+      band.frequency.value=freq*(.97+.06*Math.random());
+      amp.gain.setValueAtTime(.0001,t);
+      amp.gain.linearRampToValueAtTime(gain,t+attack);
+      amp.gain.exponentialRampToValueAtTime(.0001,t+tail);
+      src.connect(band);band.connect(amp);amp.connect(p);
+      src.start(t,Math.random()*1.5,tail+.002);
     }
-    var tick=ctx.createOscillator(),level=ctx.createGain();
-    var at=opened?now+.05:now+.19;
-    tick.frequency.setValueAtTime(opened?1180:305,at);
-    tick.frequency.exponentialRampToValueAtTime(opened?980:114,at+.1);
-    level.gain.setValueAtTime(.0001,at);level.gain.linearRampToValueAtTime(.072,at+.003);
-    level.gain.exponentialRampToValueAtTime(.0001,at+.22);
-    tick.connect(level);level.connect(p);level.connect(echoInput);
-    tick.start(at);tick.stop(at+.23);
+    // A loose tongue striking the brass frame. The shortest partial dies
+    // first. Only the frame excites the far wall.
+    function clasp(offset,strength){
+      const t=now+offset,tuning=.99+.02*Math.random();
+      rub(offset,2720,1.2,.001,.046,strength*.18);
+      for(const [freq,tail,gain] of [[1635,.074,.041],[2773,.052,.029],[4685,.031,.023]]){
+        const tone=ctx.createOscillator(),level=ctx.createGain();
+        tone.frequency.value=freq*tuning;
+        level.gain.setValueAtTime(.0001,t);
+        level.gain.linearRampToValueAtTime(gain*strength,t+.0009);
+        level.gain.exponentialRampToValueAtTime(.0001,t+tail);
+        tone.connect(level);level.connect(p);level.connect(wall);
+        tone.start(t);tone.stop(t+tail+.002);
+      }
+    }
+    if(tearing){
+      rub(0,650,.72,.04,.28,.076);
+      for(const h of [.008,.035,.056,.07,.092,.101,.14]){
+        rub(h,1200+Math.random()*1200,1.16,.001,.043,.042+Math.random()*.07);
+      }
+      rub(.146,430,.56,.005,.14,.19);
+      clasp(.162,.19);
+    }else if(opened){
+      rub(0,540,.82,.003,.115,.21);
+      clasp(.011,1);
+      clasp(.043,.57);
+      rub(.034,1570,.6,.057,.225,.09);
+      rub(.146,830,.84,.023,.168,.10);
+      rub(.279,210,.68,.006,.185,.26);
+      rub(.281,985,.66,.009,.11,.12);
+      clasp(.295,.26);
+    }else{
+      rub(0,270,.62,.006,.18,.26);
+      rub(.012,1240,.5,.025,.155,.12);
+      clasp(.039,.62);
+      rub(.054,570,1.14,.08,.253,.19);
+      rub(.084,2100,.81,.043,.149,.052);
+      rub(.178,305,.82,.004,.17,.25);
+      rub(.197,840,1.2,.017,.143,.13);
+      clasp(.19,.4);
+    }
   }
 
   // 8. BREATH HOLD & DESPERATE GASP FOLEY

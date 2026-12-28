@@ -16,6 +16,7 @@ import { Navbar } from './components/Navbar';
 import { AchievementMark } from './components/AchievementMark';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ContinuePlayingStrip } from './components/ContinuePlayingStrip';
+import { CuratedShelves } from './components/CuratedShelves';
 import { HeroSpotlight } from './components/HeroSpotlight';
 import { NewReleasesNotice } from './components/NewReleasesNotice';
 import { PartnerShowcase } from './components/PartnerShowcase';
@@ -26,6 +27,7 @@ import { HomeSeoFaq } from './components/HomeSeoFaq';
 import { LatestComments } from './components/LatestComments';
 import { GameDetailView } from './components/GameDetailView';
 import { LibraryView } from './components/LibraryView';
+import { PublicProfileView } from './components/PublicProfileView';
 import { WebArcadePlayer } from './components/WebArcadePlayer';
 import { SubmitGameModal } from './components/SubmitGameModal';
 import { AuthModal } from './components/AuthModal';
@@ -35,7 +37,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { BackToTop } from './components/BackToTop';
 import { CommandPalette } from './components/CommandPalette';
 import { ShortcutsModal } from './components/ShortcutsModal';
-import { HOME_TITLE, collectionPageTitle, gamePageTitle, studioPageTitle, urlForPage } from './lib/route';
+import { HOME_TITLE, collectionPageTitle, gamePageTitle, profilePageTitle, studioPageTitle, urlForPage } from './lib/route';
 import { SITE_URL } from './lib/seoData';
 
 // Hanya diunduh saat dasbor dibuka.
@@ -60,6 +62,7 @@ const WarungIndieShell: React.FC = () => {
     selectedGameSlug,
     activeCollectionSlug,
     activeStudioSlug,
+    activeProfileUsername,
     activePlayerGameId,
     authModalOpen,
     submitModalOpen,
@@ -165,32 +168,38 @@ const WarungIndieShell: React.FC = () => {
           ? collectionPageTitle(activeCollection.title)
           : activeStudio
             ? studioPageTitle(activeStudio.name)
-            : activePage === 'library'
-              ? 'Pustaka: WarungIndie'
-              : activePage === 'analytics'
-                ? 'Dasbor: WarungIndie'
-                : HOME_TITLE;
+            : activePage === 'profile' && activeProfileUsername
+              ? profilePageTitle(activeProfileUsername)
+              : activePage === 'library'
+                ? 'Pustaka: WarungIndie'
+                : activePage === 'analytics'
+                  ? 'Dasbor: WarungIndie'
+                  : HOME_TITLE;
 
     const desc = game
       ? game.shortDescription
-      : activeCollection
-        ? activeCollection.description
-        : activeStudio
-          ? activeStudio.bio
-          : `Mainkan ${games.length} game horor indie Indonesia gratis langsung di browser HP & PC tanpa download atau install.`;
+      : activePage === 'profile' && activeProfileUsername
+        ? `Profil pemain @${activeProfileUsername} di WarungIndie — lihat game favorit, jam main, dan pencapaian yang berhasil dibuka.`
+        : activeCollection
+          ? activeCollection.description
+          : activeStudio
+            ? activeStudio.bio
+            : `Mainkan ${games.length} game indie Indonesia gratis langsung di browser HP & PC tanpa download atau install.`;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) metaDesc.setAttribute('content', desc);
 
     const canonicalUrl = game
       ? `${SITE_URL}${urlForPage(`#game/${game.slug}`)}`
-      : activeCollection
-        ? `${SITE_URL}${urlForPage(`#koleksi/${activeCollection.slug}`)}`
-        : activeStudio
-          ? `${SITE_URL}${urlForPage(`#studio/${activeStudio.slug}`)}`
-          : `${SITE_URL}/`;
+      : activePage === 'profile' && activeProfileUsername
+        ? `${SITE_URL}${urlForPage(`#u/${activeProfileUsername}`)}`
+        : activeCollection
+          ? `${SITE_URL}${urlForPage(`#koleksi/${activeCollection.slug}`)}`
+          : activeStudio
+            ? `${SITE_URL}${urlForPage(`#studio/${activeStudio.slug}`)}`
+            : `${SITE_URL}/`;
     const canonicalLink = document.querySelector('link[rel="canonical"]');
     if (canonicalLink) canonicalLink.setAttribute('href', canonicalUrl);
-  }, [activePage, selectedGameSlug, activeCollection, activeStudio, customPlaylist, games]);
+  }, [activePage, selectedGameSlug, activeCollection, activeStudio, activeProfileUsername, customPlaylist, games]);
 
   const goHome = () => {
     setSearchQuery('');
@@ -227,6 +236,7 @@ const WarungIndieShell: React.FC = () => {
             {showHomeHero && <NewReleasesNotice />}
             {showHomeHero && <ContinuePlayingStrip />}
             {showHomeHero && <HeroSpotlight />}
+            {showHomeHero && <CuratedShelves />}
             <CatalogSection
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
@@ -249,6 +259,9 @@ const WarungIndieShell: React.FC = () => {
 
         {activePage === 'detail' && <GameDetailView />}
         {activePage === 'library' && <LibraryView />}
+        {activePage === 'profile' && activeProfileUsername && (
+          <PublicProfileView username={activeProfileUsername} />
+        )}
         {activePage === 'analytics' && (
           <Suspense fallback={null}>
             <AdminView />

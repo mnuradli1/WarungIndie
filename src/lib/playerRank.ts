@@ -15,7 +15,7 @@ const RANKS: Array<{ min: number; id: string; en: string }> = [
   { min: 4, id: 'Pengunjung Malam', en: 'Night Visitor' },
   { min: 12, id: 'Penjaga Pos', en: 'Post Watchman' },
   { min: 25, id: 'Saksi Malam', en: 'Night Witness' },
-  { min: 45, id: 'Pawang Horor', en: 'Horror Keeper' },
+  { min: 45, id: 'Pawang Arcade', en: 'Arcade Master' },
   { min: 75, id: 'Legenda Warung', en: 'Warung Legend' },
 ];
 

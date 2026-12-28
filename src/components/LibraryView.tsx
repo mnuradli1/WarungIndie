@@ -236,6 +236,7 @@ export const LibraryView: React.FC = () => {
     libraryTab,
     navigateLibrary,
     navigateWishlist,
+    navigateProfile,
     navigateStore,
     getGameAchievementProgress,
     reloadPersistedProgress,
@@ -876,6 +877,14 @@ export const LibraryView: React.FC = () => {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateProfile(user.username)}
+                  className="btn-main inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  {t('Profil publik', 'Public profile')}
+                </button>
                 <button
                   type="button"
                   onClick={() => void syncCloudNow(false)}

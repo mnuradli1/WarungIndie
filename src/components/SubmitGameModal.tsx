@@ -3,8 +3,11 @@ import {
   CheckCircle2,
   ExternalLink,
   Globe,
+  Image as ImageIcon,
+  ImageOff,
   Monitor,
   Smartphone,
+  Tag,
   UploadCloud,
   X,
 } from 'lucide-react';
@@ -12,11 +15,30 @@ import { useStore } from '../context/StoreContext';
 import { submitPartnerGame } from '../lib/communityApi';
 import { useFocusTrap } from '../lib/useFocusTrap';
 
+const GENRE_OPTIONS: Array<{ value: string; id: string; en: string }> = [
+  { value: 'Horor', id: 'Horor', en: 'Horror' },
+  { value: 'Aksi', id: 'Aksi', en: 'Action' },
+  { value: 'Balap', id: 'Balap', en: 'Racing' },
+  { value: 'Strategi', id: 'Strategi', en: 'Strategy' },
+  { value: 'Petualangan', id: 'Petualangan', en: 'Adventure' },
+  { value: 'Puzzle / Simulasi', id: 'Puzzle / Simulasi', en: 'Puzzle / Sim' },
+  { value: 'Lainnya', id: 'Lainnya', en: 'Other' },
+];
+
+const PRICE_PRESETS: Array<{ value: string; id: string; en: string }> = [
+  { value: 'Gratis', id: 'Gratis', en: 'Free' },
+  { value: 'Gratis + Donasi', id: 'Gratis + Donasi', en: 'Free + Tip' },
+];
+
 export const SubmitGameModal: React.FC = () => {
   const { submitModalOpen, setSubmitModalOpen, showToast, t } = useStore();
   const [title, setTitle] = useState('');
   const [studio, setStudio] = useState('');
   const [contactEmail, setContactEmail] = useState('');
+  const [genre, setGenre] = useState('Horor');
+  const [coverUrl, setCoverUrl] = useState('');
+  const [coverBroken, setCoverBroken] = useState(false);
+  const [priceLabel, setPriceLabel] = useState('Gratis');
   const [externalUrl, setExternalUrl] = useState('');
   const [supportUrl, setSupportUrl] = useState('');
   const [pitch, setPitch] = useState('');
@@ -34,10 +56,16 @@ export const SubmitGameModal: React.FC = () => {
     setTitle('');
     setStudio('');
     setContactEmail('');
+    setGenre('Horor');
+    setCoverUrl('');
+    setCoverBroken(false);
+    setPriceLabel('Gratis');
     setExternalUrl('');
     setSupportUrl('');
     setPitch('');
     setWebsite('');
+    setDeviceOpt('desktop');
+    setFormat('external');
     setError('');
     setSubmitModalOpen(false);
   };
@@ -54,9 +82,21 @@ export const SubmitGameModal: React.FC = () => {
 
   if (!submitModalOpen) return null;
 
+  const trimmedCover = coverUrl.trim();
+  const hasHttpCover = /^https?:\/\//i.test(trimmedCover);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || submitting) return;
+    if (trimmedCover && !hasHttpCover) {
+      setError(
+        t(
+          'URL gambar cover harus diawali https:// atau http://',
+          'Cover image URL must start with https:// or http://'
+        )
+      );
+      return;
+    }
     setSubmitting(true);
     setError('');
     const res = await submitPartnerGame({
@@ -67,6 +107,9 @@ export const SubmitGameModal: React.FC = () => {
       deviceOptimization: deviceOpt,
       externalUrl: externalUrl.trim(),
       supportUrl: supportUrl.trim(),
+      coverUrl: trimmedCover,
+      genre: genre || 'Indie',
+      priceLabel: priceLabel.trim() || 'Gratis',
       enableOnSiteBuy: Boolean(supportUrl.trim()),
       pitch: pitch.trim(),
       website,
@@ -77,23 +120,23 @@ export const SubmitGameModal: React.FC = () => {
       return;
     }
     setSubmittedId(res.id);
-    showToast(`"${title}" terkirim.`);
+    showToast(t(`"${title}" terkirim.`, `"${title}" submitted.`));
   };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Kirim game kamu"
+      aria-label={t('Kirim game kamu', 'Submit your game')}
       onClick={resetAndClose}
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-4"
     >
       <div
         ref={panelRef}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-garis/60 bg-malam shadow-2xl"
+        className="wi-pop-in max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-garis/60 bg-malam shadow-2xl"
       >
-        <div className="flex items-center justify-between bg-kayu px-5 py-3.5">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-garis/40 bg-kayu px-5 py-3.5">
           <div className="flex items-center gap-2">
             <UploadCloud className="h-4 w-4 text-lampu" />
             <h2 className="text-[16px] font-semibold text-krem">
@@ -101,8 +144,9 @@ export const SubmitGameModal: React.FC = () => {
             </h2>
           </div>
           <button
+            type="button"
             onClick={resetAndClose}
-            aria-label="Tutup"
+            aria-label={t('Tutup', 'Close')}
             className="flex h-10 w-10 items-center justify-center rounded-full text-redup hover:bg-panel hover:text-krem"
           >
             <X className="h-5 w-5" />
@@ -114,24 +158,30 @@ export const SubmitGameModal: React.FC = () => {
             <div className="rounded-xl bg-panel p-6 text-center">
               <CheckCircle2 className="mx-auto h-11 w-11 text-[#59bf40]" />
               <h3 className="mt-3 text-[18px] font-semibold text-krem">
-                Game kamu terkirim{submittedId > 0 ? ` (#${submittedId})` : ''}
+                {t('Game kamu terkirim', 'Your game is submitted')}
+                {submittedId > 0 ? ` (#${submittedId})` : ''}
               </h3>
               <p className="mt-2 text-[14px] text-teks">
-                <strong>{title}</strong> sudah tersimpan dan akan kami tinjau. Terima kasih!
+                <strong>{title}</strong>{' '}
+                {t(
+                  'sudah tersimpan dan akan kami tinjau. Terima kasih!',
+                  'has been saved and will be reviewed shortly. Thank you!'
+                )}
               </p>
               <button
+                type="button"
                 onClick={resetAndClose}
                 className="btn-2 mt-5 h-10 rounded-full px-5 text-[14px] font-semibold"
               >
-                Tutup
+                {t('Tutup', 'Close')}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <p className="text-[13px] leading-relaxed text-teks">
                 {t(
-                  'Ceritakan game kamu. Kalau cocok, kami tampilkan di WarungIndie beserta halaman studio dan tautan dukunganmu.',
-                  'Tell us about your indie game. Approved entries are showcased on WarungIndie with your studio link and support URL.'
+                  'Ceritakan game kamu. Kalau cocok, kami tampilkan di WarungIndie beserta cover, studio, dan tautan dukunganmu.',
+                  'Tell us about your indie game. Approved entries are showcased on WarungIndie with your cover art, studio link, and support URL.'
                 )}
               </p>
 
@@ -150,36 +200,71 @@ export const SubmitGameModal: React.FC = () => {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    Judul Game *
+                    {t('Judul Game *', 'Game Title *')}
                   </label>
                   <input
                     required
+                    maxLength={120}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Contoh: Pos Kamling 03:00"
+                    placeholder={t('Contoh: Pos Kamling 03:00', 'e.g. Night Watch 03:00')}
                     className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    Nama Studio / Developer
+                    {t('Nama Studio / Developer', 'Studio / Developer Name')}
                   </label>
                   <input
+                    maxLength={100}
                     value={studio}
                     onChange={(e) => setStudio(e.target.value)}
-                    placeholder="Contoh: Studio Angkringan"
+                    placeholder={t('Contoh: Studio Angkringan', 'e.g. Studio Angkringan')}
                     className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                   />
+                </div>
+              </div>
+
+              {/* Genre pills */}
+              <div>
+                <span className="mb-1.5 block text-[13px] font-semibold text-redup">
+                  {t('Genre Game', 'Game Genre')}
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-label={t('Pilih genre game', 'Select game genre')}
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {GENRE_OPTIONS.map((opt) => {
+                    const active = genre === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setGenre(opt.value)}
+                        className={`min-h-[40px] rounded-full border px-3.5 text-[13px] font-semibold transition sm:min-h-[34px] ${
+                          active
+                            ? 'border-lampu bg-lampu text-[#1c1305]'
+                            : 'border-garis/50 bg-panel text-teks hover:border-lampu/50 hover:text-krem'
+                        }`}
+                      >
+                        {t(opt.id, opt.en)}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    Email / Kontak Developer
+                    {t('Email / Kontak Developer', 'Developer Email / Contact')}
                   </label>
                   <input
                     type="email"
+                    maxLength={120}
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="halo@studiokamu.com"
@@ -188,16 +273,16 @@ export const SubmitGameModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    Optimalisasi Perangkat
+                    {t('Optimalisasi Perangkat', 'Device Optimization')}
                   </label>
                   <div className="grid grid-cols-2 gap-1.5 text-[13px]">
                     <button
                       type="button"
                       onClick={() => setDeviceOpt('desktop')}
-                      className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 font-semibold ${
+                      className={`inline-flex h-10 items-center justify-center gap-1 rounded-lg font-semibold ${
                         deviceOpt === 'desktop'
                           ? 'bg-lampu text-[#1c1305]'
-                          : 'bg-panel text-redup'
+                          : 'bg-panel text-redup hover:text-krem'
                       }`}
                     >
                       <Monitor className="h-3.5 w-3.5" />
@@ -206,10 +291,10 @@ export const SubmitGameModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setDeviceOpt('mobile')}
-                      className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 font-semibold ${
+                      className={`inline-flex h-10 items-center justify-center gap-1 rounded-lg font-semibold ${
                         deviceOpt === 'mobile'
                           ? 'bg-[#7ee868] text-kayu'
-                          : 'bg-panel text-redup'
+                          : 'bg-panel text-redup hover:text-krem'
                       }`}
                     >
                       <Smartphone className="h-3.5 w-3.5" />
@@ -219,45 +304,77 @@ export const SubmitGameModal: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-redup">
-                  Game dimainkan di mana?
-                </label>
-                <div className="grid grid-cols-2 gap-2 text-[13px]">
-                  <button
-                    type="button"
-                    onClick={() => setFormat('external')}
-                    className={`flex flex-col items-center gap-1 rounded-xl p-2.5 text-center font-semibold transition ${
-                      format === 'external'
-                        ? 'bg-lampu text-[#1c1305]'
-                        : 'bg-panel text-redup hover:text-krem'
-                    }`}
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    Di situsku
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormat('web')}
-                    className={`flex flex-col items-center gap-1 rounded-xl p-2.5 text-center font-semibold transition ${
-                      format === 'web'
-                        ? 'bg-lampu text-[#1c1305]'
-                        : 'bg-panel text-redup hover:text-krem'
-                    }`}
-                  >
-                    <Globe className="h-4 w-4" />
-                    Di WarungIndie
-                  </button>
+              {/* Distribution mode & Price Label */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[13px] font-semibold text-redup">
+                    {t('Game dimainkan di mana?', 'Where is it played?')}
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5 text-[13px]">
+                    <button
+                      type="button"
+                      onClick={() => setFormat('external')}
+                      className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg font-semibold transition ${
+                        format === 'external'
+                          ? 'bg-lampu text-[#1c1305]'
+                          : 'bg-panel text-redup hover:text-krem'
+                      }`}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {t('Di situsku', 'My site')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormat('web')}
+                      className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg font-semibold transition ${
+                        format === 'web'
+                          ? 'bg-lampu text-[#1c1305]'
+                          : 'bg-panel text-redup hover:text-krem'
+                      }`}
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      WarungIndie
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
+                    <label className="inline-flex items-center gap-1 text-[13px] font-semibold text-redup">
+                      <Tag className="h-3.5 w-3.5 text-lampu" />
+                      {t('Label Harga / Dukungan', 'Price / Support Label')}
+                    </label>
+                    <div className="flex flex-wrap gap-1">
+                      {PRICE_PRESETS.map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          onClick={() => setPriceLabel(preset.value)}
+                          className="rounded-md bg-panel px-2 py-0.5 text-[11px] font-semibold text-redup hover:bg-panel2 hover:text-krem"
+                        >
+                          {t(preset.id, preset.en)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    maxLength={40}
+                    value={priceLabel}
+                    onChange={(e) => setPriceLabel(e.target.value)}
+                    placeholder={t('Gratis / Rp 29.000 di Itch.io', 'Free / $4 on Itch.io')}
+                    className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    URL Game / Website Studio
+                    {t('URL Game / Website Studio', 'Game / Studio URL')}
                   </label>
                   <input
                     type="url"
+                    maxLength={300}
                     value={externalUrl}
                     onChange={(e) => setExternalUrl(e.target.value)}
                     placeholder="https://game.studiodomain.com"
@@ -266,10 +383,11 @@ export const SubmitGameModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    Link Dukungan / Beli (opsional)
+                    {t('Link Dukungan / Beli (opsional)', 'Support / Buy Link (optional)')}
                   </label>
                   <input
                     type="url"
+                    maxLength={300}
                     value={supportUrl}
                     onChange={(e) => setSupportUrl(e.target.value)}
                     placeholder="Saweria / Trakteer / Itch / Steam"
@@ -278,15 +396,75 @@ export const SubmitGameModal: React.FC = () => {
                 </div>
               </div>
 
+              {/* Cover URL + live 16:9 thumbnail preview */}
+              <div>
+                <label className="mb-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-redup">
+                  <ImageIcon className="h-3.5 w-3.5 text-lampu" />
+                  {t('URL Gambar Cover (Opsional, 16:9)', 'Cover Image URL (Optional, 16:9)')}
+                </label>
+                <input
+                  type="url"
+                  maxLength={320}
+                  value={coverUrl}
+                  onChange={(e) => {
+                    setCoverUrl(e.target.value);
+                    setCoverBroken(false);
+                  }}
+                  placeholder="https://cdn.studiokamu.com/cover-16x9.jpg"
+                  className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
+                />
+                {trimmedCover && (
+                  <div className="mt-2 overflow-hidden rounded-xl border border-garis/60 bg-kayu">
+                    {hasHttpCover && !coverBroken ? (
+                      <div className="relative aspect-video max-h-40 w-full overflow-hidden">
+                        <img
+                          src={trimmedCover}
+                          alt={t('Pratinjau cover game', 'Game cover preview')}
+                          referrerPolicy="no-referrer"
+                          onError={() => setCoverBroken(true)}
+                          className="h-full w-full object-cover"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-kayu/80 to-transparent" />
+                        <span className="pointer-events-none absolute top-2 left-2 rounded-full border border-garis/60 bg-kayu/85 px-2.5 py-0.5 text-[11px] font-semibold text-krem backdrop-blur-xs">
+                          {genre || 'Indie'}
+                        </span>
+                        <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-panel/90 px-2.5 py-0.5 text-[11px] font-bold text-lampu backdrop-blur-xs">
+                          {priceLabel.trim() || 'Gratis'}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2.5 bg-gradient-to-r from-panel to-kayu px-3 py-2.5 text-[12px] text-redup">
+                        <ImageOff className="h-4 w-4 shrink-0 text-lampu/80" />
+                        <span>
+                          {!hasHttpCover
+                            ? t(
+                                'Tautan cover harus diawali https:// atau http://.',
+                                'Cover URL must start with https:// or http://.'
+                              )
+                            : t(
+                                'Pratinjau gambar tidak dapat dimuat — pastikan tautan langsung ke file JPG/PNG/WebP.',
+                                'Image preview could not load — make sure it links directly to a JPG/PNG/WebP image.'
+                              )}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-redup">
-                  Deskripsi Singkat &amp; Genre
+                  {t('Deskripsi Singkat / Pitch', 'Short Pitch / Description')}
                 </label>
                 <textarea
                   rows={2}
+                  maxLength={600}
                   value={pitch}
                   onChange={(e) => setPitch(e.target.value)}
-                  placeholder="Ceritakan keunikan game kamu dalam 1–2 kalimat..."
+                  placeholder={t(
+                    'Ceritakan keunikan game kamu dalam 1–2 kalimat...',
+                    'Describe what makes your game special in 1–2 sentences...'
+                  )}
                   className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                 />
               </div>

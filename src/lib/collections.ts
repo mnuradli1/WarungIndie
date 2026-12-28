@@ -2,6 +2,8 @@ import { maxMinutes, suitsDevice, type Game } from '../types/game.ts';
 
 export type CatalogFilter =
   | 'all'
+  | 'horror'
+  | 'racing-strategy'
   | 'mobile'
   | 'desktop'
   | 'both'
@@ -22,6 +24,10 @@ export interface CuratedCollection {
   shortLabel: string;
   lang?: 'id' | 'en';
   customMatch?: (g: Game) => boolean;
+}
+
+export function isHorrorGame(g: Pick<Game, 'genres' | 'tags' | 'scareLevel'>): boolean {
+  return g.genres.some((x) => /horor|horror/i.test(x)) || g.scareLevel >= 3;
 }
 
 const is3DGame = (g: Game) =>
@@ -49,6 +55,13 @@ export const CATALOG_FILTERS: Array<{
   match: (g: Game) => boolean;
 }> = [
   { id: 'all', label: 'Semua', labelEn: 'All', match: () => true },
+  { id: 'horror', label: 'Horor', labelEn: 'Horror', match: isHorrorGame },
+  {
+    id: 'racing-strategy',
+    label: 'Balap & Strategi',
+    labelEn: 'Racing & Strategy',
+    match: (g) => g.genres.some((gn) => /Balap|Strategi|Pertahanan Menara|Arkade/i.test(gn)),
+  },
   { id: 'mobile', label: 'Cocok di HP', labelEn: 'Mobile-friendly', match: (g) => suitsDevice(g, 'mobile') },
   { id: 'desktop', label: 'Cocok di PC', labelEn: 'PC-friendly', match: (g) => suitsDevice(g, 'desktop') },
   { id: 'both', label: 'HP & PC', labelEn: 'Mobile & PC', match: (g) => Boolean(g.bothDevices) },

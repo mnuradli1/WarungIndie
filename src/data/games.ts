@@ -3855,7 +3855,7 @@ export const GAMES: Game[] = [
     screenshots: [
       { src: '/art/gema-bunker-belanda.jpg', caption: 'Key Art — Bunker beton kolonial gelap total yang hanya terlihat lewat gelombang Lidar/Sonar.', badge: 'KEY ART' },
       { src: '/screenshots/gema-bunker-belanda-1.jpg', caption: 'Periksa perangkat sebelum turun ke bunker.', badge: 'LAYAR AWAL' },
-      { src: '/screenshots/gema-bunker-belanda-2.jpg', caption: 'Pantulan gema memperlihatkan batas ruangan dan telepon lapangan.', badge: 'PANTULAN' },
+      { src: '/screenshots/gema-bunker-belanda-2.jpg', caption: 'Gema keras menampakkan barisan yang masih menunggu absen.', badge: 'PANTULAN' },
     ],
     taglineQuote: '“Kalau mau tahu dalamnya, jatuhkan batu. Jangan sampai batunya jatuh dekat kakimu.”',
     storySections: [

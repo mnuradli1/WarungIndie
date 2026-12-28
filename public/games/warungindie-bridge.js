@@ -878,6 +878,70 @@
         status = 'victory';
         unlock('jb2-clear');
       }
+    } else if (gameId === 'archipelago-wild-gp') {
+      var awSave = save || {};
+      var bestTimes = (awSave && typeof awSave.bestTimes === 'object' && awSave.bestTimes) || {};
+      var trackKeys = Object.keys(bestTimes).filter(function (k) { return Number(bestTimes[k]) > 0; });
+      var chapters = Array.isArray(awSave.completedChapters) ? awSave.completedChapters : [];
+      var animal = String(awSave.selectedAnimalId || '');
+      var hudVisible = Boolean(document.querySelector('.hud-root, .race-hud, [data-screen="hud"]'));
+      var resultsVisible = Boolean(document.querySelector('.results-overlay, [data-screen="results"]'));
+      clock = hudVisible ? 'RACE' : 'GP';
+      primaryLabel = 'Lintasan';
+      primaryValue = String(trackKeys.length) + '/5';
+      secondaryLabel = 'Satwa';
+      secondaryValue = animal ? animal.replace(/_/g, ' ') : 'Siap';
+      if (hudVisible) status = 'playing';
+      if (resultsVisible || trackKeys.length > 0 || chapters.length > 0) {
+        unlock('awgp-first-race');
+        if (resultsVisible) status = 'victory';
+      }
+      if (Number(bestTimes.bali_terraces) > 0 || chapters.indexOf(1) !== -1) {
+        unlock('awgp-gold-bali');
+      }
+      var isChariot = /kintamani_pack|cassowary_sulky|rooster_quartet/i.test(animal);
+      if (isChariot && (resultsVisible || trackKeys.length > 0 || chapters.length > 0)) {
+        unlock('awgp-chariot-master');
+      }
+      if (trackKeys.length >= 5 || chapters.length >= 5) {
+        unlock('awgp-grand-champion');
+      }
+    } else if (gameId === 'age-of-war-chronicles' || gameId === 'age-of-war-chronicles-2d') {
+      var is2d = gameId === 'age-of-war-chronicles-2d';
+      var aowRec = save || {};
+      var aow = window.__AOW__ || null;
+      var sim = aow && aow.sim ? aow.sim : null;
+      var hud = aow && aow.hud ? aow.hud : null;
+      var inBattle = Boolean(hud ? !hud.isTitleScreen : sim && sim.elapsed > 0);
+      var pAge = sim && sim.player ? Number(sim.player.ageIndex || 0) : 0;
+      var pGold = sim && sim.player ? Math.floor(Number(sim.player.gold || 0)) : 0;
+      var pHp = sim && sim.player ? Math.max(0, Math.floor(Number(sim.player.baseHp || 0))) : 0;
+      var ageNames = ['Stone', 'Castle', 'Renaissance', 'Industrial', 'Modern', 'Future'];
+      clock = inBattle ? (ageNames[pAge] || ('Era ' + (pAge + 1))) : (is2d ? '2D HD' : '3D');
+      primaryLabel = 'Emas';
+      primaryValue = inBattle ? String(pGold) : (String(aowRec.wins || 0) + ' Menang');
+      secondaryLabel = 'Markas';
+      secondaryValue = inBattle ? (String(pHp) + ' HP') : 'Siap';
+      if (inBattle) status = 'playing';
+      if (sim && sim.winner === 'player') status = 'victory';
+      else if (sim && sim.winner === 'enemy') status = 'gameover';
+
+      if (pAge >= 1 || Number(aowRec.wins || 0) >= 1) {
+        unlock(is2d ? 'aow2d-first-evolve' : 'aow-first-evolve');
+      }
+      var specUsed = Boolean(
+        (sim && sim.matchTelemetry && Number(sim.matchTelemetry.damageSpecials || 0) > 0) ||
+        (sim && sim.player && Number(sim.player.specialCooldown || 0) > 0)
+      );
+      if (specUsed) {
+        unlock(is2d ? 'aow2d-meteor-rain' : 'aow-meteor-strike');
+      }
+      if (pAge >= 5) {
+        unlock(is2d ? 'aow2d-future-titan' : 'aow-future-age');
+      }
+      if (Number(aowRec.insaneWins || 0) >= 1) {
+        unlock(is2d ? 'aow2d-insane-clear' : 'aow-insane-victory');
+      }
     }
 
     post({

@@ -6,12 +6,14 @@ import {
   Coffee,
   Dices,
   Flame,
+  Ghost,
   Heart,
   LayoutGrid,
   List,
   ListVideo,
   RotateCcw,
   Sparkles,
+  Swords,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { compareByNewest } from '../data/games';
@@ -19,6 +21,7 @@ import { GAME_DESCRIPTIONS_EN } from '../data/gamesEn';
 import {
   CATALOG_FILTERS,
   getCollectionGames,
+  isHorrorGame,
   matchCatalogFilter,
   type CatalogFilter,
   type CatalogSort,
@@ -106,7 +109,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     return baseGames
       .filter((g) => (collection ? true : matchCatalogFilter(filter, g)))
       .filter((g) => (onlyUnplayed ? (library[g.id]?.playtimeSeconds ?? 0) === 0 : true))
-      .filter((g) => (onlyScare5 ? g.scareLevel >= 5 : true))
+      .filter((g) => (onlyScare5 ? isHorrorGame(g) && g.scareLevel >= 5 : true))
       .filter((g) => (onlyWishlisted ? wishlist.includes(g.id) : true))
       .filter((g) =>
         [
@@ -247,8 +250,8 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           <h1 className="mt-0.5 font-papan text-[30px] leading-tight text-krem md:text-[40px]">
             {customPlaylist.title ||
               (customPlaylist.curator
-                ? t(`Rekomendasi horor dari ${customPlaylist.curator}`, `${customPlaylist.curator}’s horror picks`)
-                : t('Daftar horor pilihan', 'Custom horror playlist'))}
+                ? t(`Rekomendasi game dari ${customPlaylist.curator}`, `${customPlaylist.curator}’s game picks`)
+                : t('Daftar game pilihan', 'Custom game playlist'))}
           </h1>
         </div>
       )}
@@ -385,26 +388,50 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
       </div>
 
       <div className="sticky top-0 z-30 mt-3 mb-4 max-w-full overflow-x-hidden border-b border-panel2/70 bg-malam/95 py-1.5 backdrop-blur-md md:rounded-b-xl">
-        <div className="tanpa-gulir flex max-w-full items-center gap-2 overflow-x-auto py-0.5">
+        <div
+          role="group"
+          aria-label={t('Filter genre dan kategori', 'Genre and category filters')}
+          className="tanpa-gulir flex max-w-full items-center gap-2 overflow-x-auto overscroll-x-contain py-0.5"
+        >
           {CATALOG_FILTERS.map((f) => {
             const active = filter === f.id;
+            const isPrimaryGenre = f.id === 'horror' || f.id === 'racing-strategy';
+            const count = filterCounts[f.id] ?? 0;
             return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => handleSelectFilter(f.id)}
-                aria-pressed={active}
-                className={`h-10 shrink-0 rounded-full px-3.5 text-[13.5px] font-semibold transition sm:h-9 sm:px-4 sm:text-[14px] ${
-                  active
-                    ? 'bg-krem text-malam shadow-xs'
-                    : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
-                }`}
-              >
-                {lang === 'en' ? f.labelEn : f.label}{' '}
-                <span className={`tabular-nums ${active ? 'text-malam/70' : 'text-redup'}`}>
-                  ({filterCounts[f.id]})
-                </span>
-              </button>
+              <React.Fragment key={f.id}>
+                <button
+                  type="button"
+                  onClick={() => handleSelectFilter(f.id)}
+                  aria-pressed={active}
+                  className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13.5px] font-semibold transition sm:h-9 sm:px-4 sm:text-[14px] ${
+                    active
+                      ? 'bg-krem text-malam shadow-xs'
+                      : isPrimaryGenre
+                        ? 'border border-lampu/30 bg-panel text-krem hover:border-lampu/60 hover:bg-panel2 hover:text-lampu'
+                        : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
+                  }`}
+                >
+                  {f.id === 'horror' && (
+                    <Ghost
+                      className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-malam' : 'text-[#f0715b]'}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {f.id === 'racing-strategy' && (
+                    <Swords
+                      className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-malam' : 'text-lampu'}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{lang === 'en' ? f.labelEn : f.label}</span>
+                  <span className={`tabular-nums ${active ? 'text-malam/70' : 'text-redup'}`}>
+                    ({count})
+                  </span>
+                </button>
+                {f.id === 'racing-strategy' && (
+                  <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 bg-garis/55" />
+                )}
+              </React.Fragment>
             );
           })}
         </div>
@@ -412,7 +439,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         <div
           role="group"
           aria-label={t('Filter cepat', 'Quick filters')}
-          className="tanpa-gulir mt-1.5 flex items-center gap-1.5 overflow-x-auto border-t border-panel2/55 pt-1.5 pb-0.5"
+          className="tanpa-gulir mt-1.5 flex items-center gap-1.5 overflow-x-auto overscroll-x-contain border-t border-panel2/55 pt-1.5 pb-0.5"
         >
           <button
             type="button"

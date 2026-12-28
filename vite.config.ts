@@ -65,6 +65,57 @@ async function makeThumbs(outDir: string) {
         : copyFile(src, dest);
     })
   );
+
+  // Kartu OG WhatsApp / Discord / X otomatis 1200x630 per game (/og/<slug>.jpg)
+  const ogDir = path.join(outDir, 'og');
+  await mkdir(ogDir, { recursive: true });
+  await Promise.all(
+    PLAYABLE_GAMES.map(async (g) => {
+      const src = path.join(outDir, g.coverImage.replace(/^\//, ''));
+      const dest = path.join(ogDir, `${g.slug}.jpg`);
+      if (!sharp) {
+        await copyFile(src, dest).catch(() => {});
+        return;
+      }
+      const cleanTitle = esc(g.title.length > 36 ? `${g.title.slice(0, 35)}…` : g.title);
+      const genreText = esc(g.genres.slice(0, 2).join(' · '));
+      const metaLine = esc(`${genreText}  •  ${g.estimatedDuration}  •  ${g.developer}`);
+      const deviceText = g.bothDevices
+        ? 'MAIN GRATIS DI BROWSER · HP &amp; PC'
+        : g.deviceOptimization === 'mobile'
+          ? 'MAIN GRATIS DI BROWSER · OPTIMAL HP'
+          : 'MAIN GRATIS DI BROWSER · OPTIMAL PC';
+      const svgOverlay = Buffer.from(`<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ogGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a0e0c" stop-opacity="0.58"/>
+      <stop offset="36%" stop-color="#0a0e0c" stop-opacity="0.08"/>
+      <stop offset="68%" stop-color="#0a0e0c" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#0a0e0c" stop-opacity="0.94"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogGrad)"/>
+  <rect x="0" y="0" width="1200" height="8" fill="#f5b13d"/>
+  <g transform="translate(42,36)">
+    <rect width="232" height="46" rx="23" fill="#0a0e0c" fill-opacity="0.86" stroke="#f5b13d" stroke-opacity="0.65" stroke-width="2"/>
+    <circle cx="24" cy="23" r="7" fill="#f5b13d"/>
+    <text x="44" y="30" fill="#f3ead9" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="800" letter-spacing="1.2">WARUNG<tspan fill="#f5b13d">INDIE</tspan></text>
+  </g>
+  <g transform="translate(756,36)">
+    <rect width="402" height="46" rx="23" fill="#f5b13d"/>
+    <text x="201" y="29" text-anchor="middle" fill="#1c1305" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="800" letter-spacing="0.6">${deviceText}</text>
+  </g>
+  <text x="46" y="518" fill="#f3ead9" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="800">${cleanTitle}</text>
+  <text x="48" y="566" fill="#d8d1c2" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="600">${metaLine}</text>
+  <text x="1154" y="566" text-anchor="end" fill="#f5b13d" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700">warungindie.com</text>
+</svg>`);
+      await sharp(src)
+        .resize(1200, 630, { fit: 'cover' })
+        .composite([{ input: svgOverlay, top: 0, left: 0 }])
+        .jpeg({ quality: 84, mozjpeg: true })
+        .toFile(dest);
+    })
+  );
 }
 
 const BODY_STYLE = 'max-width:1140px;margin:0 auto;padding:24px 16px;line-height:1.6;color:#d8d1c2';
@@ -79,7 +130,7 @@ const studioLink = (s: StudioProfile) =>
   `<a style="${LINK_STYLE}" href="${urlForPage(`#studio/${s.slug}`)}">${esc(s.name)}</a>`;
 
 function primaryCollectionForGame(g: Game): CuratedCollection {
-  for (const slug of ['horor-3d-browser', 'cctv-dan-cerita', 'horor-indonesia', 'horor-hp']) {
+  for (const slug of ['balap-dan-strategi-3d', 'horor-3d-browser', 'cctv-dan-cerita', 'horor-indonesia', 'horor-hp']) {
     const col = CURATED_COLLECTIONS.find((c) => c.slug === slug);
     if (col && getCollectionGames(col, [g]).length > 0) return col;
   }
@@ -147,9 +198,9 @@ ${list(items.map((g) => `${gameLink(g)}: ${esc(g.shortDescription)}`))}
 const homeBody = (studios: StudioProfile[]) => {
   const faqs = buildHomeFaqs(PLAYABLE_GAMES.length);
   return `<main style="${BODY_STYLE}">
-<h1 style="font-size:28px;color:#f3ead9">WarungIndie: ${PLAYABLE_GAMES.length} Game Horor Indie Indonesia Gratis di Browser</h1>
-<p>Mainkan ${PLAYABLE_GAMES.length} game horor indie Indonesia gratis langsung di browser HP dan PC tanpa download atau install—mulai dari horor 3D WebGL2, CCTV pos ronda, found-phone, hingga cerita rakyat Nusantara.</p>
-<p lang="en">Play ${PLAYABLE_GAMES.length} free Indonesian indie horror games directly in your desktop or mobile browser with no download required.</p>
+<h1 style="font-size:28px;color:#f3ead9">WarungIndie: ${PLAYABLE_GAMES.length} Game Indie Indonesia Gratis di Browser</h1>
+<p>Mainkan ${PLAYABLE_GAMES.length} game indie Indonesia gratis langsung di browser HP dan PC tanpa download atau install—mulai dari horor 3D WebGL2, balapan satwa Nusantara, strategi lintas zaman 2D/3D, CCTV pos ronda, hingga found-phone.</p>
+<p lang="en">Play ${PLAYABLE_GAMES.length} free Indonesian indie games directly in your desktop or mobile browser with no download required.</p>
 <h2 style="color:#f3ead9">Koleksi Pilihan</h2>
 ${list(CURATED_COLLECTIONS.map(colLink))}
 <h2 style="color:#f3ead9">Studio Kreator</h2>
@@ -493,8 +544,8 @@ async function makePages(outDir: string) {
       const desc = esc(g.shortDescription);
       const url = SITE + urlForPage(`#game/${g.slug}`);
       const primaryCol = primaryCollectionForGame(g);
-      const imgUrl = `${SITE}${g.coverImage}`;
-      const imgAlt = esc(`${g.title} — game horor indie Indonesia di WarungIndie`);
+      const imgUrl = `${SITE}/og/${g.slug}.jpg`;
+      const imgAlt = esc(`${g.title} — game indie Indonesia gratis di WarungIndie`);
       const meta = `<link rel="canonical" href="${url}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="${SITE_NAME}" />
@@ -504,8 +555,8 @@ async function makePages(outDir: string) {
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${desc}" />
     <meta property="og:image" content="${imgUrl}" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="720" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="${imgAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title}" />
@@ -664,9 +715,9 @@ ${sitemapEntries.join('\n')}
     `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>WarungIndie — Rilis Game Horor Indie Indonesia</title>
+    <title>WarungIndie — Rilis Game Indie Indonesia</title>
     <link>${SITE}/</link>
-    <description>Katalog ${PLAYABLE_GAMES.length} game horor indie Indonesia yang bisa dimainkan gratis langsung di browser tanpa install.</description>
+    <description>Katalog ${PLAYABLE_GAMES.length} game indie Indonesia yang bisa dimainkan gratis langsung di browser tanpa install.</description>
     <language>id</language>
     <lastBuildDate>${pubNow}</lastBuildDate>
     <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml" />

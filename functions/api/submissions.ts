@@ -31,6 +31,10 @@ async function ensureTable(db: D1Database) {
         distribution_mode TEXT NOT NULL,
         device_optimization TEXT NOT NULL DEFAULT 'desktop',
         external_url TEXT NOT NULL DEFAULT '',
+        support_url TEXT NOT NULL DEFAULT '',
+        cover_url TEXT NOT NULL DEFAULT '',
+        genre TEXT NOT NULL DEFAULT 'Indie',
+        price_label TEXT NOT NULL DEFAULT 'Gratis',
         enable_onsite_buy INTEGER NOT NULL DEFAULT 1,
         pitch TEXT NOT NULL DEFAULT '',
         status TEXT NOT NULL DEFAULT 'pending',
@@ -39,13 +43,22 @@ async function ensureTable(db: D1Database) {
     )
     .run();
   const cols = await db.prepare(`PRAGMA table_info(partner_submissions)`).all<{ name: string }>();
-  if (!cols.results.some((c) => c.name === 'support_url')) {
-    await db
-      .prepare(`ALTER TABLE partner_submissions ADD COLUMN support_url TEXT NOT NULL DEFAULT ''`)
-      .run()
-      .catch((err) => {
-        if (!/duplicate column/i.test(String(err))) throw err;
-      });
+  const existingCols = new Set((cols.results || []).map((c) => c.name));
+  const migrations: Array<[string, string]> = [
+    ['support_url', `ALTER TABLE partner_submissions ADD COLUMN support_url TEXT NOT NULL DEFAULT ''`],
+    ['cover_url', `ALTER TABLE partner_submissions ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''`],
+    ['genre', `ALTER TABLE partner_submissions ADD COLUMN genre TEXT NOT NULL DEFAULT 'Indie'`],
+    ['price_label', `ALTER TABLE partner_submissions ADD COLUMN price_label TEXT NOT NULL DEFAULT 'Gratis'`],
+  ];
+  for (const [colName, sql] of migrations) {
+    if (!existingCols.has(colName)) {
+      await db
+        .prepare(sql)
+        .run()
+        .catch((err) => {
+          if (!/duplicate column/i.test(String(err))) throw err;
+        });
+    }
   }
   tableReady = true;
 }
@@ -66,7 +79,8 @@ export async function onRequestGet(context: EventContext) {
         .prepare(
           `SELECT id, title, studio, distribution_mode AS distributionMode,
                   device_optimization AS deviceOptimization, external_url AS externalUrl,
-                  support_url AS supportUrl, pitch, created_at AS createdAt
+                  support_url AS supportUrl, cover_url AS coverUrl,
+                  genre, price_label AS priceLabel, pitch, created_at AS createdAt
            FROM partner_submissions
            WHERE status = 'approved'
            ORDER BY created_at DESC
@@ -82,6 +96,9 @@ export async function onRequestGet(context: EventContext) {
         deviceOptimization: String(r.deviceOptimization || 'desktop'),
         externalUrl: String(r.externalUrl || ''),
         supportUrl: String(r.supportUrl || ''),
+        coverUrl: String(r.coverUrl || ''),
+        genre: String(r.genre || 'Indie'),
+        priceLabel: String(r.priceLabel || 'Gratis'),
         pitch: String(r.pitch || ''),
         createdAt: Number(r.createdAt || Date.now()),
       }));
@@ -94,7 +111,8 @@ export async function onRequestGet(context: EventContext) {
       .prepare(
         `SELECT id, title, studio, contact_email AS contactEmail, distribution_mode AS distributionMode,
                 device_optimization AS deviceOptimization, external_url AS externalUrl,
-                support_url AS supportUrl, enable_onsite_buy AS enableOnSiteBuy, pitch, status,
+                support_url AS supportUrl, cover_url AS coverUrl,
+                genre, price_label AS priceLabel, enable_onsite_buy AS enableOnSiteBuy, pitch, status,
                 created_at AS createdAt
          FROM partner_submissions
          ORDER BY created_at DESC
@@ -111,6 +129,9 @@ export async function onRequestGet(context: EventContext) {
       deviceOptimization: String(r.deviceOptimization || 'desktop'),
       externalUrl: String(r.externalUrl || ''),
       supportUrl: String(r.supportUrl || ''),
+      coverUrl: String(r.coverUrl || ''),
+      genre: String(r.genre || 'Indie'),
+      priceLabel: String(r.priceLabel || 'Gratis'),
       enableOnSiteBuy: Number(r.enableOnSiteBuy) === 1,
       pitch: String(r.pitch || ''),
       status: String(r.status || 'pending'),
@@ -153,6 +174,9 @@ export async function onRequestPost(context: EventContext) {
     const deviceOptimization = body.deviceOptimization === 'mobile' ? 'mobile' : 'desktop';
     const externalUrl = cleanStr(body.externalUrl, 300);
     const supportUrl = cleanStr(body.supportUrl, 300);
+    const coverUrl = cleanStr(body.coverUrl, 320);
+    const genre = cleanStr(body.genre, 40) || 'Indie';
+    const priceLabel = cleanStr(body.priceLabel, 40) || 'Gratis';
     const enableOnSiteBuy = body.enableOnSiteBuy === false ? 0 : 1;
     const pitch = cleanStr(body.pitch, 600);
 
@@ -165,14 +189,17 @@ export async function onRequestPost(context: EventContext) {
     if (supportUrl && !/^https?:\/\//i.test(supportUrl)) {
       return json({ ok: false, error: 'URL dukungan harus diawali https:// atau http://' }, 400, CORS_HEADERS);
     }
+    if (coverUrl && !/^https?:\/\//i.test(coverUrl)) {
+      return json({ ok: false, error: 'URL gambar cover harus diawali https:// atau http://' }, 400, CORS_HEADERS);
+    }
 
     await countHit(context, 'submission');
     const now = Date.now();
     const res = await db
       .prepare(
         `INSERT INTO partner_submissions
-         (title, studio, contact_email, distribution_mode, device_optimization, external_url, support_url, enable_onsite_buy, pitch, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
+         (title, studio, contact_email, distribution_mode, device_optimization, external_url, support_url, cover_url, genre, price_label, enable_onsite_buy, pitch, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
       )
       .bind(
         title,
@@ -182,6 +209,9 @@ export async function onRequestPost(context: EventContext) {
         deviceOptimization,
         externalUrl,
         supportUrl,
+        coverUrl,
+        genre,
+        priceLabel,
         enableOnSiteBuy,
         pitch,
         now
@@ -203,6 +233,9 @@ export async function onRequestPost(context: EventContext) {
           deviceOptimization,
           externalUrl,
           supportUrl,
+          coverUrl,
+          genre,
+          priceLabel,
           enableOnSiteBuy: enableOnSiteBuy === 1,
           pitch,
           status: 'pending',

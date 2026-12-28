@@ -43,7 +43,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { gameSummary } from '../data/gamesEn';
+import { gameSummary, genreLabel } from '../data/gamesEn';
 import { trackEvent } from '../lib/analytics';
 import { CURATED_COLLECTIONS, getCollectionGames } from '../lib/collections';
 import { checkGameCompatibility, computeReviewSentiment } from '../lib/compatibility';
@@ -69,12 +69,15 @@ import { studioSlug } from '../lib/studios';
 import { formatPlaytime, suggestGames } from '../lib/suggest';
 import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb, webpImg } from '../lib/thumb';
-import { suitsDevice, type GameReview } from '../types/game';
+import { suitsDevice, type Game, type GameReview } from '../types/game';
 import { AchievementList } from './AchievementList';
 import { CommentsSection } from './CommentsSection';
 import { ControlsList } from './ControlsList';
 import { GameCard } from './GameCard';
 import { GameLink } from './GameLink';
+
+const isHorror = (g: Pick<Game, 'genres' | 'scareLevel'>) =>
+  g.genres.some((x) => /horor|horror/i.test(x)) || g.scareLevel >= 3;
 
 const H2 = 'font-papan text-[24px] leading-tight text-krem md:text-[28px]';
 const INLINE_BAR_BTN =
@@ -706,6 +709,16 @@ export const GameDetailView: React.FC = () => {
     if (Math.abs(dx) > 45) move(dx < 0 ? 1 : -1);
   };
 
+  const horrorGame = isHorror(game);
+  const nonHorrorGenreLabel = (() => {
+    const primary = game.genres[0] ? genreLabel(game.genres[0], lang) : t('Arkade', 'Arcade');
+    const edition = game.tags.find((tg) => /^(2D|3D|2D HD)$/i.test(tg.trim()));
+    if (edition && !primary.toUpperCase().includes(edition.toUpperCase())) {
+      return `${primary} ${edition}`;
+    }
+    return primary;
+  })();
+
   const facts: Array<{ Icon: React.ElementType; text: string; badge?: string }> = [
     {
       Icon: onPc ? Monitor : Smartphone,
@@ -713,7 +726,9 @@ export const GameDetailView: React.FC = () => {
       badge: deviceOrientationBadge,
     },
     { Icon: Clock, text: game.estimatedDuration },
-    { Icon: Flame, text: t(`Tingkat seram ${game.scareLevel} dari 5`, `Scare level ${game.scareLevel} of 5`) },
+    horrorGame
+      ? { Icon: Flame, text: t(`Tingkat seram ${game.scareLevel} dari 5`, `Scare level ${game.scareLevel} of 5`) }
+      : { Icon: Gamepad2, text: nonHorrorGenreLabel },
     ...(plays > 0
       ? [{ Icon: Users, text: t(`Dimainkan ${plays} kali minggu ini`, `Played ${plays} times this week`) }]
       : []),
@@ -1495,9 +1510,13 @@ export const GameDetailView: React.FC = () => {
                     : 'bg-panel text-teks hover:bg-panel2 hover:text-krem'
                 }`}
               >
-                <Ghost className="h-4 w-4 shrink-0" />
+                {horrorGame ? (
+                  <Ghost className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Flame className="h-4 w-4 shrink-0" />
+                )}
                 <span>
-                  {t('Seram!', 'Scary!')}
+                  {horrorGame ? t('Seram!', 'Scary!') : t('Seru!', 'Awesome!')}
                   {reactions.scares > 0 ? ` · ${reactions.scares}` : ''}
                 </span>
               </button>

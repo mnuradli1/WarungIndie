@@ -2700,7 +2700,9 @@
         // Project the live counter and the wire seal in the same plane as the breakers.
         g.save();g.translate(mbX,mbY);g.scale(mbW/64,mbH/76);
         g.fillStyle=isCrit?'#ff9a85':'#b4fdd8';g.font='bold 12px monospace';g.textAlign='right';
-        g.fillText(Math.max(0,state.kwh).toFixed(1),51,25,29);
+        // Charge is a percentage here. The opened panel converts it to kWh.
+        g.fillText(Math.max(0,state.kwh).toFixed(1),47,25,25);
+        g.font='bold 7px monospace';g.fillText('%',52,25);
         g.fillStyle='#ffffff2b';g.fillRect(11,13,42,2);
         g.fillStyle='#d6d0b7';g.fillRect(9,33,45,6);
         g.fillStyle='#332b24';

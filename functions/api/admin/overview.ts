@@ -87,6 +87,7 @@ export async function onRequestGet(context: EventContext) {
     const today = new Date(now + WIB_OFFSET_MS).toISOString().slice(0, 10);
     const wibTodayStart = Date.parse(`${today}T00:00:00.000Z`) - WIB_OFFSET_MS;
     const sevenDaysAgo = now - 7 * DAY_MS;
+    const thirtyDaysAgo = now - 30 * DAY_MS;
     const fiveMinAgo = now - 5 * 60_000;
 
     const dayKeys: string[] = [];
@@ -110,6 +111,9 @@ export async function onRequestGet(context: EventContext) {
       bugsRow,
       topGamesRes,
       topPlayersRes,
+      deviceBreakdownRes,
+      retentionFunnelRes,
+      partnerClicksRow,
     ] = await Promise.all([
       db
         .prepare(
@@ -242,6 +246,86 @@ export async function onRequestGet(context: EventContext) {
           totalAchievements: number;
           totalPlaytimeSeconds: number;
         }>(),
+
+      db
+        .prepare(
+          `SELECT
+            COALESCE(NULLIF(LOWER(TRIM(COALESCE(device, ''))), ''), 'desktop') AS device,
+            COUNT(*) AS events,
+            COUNT(DISTINCT visitor_id) AS visitors,
+            SUM(CASE WHEN event_type IN ('play_web', 'click_external') THEN 1 ELSE 0 END) AS plays
+           FROM analytics_events
+           WHERE ts >= ?
+           GROUP BY COALESCE(NULLIF(LOWER(TRIM(COALESCE(device, ''))), ''), 'desktop')
+           ORDER BY visitors DESC, plays DESC`
+        )
+        .bind(thirtyDaysAgo)
+        .all<{
+          device: string;
+          events: number;
+          visitors: number;
+          plays: number;
+        }>(),
+
+      db
+        .prepare(
+          `SELECT
+            g.game_id AS gameId,
+            g.views AS views,
+            g.plays AS plays,
+            g.playtimeSeconds AS playtimeSeconds,
+            COALESCE(r.engagedVisitors1m, 0) AS engagedVisitors1m,
+            COALESCE(r.deepVisitors5m, 0) AS deepVisitors5m,
+            g.mobilePlays AS mobilePlays,
+            g.desktopPlays AS desktopPlays
+           FROM (
+             SELECT
+               game_id,
+               SUM(CASE WHEN event_type = 'view_game' THEN 1 ELSE 0 END) AS views,
+               SUM(CASE WHEN event_type IN ('play_web', 'click_external') THEN 1 ELSE 0 END) AS plays,
+               SUM(CASE WHEN event_type = 'playtime' THEN value_num ELSE 0 END) AS playtimeSeconds,
+               SUM(CASE WHEN event_type IN ('play_web', 'click_external') AND LOWER(TRIM(COALESCE(device, ''))) = 'mobile' THEN 1 ELSE 0 END) AS mobilePlays,
+               SUM(CASE WHEN event_type IN ('play_web', 'click_external') AND LOWER(TRIM(COALESCE(device, ''))) != 'mobile' THEN 1 ELSE 0 END) AS desktopPlays
+             FROM analytics_events
+             WHERE ts >= ? AND game_id != ''
+             GROUP BY game_id
+           ) g
+           LEFT JOIN (
+             SELECT
+               pv.game_id AS game_id,
+               SUM(CASE WHEN pv.sec >= 60 THEN 1 ELSE 0 END) AS engagedVisitors1m,
+               SUM(CASE WHEN pv.sec >= 300 THEN 1 ELSE 0 END) AS deepVisitors5m
+             FROM (
+               SELECT game_id, visitor_id, SUM(value_num) AS sec
+               FROM analytics_events
+               WHERE ts >= ? AND event_type = 'playtime' AND game_id != ''
+               GROUP BY game_id, visitor_id
+             ) pv
+             GROUP BY pv.game_id
+           ) r ON r.game_id = g.game_id
+           ORDER BY (g.plays * 3 + g.views) DESC, g.playtimeSeconds DESC
+           LIMIT 12`
+        )
+        .bind(thirtyDaysAgo, thirtyDaysAgo)
+        .all<{
+          gameId: string;
+          views: number;
+          plays: number;
+          playtimeSeconds: number;
+          engagedVisitors1m: number;
+          deepVisitors5m: number;
+          mobilePlays: number;
+          desktopPlays: number;
+        }>(),
+
+      db
+        .prepare(
+          `SELECT COUNT(*) AS cnt
+           FROM analytics_events
+           WHERE ts >= ? AND event_type = 'click_external' AND game_id LIKE 'partner-%'`
+        )
+        .bind(thirtyDaysAgo)
+        .first<{ cnt: number }>(),
     ]);
 
     const signupMap = new Map<string, number>();
@@ -263,6 +347,26 @@ export async function onRequestGet(context: EventContext) {
       totalAchievements: Number(r.totalAchievements ?? 0),
       totalPlaytimeSeconds: Number(r.totalPlaytimeSeconds ?? 0),
     }));
+
+    const deviceBreakdown30d = (deviceBreakdownRes.results || []).map((r) => ({
+      device: String(r.device || 'desktop'),
+      events: Number(r.events ?? 0),
+      visitors: Number(r.visitors ?? 0),
+      plays: Number(r.plays ?? 0),
+    }));
+
+    const retentionFunnel30d = (retentionFunnelRes.results || []).map((r) => ({
+      gameId: String(r.gameId),
+      views: Number(r.views ?? 0),
+      plays: Number(r.plays ?? 0),
+      playtimeSeconds: Number(r.playtimeSeconds ?? 0),
+      engagedVisitors1m: Number(r.engagedVisitors1m ?? 0),
+      deepVisitors5m: Number(r.deepVisitors5m ?? 0),
+      mobilePlays: Number(r.mobilePlays ?? 0),
+      desktopPlays: Number(r.desktopPlays ?? 0),
+    }));
+
+    const partnerClicks30d = Number(partnerClicksRow?.cnt ?? 0);
 
     return json({
       ok: true,
@@ -299,6 +403,9 @@ export async function onRequestGet(context: EventContext) {
       },
       topGames7d,
       topPlayers,
+      deviceBreakdown30d,
+      retentionFunnel30d,
+      partnerClicks30d,
     });
   } catch (err) {
     return serverError(err);

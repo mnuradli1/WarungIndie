@@ -245,6 +245,10 @@ button, a {
   transform: translateY(0);
 }
 
+/* Keep the entire 42px Back target usable during a notification's slide.
+   In Notes the banner lives in the reading column, outside this selector. */
+#phone-frame > #push-banner.reserve-back { left: 58px; }
+
 .push-banner.urgent {
   background: rgba(24, 9, 11, 0.97);
   border-color: rgba(212, 43, 53, 0.45);
@@ -2535,7 +2539,8 @@ html body #view-notes.active :is(#malam-note,#malam-dialogue){
   #phone-frame .app-header{height:39px}
   #phone-frame .hdr-back{height:35px}
   #haunt-strip{padding:4px 10px}
-  #push-banner{left:8px;right:auto;width:calc(50% - 16px);padding:6px;top:3px}
+  #phone-frame > #push-banner{left:8px;right:auto;width:calc(50% - 16px);padding:6px;top:3px}
+  #phone-frame > #push-banner.reserve-back{width:calc(50% - 66px)}
   body>aside[aria-hidden="true"]:has(>canvas:first-child + span){left:calc(50vw - var(--land-width)*.25)!important;width:calc(var(--land-width)*.5 - 18px)!important;font-size:11px!important}
   #view-lock .lock-inner{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:10dvh minmax(0,1fr);gap:5px 12px;align-items:center;padding:7px 14px}
   html body #view-lock.active .lock-top{height:auto;display:flex;flex-direction:row;justify-content:center;align-items:center;gap:8px;margin:0}

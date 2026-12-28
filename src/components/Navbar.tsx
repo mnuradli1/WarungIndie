@@ -42,6 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
     navigateStudio,
     navigateLibrary,
     navigateWishlist,
+    navigateProfile,
     openGameDetail,
     launchWebGame,
     launchRandomWebGame,
@@ -482,9 +483,21 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                         role="menuitem"
                         onClick={() => {
                           setUserMenuOpen(false);
+                          navigateProfile(user.username);
+                        }}
+                        className="mt-1 flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-semibold text-lampu hover:bg-panel hover:text-krem"
+                      >
+                        <Compass className="h-4 w-4 text-lampu" />
+                        {t('Profil Publik Saya', 'My Public Profile')}
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setUserMenuOpen(false);
                           navigateLibrary();
                         }}
-                        className="mt-1 flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-semibold text-teks hover:bg-panel hover:text-krem"
+                        className="flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-semibold text-teks hover:bg-panel hover:text-krem"
                       >
                         <Library className="h-4 w-4 text-lampu" />
                         {t('Profil & Pustaka', 'Profile & Library')}

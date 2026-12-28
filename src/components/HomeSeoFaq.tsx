@@ -28,8 +28,8 @@ export const HomeSeoFaq: React.FC = () => {
         </div>
         <p className="max-w-md text-[14px] text-redup">
           {t(
-            `Etalase ${games.length} game horor indie Indonesia gratis langsung di browser HP & PC tanpa download.`,
-            `A catalog of ${games.length} free Indonesian indie horror games playable directly in desktop and mobile browsers.`
+            `Etalase ${games.length} game indie Indonesia gratis (horor, balap 3D, strategi) langsung di browser HP & PC tanpa download.`,
+            `A catalog of ${games.length} free Indonesian indie games (horror, 3D racing, strategy) playable directly in desktop and mobile browsers.`
           )}
         </p>
       </div>

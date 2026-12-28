@@ -1140,6 +1140,7 @@
     });
     var target = $('view-' + viewName);
     if (target) target.classList.add('active');
+    dom.pushBanner.classList.toggle('reserve-back',!!target?.querySelector('.hdr-back'));
 
     if (viewName === 'home') {
       updateHomeHUD();

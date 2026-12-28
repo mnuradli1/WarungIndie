@@ -22,6 +22,9 @@ export interface PartnerSubmission {
   deviceOptimization: string;
   externalUrl: string;
   supportUrl?: string;
+  coverUrl?: string;
+  genre?: string;
+  priceLabel?: string;
   pitch: string;
   status: 'pending' | 'reviewed' | 'approved';
   createdAt: number;
@@ -101,6 +104,24 @@ export interface AdminReactionsResponse {
   rows: AdminReactionRow[];
 }
 
+export interface DeviceBreakdownRow {
+  device: string;
+  events: number;
+  visitors: number;
+  plays: number;
+}
+
+export interface GameRetentionRow {
+  gameId: string;
+  views: number;
+  plays: number;
+  playtimeSeconds: number;
+  engagedVisitors1m: number;
+  deepVisitors5m: number;
+  mobilePlays: number;
+  desktopPlays: number;
+}
+
 export interface AdminOverviewResponse {
   ok: true;
   generatedAt: number;
@@ -136,6 +157,9 @@ export interface AdminOverviewResponse {
   };
   topGames7d: Array<{ gameId: string; plays: number; views: number; playtimeSeconds: number }>;
   topPlayers: AdminGlobalLeader[];
+  deviceBreakdown30d?: DeviceBreakdownRow[];
+  retentionFunnel30d?: GameRetentionRow[];
+  partnerClicks30d?: number;
 }
 
 export interface AdminSystemResponse {

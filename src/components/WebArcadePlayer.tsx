@@ -12,6 +12,7 @@ import {
   Clock,
   Dices,
   ExternalLink,
+  Flame,
   Gamepad2,
   Ghost,
   HelpCircle,
@@ -53,9 +54,12 @@ import { ensureCleanGameServiceWorkers } from '../lib/swCleanup';
 import { thumb } from '../lib/thumb';
 import { isUiSoundEnabled, playSoftPop, setUiSoundEnabled } from '../lib/uiSound';
 import { useFocusTrap } from '../lib/useFocusTrap';
-import { suitsDevice } from '../types/game';
+import { suitsDevice, type Game } from '../types/game';
 import { AchievementList } from './AchievementList';
 import { ControlsList } from './ControlsList';
+
+const isHorror = (g: Pick<Game, 'genres' | 'scareLevel'>) =>
+  g.genres.some((x) => /horor|horror/i.test(x)) || g.scareLevel >= 3;
 
 const BAR_BUTTON =
   'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition';
@@ -67,6 +71,7 @@ export const WebArcadePlayer: React.FC = () => {
   const {
     games,
     library,
+    recentlyPlayed,
     activePlayerGameId,
     closeWebGame,
     switchWebGame,
@@ -109,6 +114,11 @@ export const WebArcadePlayer: React.FC = () => {
   const [fps, setFps] = useState(60);
   const [userReact, setUserReact] = useState<{ like?: boolean; scare?: boolean }>({});
   const [uiSfx, setUiSfx] = useState(() => isUiSoundEnabled());
+  const [pillDimmed, setPillDimmed] = useState(false);
+  const [pillWakeSeq, setPillWakeSeq] = useState(0);
+
+  const hideTopBar = isMobileDevice || immersive;
+  const showFloatingDock = hideTopBar || (isFullscreen && deviceClass !== 'desktop');
 
   const stageRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -304,14 +314,54 @@ export const WebArcadePlayer: React.FC = () => {
     if (helpOpen) setUiSfx(isUiSoundEnabled());
   }, [helpOpen]);
 
-  // Halaman di belakang game tidak ikut tergulir.
+  // Halaman di belakang game tidak ikut tergulir & cegah pull-to-refresh / overscroll saat bermain.
   useEffect(() => {
     if (!activePlayerGameId) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
     document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+    document.body.style.overscrollBehavior = 'none';
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
     };
   }, [activePlayerGameId]);
+
+  const wakeDockPill = useCallback(() => {
+    setPillDimmed(false);
+    setPillWakeSeq((n) => n + 1);
+  }, []);
+
+  // Auto-Fade Ghost Mode pada Floating Dock Pill saat bermain aktif agar layar lebih lega.
+  useEffect(() => {
+    setPillDimmed(false);
+    if (
+      !activePlayerGameId ||
+      !showFloatingDock ||
+      !iframeLoaded ||
+      dockOpen ||
+      switcherOpen ||
+      helpOpen ||
+      reportOpen
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => setPillDimmed(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [
+    activePlayerGameId,
+    showFloatingDock,
+    iframeLoaded,
+    dockOpen,
+    switcherOpen,
+    helpOpen,
+    reportOpen,
+    reloadKey,
+    pillWakeSeq,
+  ]);
 
   const lockLandscapeIfSupported = useCallback(async (): Promise<boolean> => {
     try {
@@ -455,8 +505,18 @@ export const WebArcadePlayer: React.FC = () => {
     );
   }, [game, games, library, deviceClass]);
 
+  const recentSwitchGames = useMemo(() => {
+    if (!game) return [];
+    return recentlyPlayed
+      .filter((entry) => entry.gameId !== game.id)
+      .map((entry) => games.find((g) => g.id === entry.gameId && Boolean(g.playUrl)))
+      .filter((g): g is Game => Boolean(g))
+      .slice(0, 3);
+  }, [game, recentlyPlayed, games]);
+
   if (!game || !game.playUrl) return null;
 
+  const horrorGame = isHorror(game);
   const clock = `${String(Math.floor(sessionSeconds / 60)).padStart(2, '0')}:${String(sessionSeconds % 60).padStart(2, '0')}`;
   const ach = getGameAchievementProgress(game.id);
   const telemetry = liveTelemetry?.gameId === game.id ? liveTelemetry : null;
@@ -465,8 +525,6 @@ export const WebArcadePlayer: React.FC = () => {
   const gameOrient = preferredOrientation(game);
   const orientBadge = orientationLabel(game, deviceClass, lang);
   const controlsHint = quickControlsHint(game, deviceClass, lang);
-  const hideTopBar = isMobileDevice || immersive;
-  const showFloatingDock = hideTopBar || (isFullscreen && deviceClass !== 'desktop');
   const showPcOnMobileWarn = isMobileDevice && !suitsDevice(game, 'mobile') && !warnClosed;
   const showOrientBanner =
     deviceClass === 'mobile' &&
@@ -500,10 +558,14 @@ export const WebArcadePlayer: React.FC = () => {
     showToast(
       undo
         ? kind === 'scare'
-          ? t('Tanda seram dibatalkan.', 'Scary rating removed.')
+          ? horrorGame
+            ? t('Tanda seram dibatalkan.', 'Scary rating removed.')
+            : t('Tanda seru dibatalkan.', 'Awesome rating removed.')
           : t('Tanda suka dibatalkan.', 'Like removed.')
         : kind === 'scare'
-          ? t('Ditandai seram!', 'Marked as scary!')
+          ? horrorGame
+            ? t('Ditandai seram!', 'Marked as scary!')
+            : t('Ditandai seru!', 'Marked as awesome!')
           : t('Terima kasih rekomendasinya!', 'Thanks for the like!')
     );
   };
@@ -731,11 +793,19 @@ export const WebArcadePlayer: React.FC = () => {
         {showFloatingDock && (
           <button
             type="button"
-            onClick={openDock}
+            onPointerDown={wakeDockPill}
+            onMouseEnter={wakeDockPill}
+            onFocus={wakeDockPill}
+            onClick={() => {
+              wakeDockPill();
+              openDock();
+            }}
             aria-expanded={dockOpen}
             aria-haspopup="dialog"
             aria-label={t('Buka menu cepat WarungIndie', 'Open WarungIndie quick menu')}
-            className={`absolute left-2.5 z-30 inline-flex h-9 items-center gap-1.5 rounded-full border border-garis/50 bg-kayu/80 px-3 text-[13px] font-bold text-krem shadow-lg backdrop-blur-md transition hover:border-lampu/60 hover:bg-kayu/95 active:scale-95 ${
+            className={`absolute left-2.5 z-30 inline-flex h-9 items-center gap-1.5 rounded-full border border-garis/50 bg-kayu/80 px-3 text-[13px] font-bold text-krem shadow-lg backdrop-blur-md transition duration-300 hover:border-lampu/60 hover:bg-kayu/95 active:scale-95 motion-reduce:transition-none ${
+              pillDimmed ? 'opacity-40 hover:opacity-100 focus-visible:opacity-100' : 'opacity-100'
+            } ${
               showPcOnMobileWarn ? 'top-2' : 'top-[max(0.5rem,env(safe-area-inset-top))]'
             }`}
           >
@@ -948,6 +1018,37 @@ export const WebArcadePlayer: React.FC = () => {
                 <span>{t('Ganti Game Cepat', 'Quick Switch Game')}</span>
               </button>
 
+              {recentSwitchGames.length > 0 && (
+                <div className="mb-2.5 rounded-2xl border border-garis/50 bg-kayu/60 px-3 py-2">
+                  <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-redup">
+                    {t('Terakhir dimainkan:', 'Recently played:')}
+                  </p>
+                  <div className="tanpa-gulir flex items-center gap-1.5 overflow-x-auto">
+                    {recentSwitchGames.map((rg) => (
+                      <button
+                        key={rg.id}
+                        type="button"
+                        onMouseEnter={() => prefetchGameUrl(rg.playUrl)}
+                        onFocus={() => prefetchGameUrl(rg.playUrl)}
+                        onClick={() => {
+                          setDockOpen(false);
+                          switchWebGame(rg.id);
+                        }}
+                        className="inline-flex min-h-10 max-w-[168px] shrink-0 items-center gap-1.5 rounded-full border border-garis/60 bg-panel2/90 py-1 pr-3 pl-1.5 text-[12px] font-semibold text-krem transition hover:border-lampu/60 hover:text-lampu active:scale-95"
+                      >
+                        <img
+                          src={thumb(rg.coverImage)}
+                          alt=""
+                          decoding="async"
+                          className="h-6 w-6 shrink-0 rounded-full bg-kayu object-cover"
+                        />
+                        <span className="truncate">{rg.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -1023,7 +1124,7 @@ export const WebArcadePlayer: React.FC = () => {
                   className={`${SHEET_ACTION} btn-2`}
                 >
                   <HelpCircle className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{t('Bantuan & Bug', 'Help & Bug')}</span>
+                  <span className="truncate">{t('Info & Bug', 'Help & Bug')}</span>
                 </button>
               </div>
 
@@ -1232,8 +1333,12 @@ export const WebArcadePlayer: React.FC = () => {
                         userReact.scare ? 'bg-cabe text-white shadow-md' : 'btn-2 text-krem'
                       }`}
                     >
-                      <Ghost className="h-4 w-4 shrink-0" />
-                      <span>{t('Seram!', 'Scary!')}</span>
+                      {horrorGame ? (
+                        <Ghost className="h-4 w-4 shrink-0" />
+                      ) : (
+                        <Flame className="h-4 w-4 shrink-0" />
+                      )}
+                      <span>{horrorGame ? t('Seram!', 'Scary!') : t('Seru!', 'Awesome!')}</span>
                       {(liveReactions[game.id]?.scares ?? 0) > 0 && (
                         <span
                           className={`text-[11px] tabular-nums ${
