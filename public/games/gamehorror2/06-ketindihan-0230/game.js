@@ -940,7 +940,7 @@
     E.hudMicDot.style.transform = '';
     setGameplayHUDVisible(true);
     document.title = S.hard ? '02:30 — MALAM JUMAT' : '02:30 — KETINDIHAN';
-    showCaption('02:30. matamu terbuka, tapi tubuhmu kaku. gerakkan jari pelan untuk bangun.', '', 5.0, 2);
+    showCaption('02:30. Cuma jariku yang bisa bergerak. Ketuk GERAK JARI, tunggu jeda, lalu ulangi.', '', 5.0, 2);
   }
 
   function setManualPause(on) {
@@ -1136,7 +1136,7 @@
     m.reach=M.max(0,m.reach-dt);
     var safe=S.mode==='playing'&&!S.paused&&!S.wake&&S.under.done&&!S.under.active&&
       !S.holdEyes&&!S.wardActive&&!S.winActive&&(S.entityState==='creeping'||S.entityState==='recoil');
-    motorBox.hidden=!(safe&&S.escapes>m.stage&&m.stage<2);
+    hudHidden(motorBox,!(safe&&S.escapes>m.stage&&m.stage<2));
     if(motorBox.hidden)return;
     if(!m.order.length){
       var foot=M.random()<.5?0:2;
@@ -1153,7 +1153,7 @@
     var interval=S.nightmare?1.45:1.96;
     motorBar.style.transform='translateX('+(beat/interval*100)+'%)';
     motorBox.classList.toggle('pulse-open',m.ready);
-    var text=(m.step+1)+'/'+m.order.length+' · '+(m.ready?'GERAK ':'Tunggu · ')+motorKeys[m.next].textContent;
+    var text=(m.step+1)+'/'+m.order.length+' · '+(m.ready?'KETUK ':'Tunggu · ')+motorKeys[m.next].textContent;
     if(motorCall.textContent!==text)motorCall.textContent=text;
     motorKeys.forEach(function(b,i){b.classList.toggle('ready',m.ready&&i===m.next);});
   }
@@ -1165,7 +1165,7 @@
       S.panic=M.min(96,S.panic+5);
       S.entityDist=M.min(.94,S.entityDist+.05);
       audio?.playMattressCreak(i-1,false);
-      showCaption(m.ready?'Bukan yang itu. Ada tangan lain di bawah kain. Ikuti yang menyala.':'Nadinya belum pas. Tunggu tulisan GERAK.', 'urgent',2,3);
+      showCaption(m.ready?'Bukan yang itu. Ada tangan lain di bawah kain. Ikuti yang menyala.':'Nadinya belum pas. Tunggu tulisan KETUK.', 'urgent',2,3);
       return;
     }
     m.last=i;m.step++;m.t=0;m.ready=false;m.reach=.64;
@@ -1220,7 +1220,7 @@
     var repeat = safe && m.phase === 'repeat';
     E.btnLeft.classList.toggle('recall', repeat);
     E.btnRight.classList.toggle('recall', repeat);
-    threadBox.hidden = !safe || (!m.ward && m.phase === 'idle');
+    hudHidden(threadBox,!safe || (!m.ward && m.phase === 'idle'));
     if (threadBox.hidden) return;
     var label = m.ward ? 'SIMPUL NENEK • terlindung 1×' :
       repeat ? 'ULANGI DENGAN PANAH  ' + m.step + '/' + m.pattern.length + ' • ' + M.ceil(m.time) + 's' :
@@ -1305,7 +1305,7 @@
     }
     updateHUD();
     E.btnFinger.classList.toggle('urgent',b.contact);
-    E.fingerSub.textContent=b.contact?'TARIK '+(b.grips+1)+'/'+b.need:b.withdraw?'lepas':'tunggu';
+    hudText(E.fingerSub,b.contact?'TARIK '+(b.grips+1)+'/'+b.need:b.withdraw?'lepas':'tunggu');
 
     if((b.grips>=b.need&&b.withdraw<=0)||b.progress>=1){
       b.done=true;b.active=false;b.contact=false;
@@ -1827,31 +1827,40 @@
     showCaption('beban berat menindih dadamu! tahan pejamkan mata lalu tap atur napas 3x pelan.', 'urgent', 5.0, 3);
   }
 
+  function hudText(node,value) {
+    var text=String(value);
+    if(node.textContent!==text)node.textContent=text;
+  }
+  function hudHidden(node,value) {
+    if(node.hidden!==value)node.hidden=value;
+  }
+
   function updateHUD() {
-    if(E.hudClock.textContent!==S.clockDisplay)E.hudClock.textContent = S.clockDisplay;
+    hudText(E.hudClock, S.clockDisplay);
     E.hudClock.classList.toggle('frozen', S.clockFrozen);
 
     var zoneLabel = S.lookX < -0.42 ? 'JENDELA' : (S.lookX > 0.42 ? 'LEMARI • JAM' : 'UJUNG KASUR');
-    if(E.hudZone.textContent!==zoneLabel)E.hudZone.textContent=zoneLabel;
+    hudText(E.hudZone, zoneLabel);
 
-    E.hudBpm.textContent = S.bpm;
+    hudText(E.hudBpm, S.bpm);
     window.Malam?.gauge?.(E.hudBpm, (S.bpm-55)/110);
     E.hudBpm.classList.toggle('high', S.bpm >= 120);
 
-    E.barNerve.parentNode.dataset.escapes = M.min(S.escapes, 2);
+    var track=E.barNerve.parentNode,escapes=String(M.min(S.escapes,2));
+    if(track.dataset.escapes!==escapes)track.dataset.escapes=escapes;
     E.barNerve.style.width = M.round(S.nerve) + '%';
-    if(E.valNerve.textContent!==E.barNerve.style.width)E.valNerve.textContent=E.barNerve.style.width;
+    hudText(E.valNerve, E.barNerve.style.width);
     E.fingerBar.style.width = M.round(S.nerve) + '%';
 
     E.barO2.style.width = M.round(S.o2) + '%';
     E.barO2.classList.toggle('low', S.o2 < 32);
-    E.valO2.textContent = M.round(S.o2);
+    hudText(E.valO2, M.round(S.o2));
 
     var showChest = S.entityState === 'chest_crush' || S.chest > 0.08;
-    E.chestRow.hidden = !showChest;
+    hudHidden(E.chestRow, !showChest);
     if (showChest) {
       E.barChest.style.width = M.round(S.chest * 100) + '%';
-      E.valChest.textContent = M.round(S.chest * 100) + '%';
+      hudText(E.valChest, M.round(S.chest * 100) + '%');
     }
 
     // Edge danger optical cues
@@ -1870,20 +1879,20 @@
     var crushNow = (S.entityState === 'chest_crush');
 
     E.btnEyes.classList.toggle('urgent', (stareDanger || crushNow) && !S.holdEyes);
-    E.eyesLabel.textContent = S.holdEyes ? 'TERPEJAM' : 'PEJAMKAN';
-    E.eyesSub.textContent = S.holdEyes ? 'lepas untuk buka' : (stareDanger ? 'tahan sekarang' : 'tahan');
+    hudText(E.eyesLabel, S.holdEyes ? 'TERPEJAM' : 'PEJAMKAN');
+    hudText(E.eyesSub, S.holdEyes ? 'lepas untuk buka' : (stareDanger ? 'tahan sekarang' : 'tahan'));
 
     E.btnFinger.classList.toggle('danger', stareDanger);
     var stiff = S.nerve >= nerveLimit();
     E.btnFinger.classList.toggle('locked', crushNow || stiff);
-    E.fingerSub.textContent = !motorBox.hidden?'gerak tubuh':stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : onExhale()?'GERAK +':'tap pelan');
+    if(!S.under?.active)hudText(E.fingerSub, !motorBox.hidden?'ikuti cahaya':stareDanger ? 'jangan gerak' : (crushNow ? 'kaku' : stiff ? 'tunggu tatapan' : S.elapsed - S.lastFingerTap < 0.34 ? 'jeda' : onExhale()?'GERAK +':'ketuk pelan'));
 
     E.btnBreath.classList.toggle('urgent', crushNow || S.o2 < 30);
     var breathReady=S.elapsed-S.lastBreathTap>=breathGap;
-    E.breathSub.textContent = crushNow ? (!breathReady?'jeda':'napas '+S.crushSteps+'/3') : rhythm?.listen>0?'jeda • ditiru':(S.o2 < 35 ? 'tarik udara' : !stiff&&onExhale()?'embus':S.entityState==='creeping'&&!S.exhaleKnown&&!stiff?'lalu gerak':'tenang');
+    hudText(E.breathSub, crushNow ? (!breathReady?'jeda':'napas '+S.crushSteps+'/3') : rhythm?.listen>0?'jeda • ditiru':(S.o2 < 35 ? 'tarik udara' : !stiff&&onExhale()?'embus':S.entityState==='creeping'&&!S.exhaleKnown&&!stiff?'lalu gerak':'tenang'));
 
     // Breathing rhythm ring during Chest Crush
-    E.breathGuide.hidden = !crushNow;
+    hudHidden(E.breathGuide, !crushNow);
     if (crushNow) {
       var phase=clamp((S.elapsed-S.lastBreathTap)/breathGap,0,1);
       var scale=W.NightOptions?.still||W.NightOptions?.gentle?1:.65+.35*phase*(2-phase);
@@ -1892,17 +1901,17 @@
       for (var d = 0; d < E.breathDots.length; d++) {
         E.breathDots[d].classList.toggle('done', d < S.crushSteps);
       }
-      E.breathGuideTxt.textContent = S.holdEyes
+      hudText(E.breathGuideTxt, S.holdEyes
         ? (breathReady?'NAPAS SEKARANG':'tunggu lingkaran penuh')+' ('+S.crushSteps+'/3)'
-        : 'tahan pejamkan mata + atur napas';
+        : 'tahan pejamkan mata + atur napas');
     }
 
     // Closed-eyelid subtle whisper
-    E.eyesCaption.hidden = !(S.lid > 0.86 && !crushNow);
+    hudHidden(E.eyesCaption, !(S.lid > 0.86 && !crushNow));
     if (S.lid > 0.86 && !crushNow) {
-      E.eyesCaption.textContent = S.entityState === 'staring'
+      hudText(E.eyesCaption, S.entityState === 'staring'
         ? 'dia masih menatap... tahan sebentar lagi'
-        : (S.o2 < 35 ? 'napasmu mulai menipis...' : 'gelap di balik kelopak mata...');
+        : (S.o2 < 35 ? 'napasmu mulai menipis...' : 'gelap di balik kelopak mata...'));
     }
 
     // Fade inner caption smoothly after duration

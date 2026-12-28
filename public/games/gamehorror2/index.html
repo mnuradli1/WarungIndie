@@ -289,48 +289,88 @@
       font-size: 12px;
     }
 
-    .medals-scroll {
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 2px;
+    /* The tray and the entry page share a fixed footer. Only the book scrolls. */
+    html:has(#modalMedals[open]) { overflow: hidden; }
+    #modalMedals {
+      width: min(810px, calc(100vw - 24px)); max-width:none; padding:0; height:614px;
+      max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+      margin:auto; border:1px solid #796449; color:#f6ecde;
+      background: radial-gradient(ellipse at 86% 0%,#2a201b,transparent 55%), #131110;
+      box-shadow: 0 20px 100px #0009; overscroll-behavior:contain;
     }
-
-    .medal-item {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      padding: 9px 10px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid #1e1e2a;
-      opacity: 0.62;
+    #modalMedals::backdrop { background:#040407e8; }
+    #modalMedals[open] {
+      display:grid; grid-template-columns: 52% 48%;
+      grid-template-rows:auto minmax(0,1fr) auto;
     }
-
-    .medal-item.unlocked {
-      opacity: 1;
-      background: rgba(52, 168, 110, 0.1);
-      border-color: rgba(52, 168, 110, 0.42);
+    #modalMedals header,#modalMedals footer {
+      display:flex; gap:12px; align-items:center; grid-column:1/-1; padding:8px 18px;
+      border-bottom:1px solid #473b31;
     }
-
-    .medal-ico {
-      font-size: 19px;
-      width: 28px;
-      text-align: center;
-      flex-shrink: 0;
+    #medals-heading,#medal-title { font:normal 27px/1.08 Georgia,serif; margin:0; }
+    #medalsSummary { color:#d5b985; font: 12px monospace; }
+    #modalMedals button,#medal-play {
+      -webkit-appearance:none; appearance:none; min-height:44px; border:1px solid transparent;
+      background:none; padding:0; color:inherit; cursor:pointer; font:inherit;
     }
-
-    .medal-name {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #f2eee6;
+    #modalMedals :focus-visible { outline:2px solid #fff5cc; outline-offset:-2px; }
+    #modalMedals #btnCloseMedals { min-width:44px; margin-left:auto; font:28px Georgia,serif; }
+    #medalsGrid {
+      display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-content:start; gap:3px;
+      padding:12px; background:repeating-linear-gradient(117deg,#0001,#0002 1px, transparent 2px),#121414;
+      overflow-y:auto; scrollbar-width:thin; overscroll-behavior:contain;
     }
-
-    .medal-desc {
-      font-size: 11px;
-      color: #9893a3;
-      line-height: 1.35;
+    #modalMedals .medal-item {
+      position:relative; width:100%; aspect-ratio:1.15;
+      display:flex; justify-content:center; align-items:center;
+      background:radial-gradient(ellipse,#080808 40%, #181a1a 72%);
+      box-shadow:0 1px 0 #34312e,inset 0 2px 5px #0007;
+    }
+    .medal-item svg { position:absolute; inset:6% 0 0; margin:auto; height:86%; }
+    .medal-item span { position:absolute; left:4px; bottom:4px; font:11px monospace; color:#beb9ac; }
+    #modalMedals .medal-item[aria-pressed=true] {
+      border-color:#eaba78; background:radial-gradient(ellipse,#100c0a,#472d20);
+    }
+    #modalMedals .medal-item:hover { border-color:#9f865e; }
+    #modalMedals .medal-item.unlocked span { color:#ffe0a9; }
+    #medal-detail {
+      text-align:center; padding:20px; overflow-y:auto; scrollbar-width:thin;
+      overscroll-behavior:contain; align-self:stretch;
+    }
+    #medal-seal { width:clamp(110px,18vw,166px); margin:auto; }
+    #medal-seal svg { display:block; }
+    #medal-state { color:#e2c194; font:11px/1.35 monospace; text-transform:uppercase; letter-spacing:.13em; margin:8px 0; }
+    #medal-desc { color:#eee2d2; font-size:15px; line-height:1.42; margin:10px 0; }
+    #medal-note { margin-top:14px; padding-top:10px; border-top:1px solid #695443; font:14px/1.5 system-ui; color:#cec2b1; }
+    #medal-note p { margin:0; }
+    #medal-note dl { margin:3px 0 0; display:grid; grid-template-columns:1fr auto; text-align:left; }
+    #medal-note dd { color:#f7d8a8; margin:0 0 0 6px; font:14px/1.5 monospace; }
+    #modalMedals footer { border:0; border-top:1px solid #473b31; padding-block:12px; justify-content:space-between; }
+    #modalMedals footer > * { padding:0 14px; display:flex; align-items:center; justify-content:center; text-decoration:none; font:600 14px system-ui; text-align:center; }
+    #modalMedals #btnModalShare { border-color:#76634a; color:#e0ccaf; }
+    #modalMedals #medal-play { background:#e1bf85; color:#190f0b; }
+    #modalMedals #medal-play:focus-visible { outline-color:#240807; outline-offset:-4px; }
+    @media(max-width:650px),(max-height:540px) {
+      #modalMedals { width:min(696px,calc(100vw - 12px)); height:354px; max-height:calc(100vh - 12px); max-height:calc(100dvh - 12px); }
+      #modalMedals[open] { grid-template-columns:50% 50%; }
+      #medalsGrid { grid-template-columns:repeat(5,minmax(0,1fr)); padding:5px; }
+      #modalMedals header,#modalMedals footer { gap:7px; padding:3px 8px; }
+      #medals-heading,#medal-title { font-size:22px; }
+      #modalMedals footer > * { padding:0 10px; font-size:13px; }
+      #medal-detail { padding:6px 10px; }
+      #medal-seal { display:none; }
+      #medal-state { margin:0 0 5px; }
+      #medal-desc,#medal-note { font-size:13px; line-height:1.36; margin:7px 0 0; }
+      #medal-note { padding-top:6px; }
+      .medal-item span { background:#0a0a0bca; font-size:10px; left:1px; bottom:1px; padding:0 2px; }
+      .medal-item svg { height:92%; inset:0; }
+    }
+    @media(max-width:520px) {
+      #modalMedals { width:min(406px,calc(100vw - 12px)); height:min(626px,calc(100vw * .7 + 338px)); }
+      #modalMedals[open] { grid-template-columns:100%; grid-template-rows:auto minmax(100px,max-content) minmax(136px,1fr) auto; }
+      #medalsGrid { max-height:42vh; max-height:42dvh; }
+      #modalMedals footer > * { padding:0 6px; font-size:12px; }
+      #medal-detail { min-height:136px; padding-top:11px; }
     }
 
     .pin-row {
@@ -744,6 +784,91 @@
       #pick-hook {font-size:clamp(12px,1.65vw,14px);line-height:1.35;min-height:0;margin:0 0 8px}
       .warning-bar {padding-block:0;max-width:none;justify-content:space-between}
     }
+    /* Keep the library in view beside saved stories, even before a player
+       earns the first medal. On touch widths either area has a direct link. */
+    #library{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+    #shelf{min-width:0;grid-row:1}
+    #locker,#pilihan{scroll-margin-top:10px}
+    #locker{min-width:0;padding:18px 16px 10px;text-align:left;
+      border:1px solid #493e2f;border-top:2px solid #b28a5f;
+      background:linear-gradient(155deg,#24201870,transparent 27%),#0f100f}
+    .locker-name{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:#eee0c4;font:24px/1.15 Georgia,serif}
+    .locker-name svg{color:#d5a874}
+    #locker .progress-card{display:block;border:none;background:none;max-width:none;margin:0;padding:0}
+    #locker .progress-head{font:12px/1.4 system-ui;color:#c9bdaa}
+    #locker .progress-head strong{color:#f1cc93}
+    #locker .progress-track{background:#343126;height:4px;margin:0 0 13px}
+    #locker .progress-fill{background:#deae75}
+    #locker .hub-action-row,#locker .night-options:first-child{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
+    #locker .hub-mini-btn{min-width:0;font:12px/1.34 system-ui;letter-spacing:0;white-space:normal;min-height:44px;padding:5px 7px;border-color:#473e34;color:#e8d9be;background:#191913}
+    #locker .hub-mini-btn:not(:disabled):hover{background:#2c261b;border-color:#cfa466}
+    #locker .archive-tools{display:block;border-bottom:1px solid #443729}
+    #locker .night-replay{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;font:13px/1.3 system-ui;margin:0}
+    #locker .night-replay>label{font-size:12px;gap:5px;color:#e3d3b4}
+    #locker #quality{font:13px system-ui;min-width:0;flex:1;color:#eddcb8;margin-top:2px}
+    #locker #cut-info{margin:9px 0 12px!important;font-size:12px!important;color:#bdb5a7!important}
+    #locker details:is(#thread,#patrol,#equipment){border-top:1px solid #40382f;border-bottom:none;font-size:13px;line-height:1.45;padding:0;margin:0}
+    #locker details:is(#thread,#patrol,#equipment)>summary{padding:11px 0;line-height:1.45;min-height:44px;align-content:center;cursor:pointer;color:#eddac1}
+    #locker summary::marker{color:#ca9962}
+    #locker #patrol figure{align-items:flex-start;flex-wrap:wrap;gap:8px}
+    #locker #patrol figure canvas{width:31%;max-width:108px}
+    #locker #patrol figcaption{flex:1 0 142px;line-height:1.5}
+    #locker #patrol :is(select,button,a),#locker #thread :is(button,a){max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+    #locker #thread-tabs,#locker #thread-choice{display:grid;grid-template-columns:1fr 1fr}
+    #locker #thread-tabs [aria-pressed=true]{color:#281a0b;background:#d3af7a}
+    #locker #mix-levels label{grid-template-columns:minmax(0,1fr) 40% 4ch;gap:6px}
+    #locker #voice-check select{width:100%}
+    #locker #origin-open{margin:8px 0 4px}
+    #locker #origin-open:disabled{color:#b9ae9c;background:none;border:1px dashed #493d31}
+    .library-link,.return-shelf{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:5px;text-decoration:none;color:#e5c293;font:13px/1.3 system-ui}
+    .library-link{margin:-10px 0 10px;border-bottom:1px solid #423931}
+    .library-link small{font:11px monospace;color:#cabfae}
+    .library-link:hover,.return-shelf:hover{color:#fff}
+    #shelf .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,283px),1fr));gap:16px}
+    #shelf .meta-row{flex-wrap:wrap;row-gap:6px}
+    #shelf .card-top{align-items:flex-start;flex-wrap:wrap;gap:6px}
+    #shelf .badges{flex-wrap:wrap}
+    #shelf .card h2{font-size:clamp(17px,1.5vw,21px);line-height:1.22;text-wrap:balance}
+    #shelf .card p{font:14px/1.54 system-ui;color:#c9c6c2}
+    #shelf .filter-bar{gap:7px;margin-bottom:14px}
+    #shelf .filter-pill{font:500 13px/1.24 system-ui;min-height:44px;padding:7px 10px;letter-spacing:0}
+    #shelf .filter-pill.active{color:#ffe2b5;border-color:#a77d4c;background:#271e13}
+    #shelf #randomPlay{font:600 13px system-ui;letter-spacing:0;margin-left:auto}
+    #locker :is(.night-replay,#equipment) input[type="checkbox"]{
+      appearance:none;border:1px solid #87745f;width:20px;height:20px;min-height:20px;
+      margin:0;display:grid;place-content:center;background:#0c0e0e;flex:none;cursor:pointer
+    }
+    #locker input[type="checkbox"]:checked::before{
+      content:"";width:10px;height:5px;transform:translateY(-1px) rotate(-45deg);
+      border-left:2px solid #f9c999;border-bottom:2px solid #f9c999
+    }
+    #locker input:disabled{opacity:.55}
+    #locker #equipment p{line-height:1.5}
+    #locker #equipment .controller-intro{border-top:1px dashed #645137;padding-top:11px;color:#dbccba}
+    @media(forced-colors:active){#locker :is(.night-replay,#equipment) input[type="checkbox"]{appearance:auto}}
+    #shelf .card:focus-visible{outline-offset:1px}
+    @media(min-width:1000px){
+      .shell{max-width:1310px}
+      #library{grid-template-columns:minmax(0,1fr) 295px;gap:24px}
+      #shelf{grid-column:1}
+      #locker{grid-column:2;grid-row:1}
+      .library-link,.return-shelf{display:none}
+      #shelf .filter-bar{margin-top:0;justify-content:flex-start}
+      #shelf .filter-pill{padding-inline:8px}
+    }
+    @media(max-width:999px){
+      #locker{width:100%;max-width:660px;justify-self:center}
+      #locker:target{grid-row:1}
+      #library:has(#locker:target) #shelf{grid-row:2}
+    }
+    @media(min-width:1000px) and (min-height:810px){
+      #locker:not(:has(details[open])){position:sticky;top:14px}
+    }
+    @media(max-width:699px){
+      #shelf .filter-bar{margin-top:0}
+      #shelf #genre{font-size:13px;color:#e7dfd2}
+      .library-link,.return-shelf{font-size:12px}
+    }
   </style>
   <link rel="manifest" href="./malam.webmanifest">
 </head>
@@ -798,9 +923,17 @@
       <button type="button" id="quiet-toggle" aria-pressed="false">Redam kejutan</button>
     </div>
 
+    <a class="library-link" href="#locker"><span>Arsip &amp; pengaturan →</span><small id="pocket-count">0 / 16 tamat</small></a>
+    <div id="library">
+    <aside id="locker" aria-labelledby="locker-name" tabindex="-1">
+    <h2 class="locker-name" id="locker-name">
+      <svg aria-hidden="true" width="25" height="23" viewBox="0 0 25 23" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 20V3H10L13 6H22V20ZM3 9H22M9 13H16M12 13V16"/></svg>
+      Arsip malam
+    </h2>
+    <a class="return-shelf" href="#pilihan">← Kembali ke daftar kisah</a>
     <section class="progress-card" aria-label="Progres Antologi">
       <div class="progress-head">
-        <span>PROGRES ANTOLOGI MALAM</span>
+        <span>Progres</span>
         <strong id="anthologyCount">0 / 16 DITAMATKAN</strong>
       </div>
       <div class="progress-track"><div class="progress-fill" id="anthologyFill"></div></div>
@@ -855,7 +988,7 @@
       <label><input type="checkbox" name="gentle"> Kurangi kejutan, gerakan dan kilatan</label>
       <label><input type="checkbox" name="left"> Tangan kiri untuk tombol aksi berpasangan</label>
       <label><input type="checkbox" name="subtitles" checked> Teks narasi</label>
-      <p>Gamepad standar · gunakan stik kiri atau tombol arah. Tahan untuk menggulir. A menekan atau menahan, B menutup dialog. Beberapa gerakan tetap perlu layar sentuh atau mouse.</p>
+      <p class="controller-intro">Pakai stik standar? Tekan Select untuk panduan tiap judul. Start menjeda atau melanjutkan. Tombol arah memilih. A menekan atau menahan, B kembali. Bidik dengan stik kanan dan tahan A untuk menggeser.</p>
       <button type="button" id="fullscreen" class="hub-mini-btn">Layar penuh</button>
       <button type="button" id="offline" class="hub-mini-btn">Simpan 16 game</button>
       <p id="diagnosis" role="status"></p>
@@ -878,14 +1011,16 @@
       <select aria-label="Pilih berkas" id="chapter"></select>
       <div id="pages"></div>
     </dialog>
+    </aside>
+    <div id="shelf">
     <nav class="filter-bar" id="pilihan" tabindex="-1" aria-label="Filter Kategori">
-      <button class="filter-pill active" data-filter="all" type="button">SEMUA (16)</button>
-      <button class="filter-pill" data-filter="party" type="button">PARTY (2–6 PEMAIN)</button>
-      <button class="filter-pill" data-filter="explore" type="button">EKSPLORASI & STEALTH</button>
-      <button class="filter-pill" data-filter="sim" type="button">SIMULASI & OS</button>
-      <button class="filter-pill" data-filter="psych" type="button">PSIKOLOGIS & RITUAL</button>
+      <button class="filter-pill active" data-filter="all" type="button">Semua (16)</button>
+      <button class="filter-pill" data-filter="party" type="button">Main bareng</button>
+      <button class="filter-pill" data-filter="explore" type="button">Eksplorasi</button>
+      <button class="filter-pill" data-filter="sim" type="button">Simulasi</button>
+      <button class="filter-pill" data-filter="psych" type="button">Psikologis</button>
       <select id="genre" aria-label="Kategori game"></select>
-      <button type="button" class="hub-mini-btn gold" id="randomPlay">MAIN ACAK ↗</button>
+      <button type="button" class="hub-mini-btn gold" id="randomPlay">Main acak ↗</button>
     </nav>
 
     <section class="grid" aria-label="Daftar 16 Game Horor">
@@ -1177,17 +1312,27 @@
       </div>
     </div>
 
-    <div class="hub-modal-bg" id="modalMedals">
-      <div class="hub-modal-box">
-        <div class="hub-modal-head">
-          <span>🏆 MEDALI NYALI ANTOLOGI</span>
-          <button type="button" class="hub-close-btn" id="btnCloseMedals">✕</button>
-        </div>
-        <div style="font-size:11.5px;color:#9a96a6;" id="medalsSummary">0 / 19 Medali Terbuka</div>
-        <div class="medals-scroll" id="medalsGrid"></div>
-        <button type="button" class="hub-mini-btn gold" id="btnModalShare" style="width:100%;padding:10px;">📸 SIMPAN KARTU ANTOLOGI (PNG)</button>
-      </div>
     </div>
+    </div>
+    <dialog id="modalMedals" aria-labelledby="medals-heading">
+      <header>
+        <h2 id="medals-heading">Medali nyali</h2>
+        <span id="medalsSummary"></span>
+        <button type="button" id="btnCloseMedals" aria-label="Tutup medali">×</button>
+      </header>
+      <div id="medalsGrid" role="group" aria-label="Pilih medali"></div>
+      <section id="medal-detail" aria-live="polite" aria-atomic="true">
+        <div id="medal-seal"></div>
+        <p id="medal-state"></p>
+        <h3 id="medal-title"></h3>
+        <p class="medal-desc" id="medal-desc"></p>
+        <div id="medal-note"></div>
+      </section>
+      <footer>
+        <button type="button" id="btnModalShare">Kartu antologi</button>
+        <a id="medal-play">Main</a>
+      </footer>
+    </dialog>
 
     <div class="hub-modal-bg" id="modalSecretPin">
       <div class="hub-modal-box">
@@ -1429,6 +1574,7 @@
         }
 
         document.getElementById("anthologyCount").textContent = clearedCount + " / 16 DITAMATKAN";
+        document.getElementById("pocket-count").textContent = clearedCount + " / 16 tamat";
         document.getElementById("anthologyFill").style.width = Math.round((clearedCount / 16) * 100) + "%";
       }
       refreshProgress();
@@ -1490,6 +1636,7 @@
   <script src="./shared/threads.js" defer></script>
   <script src="./shared/origin.js" defer></script>
   <script src="./shared/cover-art.js" defer></script>
+  <script src="./shared/medals.js" defer></script>
   <script src="./shared/hub-epilogue.js" defer></script>
 </body>
 </html>

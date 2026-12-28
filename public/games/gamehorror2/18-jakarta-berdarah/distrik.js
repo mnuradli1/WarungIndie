@@ -115,7 +115,7 @@ function districtLabel(title, sub, bg) {
   });
 }
 function setupDistricts() {
-  for (const site of districtSites) {
+  for (const site of cityStops) {
     const b = (site.b = shopRooms.get(lot(site.x, site.z)));
     b.district = site.key;
     b.room = site.name;
@@ -207,6 +207,7 @@ function districtInterior(site) {
     for (const a of A) {
       const x = a * 6.72,
         z = s * 6.4;
+      flat(p,indoorShadow,x,.214,z,8.35,7.83);
       box(p, metal, x, 4.555, z, 3.51, 0.131, 0.435);
       box(
         p,
@@ -522,6 +523,9 @@ function districtInterior(site) {
     signAt("PUMP 04", "EMERGENCY", 6.76, 2.933, 4.51, 3.44, PI);
     marker("pompa", 6.7, 4.155);
   }
+  if(site.ferry)ferryRoom(site,p,marker,signAt);
+  livedIn(site,p);
+  blockTrim(site,p);
   batch(p);
   freezeScenery(p);
 }
@@ -530,11 +534,11 @@ function resetDistricts(cp) {
   g.sheltered = 0;
   districtNow = null;
   districtClock = 0;
-  for (const site of districtSites) site.delay = 0;
+  for (const site of cityStops){site.delay=0;site.slide=0}
 }
 function districtVisual(t) {
   const v = camera.position;
-  for (const site of districtSites) {
+  for (const site of cityStops) {
     const d = (site.x - v.x) ** 2 + (site.z - v.z) ** 2;
     site.outer.visible = d < 2500;
     site.inner.visible = d < 1050;
@@ -548,6 +552,8 @@ function districtVisual(t) {
       }
     }
   }
+  localLight(t);
+  dockProps(t);
   if (districtNow?.key === "mrt" && !g.field.district?.daya) {
     indoorLamp.intensity = 2;
     ambient.intensity *= 0.22;
@@ -573,13 +579,14 @@ function districtRush(n, buta = false) {
 }
 function districtTick(dt) {
   const b = roomAt(g.x, g.z);
-  const s = b?.district ? districtSites.find((a) => a.b === b) : null;
+  const s = b?.district ? cityStops.find((a) => a.b === b) : null;
   const f = (g.field.district ??= {});
   if (districtNow !== s) {
     districtNow = s;
     districtClock = 0;
     if (s) {
-      if (!g.radio) radio(s.name + " · " + s.hint, 5);
+      if(s.ferry){note(districtTask(s.b),3);if(s.key==="garage"&&!f.garageA)s.delay=3}
+      else if (!g.radio) radio(s.name + " · " + s.hint, 5);
       if (s.key === "mal" && !f.rush) {
         f.rush = 1;
         districtRush(5);
@@ -597,6 +604,15 @@ function districtTick(dt) {
   }
   if (!s) return;
   s.delay = Math.max(0, s.delay - dt);
+  if(s.key==="hotel"&&f.hotelA&&s.slide<1){
+    if(!s.slide)foley("relay",.48,terrorPan(s.actions[1]),.87);
+    s.slide=Math.min(1,s.slide+dt*.81);
+  }
+  if(s.key==="garage"&&!f.garageA&&!s.delay){
+    s.delay=7;play("clang",.37,.77);g.noise=Math.max(g.noise,24);
+    for(const dt of [0,.54,1.08])foley("horn",.56,terrorPan(s.actions[0]),1,dt);
+    note("Car alarm · use or shoot the red switch southwest",3.2);
+  }
   if (s.key === "mrt" && !s.delay) {
     if (g.kick > 0.2 || g.dash || g.noise >= 40) districtClock = 1.8;
     else if (!g.sneak && g.bob !== s.lastBob) {
@@ -636,7 +652,7 @@ function districtAction() {
   if (g.hiding || g.climbing || g.shock || g.air) return null;
   const b = roomAt(g.x, g.z);
   if (!b?.district) return null;
-  const site = districtSites.find((s) => s.b === b);
+  const site = cityStops.find((s) => s.b === b);
   const item = site.actions.find(
     (a) =>
       Math.abs(g.y - a.y) < 0.3 &&
@@ -647,6 +663,7 @@ function districtAction() {
   return { label: districtLabels[item.id], run: () => useDistrict(site, item.id) };
 }
 function useDistrict(site, id) {
+  if(site.ferry)return ferryAction(site,id);
   const f = (g.field.district ??= {});
   if (["naik", "turun", "keluar", "peron"].includes(id)) {
   if (typeof escort !== "undefined" && escort) return note("Escort the survivor to Safe Camp 04 first");
@@ -757,7 +774,9 @@ function districtTask(b) {
   const key = b.district;
   if (Math.max(Math.abs(g.x - b.x), Math.abs(g.z - b.z)) > 12) return "Enter " + b.room;
   const f = g.field.district || {};
+  if(key==="harbor"&&!g.field.night.clues.market&&f.harborA)return "Find the ice parcel at Pasar Subuh";
   if (districtDone(key)) return g.y >= 4 ? "Return to lobby" : "Check the central crate";
+  if(ferryStops.some(s=>s.key===key))return districtLabels[key+(f[key+"A"]?"B":"A")]+(f[key+"A"]?" · northeast":" · southwest");
   switch (key) {
     case "mini":
       return f.alarm ? "Take supplies at checkout" : "Find the blue alarm panel";
@@ -790,10 +809,11 @@ function districtTask(b) {
   }
 }
 function districtLeads() {
-  return districtSites
+  return cityStops
     .filter((s) => s.key !== "mrt")
     .map(
       (s) =>
+        (s===ferryStops[0]?'<div class="leadLabel">The Last Ferry　/　'+ferryStops.filter(o=>districtDone(o.key)).length+' of 4</div>':"") +
         '<button data-go="b' +
         s.b.id +
         '" class="' +
@@ -830,7 +850,7 @@ function mapDistricts(c, big) {
   c.font = "bold 7px Arial";
   c.strokeStyle = "#0c191b";
   c.lineWidth = 2;
-  for (const s of districtSites) {
+  for (const s of cityStops) {
     if (!big && delta(s.x, s.z) > 43) continue;
     if (big) {
       const label = districtShort[s.key],

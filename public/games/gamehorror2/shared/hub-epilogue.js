@@ -49,12 +49,15 @@
     var epi = getEpilogueSave();
 
     var e1 = Array.isArray(d1.endings) ? d1.endings.length : 0;
-    var e3 = Array.isArray(d3.endings) ? d3.endings.length : (d3.endings ? Object.values(d3.endings).filter(Boolean).length : 0);
+    // A found ending can be a trap. Use the same victory rule as the shelf.
+    var e3 = Array.isArray(d3.endings)
+      ? d3.endings.some(function (v) { return v === 'escape' || v === 'archive'; })
+      : !!(d3.endings && (d3.endings.escape || d3.endings.archive));
 
     var w = {
       g01: (d1.wins || 0) > 0 || e1 > 0,
       g02: (d2.wins || 0) > 0 || (d2.nightmareWins || 0) > 0,
-      g03: (d3.wins || 0) > 0 || e3 > 0,
+      g03: (d3.wins || 0) > 0 || e3,
       g04: (d4.wins || 0) > 0 || (d4.extremeWins || 0) > 0,
       g05: (d5.escapes || 0) > 0,
       g06: (d6.escapes || 0) > 0,
@@ -80,26 +83,31 @@
       (d9.deaths || 0) + (d10.deaths || 0) + (d11.deaths || 0) + (d12.deaths || 0) +
       (d13.deaths || 0) + (d14.deaths || 0) + (d15.deaths || 0) + (d16.deaths || 0);
 
+    // Four chapters have no legacy "hard" counter. Recorded routes only
+    // receive a time on victory, including when a guest item was carried.
+    if (!anyHard) for (var i = 1; i <= 16; i++) {
+      if (NightMedals.records(i).some(function (r) { return r.hard; })) { anyHard = true; break; }
+    }
     var medals = [
-      { id: 'first', icon: '🕯️', name: 'Penyintas Pertama', desc: 'Tamatkan minimal 1 game di Antologi Malam 02:00.', ok: clearedCount >= 1 },
-      { id: 'm01', icon: '📱', name: 'Penghuni Kamar 07', desc: 'Bertahan hingga 04:30 di Kamar 07: Ketindihan.', ok: w.g01 },
-      { id: 'm02', icon: '⚡', name: 'Penjaga Token PLN', desc: 'Selamat di Kosan 02:00: Meteran Mati.', ok: w.g02 },
-      { id: 'm03', icon: '🔑', name: 'Detektif HP Raka', desc: 'Buka misteri HP Hilang: Kamar No. 7.', ok: w.g03 },
-      { id: 'm04', icon: '📹', name: 'Mata Elang Pos Ronda', desc: 'Selesaikan shift 05:00 di CCTV Pos Ronda.', ok: w.g04 },
-      { id: 'm05', icon: '🔦', name: 'Penakluk Gang Buntu', desc: 'Keluar ke Jalan Raya di Gang Buntu 02:00.', ok: w.g05 },
-      { id: 'm06', icon: '👁️', name: 'Kebal Ketindihan', desc: 'Bangun Subuh di Ketindihan 02:30.', ok: w.g06 },
-      { id: 'm07', icon: '📡', name: 'Telinga Tajam Bunker', desc: 'Lolos dengan 3 kunci di Gema: Bunker Belanda.', ok: w.g07 },
-      { id: 'm08', icon: '🏥', name: 'Pembajak Mata RSUD', desc: 'Nyalakan Lift Darurat di Sight-Jack: Bangsal 13.', ok: w.g08 },
-      { id: 'm09', icon: '🧪', name: 'Forensik Berdarah Dingin', desc: 'Segel jenazah yang benar di Shift Kamar Jenazah.', ok: w.g09 },
-      { id: 'm10', icon: '🔥', name: 'Raja Meja Lilin', desc: 'Menangkan taruhan di Meja Jelangkung.', ok: w.g10 },
-      { id: 'm11', icon: '🚆', name: 'Penumpang Terakhir', desc: 'Tarik rem darurat di Kereta Terakhir: Gerbong 06.', ok: w.g11 },
-      { id: 'm12', icon: '📻', name: 'Penyiar Tengah Malam', desc: 'Jaga pemancar sampai 04:30 di Siaran 99.6 FM.', ok: w.g12 },
-      { id: 'm13', icon: '🕯️', name: 'Lingkaran Tongkrongan', desc: 'Tangkap Yang Kesurupan di Lingkaran Lilin (2–6 Pemain).', ok: w.g13 },
-      { id: 'm14', icon: '🚗', name: 'Supir Alas Roban', desc: 'Tembus KM 10 tanpa tumbang di Alas Roban 01:00.', ok: w.g14 },
-      { id: 'm15', icon: '☕', name: 'Juragan Angkringan', desc: 'Selesaikan shift 04:30 di Angkringan 02:00.', ok: w.g15 },
-      { id: 'm16', icon: '🧸', name: 'Penakluk Boneka', desc: 'Siram air garam & akhiri ritual di Petak Umpet Boneka.', ok: w.g16 },
-      { id: 'hard', icon: '🩸', name: 'Nyali Malam Jumat Kliwon', desc: 'Tamatkan minimal 1 game dalam Mode Hard / Kliwon.', ok: anyHard },
-      { id: 'door00', icon: '🚪', name: 'Penjaga Pintu 00:00', desc: 'Buka dan selesaikan Epilog Rahasia Pintu 00:00.', ok: !!epi.completed }
+      { id: 'first', name: 'Masih di sini', desc: 'Selamat dari satu malam di antara enam belas kisah.', ok: clearedCount >= 1 },
+      { id: 'm01', name: 'Penghuni Kamar 07', desc: 'Bertahan di kamar sampai azan subuh pukul 04.30.', ok: w.g01 },
+      { id: 'm02', name: 'Sisa satu pulsa', desc: 'Jaga listrik kos dan lewati malam di depan kamar 05.', ok: w.g02 },
+      { id: 'm03', name: 'Nomor terakhir Raka', desc: 'Ungkap rahasia HP yang tertinggal di Kamar 07 dan keluar dengan selamat.', ok: w.g03 },
+      { id: 'm04', name: 'Tujuh pasang mata', desc: 'Jaga pos ronda sampai giliranmu selesai pukul 05.00.', ok: w.g04 },
+      { id: 'm05', name: 'Ujung gang', desc: 'Temukan jalan raya di balik gang yang terus berulang.', ok: w.g05 },
+      { id: 'm06', name: 'Napas pertama', desc: 'Lepaskan tindihan dan buka mata saat subuh.', ok: w.g06 },
+      { id: 'm07', name: 'Suara dari beton', desc: 'Bawa tiga kunci keluar dari bunker Belanda.', ok: w.g07 },
+      { id: 'm08', name: 'Mata pinjaman', desc: 'Nyalakan lift darurat dan tinggalkan Bangsal 13.', ok: w.g08 },
+      { id: 'm09', name: 'Segel dinas', desc: 'Buktikan identitas jenazah yang dicari dan segel lacinya.', ok: w.g09 },
+      { id: 'm10', name: 'Bilah terakhir', desc: 'Menangkan taruhan di meja Jelangkung.', ok: w.g10 },
+      { id: 'm11', name: 'Penumpang terakhir', desc: 'Tarik rem darurat di Gerbong 06 sebelum terlambat.', ok: w.g11 },
+      { id: 'm12', name: 'Salam penutup', desc: 'Jaga pemancar 99,6 FM sampai pukul 04.30.', ok: w.g12 },
+      { id: 'm13', name: 'Di dalam lingkaran', desc: 'Menangi permainan Lingkaran Lilin, sendirian atau bersama teman.', ok: w.g13 },
+      { id: 'm14', name: 'Lampu Pantura', desc: 'Bawa truk melewati kilometer sepuluh di Alas Roban.', ok: w.g14 },
+      { id: 'm15', name: 'Kopi menjelang pagi', desc: 'Layani tamu angkringan sampai pukul 04.30.', ok: w.g15 },
+      { id: 'm16', name: 'Simpul terurai', desc: 'Akhiri ritual petak umpet dengan air garam.', ok: w.g16 },
+      { id: 'hard', name: 'Malam Jumat Kliwon', desc: 'Tamatkan satu kisah di tingkat Sulit atau Mimpi buruk.', ok: anyHard },
+      { id: 'door00', name: 'Penjaga Pintu 00:00', desc: 'Temukan salah satu akhir di balik Pintu 00:00.', ok: !!epi.completed }
     ];
 
     var unlockedMedals = medals.filter(function (m) { return m.ok; }).length;
@@ -163,8 +171,6 @@
     var secretDesc = document.getElementById('secretDesc');
 
     var modalMedals = document.getElementById('modalMedals');
-    var medalsGrid = document.getElementById('medalsGrid');
-    var medalsSummary = document.getElementById('medalsSummary');
     var btnCloseMedals = document.getElementById('btnCloseMedals');
     var btnModalShare = document.getElementById('btnModalShare');
 
@@ -310,22 +316,7 @@
     }
 
     function openMedalsModal() {
-      var st = refreshUI();
-      if (!modalMedals || !medalsGrid) return;
-      medalsSummary.textContent = st.unlockedMedals + ' / ' + st.medals.length + ' Medali Terbuka • ' + st.clearedCount + '/16 Game Ditamatkan';
-      medalsGrid.innerHTML = '';
-      st.medals.forEach(function (m) {
-        var row = document.createElement('div');
-        row.className = 'medal-item' + (m.ok ? ' unlocked' : '');
-        row.innerHTML =
-          '<div class="medal-ico">' + (m.ok ? m.icon : '🔒') + '</div>' +
-          '<div class="medal-body">' +
-            '<div class="medal-name">' + m.name + '</div>' +
-            '<div class="medal-desc">' + m.desc + '</div>' +
-          '</div>';
-        medalsGrid.appendChild(row);
-      });
-      modalMedals.classList.add('open');
+      NightMedals.open(refreshUI());
     }
 
     function shareAnthologyCard() {
@@ -553,14 +544,17 @@
     if (btnMedals) btnMedals.addEventListener('click', openMedalsModal);
     if (btnShareAnthology) btnShareAnthology.addEventListener('click', shareAnthologyCard);
     if (btnModalShare) btnModalShare.addEventListener('click', function () {
-      modalMedals.classList.remove('open');
+      modalMedals.close();
       shareAnthologyCard();
     });
     if (btnCloseMedals) btnCloseMedals.addEventListener('click', function () {
-      modalMedals.classList.remove('open');
+      modalMedals.close();
     });
     if (modalMedals) modalMedals.addEventListener('click', function (e) {
-      if (e.target === modalMedals) modalMedals.classList.remove('open');
+      if (e.target === modalMedals) {
+        var r = modalMedals.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modalMedals.close();
+      }
     });
 
     if (cardSecret) {

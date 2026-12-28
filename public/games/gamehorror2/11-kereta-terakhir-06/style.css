@@ -345,7 +345,7 @@ html, body {
 /* ==================== STAGE CAPTIONS & OVERLAYS ==================== */
 .reflect-pill {
   position: absolute;
-  top: calc(56px + env(safe-area-inset-top, 0px));
+  top: calc(62px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 14;
@@ -558,7 +558,7 @@ html, body {
 #dispatch-ledger [data-depart]:disabled{text-decoration:line-through;color:#beb498}
 #departures .red-ink:not(:disabled){border-color:#d27d64;color:#febda4}
 .ticket-slots {display: grid;grid-template-columns:repeat(3,1fr);gap:6px;}
-.stage-wrap:has(.ticket-case:not([hidden])) .stage-caption { bottom: calc(205px + env(safe-area-inset-bottom,0px)); }
+.stage-wrap:has(.ticket-case:not([hidden])) .stage-caption { bottom: calc(216px + env(safe-area-inset-bottom,0px)); }
 .stage-wrap:has(.ticket-case:not([hidden]) #ticket-open[aria-expanded="true"]) .stage-caption { visibility: hidden; }
 
 .deck-grid {
@@ -1224,7 +1224,9 @@ html, body {
     gap: 4px;
   }
   .reflect-pill {
-    top: calc(48px + env(safe-area-inset-top, 0px));
+    padding: 1px 7px;
+    line-height: 1.1;
+    top: max(15.2%, 57px + env(safe-area-inset-top, 0px));
   }
   .gyro-recenter {
     top: calc(52px + env(safe-area-inset-top, 0px));
@@ -1371,7 +1373,7 @@ html, body {
   #stage-wrap { --panel:repeating-linear-gradient(0deg,#b09e7606 0 1px,transparent 1px 6px) }
   #stage-wrap :is(.edge-top,.edge-bottom,.edge-right,.edge-all) { right:calc(100% - var(--land-scene)) }
   #stage-wrap #stage-banner { inset:7px auto auto 6px; width:calc(var(--land-scene) - 12px) }
-  #reflect-indicator { left:calc(var(--land-scene)/2); top:24% }
+  #reflect-indicator { left:calc(var(--land-scene)/2); top:16.5% }
   #blackout-alert { right:auto; width:calc(var(--land-scene) - 36px) }
   #identity-check,#era-controls { max-height:calc(100dvh - 72px) }
   #ticket-case,#era-open { position:static; max-width:none; align-items:stretch }

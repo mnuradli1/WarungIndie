@@ -1232,6 +1232,14 @@ html, body {
 #hud-speed{position:relative}
 #hud-speed::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(110deg,#171816 0 1px,transparent 1px 5px),linear-gradient(90deg,#ffc570 var(--reading,0%),#ffffff26 0)}
 
+.brake-touch { display:none }
+@media (pointer:coarse) {
+  .brake-key { display:none }
+  .brake-touch { display:inline }
+  #btn-brake>span { font-size:10px; letter-spacing:0 }
+  #btn-brake small { letter-spacing:0 }
+}
+
 /* Landscape station */
 @media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3) {
   #stage-wrap {

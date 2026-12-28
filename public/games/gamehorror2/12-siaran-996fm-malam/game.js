@@ -462,7 +462,7 @@
         callerQueue: queue,
         activeCaller: null,
         nextCallerTimer: hard ? 9 : 12,
-        logMessage: 'hujan turun tipis di atas atap seng. tabung pemancar mulai hangat.',
+        logMessage: 'Di balik desis hujan, jaga 99.6 sampai jernih. Ada gelombang merah kedua? Putus telepon.',
         logClass: '',
 
         // Acoustic Glass Entity
@@ -1220,11 +1220,18 @@
         const hz=100+((e.clientX-box.left)*map.width/box.width-12)/.33;
         adjust(Math.round(hz/10)*10);
       };
+      let tuning=null;
       map.onpointerdown=e=>{
         if(!e.isPrimary||e.button!==0)return;
-        map.setPointerCapture(e.pointerId);point(e);
+        tuning=e.pointerId;
+        // A virtual pointer from the right stick cannot take native capture.
+        try{map.setPointerCapture(e.pointerId)}catch{}
+        point(e);
       };
-      map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))point(e);};
+      map.onpointermove=e=>{if(e.pointerId===tuning&&e.buttons)point(e);};
+      map.onpointerup=map.onpointercancel=map.onlostpointercapture=e=>{
+        if(e.pointerId===tuning)tuning=null;
+      };
       $('band-minus').onclick=()=>adjust(+$('notch').value-10);
       $('band-plus').onclick=()=>adjust(+$('notch').value+10);
       $('band-lock').onclick=()=>{

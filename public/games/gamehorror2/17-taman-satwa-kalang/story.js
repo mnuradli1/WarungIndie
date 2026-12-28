@@ -13,6 +13,7 @@ function effect(a) {
   play(a);
 }
 const badges = {
+  third17:["Third in Line", "Find the visitor left behind at the ticket bell"],
   firstKnock:["Two Knocks", "Secure a habitat before the animal wakes"],
   rollCall:["Roll Call", "Return three keeper IDs in one shift"],
   retrace17:["A Second Pair", "Lead a hunter away with eight borrowed footsteps"],
@@ -637,6 +638,8 @@ function journal(tab = 0, homeOnly = false) {
   } else if (tab === 1) {
     html +=
       "<p><b>01.56 · Voicemail</b><br>“It’s Ratri. They replaced our name tags with numbered collars. Photograph three collars. Tune the radio in the order you took the photos.”</p>";
+    if (run.route?.third17)
+      html+="<p><b>Under the ink</b><br>In the blue light, a boy stood where Ratri had been. He tapped his yellow band twice. When I looked down, I was doing it too.</p>";
     if (run.route?.nod17)
       html+="<p><b>At the gate</b><br>I raised my hand. Two short nods from Ratri, just like when we were little and the school gates were packed.</p>";
     if (run.ratriWarning)

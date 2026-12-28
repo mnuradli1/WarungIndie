@@ -294,14 +294,14 @@ function workKit(id,panel,loft,head,spine){
     }
   }
 }
-function castShape(id, low) {
-  const key = id * 2 + Number(low);
+function castShape(id, low, playerModel=false) {
+  const key = playerModel?'raka':id * 2 + Number(low);
   if (castMeshes.has(key)) return castMeshes.get(key);
   const male = id === 0 || id === 3,
     walker = id >= 3,
     doctor = id === 1,
     shoulder = male ? 0.204 : 0.182;
-  const coat = [0xb96825, 0x337b82, 0x48495f, 0x226144, 0x9b4652, 0xc18c39][id],
+  const coat = playerModel?0x343e43:[0xb96825, 0x337b82, 0x48495f, 0x226144, 0x9b4652, 0xc18c39][id],
     skin = [0xb37552, 0xce9575, 0xb57658, 0xb2785a, 0xb47c61, 0xd09978][id];
   const hair = id === 4 ? 0x776e6a : 0x251f20,
     dark = 0x25262b,
@@ -707,6 +707,15 @@ function castShape(id, low) {
     else
       for (let i = 0; i < 3; i++)
         panel(spine, 0x444947, 0.067, 1.353 - i * 0.01, 0.164, 0.056, 0.006, 0.002);
+  } else if (playerModel) {
+    panel(spine,0x191d20,0,1.188,.154,.018,.456,.013);
+    for(const s of [-1,1]){
+      panel(spine,0x282d27,.123*s,1.279,.128,.047,.39,.043,-s*.095);
+      panel(spine,0xc08b44,.123*s,1.308,.156,.052,.027,.018);
+      panel(spine,0x655545,.093*s,1.09,.143,.139,.105,.05);
+      for(let i=0;i<3;i++)panel(spine,0x282523,.093*s,1.055+i*.034,.132,.01,.056);
+    }
+    for(let i=0;i<2;i++)panel(spine,i?0xbf3622:0xece8da,-.071,1.363+i*.019,.165,.061,.019,.006);
   } else if (id === 3) {
     // Iwan wears a green courier shell with reflective shoulders.
     loft(
@@ -1022,6 +1031,11 @@ function castShape(id, low) {
         ],
         10,
       );
+  } else if(playerModel){
+    civilianFringe(loft,2,head,hair);
+    for(let i=-5;i<=5;i++){
+      panel(head,0x251e19,i*.014,1.575+Math.abs(i)*.008,.104-i*i*.0012,.019,.041,.017,-i*.089);
+    }
   } else if (id === 3) {
     loft(
       head,
@@ -1042,7 +1056,7 @@ function castShape(id, low) {
     if(id===1||id===2||id===5){
       civilianFringe(loft,id,head,hair);
     }
-    if(id===3){
+    if(id===3&&!playerModel){
       panel(head,0x97d798,0,1.731,.128,.052,.012,.006,.24);
       panel(head,0x97d798,0,1.718,.13,.035,.006,.006,.24);
     }
@@ -1109,11 +1123,11 @@ function castShape(id, low) {
   castMeshes.set(key, result);
   return result;
 }
-function survivor(look, walker = false) {
+function survivor(look, walker = false, playerModel=false) {
   const id = look + (walker ? 3 : 0),
     root = group(scene);
   root.scale.setScalar([1.015, 0.971, 0.986, 1, 0.945, 0.954][id]);
-  const form = castShape(id, true);
+  const form = castShape(id, !playerModel,playerModel);
   castMaterial ??= makeCastMaterial();
   const model = new T.SkinnedMesh(form.geo, castMaterial);
   root.add(model);

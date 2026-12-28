@@ -748,7 +748,7 @@
 
     aimBeamAtLocker(0);
     refreshUI();
-    setCaption(state.nightmare?'Pak Danu menelepon. “Dua bukti dulu. Periksa tubuhnya. Salah ikat, kamu yang menggantikan dia.”':'Pak Danu menelepon. “Satu sensor rusak. Cari dua bukti di loker yang sama. Periksa kulitnya setelah baca label.”', null, 7.0);
+    setCaption(state.nightmare?'Pak Danu menelepon. “Dua bukti dulu. Periksa tubuhnya. Salah ikat, kamu yang menggantikan dia.”':'Pak Danu berbisik, “Satu sensor rusak. Cari dua bukti di satu loker. Cek label dulu.”', null, 7.0);
     document.title = '00:00 — Kamar Jenazah';
 
     Audio.unlock();
@@ -764,33 +764,52 @@
   }
 
   // ==================== UI SYNC ====================
-  function clearEdges() {
-    elEdgeLeft.className = 'edge-cue edge-left';
-    elEdgeRight.className = 'edge-cue edge-right';
-    elEdgeTop.className = 'edge-cue edge-top';
+  function hudText(node,value) {
+    var text=String(value);
+    if(node.textContent!==text)node.textContent=text;
   }
+  function hudHidden(node,value) {
+    if(node.hidden!==value)node.hidden=value;
+  }
+  function hudDisabled(node,value) {
+    if(node.disabled!==value)node.disabled=value;
+  }
+
+  function hudClass(node,value) {
+    // Shared gamepad navigation owns its focus class between HUD refreshes.
+    if(node.classList.contains('pad-choice'))value+=' pad-choice';
+    if(node.className!==value)node.className=value;
+  }
+
+  function setEdge(active) {
+    elEdgeLeft.classList.toggle('active',active===elEdgeLeft);
+    elEdgeRight.classList.toggle('active',active===elEdgeRight);
+    elEdgeTop.classList.toggle('active',active===elEdgeTop);
+  }
+
+  function clearEdges() {setEdge(null);}
 
   function refreshUI() {
     if (state.phase !== 'playing') return;
     var lk = state.lockers[state.activeLocker];
     if (!lk) return;
 
-    elHudClock.textContent = formatShiftClock(state.shiftMinutes);
-    elHudZone.textContent = (state.viewMode === 'inspect' ? 'MEJA ' : 'LOKER ') + lk.code;
+    hudText(elHudClock, formatShiftClock(state.shiftMinutes));
+    hudText(elHudZone, (state.viewMode === 'inspect' ? 'MEJA ' : 'LOKER ') + lk.code);
 
     // Digital room thermostat display
     var tVal = state.roomTemp.toFixed(1) + '°C';
-    elHudTemp.textContent = tVal;
+    hudText(elHudTemp, tVal);
     window.Malam?.gauge?.(elHudTemp, (state.roomTemp+10)/11);
-    elHudTemp.className = 'hud-temp' +
-      (state.roomTemp > -1.0 ? ' hot' : state.roomTemp < -8.0 ? ' freeze' : '');
+    hudClass(elHudTemp, 'hud-temp' +
+      (state.roomTemp > -1.0 ? ' hot' : state.roomTemp < -8.0 ? ' freeze' : ''));
 
     var calmPct = Math.max(0, Math.round(state.calm));
-    elHudCalm.textContent = calmPct + '%';
-    elHudCalm.className = 'hud-calm' + (calmPct <= 35 ? ' low' : '');
+    hudText(elHudCalm, calmPct + '%');
+    hudClass(elHudCalm, 'hud-calm' + (calmPct <= 35 ? ' low' : ''));
 
     var clueN = state.discoveredClues.length;
-    elHudClues.textContent = clueN + '/3';
+    hudText(elHudClues, clueN + '/3');
     btnDossier.classList.toggle('has-clues', clueN > 0);
 
     // 6 Locker Plates
@@ -803,14 +822,14 @@
       tab.classList.toggle('has-anomaly', item.anomaliesFound.length > 0);
       tab.classList.toggle('banging', !!isBanging);
 
-      if(item.changed)pipEl.textContent='RM?';
+      if(item.changed)hudText(pipEl, 'RM?');
       else if (item.isEmpty && item.checkedTag) {
-        pipEl.textContent = state.foundDanuBadge ? 'id!' : 'kos';
+        hudText(pipEl, state.foundDanuBadge ? 'id!' : 'kos');
       } else {
         var p1 = item.checkedTag ? (item.tagAnomaly ? '!' : 'v') : '.';
         var p2 = item.checkedShroud ? (item.shroudAnomaly ? '!' : 'v') : '.';
         var p3 = item.checkedKamper ? (item.kamperAnomaly ? '!' : 'v') : '.';
-        pipEl.textContent = isBanging ? '!!!' : (p1 + p2 + p3);
+        hudText(pipEl, isBanging ? '!!!' : (p1 + p2 + p3));
       }
     }
 
@@ -818,125 +837,125 @@
     var isOpen = state.viewMode === 'inspect';
     var busy = !!state.scanAction;
 
-    elInspectStrip.hidden = !isOpen;
-    trace.hidden=!isOpen||busy||!lk.checkedTag||lk.isEmpty||!!state.bang;
-    slideButton.hidden=!lk.marked;
+    hudHidden(elInspectStrip, !isOpen);
+    hudHidden(trace, !isOpen||busy||!lk.checkedTag||lk.isEmpty||!!state.bang);
+    hudHidden(slideButton, !lk.marked);
     if(!trace.hidden)for(var ti=0;ti<3;ti++) {
       var zone=trace.children[ti];
       zone.classList.toggle('seen',!!lk.examined?.includes(ti));
       zone.classList.toggle('marked',!!lk.marked&&ti===state.traceZone);
     }
     if (isOpen) {
-      elInspectCode.textContent = 'LOKER ' + lk.code;
-      elInspectName.textContent = lk.isEmpty
+      hudText(elInspectCode, 'LOKER ' + lk.code);
+      hudText(elInspectName, lk.isEmpty
         ? 'laci kosong (cadangan)'
-        : (lk.checkedTag ? lk.name + ' (' + lk.rm + ')' : 'label belum diperiksa');
+        : (lk.checkedTag ? lk.name + ' (' + lk.rm + ')' : 'label belum diperiksa'));
       var waking = state.corpseEyeOpen && lk.isPossessed;
-      elInspectStat.textContent = waking
-        ? (state.shroudPeel > 0.35 ? 'MATA BERGERAK' : 'KAFAN MENGEJANG')
-        : (state.shroudPeel>.35 ? 'KAFAN TERSINGKAP' : 'TERBUKA');
-      elInspectStat.className = 'inspect-status' + (waking ? ' alert' : '');
+      if(!waking)hudText(elInspectStat, state.shroudPeel>.35?'KAFAN TERSINGKAP':'TERBUKA');
+      hudClass(elInspectStat, 'inspect-status' + (waking ? ' alert' : ''));
     }
 
     // Button 1: Open / Close Locker
-    icoDrawerOpen.hidden = isOpen;
-    icoDrawerClose.hidden = !isOpen;
-    lblDrawerMain.textContent = isOpen ? 'TUTUP LOKER' : 'BUKA LOKER';
+    hudHidden(icoDrawerOpen, isOpen);
+    hudHidden(icoDrawerClose, !isOpen);
+    hudText(lblDrawerMain, isOpen ? 'TUTUP LOKER' : 'BUKA LOKER');
     var wakingUrgent = isOpen && state.corpseEyeOpen && lk.isPossessed;
     if(wakingUrgent){
       var remaining=Math.max(0,(state.hardMode?4.4:5.8)-state.corpseWakeTimer);
-      elInspectStat.textContent='TUTUP • '+remaining.toFixed(1)+' dtk';
+      hudText(elInspectStat, 'TUTUP • '+remaining.toFixed(1)+' dtk');
     }
-    lblDrawerSub.textContent = wakingUrgent
+    hudText(lblDrawerSub, wakingUrgent
       ? 'tutup sekarang!'
-      : (busy&&isOpen ? 'batalkan tes' : isOpen ? 'dorong laci ' + lk.code : 'tarik laci ' + lk.code);
+      : (busy&&isOpen ? 'batalkan tes' : isOpen ? 'dorong laci ' + lk.code :
+        lk.changed?'cek gelang '+lk.code:lk.checkedTag?lk.code+' • '+lk.anomaliesFound.length+' bukti':'nomor ' + lk.code));
     btnToggleDraw.classList.toggle('urgent-close', wakingUrgent||!!(state.bang&&isOpen));
     // Let a player abandon the test when another locker bangs or the
     // body wakes. closeDrawer discards the scan before it awards evidence.
-    btnToggleDraw.disabled = busy&&!isOpen;
+    hudDisabled(btnToggleDraw, busy&&!isOpen);
 
     // Context Buttons 2 & 3
-    btnInspectVit.hidden = !isOpen;
-    btnKamper.hidden = !isOpen;
-    btnBraceLock.hidden = isOpen;
-    btnSeal.hidden = isOpen;
+    hudHidden(btnInspectVit, !isOpen);
+    hudHidden(btnKamper, !isOpen);
+    hudHidden(btnBraceLock, isOpen);
+    hudHidden(btnSeal, isOpen);
 
     if (isOpen) {
       // Inspect Vital / Peel Shroud
-      btnInspectVit.disabled = busy;
+      hudDisabled(btnInspectVit, busy);
       if (lk.isEmpty) {
-        lblVitalMain.textContent = 'CEK LACI';
-        lblVitalSub.textContent = lk.checkedTag ? 'sudah dicek' : 'periksa sudut';
-        btnInspectVit.className = 'tac-btn tac-cold' + (lk.checkedTag ? ' done-ok' : '');
+        hudText(lblVitalMain, 'CEK LACI');
+        hudText(lblVitalSub, lk.checkedTag ? 'sudah dicek' : 'periksa sudut');
+        hudClass(btnInspectVit, 'tac-btn tac-cold' + (lk.checkedTag ? ' done-ok' : ''));
       } else if (!lk.checkedTag) {
-        lblVitalMain.textContent = 'CEK LABEL';
-        lblVitalSub.textContent = 'suhu & tanda';
-        btnInspectVit.className = 'tac-btn tac-cold';
+        hudText(lblVitalMain, 'CEK LABEL');
+        hudText(lblVitalSub, 'suhu & tanda');
+        hudClass(btnInspectVit, 'tac-btn tac-cold');
       } else {
-        lblVitalMain.textContent = state.shroudPeel > 0.5 ? 'TUTUP KAFAN' : 'SINGKAP KAFAN';
-        lblVitalSub.textContent = lk.checkedShroud
+        hudText(lblVitalMain, state.shroudPeel > 0.5 ? 'TUTUP KAFAN' : 'SINGKAP KAFAN');
+        hudText(lblVitalSub, lk.checkedShroud
           ? (lk.shroudAnomaly ? 'anomali!' : 'wajah tenang')
-          : 'periksa wajah';
-        btnInspectVit.className = 'tac-btn tac-cold' +
-          (lk.checkedShroud ? (lk.shroudAnomaly ? ' done-anomaly' : ' done-ok') : '');
+          : 'periksa wajah');
+        hudClass(btnInspectVit, 'tac-btn tac-cold' +
+          (lk.checkedShroud ? (lk.shroudAnomaly ? ' done-anomaly' : ' done-ok') : ''));
       }
 
       // Uji Kamper
-      btnKamper.disabled = busy || state.kamperCd > 0 || lk.isEmpty;
-      lblKamperMain.textContent = 'UJI KAMPER';
+      hudDisabled(btnKamper, busy || state.kamperCd > 0 || lk.isEmpty);
+      hudText(lblKamperMain, 'UJI KAMPER');
       if (state.kamperCd > 0) {
-        lblKamperSub.textContent = state.kamperCd.toFixed(1) + 'd';
+        hudText(lblKamperSub, state.kamperCd.toFixed(1) + 'd');
         elKamperCd.style.width = clamp((state.kamperCd / state.kamperMaxCd) * 100, 0, 100) + '%';
       } else {
         elKamperCd.style.width = '0%';
-        lblKamperSub.textContent = lk.isEmpty
+        hudText(lblKamperSub, lk.isEmpty
           ? 'laci kosong'
-          : (lk.checkedKamper ? (lk.kamperAnomaly ? 'mengejang!' : 'tenang') : 'air melati');
+          : (lk.checkedKamper ? (lk.kamperAnomaly ? 'mengejang!' : 'tenang') : 'air melati'));
       }
-      btnKamper.className = 'tac-btn tac-herb' + (lk.checkedKamper && lk.kamperAnomaly ? ' done-anomaly' : '');
+      hudClass(btnKamper, 'tac-btn tac-herb' + (lk.checkedKamper && lk.kamperAnomaly ? ' done-anomaly' : ''));
     } else {
       // Wall View: KUNCI PAKSA (Hold) + SEGEL
       var bangHere = state.bang && state.bang.lockerIdx === state.activeLocker;
       var bangOther = state.bang && state.bang.lockerIdx !== state.activeLocker;
-      btnBraceLock.disabled = false;
-      btnBraceLock.className = 'tac-btn tac-brace' +
-        (bangHere ? ' urgent' : '') + (state.bracing ? ' held' : '');
-      lblBraceMain.textContent = state.bracing ? 'MENAHAN...' : 'KUNCI PAKSA';
-      lblBraceSub.textContent = bangHere
+      hudDisabled(btnBraceLock, false);
+      hudClass(btnBraceLock, 'tac-btn tac-brace' +
+        (bangHere ? ' urgent' : '') + (state.bracing ? ' held' : ''));
+      hudText(lblBraceMain, state.bracing ? 'MENAHAN...' : 'KUNCI PAKSA');
+      hudText(lblBraceSub, bangHere
         ? (!state.bracing&&canWedge(state.bang)?'TEKAN + TAHAN':'tahan grendel!')
-        : (bangOther ? 'ke loker 0' + (state.bang.lockerIdx + 1) : 'dengar / tahan');
+        : (bangOther ? 'ke loker 0' + (state.bang.lockerIdx + 1) : 'dengar / tahan'));
       elBraceBar.style.width = Math.round(state.braceProgress * 100) + '%';
 
       // Seal Button
       var verify=state.transfer&&state.lockers.some(function(row){return row.changed&&(state.plus||row.anomaliesFound.length>=2);});
       var readySeal = clueN >= 2&&!verify;
-      btnSeal.className = 'tac-btn tac-seal' + (readySeal ? '' : ' locked');
-      lblSealMain.textContent = 'SEGEL';
-      lblSealSub.textContent = verify?'cek ulang RM':readySeal ? (clueN + '/3 siap') : ('butuh ' + (2 - clueN) + ' bukti');
+      hudClass(btnSeal, 'tac-btn tac-seal' + (readySeal ? '' : ' locked'));
+      hudText(lblSealMain, 'SEGEL');
+      hudText(lblSealSub, verify?'cek ulang RM':readySeal ? 'pilih loker' : '2 bukti • 1 loker');
     }
 
     // Threat Strip & Directional Edge Cues
-    clearEdges();
+    var edge=null;
     if (state.bang) {
       var bCode = '0' + (state.bang.lockerIdx + 1);
       var bPan = LOCKER_RECTS[state.bang.lockerIdx].pan;
-      elThreatStrip.hidden = false;
-      elThreatText.textContent = state.bang.stage === 'scrape'
+      hudHidden(elThreatStrip, false);
+      hudText(elThreatText, state.bang.stage === 'scrape'
         ? 'suara kuku menggaruk dari dalam loker ' + bCode
-        : 'loker ' + bCode + ' digedor keras — pilih & tahan kunci paksa';
-      if (bPan < -0.2) elEdgeLeft.classList.add('active');
-      else if (bPan > 0.2) elEdgeRight.classList.add('active');
-      else elEdgeTop.classList.add('active');
+        : 'loker ' + bCode + ' digedor keras — pilih & tahan kunci paksa');
+      if (bPan < -0.2) edge=elEdgeLeft;
+      else if (bPan > 0.2) edge=elEdgeRight;
+      else edge=elEdgeTop;
     } else if (state.viewMode === 'inspect' && state.corpseEyeOpen && lk.isPossessed) {
-      elThreatStrip.hidden = false;
-      elThreatText.textContent = state.shroudPeel > 0.35
+      hudHidden(elThreatStrip, false);
+      hudText(elThreatText, state.shroudPeel > 0.35
         ? 'matanya terbuka. segera tutup loker ' + lk.code + '.'
-        : 'kain kafan mengejang keras! segera tutup loker ' + lk.code + '.';
-      elEdgeTop.classList.add('active');
+        : 'kain kafan mengejang keras! segera tutup loker ' + lk.code + '.');
+      edge=elEdgeTop;
     } else {
-      elThreatStrip.hidden = true;
+      hudHidden(elThreatStrip, true);
     }
 
+    setEdge(edge);
     if (state.dossierOpen) renderDossier();
   }
 
@@ -1001,7 +1020,8 @@
     } else if (lk.isEmpty) {
       setCaption('laci ' + lk.code + ' terasa ringan. hanya bunga es tipis di atas baja.', null, 5.5);
     } else {
-      setCaption('laci ' + lk.code + ' ditarik keluar. bau formalin dan dingin menusuk.', null, 5.5);
+      setCaption(!lk.checkedTag?'Laci '+lk.code+'. Bau formalin menusuk. Tekan CEK LABEL, lalu periksa kulitnya.':
+        'Laci '+lk.code+'. '+lk.anomaliesFound.length+' bukti. Bau formalin masih menempel di sarung tangan.', null, 5.5);
     }
     refreshUI();
   }
@@ -1302,8 +1322,8 @@
 
   function renderDossier() {
     var clueN = state.discoveredClues.length;
-    elClipCount.textContent = clueN + ' / 3';
-    elClipHint.textContent = clueN >= 2 ? 'siap disegel' : '2 bukti di 1 loker';
+    hudText(elClipCount,clueN + ' / 3');
+    hudText(elClipHint,clueN >= 2 ? 'siap disegel' : '2 bukti di 1 loker');
 
     var html = '';
     var circuit=state.coolant;
@@ -1388,9 +1408,12 @@
     if (state.foundDanuBadge) {
       hHtml += '<li class="red-ink">Kartu Pak Danu, loker 0' + (state.emptyIdx + 1) + '. “Saya salah kunci. Mereka tarik saya masuk. Cek kafan dan kamper sebelum 05.00. Tolong cabut kartu saya dari mesin absen. Anak saya masih jemput tiap pagi.”</li>';
     }
-    elHandoverList.innerHTML = hHtml;
+    if(state.handoverHTML!==hHtml){
+      state.handoverHTML=hHtml;
+      elHandoverList.innerHTML=hHtml;
+    }
 
-    elDosSmudge.hidden = !state.bang;
+    hudHidden(elDosSmudge,!state.bang);
   }
 
   function openDossier() {

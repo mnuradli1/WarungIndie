@@ -336,7 +336,8 @@ function borrowedCall(e, d, forced=false) {
     pool.push(["radio-04", "Seven vials? Sari, you only have six patients. Who else got bitten?"]);
   for (const n of neighbors)
     if (f.saved[n.id]) pool.push(["wound" + n.id, "Please. I can't run anymore."]);
-  const [id, words] = forced ? pool[1] : e.repeating && pool[2] ? pool[2] : pool[f.intercept % pool.length];
+  const learned=!forced && f.night && learnedVoice(f);
+  const [id, words] = learned || (forced ? pool[1] : e.repeating && pool[2] ? pool[2] : pool[f.intercept % pool.length]);
   f.intercept++;
   e.repeating = false;
   e.call = Math.max(2.75, (soundBank[id]?.[1] || 2) + 0.55);

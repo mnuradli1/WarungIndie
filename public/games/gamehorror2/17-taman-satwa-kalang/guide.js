@@ -241,6 +241,7 @@ function guideWaypoint(goal) {
 }
 function guideTick() {
   const marker = $("waypoint");
+  const beckon=escort17.showTag();
   if (enclosure && !enclosure.done) run.guidePen = enclosure.id;
   if (hidden || inRide() || death || field17.cam >= 0) {
     hideElement17($("check17"),true);
@@ -267,7 +268,7 @@ function guideTick() {
   const textGoal = caption + " " + label + " · " + Math.ceil(d) + " m";
   if ($("track").textContent !== textGoal) $("track").textContent = textGoal;
   const assisted=routeWatch17.update(goal,label,next,d,turn);
-  hideElement17(marker,!assisted || close || next === p || !!bossActive() || scare > 0 || escort17.greeting);
+  hideElement17(marker,beckon || !assisted || close || next === p || !!bossActive() || scare > 0 || escort17.greeting);
   if (marker.hidden) return;
   const delta = Math.atan2(p.x - aim.x, p.z - aim.z) - yaw;
   const angle = Math.atan2(Math.sin(delta), Math.cos(delta));

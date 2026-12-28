@@ -147,8 +147,9 @@ const mistDrops = texture(512, 512, (c) => {
     c.fill();
   }
 });
-$("rainGlass").style.backgroundImage =
-  "url(" + mistDrops.image.toDataURL() + ")";
+// Keep the rendered drop mask. Encoding PNG and immediately decoding it
+// could stall the whole admission screen on a busy GPU.
+$("rainGlass").append(mistDrops.image);
 const flareBody = groupIn(scene);
 box("#ff8855", 0, 0, 0, 0.065, 0.19, 0.1, 0, 0, 0.6, flareBody);
 glow(0, 0.19, 0, 0xff4217, 4, 0.88, flareBody);

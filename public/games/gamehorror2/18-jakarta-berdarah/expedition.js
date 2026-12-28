@@ -77,6 +77,7 @@ function resetField(cp) {
   resetNeighbors();
   restoreShops();
   resetSurvival(cp);
+  resetNight(cp);
   g.hunt = null;
   g.generator = 0;
   g.near = null;
@@ -90,7 +91,7 @@ function captureBooth() {
   const field = JSON.parse(JSON.stringify(g.field));
   field.respawn = {x,z};
   field.track = null;
-  g.booth = {version:2, stage:8, mode:g.mode, time:g.time, kills:g.kills, med:g.med,
+  g.booth = {version:2, inventory:g.pace&&packInventory(), stage:8, mode:g.mode, time:g.time, kills:g.kills, med:g.med,
     headshots:g.headshots, convoy:false, field};
 }
 function saveProgress(at = null) {
@@ -98,6 +99,7 @@ function saveProgress(at = null) {
   if (at) g.field.respawn = { x: at.x, z: at.z };
   checkpoint = {
     booth: g.booth,
+    inventory:g.pace&&packInventory(),
     version: 2,
     convoy: g.convoy,
     stage: g.stage,
@@ -120,10 +122,14 @@ function sideGoal() {
   if(g.aidRoute && aidTarget())return g.aidRoute;
   if (trackedNeighbor()) return trackedNeighbor();
   if (i === null) return null;
+  if(i==="camp")return shelter;
   if (i === "bus") return busTarget();
   if (i === "secret") return secretSite;
   if (i === "tins") return kit().tin ? null : tinTarget();
-  if (typeof i === "string") return shopRooms.get(+i.slice(1));
+  if (typeof i === "string") {
+    const room=shopRooms.get(+i.slice(1));
+    return room?.ferry ? ferryTarget(room.ferry) : room;
+  }
   const n = people[i];
   if (!n || f.quests[i] === 2 || g.stage > 8) return null;
   if (!f.quests[i]) return n;
@@ -138,10 +144,12 @@ function travelTarget() {
   return sideGoal() || main;
 }
 function sideTask(o) {
+  if(g.field.track==="camp"&&o===shelter)return atTent()?"Use the camp table":"Reach the field tent";
   if(o && o===g.aidRoute)return g.y>1 ? "Get down to the street" : delta(o.x,o.z)>2.4 ? "Reach the green case" : "Take a medkit or heal here";
   if (o && o === g.busStop)
     return g.y >= 1.5 ? "Get down to the shop" : delta(o.x, o.z) < 2
       ? (mobile ? "Tap Read dispatch" : "G · Read dispatch") : "604 · Red printer by glass door";
+  if (o?.bay) return districtTask(o.bay.b);
   if (o?.district) return districtTask(o);
   if (escort || trackedNeighbor()) return escortTask(o);
   const i = g.field.track,
@@ -207,7 +215,7 @@ function witnessLog() {
   if (f.secret)
     entries +=
       "<section><small>SIDE B　/　KAMPUNG MELAYU</small><p>“Once you can hear each other, stop knocking. Mom needs to hear the other neighbors too.”</p></section>";
-  return tinLog() + dispatchLog() + entries + neighborLog();
+  return ferryLog()+tinLog() + dispatchLog() + entries + neighborLog();
 }
 function ledger() {
   if (arcadeMode() && g.runMode !== "roam") return arcadeInfo();
@@ -260,7 +268,7 @@ function ledger() {
     });
   html +=
     '<div class="leadLabel">Optional · Rescue survivors</div>' +
-    neighborLeads() +
+    (arcadeMode()?"":campLead())+neighborLeads() +
     (arcadeMode() ? "" : tinLead()) +
     '<div class="leadLabel">Optional · Explore Jakarta</div>' +
     busLead() +

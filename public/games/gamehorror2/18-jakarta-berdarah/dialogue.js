@@ -181,6 +181,7 @@ function showRadio(s, t, offset = 0) {
   setText("radio", s);
   const id = voiceId(s);
   g.radio = t;
+  if(typeof rememberVoice==="function")rememberVoice(id,s);
   if (!soundBank[id] || !opt.speech || !opt.sound) return;
   g.radio = Math.max(t, (soundBank[id][1] - offset) * 1.08 + 0.2);
   speak(id, s, null, null, offset);
@@ -191,7 +192,7 @@ function radioTick() {
     const e = talking.actor,
       d = delta(e.x, e.z),
       now = audioCtx.currentTime;
-    if (e.dead || !e.call || d > 22 || g.hiding) stopBorrowed(e);
+    if (e.dead || (!e.call && !e.beg) || d > 22 || g.hiding) stopBorrowed(e);
     else if (talking.level) {
       if (talking.pan) talking.pan.pan.setTargetAtTime(terrorPan(e), now, 0.055);
       if (g.time >= (talking.nextUpdate || 0)) {
@@ -229,6 +230,7 @@ async function speak(
   panValue = 0,
 ) {
   stopDialogue();
+  if(!actor && typeof rememberVoice==="function")rememberVoice(id,line);
   if (!audioCtx || !soundBank[id] || !opt.sound || !opt.speech || document.hidden) return;
   const ticket = speakerRevision,
     rec = (talking = { id, btn, line, actor, expires: performance.now() + 4000 });

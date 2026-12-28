@@ -917,6 +917,82 @@ const habitatLife17 = (() => {
     else if ([2, 5, 6, 8].includes(id)) fruit(1.68);
     else if ([0, 7, 14, 17].includes(id)) id === 7 ? nest(1.46) : ladder(3.17);
     else id === 10 ? fork() : bamboo();
+    // Folded leaves are part of the exhibit mesh. Keep the walkable spine,
+    // attack circle and the sight line through the public glass unobstructed.
+    function beds() {
+      const wet = pen.wet, meadow = [2,6,8].includes(id);
+      const blades = wet ? [0x428477,0x69934c,0xb5b971] :
+        meadow ? [0x9f963a,0x778d39,0xc5b460] :
+        [13,14,17].includes(id) ? [0x336259,0x467158,0x7aa882] :
+        [0x4e7a35,0x6e913d,0x9ca945];
+      function spray(x,z,h,n,c,draw=main,petals=false,y=.114) {
+        const phase=rand()*2*pi;
+        for(let k=0;k<n;k++){
+          const a=phase+2.4*k, dx=Math.sin(a), dz=Math.cos(a);
+          const length=h*(.56+rand()*.64), w=length*(petals?.29:meadow?.061:wet?.077:.153);
+          const curve=k/n, rise=length*(1-.68*curve), reach=length*(.22+.88*curve);
+          const start=pos.length/3;
+          color.setHex(c[k%c.length]);
+          const vert=(f,u,dy,tint)=>{
+            pos.push(x+dx*reach*f+dz*w*u,y+rise*dy,z+dz*reach*f-dx*w*u);
+            rgb.push(color.r*tint,color.g*tint,color.b*tint);
+            uv.push(.8+.051*(1+u),.047+.16*f);
+            life.push((rise*dy+y-.11)*.066,phase+x+z,petals?.33:.038);
+          };
+          vert(0,0,0,.18);
+          vert(.49,-1,.73+curve*.41,.71);
+          vert(.46,0,.665+curve*.4,1.09);
+          vert(.5,1,.73+curve*.41,.85);
+          vert(1,0,1,1.38);
+          draw.push(start,start+1,start+2,start,start+2,start+3,
+            start+1,start+4,start+2,start+2,start+4,start+3);
+        }
+      }
+      for (const s of signs) {
+        for (const [x0,z0,r] of [[-8.85,4,.86],[-8.3,11,.9],[-1.62,9.3,.56],
+          [1.45,5,.47],[4.1,11,.56],[8.4,2.6,1.08],[7.6,10.6,1.16],[2.7,14.4,.91]]) {
+          const x=x0+rand()*.67-.335, z=s*(z0+rand()*.91-.45);
+          // The herd is filmed at eye level from the east.
+          if(id===6&&x>6&&Math.abs(z)<4)continue;
+          const n=wet?4:6;
+          for(let i=0;i<n;i++){
+            const X=x+rand()*1.48-.74,Z=z+rand()*2.08-1.04;
+            spray(X,Z,r*(.54+rand()*.57),meadow?13:9,blades);
+            if(!wet)spray(X+.17,Z+.23,r*.57,6,blades,fine);
+            if((i===0||i===3)&&!wet) {
+              const h=r*(.55+rand()*.37);
+              at(1,Z,X);
+              rod(0x779144,[0,.12,0],[0,.12+h,0],.013,false,false);
+              const flowers=meadow?[0xffc65e,0xffe5a3]:[0xe76532,0xfdb84b];
+              spray(X,Z,.10,6,flowers,main,true,.12+h);
+            }
+          }
+          if(wet) {
+            at(1,z,x);
+            for(let i=-1;i<=1;i++){
+              const y=.26+r*(.53+rand()*.53), offset=rand()*.29;
+              rod(0x94aa75,[i*.15,.11,0],[i*.22,y,offset],.016,false,false);
+              rod(0xae7944,[i*.22,y,offset],[i*.23,y+.24,offset],.038);
+            }
+          }
+        }
+        if(wet) {
+          // Painted sight line along the edge of each boardwalk. The inlaid
+          // reflectors sit below the warning marker and never block a dodge.
+          for (const X of [-6.76,-3.24]){
+            at(1,s*8.75,X);
+            plank(0x886849,0,.136,0,13.27,.042,.138);
+            for(let i=-3;i<=3;i++){
+              plank(0x403830,1.91*i,.158,0,.36,.032,.18);
+              lamp=.65;
+              plank(0xeeb55b,1.91*i,.18,0,.25,.019,.082);
+              lamp=0;
+            }
+          }
+        }
+      }
+    }
+    beds();
     const g = new T.BufferGeometry();
     for (const [key, array, n] of [
       ["position", pos, 3],

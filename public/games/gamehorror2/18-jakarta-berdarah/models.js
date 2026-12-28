@@ -279,6 +279,7 @@ function makeGun(type) {
     }
   }
   box(p, black, 0, -0.166, -0.118, 0.105, 0.29, 0.15).rotation.x = 0.27;
+  const gloveStart=p.children.length;
   mesh(p,simpleRound, 0x302922, 0.032, -0.18, -0.096, 0.212, 0.195, 0.25);
   for(let i=0;i<3;i++) {
     const y=-.116-.042*i;
@@ -287,6 +288,7 @@ function makeGun(type) {
   }
   mesh(p,ballG,0x473932,-.064,-.102,-.111,.062,.124,.164).rotation.x=-.41;
   mesh(p,simpleRound, 0x292e2f, 0.118, -0.28, 0.022, 0.254, 0.266, 0.49).rotation.x = 0.63;
+  const glove=p.children.splice(gloveStart);
   box(p, 0x16181b, 0, 0.005, -0.013, 0.125, 0.111, 0.032);
   for (let s of [-1, 1]) box(p, metal, s * 0.04, 0.025, 0.006, 0.008, 0.008, 0.009);
   for (let i = 0; i < 4; i++) {
@@ -308,6 +310,10 @@ function makeGun(type) {
   }
   // Pack the supporting hand last so the magazine animation can take its
   // place without drawing two left hands, or spending another draw each frame.
+  let benchCount=0;
+  p.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial)benchCount+=o.geometry.index?.count??o.geometry.attributes.position.count});
+  p.userData.benchCut=benchCount;
+  p.children.push(...glove);
   let handIndices=0;
   if(type===0 || type===1 || type===4) {
     const hand=group(p);
@@ -562,6 +568,7 @@ function makeBlade(i) {
   }
   for (let j = 0; j < 10; j++)
     cyl(m, j % 2 ? 0x362c27 : 0x141517, 0, -0.28 + j * 0.026, 0, 0.077, 0.024, 0.077).rotation.z = 0.14;
+  const fist=m.children.length;
   // Leather cuff, individual bent fingers and thumb.
   ball(m, 0x242420, 0.048, -0.132, 0.015, 0.144, 0.203, 0.15);
   for (let j = 0; j < 4; j++) {
@@ -577,12 +584,15 @@ function makeBlade(i) {
     mesh(m,simpleRound,0x231e1a,-.019,y,.073,.051,.032,.021).rotation.z=.08;
     box(m,0xa58868,-.016,y+.001,.083,.026,.002,.002).rotation.z=.08;
   }
+  const hold=m.children.splice(fist);
   // Hammered tang marks, filed edge and brass bolster near the hand.
   if (i===0 || i===1 || i===3) {
     const z=i===3?.023:.018;
     for(let j=0;j<3;j++)box(m,0x2e3130,-.014+j*.007,.047,z,.002,.013,.003).rotation.z=-.33;
     if(i===3)for(let k=0;k<2;k++)cyl(m,brass,.004,.096+k*.048,0,.014,.052,.014).rotation.x=PI/2;
   }
+  m.userData.benchCut=m.children.reduce((n,o)=>n+(o.isMesh&&!o.material.isMeshBasicMaterial?o.geometry.index?.count??o.geometry.attributes.position.count:0),0);
+  m.children.push(...hold);
   batch(m);
   dressMetal(m);
 }
@@ -900,6 +910,7 @@ function setupMechanism() {
     new T.MeshPhongMaterial({ color: 0xb8833c, shininess: 53, specular: 0xefda94 }),
     6,
   );
+  fieldHands();
   shellBatch.count = 0;
   shellBatch.frustumCulled = false;
   weaponScene.add(shellBatch);
@@ -907,7 +918,7 @@ function setupMechanism() {
 function animateMechanism(g, t, load) {
   const gunType = g.slot,
     reload = g.reload ? 1 - g.reload / g.loadDuration : 0;
-  const slide = Math.sin(PI * clamp((reload - 0.72) * 5, 0, 1));
+  const slide = g.rackBolt ? Math.sin(PI * clamp((reload - .795) * 5.5, 0, 1)) : 0;
   rifleBolt.visible = gunType === 0 || gunType === 1 || gunType === 4;
   rifleBolt.position.set(0, 0.139, -0.255 + 0.113 * slide + 0.089 * g.kick * g.kick);
   spareMag.visible = reload > 0.14 && reload < 0.79 && [0, 2, 3, 4].includes(gunType);
@@ -975,4 +986,88 @@ function fieldCase(p){
     box(p,marker,0,.303,0,i?.269:.093,i?.093:.269,.74);
     box(p,marker,0,.666,.054,i?.394:.128,.012,i?.128:.394);
   }
+}
+
+// Shared left hand for short interactions. It yields to firing, aiming and reloads.
+let fieldHand,dressing,grime;
+function fieldHands(){
+  const p=fieldHand=group(weaponScene);
+  const dark=0x22272a,hide=0x524942,stitch=0x847963;
+  const cuff=group(p,0,-.14,.085);
+  cuff.rotation.x=-.59;
+  cyl(cuff,0x304045,0,-.178,0,.168,.396,.161);
+  for(let i=0;i<5;i++)cyl(cuff,i===0?dark:0x384648,0,-.068*i,0,.171,.039,.171).rotation.z=.1*Math.sin(i*8);
+  box(cuff,0x202324,.012,-.116,.077,.104,.066,.017);
+  box(cuff,0x9a3525,.012,-.1,.089,.086,.019,.007);
+  box(cuff,0xc1bdac,.012,-.12,.089,.086,.019,.007);
+  ball(p,dark,0,-.066,.023,.138,.171,.123);
+  cyl(p,hide,0,-.084,.017,.148,.042,.134).rotation.x=-.27;
+  box(p,dark,.014,-.078,.081,.094,.031,.021);
+  ball(p,0x383636,0,.025,0,.163,.193,.094);
+  ball(p,hide,-.003,.036,.03,.146,.144,.058);
+  for(let j=0;j<3;j++)box(p,stitch,-.041+j*.039,.023,.059,.004,.056,.002).rotation.z=(j-1)*-.14;
+  const thumb=group(p,.078,.028,-.018);thumb.rotation.z=-.89;
+  ball(thumb,hide,0,0,0,.072,.107,.072);
+  ball(thumb,dark,0,.045,-.028,.057,.101,.057).rotation.x=-.76;
+  const digits=group(p,0,.089,-.007);
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.038,h=[.065,.081,.09,.082][i];
+    const kn=group(digits,x,0,0);kn.rotation.z=.091*(1.7-i);
+    ball(kn,dark,0,.002,.029,.036,.049,.033);
+    ball(kn,hide,0,h*.4,0,.042,h,.048).rotation.x=-.127;
+    cyl(kn,dark,0,h*.65,-.004,.039,.014,.041);
+    ball(kn,0x312e2a,0,h*.93,-.026,.038,.068,.039).rotation.x=-.79;
+    ball(kn,hide,0,h*1.13,-.052,.038,.053,.037).rotation.x=-1.14;
+  }
+  batch(digits);p.remove(digits);batch(p);p.add(digits);p.userData.fingers=digits;
+  dressing=group(p);
+  // A fresh wrap appears around the wrist after treating a wound.
+  dressing.position.copy(cuff.position);dressing.rotation.copy(cuff.rotation);
+  for(let i=0;i<6;i++){
+    cyl(dressing,i%2?0xaa9f88:0xcdc5ac,0,-.008-.016*i,0,.186,.027,.182).rotation.z=.045*Math.sin(i*4);
+    box(dressing,0x782d23,.018,.008-i*.013,.091,.011+i*.002,.016,.002);
+  }
+  batch(dressing);
+  grime=group(gun);
+  for(let i=0;i<27;i++){
+    const s=.004+.010*(.5+.5*Math.sin(20*i));
+    ball(grime,i%2?0x5a1d17:0x391e1b,-.073,.05+.051*Math.sin(i*7),-.076-.041*Math.cos(i*3),.004,s,s*1.4);
+  }
+  batch(grime);
+  p.visible=grime.visible=false;
+}
+function reachHand(kind,span=.46){
+  if(!g.pace||!weaponScene)return;
+  g.grasp={kind,span,start:g.time};
+  if(kind==="heal"){
+    g.stained=0;
+    foley("cloth",.46,-.17,1.2);foley("cloth",.41,.17,.89,.33);
+  }else if(kind==="finish")foley("floor",.47,.1,.94,.169);
+  else foley("cloth",.21,-.14,1.3);
+}
+function animateHands(){
+  const a=g.grasp, c=g.climbing;
+  const span=c?1.64:a?.span||1;
+  const q=c?c.t/span:a?(g.time-a.start)/span:1;
+  const p=fieldHand;
+  p.visible=false;
+  grime.visible=!opt.calm&&g.slot===0&&g.stained>g.time;
+  if(c){gun.visible=knife.visible=spareMag.visible=shellBatch.visible=false;$("scope").hidden=true}
+  if(q>=1||!c&&(g.reload||g.kick>.13||g.zoom>.1||g.slash&&a?.kind!=="finish")){
+    g.grasp=null;return;
+  }
+  const heal=a?.kind==="heal",up=a?.kind==="door",finish=a?.kind==="finish";
+  const grip=smooth01(q*3.8)*smooth01((1-q)*3.4);
+  const lift=c?Math.sin(c.t*10.053):heal?.39*Math.sin(q*4*PI):0;
+  const n=Math.min(1,camera.aspect*1.57);
+  p.visible=true;
+  p.scale.setScalar(.77+.2*n);
+  p.position.set((- .26 + (c?0:heal?.225:.14)*grip)*n,
+    -.63+grip*((c?.56:up?.56:heal?.465:finish?.563:.416)+lift*.106),
+    -.46-grip*(heal?.061:finish?.34:.208));
+  p.rotation.set(-.51+.24*lift,heal?-.37:.32,heal?-.94:-.263);
+  p.userData.fingers.rotation.x=-.13-1.06*grip*(c?.53+.47*lift:1);
+  dressing.visible=heal?q>.29:g.treatedUntil>g.time-32;
+  gun.position.y-=grip*(opt.calm?.13:.35);
+  if(!finish)knife.position.y-=grip*.27;
 }

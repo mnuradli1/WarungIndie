@@ -620,13 +620,13 @@
     priceTag.textContent=blocked?['Tak ada sesaji.','Lawan sudah terikat. Pilih arwah lain.','Bilah terakhir tak bisa dipindah.','Lilinmu masih lengkap.'][d.which]:
       'Bayar '+ITEMS[item].name+'. '+(liked?extra:'Ia akan mendekat.')+(seen?' Ia akan mengintip di giliran berikut.':'');
     priceTag.dataset.tone=blocked?'locked':seen||!liked?'risk':'reward';
-    document.getElementById('parley-ok').disabled=blocked;
+    hudDisabled(document.getElementById('parley-ok'),blocked);
     parley.querySelectorAll('[data-spirit]').forEach(function(b,i){
-      b.classList.toggle('chosen',i===d.which);b.setAttribute('aria-pressed',String(i===d.which));
+      b.classList.toggle('chosen',i===d.which);hudPressed(b,i===d.which);
       b.classList.toggle('familiar',d.signed.includes(sellers[i].name));
     });
     parley.querySelectorAll('[data-pay]').forEach(function(b,i){
-      b.classList.toggle('chosen',i===d.pay);b.setAttribute('aria-pressed',String(i===d.pay));
+      b.classList.toggle('chosen',i===d.pay);hudPressed(b,i===d.pay);
       b.classList.toggle('favorite',state.playerItems[i]===s.likes);
     });
     paintSellers(state.time);
@@ -732,7 +732,7 @@
       c.fill[i]=clamp(before+dt*(occupied?1.12:-1.5),0,1);
       if(invited&&before<.95&&c.fill[i]>=.95){
         AUDIO.playChairCreak();
-        if(state.phase==='player_turn'){
+        if(state.phase==='player_turn'&&!state.firstLesson&&!state.testimony&&!state.playerPeek){
           setSpeech(save.lostSeat?'Yang kalah di babak '+save.lostSeat+' itu… aku sendiri.':'Kursi itu tadi kosong. “Pulangkan aku, nanti kubisikkan bilahnya.”');
         }
         updateUI();
@@ -770,6 +770,7 @@
     state.damageTakenTotal = 0;
     state.wagersWon = state.wagersLost = 0;
     state.slipsDrawnTotal = 0;
+    state.firstLesson=!save.wins&&!save.hardWins&&!save.deaths&&!state.plus&&!state.hardMode;
     state.itemsUsedTotal = 0;
     state.questionsAskedTotal = 0;
     state.draftsSurvived = 0;
@@ -1209,6 +1210,9 @@
         return;
       }
       state.phase = 'player_turn';
+      if(state.firstLesson&&state.playerItems.includes('incense')){
+        setSpeech('Di bawah meja ada pesan. “Bakar kemenyan. Asapnya bisa membaca bilah teratas.”');
+      }
       state.entityTiltTarget = 0;
       updateUI();
     } else {
@@ -1307,7 +1311,9 @@
         state.playerPeek = topSlip.type;
         state.topInvertedUnknown = false;
         showToast('asap kemenyan menyingkap: ' + (topSlip.type === 'kutukan' ? 'bilah kutukan (merah)' : 'bilah suci (putih)'), 2.5);
-        setSpeech('asap kemenyan membocorkan isi meja...');
+        setSpeech(state.firstLesson
+          ? topSlip.type==='suci'?'Asap putih. TARIK SENDIRI untuk main lagi.':'Asap merah. SODORKAN agar lilinnya padam.'
+          : 'asap kemenyan membocorkan isi meja...');
       } else {
         state.entityPeek = topSlip.type;
         state.entityTiltTarget = -0.18;
@@ -1469,6 +1475,7 @@
     var inverted=state.topInvertedUnknown;
     var slip = state.deck.shift();
     state.slipsDrawnTotal++;
+    state.firstLesson=false;
 
     state.playerPeek = null;
     state.entityPeek = null;
@@ -1902,6 +1909,25 @@
 
   /* ---------------- UI SYNCHRONIZATION ---------------- */
   var lastSlotLayout='';
+  function hudText(node,value) {
+    var text=String(value);
+    if(node.textContent!==text)node.textContent=text;
+  }
+  function hudHidden(node,value) {
+    if(node.hidden!==value)node.hidden=value;
+  }
+  function hudDisabled(node,value) {
+    if(node.disabled!==value)node.disabled=value;
+  }
+
+  function hudPressed(button,pressed) {
+    var value=String(pressed);
+    if(button.getAttribute('aria-pressed')!==value)button.setAttribute('aria-pressed',value);
+  }
+
+  var lastChips,lastHistory;
+  var wagerRow=document.getElementById('wager');
+  var askLabel=dom.btnAskDoll.querySelector('.tac-main');
   function updateUI() {
     var origSuci = 0, origKutukan = 0;
     for (var i = 0; i < state.deck.length; i++) {
@@ -1917,22 +1943,26 @@
       if(hidden.countedAs==='suci')origSuci++;else origKutukan++;
     }
     var uncertain=state.topInvertedUnknown||hidden?.inverted;
-    dom.hudDeckCount.textContent = (origSuci+origKutukan) + ' bilah';
-    dom.hudSuciLeft.textContent = uncertain ? (origSuci + '~') : String(origSuci);
+    hudText(dom.hudDeckCount, (origSuci+origKutukan) + ' bilah');
+    hudText(dom.hudSuciLeft, uncertain ? (origSuci + '~') : String(origSuci));
     window.Malam?.gauge?.(dom.hudDeckCount, origSuci/Math.max(1,origSuci+origKutukan));
-    dom.hudKutukanLeft.textContent = uncertain ? (origKutukan + '~') : String(origKutukan);
+    hudText(dom.hudKutukanLeft, uncertain ? (origKutukan + '~') : String(origKutukan));
 
     var isPlayer = state.phase === 'player_turn';
     var bound=state.phase==='salt_choice';
-    saltPrice.hidden=saltYield.hidden=!bound;
-    drawRow.hidden=document.getElementById('wager').hidden=bound;
-    dom.turnIndicator.textContent = isPlayer
+    hudHidden(saltPrice, !bound);
+    hudHidden(saltYield, !bound);
+    hudHidden(drawRow, bound);
+    hudHidden(wagerRow, bound);
+    var turnText = isPlayer
       ? 'giliranmu'
       : (state.phase === 'entity_turn' ? 'giliran seberang'
         : (state.holdEvent ? (state.holdEvent.kind === 'dismiss' ? 'pamit pulang' : 'waspada') : 'ritual'));
-    if(bound)dom.turnIndicator.textContent='terikat';
-    if (state.playerMaxCandles) dom.turnIndicator.textContent += ' • ' + state.playerCandles + ' vs ' + state.entityCandles;
-    dom.turnIndicator.className = 'turn-tag ' + (isPlayer ? 'player' : 'entity');
+    if(bound)turnText='terikat';
+    if (state.playerMaxCandles) turnText += ' • ' + state.playerCandles + ' vs ' + state.entityCandles;
+    hudText(dom.turnIndicator,turnText);
+    dom.turnIndicator.classList.toggle('player',isPlayer);
+    dom.turnIndicator.classList.toggle('entity',!isPlayer);
 
     // Optical edge cues
     var inGame = state.phase !== 'start' && state.phase !== 'victory' && state.phase !== 'gameover';
@@ -1941,16 +1971,16 @@
 
     // Toggle hold panel vs tactical panel
     var inHold = !!state.holdEvent;
-    dom.ritualHoldWrap.hidden = !inHold;
-    dom.tacticalWrap.hidden = inHold;
+    hudHidden(dom.ritualHoldWrap, !inHold);
+    hudHidden(dom.tacticalWrap, inHold);
 
     // Status chips
     var chips = [];
-    bargain.hidden=!state.dealings||!isPlayer||state.paused||state.dealings.used||!state.deck.length||!state.playerItems.length;
+    hudHidden(bargain, !state.dealings||!isPlayer||state.paused||state.dealings.used||!state.deck.length||!state.playerItems.length);
     bargain.classList.toggle('right',!state.chairs?.side);
     var witness=state.chairs;
-    lostSeat.hidden=!witness||!isPlayer||state.paused||witness.used||witness.fill[witness.side]<.95||state.deck.length<(state.plus?3:2);
-    if(!lostSeat.hidden)lostSeat.textContent='USIR [X]';
+    hudHidden(lostSeat, !witness||!isPlayer||state.paused||witness.used||witness.fill[witness.side]<.95||state.deck.length<(state.plus?3:2));
+    if(!lostSeat.hidden)hudText(lostSeat, 'USIR [X]');
     if(witness?.slip){
       var pos=state.deck.indexOf(witness.slip);
       if(pos>=0)chips.push('<span class="effect-chip chip-salt">bilah '+(pos+1)+' • '+witness.slip.type+'</span>');
@@ -1971,28 +2001,39 @@
     if(isPlayer&&state.playerItems.length===1&&state.entityItems.includes('salt'))
       chips.push('<span class="effect-chip chip-salt">sisakan 1 untuk lepas</span>');
     if (chips.length === 0) chips.push('<span class="chip-idle">meja tenang</span>');
-    dom.activeEffects.innerHTML = chips.join('');
+    var chipHTML=chips.join('');
+    if(chipHTML!==lastChips){
+      lastChips=chipHTML;
+      dom.activeEffects.innerHTML=chipHTML;
+    }
 
     // Revealed history pips
+    var html;
     if (state.revealedHistory.length === 0) {
-      dom.revealedHistory.innerHTML = '<span class="hist-label">belum terbuka</span>';
+      html = '<span class="hist-label">belum terbuka</span>';
     } else {
-      var html = '<span class="hist-label">terbuka</span>';
+      html = '<span class="hist-label">terbuka</span>';
       var start = Math.max(0, state.revealedHistory.length - 8);
       for (var h = start; h < state.revealedHistory.length; h++) {
         html += '<span class="hist-pip ' + (state.revealedHistory[h] === 'kutukan' ? 'hist-kutukan' : 'hist-suci') + '"></span>';
       }
-      dom.revealedHistory.innerHTML = html;
+    }
+    if(lastHistory!==html){
+      lastHistory=html;
+      dom.revealedHistory.innerHTML=html;
     }
 
     // Entity inventory summary
+    var inventoryText;
     if (state.entityItems.length === 0) {
-      dom.entityInvSummary.textContent = 'seberang: kosong';
+      inventoryText = 'seberang: kosong';
     } else {
       var names = state.entityItems.map(function (id) { return ITEMS[id].name.toLowerCase(); });
-      dom.entityInvSummary.textContent = 'seberang: ' + names.join(', ');
+      inventoryText = 'seberang: ' + names.join(', ');
     }
-    if(state.chairs?.owed)dom.entityInvSummary.textContent+=' • hak intip';
+    if(state.chairs?.owed)inventoryText+=' • hak intip';
+
+    hudText(dom.entityInvSummary,inventoryText);
 
     // 4 Player Item Slots
     var canAct = state.phase === 'player_turn' && !state.paused && state.deck.length > 0;
@@ -2005,7 +2046,7 @@
         var it = ITEMS[itemId];
         slotsHtml +=
           '<button class="item-slot type-' + it.id + '" type="button" data-slot="' + slot + '"' +
-          (canAct||bound&&!state.paused ? '' : ' disabled') + ' title="' + (bound?'Korbankan '+it.name+' tanpa memakai efeknya':it.desc) + '">' +
+          ' title="' + (bound?'Korbankan '+it.name+' tanpa memakai efeknya':it.desc) + '">' +
           '<span class="item-icon">' + it.svg + '</span>' +
           '<span class="item-name">' + it.name + '</span>' +
           '<span class="item-hint">' + (bound?'korbankan':it.short) + '</span>' +
@@ -2017,28 +2058,33 @@
       dom.playerItems.innerHTML=slotsHtml;
     }
 
+    // Keep button identity when only the turn or pause state changes.
+    for(var index=0;index<state.playerItems.length;index++)
+      hudDisabled(dom.playerItems.children[index],!canAct&&(!bound||state.paused));
+
     var bet=state.wager;
     var retie=canRetie();
-    wagerSame.disabled=!wagerAllowed()&&!(retie&&!bet.same);
-    wagerDifferent.disabled=!wagerAllowed()&&!(retie&&bet.same);
-    wagerSame.setAttribute('aria-pressed',String(!!bet && bet.same));
-    wagerDifferent.setAttribute('aria-pressed',String(!!bet && !bet.same));
-    wagerLabel.textContent = retie?bet.first+' • ganti −1 garam':bet ? bet.result || (bet.first ? (bet.skip?'lewati • ':'awal • ')+bet.first : state.plus?'bilah 1 & 3':'menunggu 2 bilah') :
+    hudDisabled(wagerSame, !wagerAllowed()&&!(retie&&!bet.same));
+    hudDisabled(wagerDifferent, !wagerAllowed()&&!(retie&&bet.same));
+    hudPressed(wagerSame,!!bet && bet.same);
+    hudPressed(wagerDifferent,!!bet && !bet.same);
+    var wagerText = retie?bet.first+' • ganti −1 garam':bet ? bet.result || (bet.first ? (bet.skip?'lewati • ':'awal • ')+bet.first : state.plus?'bilah 1 & 3':'menunggu 2 bilah') :
       state.plus ? (state.deck.length<3?'perlu 3 bilah':'tebak 1 & 3 • risiko 1 lilin') :
       state.deck.length<2 ? 'perlu 2 bilah' : 'tebak 2 bilah • risiko 1 lilin';
     if(window.Malam?.carry==='sumbu'&&(!bet||!bet.result)){
-      if(!bet&&wagerAllowed())wagerLabel.textContent=state.plus?'bilah 1 & 3 • sumbu cadangan':'tebak 2 bilah • sumbu cadangan';
-      else if(bet&&!bet.first)wagerLabel.textContent='sumbu terikat • '+(state.plus?'bilah 1 & 3':'dua bilah');
+      if(!bet&&wagerAllowed())wagerText=state.plus?'bilah 1 & 3 • sumbu cadangan':'tebak 2 bilah • sumbu cadangan';
+      else if(bet&&!bet.first)wagerText='sumbu terikat • '+(state.plus?'bilah 1 & 3':'dua bilah');
     }
-    dom.btnDrawSelf.disabled = !canAct;
-    dom.btnDrawEntity.disabled = !canAct;
+    hudText(wagerLabel,wagerText);
+    hudDisabled(dom.btnDrawSelf, !canAct);
+    hudDisabled(dom.btnDrawEntity, !canAct);
     var challenge=state.testimony;
     if(burnBlocked())state.canBurn=false;
-    dom.btnAskDoll.disabled = !canAct || (state.askedThisDeal&&!challenge&&!state.canBurn);
-    dom.btnAskDoll.querySelector('.tac-main').textContent=challenge?'BANTAH':state.canBurn?'BAKAR':'TANYA';
+    hudDisabled(dom.btnAskDoll, !canAct || (state.askedThisDeal&&!challenge&&!state.canBurn));
+    hudText(askLabel, challenge?'BANTAH':state.canBurn?'BAKAR':'TANYA');
     var risky = state.entityProximity + 0.11 >= 0.55;
     dom.btnAskDoll.classList.toggle('risky', risky && !state.askedThisDeal && canAct);
-    dom.askSub.textContent=challenge?'risiko 1 lilin':state.canBurn?'−1 suci':state.askedThisDeal?'selesai':state.guest?.name||'jelangkung';
+    hudText(dom.askSub, challenge?'risiko 1 lilin':state.canBurn?'−1 suci':state.askedThisDeal?'selesai':state.guest?.name||'jelangkung');
   }
 
   /* ============================================================================

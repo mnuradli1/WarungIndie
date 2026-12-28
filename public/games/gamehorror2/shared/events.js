@@ -433,7 +433,19 @@ document.body.append(note);
 const report=[2,4,7,8,9,12,14].includes(id);
 // Reserve the instrument strip and the moving departure board. On wider
 // displays the same cues sit beside the instruments, outside the scene.
-const inset=[0,59,63,102,87,69,90,'10% + 43px',72,56,102,'18%',85,75,75,70,80][id];
+const inset=[0,59,63,102,87,69,90,'10% + 43px',72,56,102,'18%',85,75,75,80,80][id];
+// Both environmental cues and service alerts can be live during a line.
+// Measure only when one of those strips changes size or the screen turns.
+if(id===15&&window.ResizeObserver){
+ const strips=['env-strip','toast-banner'].map($).filter(Boolean);
+ function reserveStall(){
+   const bottom=Math.max(0,...strips.map(el=>el.hidden?0:el.getBoundingClientRect().bottom));
+   document.body.style.setProperty('--stall-line',Math.ceil(bottom+6)+'px');
+ }
+ const sizes=new ResizeObserver(reserveStall);
+ for(const el of strips)sizes.observe(el);
+ addEventListener('resize',reserveStall);
+}
 style.textContent=`
  #malam-note[hidden]{display:none!important}
  #malam-note {position:fixed;z-index:23;top:calc(env(safe-area-inset-top,0px) + ${typeof inset==='number'?inset+'px':inset});left:50%;transform:translateX(-50%);
@@ -446,6 +458,7 @@ style.textContent=`
   #malam-note{left:calc(50% + 248px);transform:none;top:26%;width:min(350px,50vw - 270px);font-size:15px;line-height:1.5;padding:10px 14px}
  }
  @media(max-width:1039px){
+  body:has(#env-strip:not([hidden])) #malam-note{top:var(--stall-line,calc(80px + env(safe-area-inset-top,0px)))}
   body:has(#view-lock.active) #malam-note{top:calc(var(--phone-inset,0px) + env(safe-area-inset-top,0px) + 87px);font:13px/1.3 system-ui;border-radius:10px;border-color:#89c9ba}
   body:has(#view-lock.active) .lock-top{flex-direction:row;align-items:flex-start;justify-content:center;gap:10px;height:90px;flex:none}
   body:has(#view-lock.active) .lock-time{font-size:30px}
@@ -492,6 +505,89 @@ const stats=()=>patrol.stats(read,id);
 if(patrol)window.addEventListener('load',()=>patrol.opening(id,stats().lastLost),{once:true});
 function remember(fields){write('ronda.'+id,JSON.stringify({...stats(),...fields}))}
 let lastRun=null;
+// The normal result, record and retry button remain usable even if a plate
+// cannot be loaded. Keep the new art out of the active simulation.
+const closingSource=document.currentScript?.src?new URL('afterword.js',document.currentScript.src):null;
+let illustration,illustrator,closingStyles;
+function clearScene(){
+ if(!illustration)return;
+ illustration.remove();
+ illustration.width=illustration.height=1;
+ illustration=null;
+}
+function lastScene(screen,run){
+ const panel=screen.querySelector('.end-inner,.ending-inner');
+ if(!panel||!closingSource)return;
+ if(!closingStyles){
+   closingStyles=document.createElement('style');
+   closingStyles.textContent=`
+    [data-closing]{
+      background:radial-gradient(ellipse at 50% 12%,var(--last-wash,#181d21),#070a0b 85%)!important;
+      overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;
+      align-items:safe center;scrollbar-width:thin;scrollbar-color:#817767 transparent;
+      padding-block:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-bottom))
+    }
+    [data-closing] :is(.end-inner,.ending-inner){
+      flex-shrink:0;margin:auto;max-height:none;overflow:visible;width:100%;
+      gap:9px;overflow-wrap:anywhere
+    }
+    [data-closing] .closing-scene{
+      display:block;position:static;inset:auto;align-self:center;width:100%;max-width:100%;
+      height:auto;aspect-ratio:480/138;object-fit:contain;flex-shrink:0;pointer-events:none;
+      border-bottom:1px solid color-mix(in srgb,var(--last-accent,#b8a68f) 42%,transparent)
+    }
+    [data-closing] :is(.end-title,.ending-title){text-wrap:balance;line-height:1.1}
+    [data-closing] :is(.end-kicker,.ending-badge){color:var(--last-accent,#ebc6a1)!important;line-height:1.35}
+    [data-closing] :is(.end-cause,.end-desc,.ending-desc){font-size:clamp(14px,1.92dvh,16px);line-height:1.44}
+    [data-closing] :is(.end-stats,.end-stats-grid,.ending-stats){line-height:1.45}
+    [data-closing] .minimal-link{
+      display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+      color:#c3b7a4;text-align:center;font-size:12px;line-height:1.3;white-space:normal
+    }
+    [data-closing] button:focus-visible,[data-closing] a:focus-visible{outline:2px solid var(--last-accent,#e3cead);outline-offset:2px}
+    [data-closing] .btn-share-nyali{min-height:44px;margin-block:3px 0}
+    [data-closing] .btn-share-nyali span{white-space:normal;line-height:1.25}
+    [data-closing] .btn-share-nyali[data-record]{border-color:var(--last-accent,#d2ac63);color:var(--last-accent,#d2ac63)}
+    @media(min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3){
+      body [data-closing] :is(.end-inner,.ending-inner){
+        display:block;columns:2;column-fill:balance;column-gap:24px;column-rule:1px solid #9e8d743d;
+        max-width:860px;margin:auto
+      }
+      body [data-closing] :is(.end-inner,.ending-inner)>*{break-inside:avoid;break-after:auto;break-before:auto;margin-block:0 8px}
+      body [data-closing] :is(.end-inner,.ending-inner)>:is(.endings-row,.ending-stats){break-before:column}
+      body [data-closing] .closing-scene{width:100%;height:auto;max-height:116px;object-fit:cover}
+      body [data-closing] :is(.end-cause,.end-desc,.ending-desc){font-size:14px;line-height:1.36}
+      body [data-closing] :is(.end-title,.ending-title){font-size:clamp(19px,5.6dvh,27px)}
+      body [data-closing] :is(.end-inner,.ending-inner)>a{display:flex}
+      body [data-closing] :is(.end-inner,.ending-inner)>button{max-width:100%;width:100%}
+      body [data-closing] .ending-inner .ending-actions{display:flex;flex-direction:column}
+    }
+   `;
+   document.head.append(closingStyles);
+ }
+ clearScene();
+ const c=illustration=document.createElement('canvas');
+ c.className='closing-scene';c.setAttribute('aria-hidden','true');
+ c.width=960;c.height=276;
+ screen.dataset.closing=run.won?'dawn':'lost';
+ panel.prepend(c);
+ screen.scrollTop=0;
+ function draw(){
+   if(illustration!==c||lastRun!==run)return;
+   const artist=window.NightAfterword;
+   if(!artist){clearScene();return}
+   screen.style.setProperty('--last-wash',run.won?artist.paper[id]:'#2b1417');
+   screen.style.setProperty('--last-accent',run.won?artist.light[id]:'#faa799');
+   try{artist.paint(c,id,run.won)}catch{clearScene()}
+ }
+ if(window.NightAfterword){draw();return}
+ if(!illustrator)illustrator=new Promise(resolve=>{
+   const script=document.createElement('script');script.src=closingSource;
+   script.onload=script.onerror=()=>{script.remove();if(!window.NightAfterword)illustrator=null;resolve()};
+   document.head.append(script);
+ });
+ illustrator.then(draw);
+}
 function result(){
  if(!unsettled||!patrol)return;
  const screen=Array.from(document.querySelectorAll('#screen-victory,#screen-gameover,#screen-ending,#end-screen')).find(el=>!el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length);
@@ -511,8 +607,12 @@ function result(){
  });
  const print=screen.querySelector('.btn-share-nyali');
  if(print){
-   print.querySelector('span').textContent=(win?'Buka kenang-kenangan':'Kartu akhir')+' · '+patrol.fmt(t);
-   print.title=lastRun.improved?'Waktu terbaik baru untuk rute ini':'Lihat kartu dan simpan sebagai PNG';
+   const parcel=win&&window.parent===window?window.NightPassage(id):null;
+   const award=parcel?'Titip '+parcel.item:win?'Kenang-kenangan':'Petunjuk';
+   print.querySelector('span').textContent=(lastRun.improved?'Kartu rekor · ':'Buka kartu · ')+award;
+   print.toggleAttribute('data-record',lastRun.improved);
+   print.title=(lastRun.improved?'Rekor baru. ':'')+'Waktu aktif '+patrol.fmt(t)+
+     (parcel?'. Buka kartu untuk menitipkan '+parcel.item+' ke '+parcel.place+'.':'. Buka kartu dan simpan sebagai PNG.');
  }
  remember(win?{wins:(s.wins||0)+1,best:handoff?s.best:Math.min(t,s.best||Infinity),clean:s.clean||!hitOnce,lastLost:false,
    records,streak,lastVictory:lastRun,longest:Math.max(s.longest||0,streak)}:{losses:(s.losses||0)+1,streak:0,lastLost:true});
@@ -520,6 +620,7 @@ function result(){
  if(win)write('malam.relic.'+id,'1');
  write('ronda.resume','');
  watch.hidden=true;
+ lastScene(screen,lastRun);
 }
 const finishObserver=new MutationObserver(result);
 document.querySelectorAll('#screen-victory,#screen-gameover,#screen-ending,#end-screen').forEach(el=>finishObserver.observe(el,{attributes:true,attributeFilter:['class','hidden','style']}));
@@ -646,8 +747,10 @@ let parentSuspended=false;
 function syncClock(){
  const paused=document.hidden||parentSuspended||pauseLayers.some(el=>
    !el.hidden&&!el.classList.contains('hidden')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+ const changed=paused!==(suspendedAt!==null);
  if(paused&&suspendedAt===null)suspendedAt=performance.now();
  if(!paused&&suspendedAt!==null){startTime+=performance.now()-suspendedAt;suspendedAt=null}
+ if(changed)window.dispatchEvent(new Event('malam:room'));
 }
 function playTime(){return (suspendedAt??performance.now())-startTime}
 document.addEventListener('visibilitychange',syncClock);
@@ -678,10 +781,11 @@ function end(){
  clearTimeout(captionTimer);caption.hidden=true;relayed=false;
  apparition=null;pressure=0;
  running=false;clearInterval(timer);clearTimeout(hideTimer);note.hidden=true;
- watch.hidden=true;pulse();
+ watch.hidden=true;pulse();window.dispatchEvent(new Event('malam:room'));
 }
 function begin(){
  spoken=false;rescued=false;
+ clearScene();
  spent=false;
  lastRun=null;
  hitOnce=false;
@@ -709,6 +813,7 @@ function begin(){
  const previous=Number(read('malam.lastBeat.'+id)||-1);
  if(Number.isInteger(previous)&&previous>=0&&previous<40)recentBeats.push(previous);
  timer=setInterval(tick,1000);
+ window.dispatchEvent(new Event('malam:room'));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)note.hidden=caption.hidden=true});
 const listeners=new Set(), reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -856,6 +961,7 @@ window.Malam={get hard(){return hard},get nightmare(){return nightmare},get easy
  axisX,axisY,adaptive:quality==='auto',
  get carry(){return spent?null:handoff},useCarry,
  get lastRun(){return lastRun},
+ id,get paused(){return suspendedAt!==null},
  get pressure(){return pressure},get phase(){return phase},get fps(){return fps},get active(){return running},get lowResolution(){return lowResolution},
  get scareTake(){return (afterimage+Number(haunted))%3},
  hit(){
@@ -892,7 +998,7 @@ window.addEventListener('load',()=>{
   ['Boneka lebih lambat','Boneka makin gesit']
  ][id-1];
  const goal=[
-   'Bertahan sampai subuh','Pulihkan arus kos','Lacak pemilik HP','Rekam kejanggalan',
+   'Bertahan sampai subuh','Pulihkan arus kos','Lacak pemilik HP','Pantau enam kamera',
    'Keluar dari gang','Gerakkan tubuhmu','Cari tiga kunci','Sambung tiga sekring',
    'Cocokkan gelang','Kalahkan arwah','Tandai kejanggalan','Saring penelepon',
    'Jaga api lilin','Lewati Alas Roban','Layani pesanan','Hindari boneka'

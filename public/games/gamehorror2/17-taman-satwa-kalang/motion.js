@@ -259,6 +259,52 @@ const escort17 = (() => {
     nod: 0,
   };
   let route, leg;
+  const tag=$("beckon17");
+  let turn;
+  function offsetToHer(){
+    const a=Math.atan2(p.x-state.x,p.z-state.z)-yaw;
+    return Math.atan2(Math.sin(a),Math.cos(a));
+  }
+  function framed(){
+    const halfX=Math.atan(Math.tan(cam.fov*pi/360)*cam.aspect);
+    return Math.abs(offsetToHer()) < halfX*.91 && Math.abs(pitch+.09)<.52;
+  }
+  function find(){
+    const q=run?.route;
+    if(mode!=="play"||q!==route||leg!==q.step||tag.hidden)return;
+    turn={route:q, yaw, pitch, age:0};
+  }
+  tag.onclick=find;
+  function follow(dt){
+    const q=run?.route;
+    if(!turn)return;
+    // The turn is always requested by the player. A single touch, mouse
+    // movement or stick correction takes back control immediately.
+    if(q!==turn.route||leg!==q.step||yaw!==turn.yaw||pitch!==turn.pitch||hidden){
+      turn=null;return;
+    }
+    const amount=reduce?1:1-Math.exp(-dt*11);
+    const a=offsetToHer(),target=-Math.atan2(.29,Math.max(1,distance(p,state)));
+    yaw+=a*amount;
+    pitch+=(target-pitch)*amount;
+    turn.yaw=yaw;turn.pitch=pitch;turn.age+=dt;
+    if(reduce || turn.age>.48 || (Math.abs(a)<.01&&Math.abs(target-pitch)<.01))turn=null;
+  }
+  function showTag(){
+    const q=run.route;
+    const visible=q.mode==="campaign" && q.chapter===0 && q.step===1 &&
+      route===q && q.step===leg && !hidden && !death && !inRide() && field17.cam<0 &&
+      (run.pin==="main"||run.pin==="route") &&
+      state.age>.27 && !negative17.visible() && !framed() && !turn && !state.ahead && distance(p,state)>1.21 &&
+      distance(p,missionStop())>3.6;
+    hideElement17(tag,!visible);
+    if(!visible)return false;
+    const left=offsetToHer()>0;
+    tag.classList.toggle("west",left);
+    showText17(tag,left?"‹  RATRI":"RATRI  ›");
+    return true;
+  }
+
   function place(d) {
     const turn = Math.min(Math.PI / 2, Math.max(0, d - corner) / 3);
     state.x = -6 - Math.min(corner, d) - (3 + state.lane) * Math.sin(turn);
@@ -267,6 +313,7 @@ const escort17 = (() => {
   }
   function sync(q) {
     if (route !== q || leg !== q.step) {
+      turn=null;
       route = q;
       leg = q.step;
       const floor = leg === 2 ? fence : 0;
@@ -297,10 +344,12 @@ const escort17 = (() => {
         ? (58 - p.z > 2.8 && p.x < -11 && p.z < state.z) ||
           (p.x < state.x - 1.4 && state.d < corner)
         : p.z < state.z - 1;
+    state.ahead=ahead;
+    follow(dt);
     if (ahead || gap < 4.1) state.waiting = false;
     else if (gap > 6.4) state.waiting = true;
     const greet = state.nod > 0,
-      halted = state.waiting || greet;
+      halted = state.waiting || greet || (leg===1 && state.age<.61 && state.d===0 && !ahead);
     const pace = ahead ? 4.3 : gap < 2.6 ? 2.53 : 2.07;
     const heading = place(state.d);
     // Let the player overtake on either side. Commit to one side while passing
@@ -374,7 +423,7 @@ const escort17 = (() => {
       field17.cam < 0 &&
       distance(p, missionStop()) > 2.9 &&
       distance(p, sync(q)) < 3.25 &&
-      facing(state) > 0.62
+      facing(state) > 0.62 && framed()
     );
   }
   function signal(q) {
@@ -389,7 +438,7 @@ const escort17 = (() => {
     tick,
     sync,
     available,
-    signal,
+    signal,showTag,
     stride,
     get greeting() {
       return (

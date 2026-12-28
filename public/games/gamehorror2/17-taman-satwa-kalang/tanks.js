@@ -270,7 +270,7 @@ const pressureWorks = (() => {
     return false;
   }
   function aim() {
-    if (hidden || death || bossActive() || inRide() || field17.cam >= 0)
+    if (hidden || death || bossActive() || inRide() || field17.cam >= 0 || campaignNight()===-2)
       return null;
     let hit = null,
       range = 23;
@@ -352,7 +352,7 @@ const pressureWorks = (() => {
     return true;
   }
   function valve() {
-    if (hidden || death || bossActive() || inRide() || field17.cam >= 0)
+    if (hidden || death || bossActive() || inRide() || field17.cam >= 0 || campaignNight()===-2)
       return null;
     return points.find(
       (q) =>

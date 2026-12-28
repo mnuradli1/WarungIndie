@@ -595,10 +595,14 @@
     return true;
   }
 
+  function syncMeterReading(){
+    var kwhDisp = (state.kwh * 0.12).toFixed(1);
+    readout(elMeterNum,(state.powerOut ? '00.0' : (kwhDisp.length < 4 ? '0' + kwhDisp : kwhDisp)) + ' kWh');
+  }
+
   function syncMeterPanelUI() {
     var allMain = mainBreakersUp();
-    var kwhDisp = (state.kwh * 0.12).toFixed(1);
-    elMeterNum.textContent = (state.powerOut ? '00.0' : (kwhDisp.length < 4 ? '0' + kwhDisp : kwhDisp)) + ' kWh';
+    if(!state.theft?.active)syncMeterReading();
 
     var restored = state.tripNeedReturn;
     elMeterLedDot.classList.toggle('ok', restored);
@@ -1573,6 +1577,7 @@
       if (state.kwh <= 0 && !state.powerOut) {
         state.powerOut = true;
         state.fluoPower = 0;
+        if(state.meterOpen)syncMeterPanelUI();
         Audio.playPowerTrip();
         showCaption('listrik padam total! segera isi token di ujung lorong!', 3.6, true);
       }
@@ -1678,7 +1683,11 @@
       if (state.breakerErrorUntil && state.time >= state.breakerErrorUntil) {
         state.breakerErrorUntil = 0;
         syncMeterPanelUI();
-      } else if (state.kwh <= 25 || state.powerOut) syncMeterPanelUI();
+      } else if (!state.powerOut && !state.theft?.active && !state.tripNeedReturn) {
+        // Switches, overheating and blackout already update the whole panel
+        // on their transitions. Ongoing drain changes only the LCD reading.
+        syncMeterReading();
+      }
     }
 
     // Top HUD updates
@@ -2236,13 +2245,6 @@
   }
 
   var calmStride=window.matchMedia('(prefers-reduced-motion: reduce)');
-  // The wet tile pattern is fixed. Flicker and perspective remain live.
-  const reflections=Array.from({length:82},(_,i)=>{
-    const opacity=.06+.28*Math.pow(Math.abs(Math.cos(i*1.76)),6);
-    return {offset:Math.sin(i*625.17)*7,opacity,red:'rgba(219,54,44,'+opacity+')'};
-  });
-  const glassTints=Array.from({length:88},(_,n)=>'rgba(151,205,208,'+(n/255)+')');
-
   function renderCorridorScene(emissiveBoxes) {
     var g = sceneCtx;
     g.fillStyle = '#07080a';
@@ -2369,15 +2371,15 @@
     g.save();
     g.globalCompositeOperation = 'screen';
     var glassPower = Math.min(1, .13+state.fluoPower*state.fluoFlicker);
-    for (var streak=0;streak<reflections.length;streak++) {
+    for (var streak=0;streak<82;streak++) {
       var ry = farR.y2 + streak*1.9;
       if (ry > VH) break;
-      var offset = reflections[streak].offset;
-      var opacity = reflections[streak].opacity;
-      g.fillStyle = glassTints[Math.round(glassPower*opacity*255)];
+      var offset = Math.sin(streak*625.17)*7;
+      var shine = Math.pow(Math.abs(Math.cos(streak*1.76)),6);
+      g.fillStyle = 'rgba(151,205,208,' + glassPower*(.06 + .28*shine) + ')';
       g.fillRect(vpX - 8 + offset - streak*.22,ry,16+streak*.44,1);
       if (streak < 29 && !state.tripNeedReturn) {
-        g.fillStyle = reflections[streak].red;
+        g.fillStyle = 'rgba(219,54,44,' + (.06 + shine*.28) + ')';
         g.fillRect(vpX+offset*.6-6,ry,10,1);
       }
     }

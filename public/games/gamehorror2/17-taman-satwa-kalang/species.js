@@ -1,0 +1,546 @@
+"use strict";
+// Bake solid coat colours into the same surface as the small bone pieces.
+// Wet tissue, black glass, the patterned skin and live irises stay separate.
+const enamel17={swatches:new Set([mane,horn,chalk,silk,ivory,hideMat,pale,pitchMat]),
+  material:surface(0xffffff,0x282320,.003)};
+enamel17.material.vertexColors=true;
+function stockPart17(group){compact(group,enamel17)}
+// A field guide in silhouette. Shape the mouth on its own hinge so that a
+// counterflash or listening pose is still legible from the side. All parts
+// are built with the park's existing coat, shell and eye materials.
+function face17(id,head,jaw,gaze,torso,wings,skin,eyes,ell,tube){
+  const motion=[];
+  const mirror=fn=>{for(const s of [-1,1])fn(s)};
+  const jawline=(parent,material,rows)=>{
+    const piece=profile(parent,material,rows,null,compactGPU?10:16);
+    piece.rotation.x=pi/2;
+    return piece;
+  };
+  // Two interlocking arcs, their chipped lengths fixed by the collar number.
+  function bite(span,z,bend,top,reach,number,length,fang=-1){
+    mirror(s=>{
+      for(let j=0;j<number;j++){
+        const v=(j+.49)/number,
+          x=s*span*v,zz=z-v*v*bend,
+          long=j===fang,
+          y=top+.021*v*v,
+          h=length*(long?2.17:.86+.18*Math.sin(3.6*j+id+s));
+        const w=span/number*(long?.668:.471);
+        tube(head,ivory,[[x,y,zz],[x*1.04,y-h*.55,zz+.013],[x*.93,y-h,zz-.012]],[w,w*.66,.001]);
+        if(j===fang&&s===1)continue;
+        const a=x*.926,b=zz-.265;
+        tube(jaw,ivory,[[a,reach,b],[a*.97,reach+.54*h,b+.016],[a*.9,reach+.94*h,b+.002]],[w*.94,w*.57,.002]);
+      }
+    });
+  }
+  function ruff(s,tone,n){
+    for(let j=0;j<n;j++){
+      const f=j/n;
+      tube(head,j%4?tone:skin,[[s*.228,.235-.362*f,.227],[s*(.407+.051*Math.sin(j)),.178-.399*f,.176],
+        [s*(.526+.074*Math.sin(j*4.2)),.116-.65*f,.041-.082*f]],[.067,.044,.001]);
+    }
+  }
+  const sockets=(x,y,z,w,h)=>{
+    gaze.position.set(0,y,z);
+    mirror(s=>{
+      ell(head,vitreous,x*s,y,z-.027,w*1.23,h*1.21,.067);
+      ell(gaze,eyes,x*s,0,.049,w*.515,h*.538,.012,s*.25);
+      ell(gaze,pitchMat,x*s,0,.062,w*.225,h*.438,.006);
+      ell(gaze,pin,x*s-.013,.011,.074,.008,.009,.004);
+    });
+  };
+  if(id===0||id===14){
+    // Both stalk on padded feet. Emberstripe bites down and Ash Wolf
+    // has a tapering canine muzzle and ears that turn towards footfalls.
+    const wolf=id===14;
+    for(let s of [-1,1]){
+      const ear=groupIn(head,s*.284,.259,-.076);
+      const outer=profile(ear,wolf?skin:mane,[
+        [-.069,.098,.077],[.022,.173,.091],[.133,.14,.063],
+        [wolf?.362:.22,.061,.042],[wolf?.49:.245,0,0]
+      ],null,12);
+      outer.rotation.z=-s*(wolf?.35:.56);
+      const inner=ell(ear,wolf?hideMat:silk,s*.062,wolf?.14:.1,.053,.085,wolf?.179:.1,.039,-s*.39);
+      inner.rotation.x=-.132;
+      for(let k=0;k<4;k++){
+        const x=.165+k*.067;
+        tube(head,wolf?mane:chalk,[[s*x,.293,.311-.035*k],[s*(x+.023),.258,.359-.053*k],[s*(x+.049),.241,.38-.065*k]],[.012,.017,.002]);
+      }
+      motion.push((t,listen,calm,alarm)=>{
+        const flick=reduce?0:Math.max(0,Math.cos(t*2.92+s*2.4))**16;
+        ear.rotation.z=s*(.302*flick+.31*listen-.488*alarm-.229*calm);
+        ear.rotation.x=-.153-.39*alarm;
+      });
+    }
+    if(wolf){
+      jawline(head,skin,[[.21,.267,.194,0],[.4,.221,.164,-.007],[.629,.171,.137,.047],[.828,.159,.107,.099],[.881,.108,.094,.114],[.887,0,0,.12]]);
+      ell(head,mane,0,-.081,.867,.159,.102,.119);
+      jawline(jaw,skin,[[-.109,.165,.128,.033],[.19,.22,.11,.114],[.37,.167,.086,.138],[.55,.137,.07,.178],[.614,.103,.057,.18],[.645,0,0,.18]]);
+      ell(jaw,gums,0,-.074,.436,.146,.059,.181);
+      ell(head,pitchMat,0,-.156,.607,.16,.071,.21);
+      mirror(s=>{
+        ell(head,vitreous,s*.085,-.063,.957,.041,.024,.032,s*.54);
+        tube(head,hideMat,[[s*.271,-.102,.266],[s*.211,-.136,.454],[s*.153,-.167,.684],[s*.12,-.18,.863]],[.061,.041,.029,.017]);
+        tube(head,silk,[[s*.088,.301,.23],[s*.05,.154,.403],[s*.04,.112,.57],[s*.02,.012,.77]],[.042,.029,.024,.001]);
+        ruff(s,silk,8);
+      });
+      tube(jaw,hideMat,[[0,-.114,.162],[0,-.103,.308],[0,-.128,.49]],[.131,.082,.062]);
+      bite(.174,.812,.291,-.166,-.078,6,.086,2);
+    }else{
+      bite(.247,.57,.133,-.1,-.086,7,.109,4);
+      ell(jaw,gums,0,-.032,.218,.154,.062,.175);
+      mirror(s=>{
+        tube(head,chalk,[[s*.144,.109,.452],[s*.201,.072,.442],[s*.299,.056,.345],[s*.382,.096,.24]],[.013,.026,.021,.003]);
+        tube(head,mane,[[s*.109,.073,.456],[s*.19,.04,.492],[s*.243,-.066,.439]],[.01,.024,.002]);
+        // Anchor each whisker in a separate follicle on the muzzle.
+        for(let j=0;j<7;j++){
+          const z=.584+j%3*.011,y=-.073+.018*(j%4);
+          tube(head,silk,[[s*(.162+.023*(j%3)),y,z],[s*.38,y+.009*j,.675],[s*(.589+.041*Math.sin(j)),y+.085-.029*j,.636]],[.0026,.002,.0007]);
+        }
+      });
+    }
+  }else if(id===1){
+    // Two upper plates close around one lower beak. Thin membranes
+    // between the halves catch the light just before a dive.
+    mirror(s=>{
+      sinew(head,horn,[[s*.086,.008,.30],[s*.092,.026,.552],[s*.077,.023,.775],[s*.103,-.096,.931],[s*.147,-.34,.922]],
+        [.146,.107,.09,.053,.003],12,8);
+      tube(head,silk,[[s*.127,.128,.452],[s*.135,.095,.686],[s*.109,.025,.881],[s*.117,-.082,.954]],[.018,.025,.017,.003]);
+      ell(head,pitchMat,s*.183,.047,.569,.021,.024,.071);
+      tube(jaw,horn,[[s*.176,-.006,.042],[s*.142,-.061,.315],[s*.017,-.031,.684]],[.092,.069,.015]);
+      for(let k=0;k<5;k++){
+        const x=s*(.164-k*.017),z=.303+.059*k;
+        tube(jaw,ivory,[[x,-.048,z],[x*.81,.028,z+.032]],[.017,.001]);
+      }
+      ruff(s,mane,8);
+      for(let i=0;i<9;i++){
+        const f=i/8;
+        tube(wings[s===1?1:0],i%3?mane:skin,[[s*.391,.03,.158],[s*(.547+f*.953),.066,-.303],
+          [s*(.652+f*1.123),.008,-1.04+f*.321]],[.075,.122,.009]);
+      }
+    });
+    ell(jaw,gums,0,-.042,.26,.124,.041,.224);
+  }else if(id===2 || id===18){
+    const tapir=id===18;
+    // Tapir has a single short, flexible nose, white-backed ears and
+    // a pale saddle. Triple Tusk's centre tusk grows from the lower jaw.
+    mirror(s=>{
+      const ear=groupIn(head,s*(tapir?.323:.404),tapir?.294:.028,-.187);
+      if(tapir){
+        ell(ear,chalk,s*.089,.115,0,.119,.21,.077,-s*.44);
+        ell(ear,skin,s*.079,.086,.022,.127,.188,.069,-s*.51);
+        ell(ear,hideMat,s*.09,.108,.081,.067,.135,.026,-s*.5);
+        if(s===1)ell(torso,silk,0,1.09,-.291,.605,.601,.446);
+      }else{
+        // Expanded fan with frayed tips and a dark folded rim.
+        ell(ear,skin,s*.153,-.031,0,.501,.739,.117,s*.51);
+        for(let k=0;k<7;k++){
+          const v=k/6;
+          tube(ear,hideMat,[[0,.237-.4*v,.041],[s*.207,.372-.731*v,.1],[s*(.601-.225*v),.284-.815*v,.038]],[.034,.013,.003]);
+        }
+        tube(ear,horn,[[s*.008,.527,.053],[s*.304,.59,.038],[s*.61,.276,.028],[s*.614,-.018,.025]],[.021,.057,.031,.002]);
+        sinew(head,ivory,[[s*.245,-.114,.291],[s*.344,-.281,.612],[s*.447,-.322,.963],[s*.526,-.144,1.253],[s*.517,.136,1.403]],
+          [.126,.111,.083,.036,.002],12,8);
+      }
+      stockPart17(ear);
+      motion.push((t,listen,calm,alarm)=>{ear.rotation.y=s*(.081*Math.sin(2.23*t)+.419*alarm+.221*listen-.223*calm)});
+    });
+    const trunk=groupIn(head,0,.077,.331),w=tapir?.144:.207,L=tapir?.531:1.036;
+    sinew(trunk,skin,[[0,0,0],[0,-.044,.23],[0,-L*.39,.413],[0,-L*.79,.453],[0,-L,.525]], [w,w*.97,w*.84,w*.656,w*.623],13,10);
+    if(!tapir)sinew(jaw,ivory,[[0,-.033,.16],[0,-.332,.713],[0,-.249,1.177],[0,.104,1.412]],[.094,.091,.055,.001],14,9);
+    for(let k=0;k<(tapir?4:9);k++){
+      const v=k/(tapir?4:9),z=.304+.17*Math.sin(v*1.5),y=-.126-L*v*.76;
+      tube(trunk,horn,[[w*-.66,y,z],[0,y-.031,z+w*(.926-.26*v)],[w*.66,y,z]],[.006,.014,.009]);
+    }
+    ell(trunk,skin,0,-L,.536,w*.661,w*.613,w*.39);
+    mirror(s=>ell(trunk,vitreous,s*w*.279,-L-.014,.54+w*.343,w*.154,w*.217,.016,-s*.22));
+    ell(jaw,hideMat,0,-.083,.14,.207,.113,.236);
+    ell(jaw,gums,0,-.041,.196,.151,.072,.205);
+    if(tapir)bite(.182,.563,.127,-.114,-.024,4,.093,2);
+    stockPart17(trunk);
+    motion.push((t,listen,calm,alarm)=>{
+      trunk.rotation.x=.26*calm-.6*alarm+.122*Math.sin(1.91*t);
+      trunk.rotation.z=(tapir?.141:.235)*Math.sin(t*1.94)+.313*listen;
+    });
+  }else if(id===5||id===10){
+    const panda=id===10;
+    const muzzle=panda?.591:.575;
+    mirror(s=>{
+      if(panda){
+        ell(head,mane,s*.222,.155,.354,.193,.129,.136,s*.69);
+        ell(head,skin,s*.174,-.019,.424,.182,.125,.126,s*.20);
+        ell(head,mane,s*.329,.342,-.057,.16,.176,.094);
+        ell(head,hideMat,s*.362,.351,.012,.118,.102,.054,s*.11);
+        ell(head,mane,s*.34,.342,.062,.074,.064,.012,s*.11);
+        ruff(s,skin,5);
+      }else{
+        ell(head,hideMat,s*.408,.064,-.046,.066,.147,.084,s*.18);
+        ell(head,horn,s*.438,.087,.011,.033,.08,.036);
+        ell(head,hideMat,s*.177,.111,.382,.179,.172,.135,s*.214);
+        ell(head,hideMat,s*.181,-.055,.419,.192,.159,.116);
+        tube(head,hideMat,[[s*.01,.199,.512],[s*.119,.207,.493],[s*.243,.215,.47],[s*.327,.116,.33]],[.071,.053,.071,.027]);
+        tube(head,skin,[[s*.016,.223,.498],[s*.128,.253,.483],[s*.273,.231,.435],[s*.391,.151,.191]],[.03,.044,.057,.016]);
+        for(let j=0;j<3;j++){
+          let y=.262+.028*j;
+          tube(head,horn,[[0,y,.391-j*.016],[s*.136,y+.021,.383-j*.017],[s*.256,y,.306-j*.014]],[.009,.013,.003]);
+        }
+        ruff(s,skin,7);
+      }
+      tube(head,hideMat,[[s*.19,-.069,.543],[s*.254,-.096,.481],[s*.276,-.137,.414],[s*.243,-.195,.298]],[.032,.049,.044,.011]);
+    });
+    ell(head,panda?mane:horn,0,.008,muzzle-.085,panda?.127:.155,.079,.099);
+    mirror(s=>ell(head,vitreous,s*.057,.004,muzzle,.045,.024,.018,s*.204));
+    ell(jaw,panda?skin:hideMat,0,-.129,.18,.287,.127,.189);
+    ell(jaw,gums,0,-.057,.211,.213,.046,.158);
+    sockets(panda?.191:.153,panda?.169:.129,panda?.45:.486,panda?.086:.071,.065);
+    bite(.252,.556,.091,-.084,-.062,panda?4:6,panda?.092:.122,panda?-1:3);
+    if(panda){
+      // Bamboo fragments in the gums. Something else is looking out
+      // through the empty sockets.
+      mirror(s=>{
+        for(let j=0;j<3;j++){
+          tube(head,mane,[[s*(.09+.04*j),.116,.454],[s*(.102+.052*j),.026,.443],
+            [s*(.151+.047*j),-.041-.029*j,.436]],[.013,.01,.002]);
+        }
+        tube(jaw,silk,[[s*.181,-.078,.287],[s*.28,.089,.27]],[.023,.006]);
+      });
+    }else{
+      for(let j=-3;j<=3;j++){
+        ell(jaw,hideMat,j*.049,-.221,.24,.044,.094,.047,.06*j);
+      }
+    }
+  }else if(id===7){
+    // The cracked hood pulls away before the forked tongue reaches out.
+    jawline(head,skin,[[.184,.264,.178,-.04],[.473,.273,.133,.034],[.635,.192,.103,.052],[.693,.085,.071,.065],[.708,0,0,.052]]);
+    jawline(jaw,skin,[[-.064,.189,.077,.04],[.236,.261,.092,.096],[.414,.197,.048,.117],[.492,0,0,.116]]);
+    mirror(s=>{
+      ell(head,pitchMat,s*.13,-.013,.656,.024,.016,.037);
+      tube(head,hideMat,[[s*.246,-.136,.353],[s*.237,-.147,.53],[s*.117,-.164,.625],[0,-.153,.647]],[.041,.03,.021,.011]);
+      tube(head,ivory,[[s*.203,-.122,.56],[s*.233,-.246,.587],[s*.159,-.414,.536]],[.041,.029,.002]);
+      for(let j=0;j<6;j++){
+        const x=s*(.041+j*.03),z=.667-j*j*.0038;
+        tube(head,ivory,[[x,-.125,z],[x*.82,-.211,z-.012]],[.012,.001]);
+      }
+      for(let j=0;j<9;j++){
+        const v=j/8;
+        tube(head,eyes,[[s*.345,.418-.564*v,-.147],[s*.489,.405-.635*v,.01],[s*.674,.291-.588*v,-.014]],[.004,.013,.001]);
+      }
+    });
+    const fork=groupIn(head,0,-.182,.535);
+    tube(fork,gums,[[0,0,0],[0,-.051,.244],[0,-.039,.569]],[.026,.022,.009]);
+    mirror(s=>tube(fork,gums,[[0,-.04,.552],[s*.037,-.02,.696],[s*.102,.022,.846]],[.012,.009,.001]));
+    stockPart17(fork);
+    motion.push((t,listen,calm,alarm)=>{
+      const flick=Math.max(0,Math.sin(t*5.71))**4;
+      fork.scale.z=(.137+.64*flick+.38*alarm)*(1-.75*calm);
+      fork.rotation.x=.054*Math.cos(t*23);
+      fork.rotation.y=.096*Math.sin(t*6);
+    });
+  }else if(id===12||id===3){
+    const frog=id===12;
+    gaze.position.set(0,.32,.394);
+    mirror(s=>{
+      ell(gaze,eyes,s*.294,0,0,.063,.058,.017);
+      ell(gaze,pitchMat,s*.294,.003,.015,frog?.04:.014,frog?.013:.046,.011);
+      ell(gaze,pin,s*.274,.028,.026,.01,.009,.006);
+    });
+    if(frog){
+      jawline(head,skin,[[.033,.335,.183,0],[.297,.453,.161,.024],[.458,.36,.128,.036],[.594,.114,.062,.049],[.607,0,0,.053]]);
+      ell(head,pitchMat,0,-.155,.347,.374,.148,.254);
+      ell(jaw,skin,0,-.11,.162,.386,.093,.273);
+      ell(jaw,gums,0,-.069,.16,.367,.071,.256);
+      const throat=groupIn(jaw,0,-.118,.061);
+      ell(throat,silk,0,-.065,0,.363,.176,.27);
+      mirror(s=>{
+        tube(head,skin,[[s*.389,-.076,.183],[s*.364,-.136,.396],[s*.202,-.134,.527],[0,-.114,.567]],[.113,.063,.037,.036]);
+        ell(head,horn,s*.095,.005,.559,.032,.019,.043);
+        for(let k=0;k<13;k++){
+          const a=(k+.3)/13*pi*.49,x=s*Math.sin(a)*.356,z=.295+Math.cos(a)*.252;
+          tube(head,ivory,[[x,-.128,z],[x*.97,-.167-.031*Math.sin(k*4.88),z-.015]],[.012,.001]);
+        }
+      });
+      const tongue=groupIn(jaw,0,.005,.161);
+      sinew(tongue,gums,[[0,-.041,0],[.067,-.009,.167],[.169,-.049,.442],[.112,-.192,.654]],
+        [.089,.076,.057,.043],11,7);
+      ell(tongue,gums,.092,-.206,.702,.114,.066,.136);
+      stockPart17(tongue);
+      motion.push((t,listen,calm,alarm)=>{
+        throat.scale.y=.91+.141*Math.sin(4*t)+.58*alarm;
+        tongue.scale.z=(.34+.07*Math.sin(t*2.4)+.81*alarm)*(1-calm*.59);
+        tongue.rotation.x=-.14-.14*alarm;
+      });
+    }else{
+      // Mudjaw has scutes down the bridge of the snout.
+      mirror(s=>{
+        for(let j=0;j<8;j++){
+          const f=j/7,x=(.182-.107*f)*s;
+          ell(head,skin,x,.119-.037*f,.437+.101*j,.058,.036,.073,s*.08);
+          if(j<5)ell(head,horn,s*.225,.014,.549+j*.12,.021,.021,.019);
+        }
+        tube(head,skin,[[s*.211,.321,.086],[s*.142,.17,.332],[s*.144,.081,.593]],[.038,.045,.009]);
+      });
+    }
+  }else if(id===13||id===17){
+    const moth=id===13;
+    // A dark feeding aperture and mobile paired mouthparts replace the jaw
+    // line. Their outer hooks close in the opposite direction to the palps.
+    ell(head,vitreous,0,-.086,.42,moth?.141:.192,.156,.123);
+    mirror(s=>{
+      const palpus=groupIn(jaw,s*.161,.016,.201);
+      tube(palpus,mane,[[0,0,0],[s*.038,-.118,.136],[s*-.006,-.237,.138]],[.065,.082,.033]);
+      tube(palpus,moth?horn:ivory,[[s*.006,-.198,.132],[s*-.042,-.276,.181],[s*-.088,-.32,.137]],[.056,.038,.001]);
+      for(let k=0;k<8;k++){
+        const a=k/7;
+        tube(head,horn,[[s*.152,-.122+.202*a,.411],[s*(.21+a*.061),-.107+.235*a,.48],
+          [s*(.077+.104*a),-.113+.215*a,.562]],[.021,.012,.001]);
+      }
+      for(let j=0;j<(compactGPU?6:13);j++){
+        const a=j*.38;
+        tube(head,moth?skin:mane,[[s*.291,.218-.023*j,.209],[s*.352,.301-.025*j,.263],
+          [s*(.452+.041*Math.cos(a)),.377-.036*j,.344]],[.012,.007,.001]);
+      }
+      stockPart17(palpus);
+      motion.push((t,listen,calm,alarm)=>{
+        palpus.rotation.z=s*(.154*Math.sin(t*6.41)+.264*alarm-.199*listen);
+      });
+    });
+    if(moth){
+      const spiral=groupIn(head,0,-.096,.491),pts=[],radii=[];
+      for(let j=0;j<21;j++){
+        const t=j/20,a=t*2.96*pi,r=.289-.176*t;
+        pts.push([Math.sin(t*2*pi)*.032,-.26+Math.cos(a)*r,.327+Math.sin(a)*r]);
+        radii.push(.031-.021*t);
+      }
+      tube(spiral,mane,[[0,0,0],[.04,.039,.178],pts[0]],[.041,.037,.031]);
+      sinew(spiral,mane,pts,radii,28,6);
+      mirror(s=>{
+        const wing=wings[s===1?1:0];
+        for(let k=0;k<12;k++){
+          const a=k*pi/13;
+          tube(wing,k%3?mane:skin,[[s*.173,.043,.079],[s*.896,.315,.134],
+            [s*(1.36+.549*Math.cos(a)),.282+.899*Math.sin(a),.144]],[.016,.012,.004]);
+        }
+        for(let k=0;k<9;k++){
+          const a=k*pi/9;
+          ell(wing,eyes,s*(1.402+.548*Math.cos(a)),.275+.817*Math.sin(a),.179,.042,.036,.018);
+        }
+      });
+      stockPart17(spiral);
+      motion.push((t,listen,calm,alarm)=>{spiral.rotation.y=.38*Math.sin(t*2.7);spiral.rotation.x=.172*Math.cos(t*2.3)-.37*listen});
+    }
+  }else if(id===15){
+    // Ray breathes through five lateral gill slits. All the slivers
+    // share a material with the mouth.
+    ell(jaw,skin,0,-.136,.169,.394,.069,.287);
+    ell(jaw,silk,0,-.168,.117,.321,.079,.248);
+    ell(head,pitchMat,0,-.106,.353,.319,.119,.208);
+    mirror(s=>{
+      tube(head,skin,[[s*.356,.099,.187],[s*.472,-.031,.464],[s*.539,-.187,.731],[s*.431,-.213,.897]],[.094,.108,.061,.007]);
+      tube(head,skin,[[0,-.029,.523],[s*.202,-.024,.545],[s*.282,-.071,.472],[s*.386,-.033,.309]],[.053,.066,.054,.049]);
+      for(let k=0;k<5;k++){
+        const x=s*(.272+.048*k);
+        tube(head,mane,[[x,-.141,.216],[s*(.342+.047*k),-.169,.14],[s*(.33+.048*k),-.117,.018]],[.01,.018,.003]);
+      }
+      for(let j=0;j<9;j++){
+        const x=s*(.021+j*.028),z=.554-.005*j*j*.25;
+        tube(head,silk,[[x,-.051,z],[x,-.095-.006*Math.sin(j),z-.005]],[.015,.012]);
+      }
+      const wing=wings[s===1?1:0];
+      for(let j=0;j<12;j++){
+        const v=j/12;
+        ell(wing,j%5?mane:eyes,s*(.712+1.064*v),.078,.19*Math.sin(j*1.717),.037,.021,.052);
+      }
+    });
+  }
+  return motion.length?(t,listen,calm,alarm)=>{
+    for(const move of motion)move(t,listen?1:0,calm,alarm?1:0);
+  }:null;
+}
+
+// Long-faced herbivores have a separate skull, hocks and split hooves.
+// Unit-length upper neck follows the jaw even when it ducks or lunges.
+function hoofStock17(id,root,torso,skin,eyes,ell,tube){
+  const tall=id===8,height=tall?1.94:1.31,H=tall?4.04:2.23,Z=tall?1.10:.98,
+    width=tall?.56:.411,length=tall?1.24:.92,
+    legs=[],ears=[],growth=groupIn(torso,0,height,0),
+    skullRig=groupIn(root,0,H,Z),
+    jaw=groupIn(skullRig,0,-.098,.139),
+    gaze=groupIn(skullRig,0,.129,.244),
+    detail=compactGPU?12:20;
+  skullRig.name=tall?"Broken Neck / ossicones":"Mirror Deer / crown";
+  jaw.name="mandible";
+  const body=profile(torso,skin,[
+    [-1,0,0,.02],[-.91,.63,.67,0],[-.71,.96,.99,-.018],
+    [-.49,.94,1,-.074],[-.21,.81,.88,0],[.11,.86,1,.04],
+    [.4,1,1.18,0],[.59,.99,1.26,-.12],[.75,.84,1.11,-.16],
+    [.92,.49,.72,-.13],[1,0,0,-.12]
+  ].map(([z,w,h,y])=>[z*length,w*width,h*width,y*width]),null,detail);
+  body.rotation.x=pi/2;
+  body.position.y=height;
+  const hinge=tall?[-.29,height+1.19,.55]:[0,height+.14,.49];
+  if(tall){
+    tube(torso,skin,[[0,height,.24],[.041,height+.61,.44],hinge],[.465,.278,.246]);
+    // The mane bends to the first fracture. A thread of amber runs
+    // through the collar and the uneven bony plates above it.
+    for(let k=0;k<=8;k++){
+      const t=k/8;
+      tube(torso,mane,[[-.29*t*t,height+.42+t*.765,.41+t*.15],
+        [-.23*t*t,height+.49+t*.74,.085+t*.197],[-.29*t*t,height+.601+t*.72,.013+t*.13]],
+        [.104,.072,.004]);
+    }
+    ell(torso,hideMat,...hinge,.26,.23,.261);
+    ell(torso,eyes,...hinge,.266,.028,.266).rotation.z=.21;
+  }
+  const bridge=groupIn(root,...hinge),direction=new T.Vector3(),up=new T.Vector3(0,1,0);
+  profile(bridge,skin,[[-.16,.235,.223],[0,.258,.27],[.25,.207,.202],
+    [.67,.168,.161],[.86,.16,.151],[1,.175,.164],[1.15,.102,.106]],null,detail);
+  // A pale bib starts under the jaw. On the giraffe it narrows into
+  // a series of exposed vertebrae along the back of the neck.
+  for(let s of [-1,1]){
+    if(tall)for(let i=0;i<7;i++){
+      const t=.075+i*.134;
+      ell(bridge,horn,s*(.178-.049*t),t,-.134,.078,.073,.075,.22*s);
+    }
+    else tube(bridge,silk,[[s*.07,.07,.208],[s*.051,.47,.175],[s*.044,.85,.124]],[.064,.062,.038]);
+  }
+  stockPart17(bridge);
+  profile(skullRig,skin,[
+    [-.252,.025,.071,.22],[-.188,.153,.256,.14],[-.092,.222,.317,.083],
+    [.022,.251,.342,.028],[.131,.286,.331,-.01],[.221,.269,.309,-.011],
+    [.301,.25,.247,-.025],[.376,.174,.182,-.043],[.414,.054,.078,-.051],[.426,0,0,-.06]
+  ],(v,a,i,f)=>{if(f>0)v[2]-=.064*f*Math.exp(-((Math.abs(v[0])-.18)**2/.0031+(v[1]-.13)**2/.0045))},detail);
+  // Rotate the facial plane so the nose falls below the eyes.
+  const L=tall?.82:.714;
+  const snout=profile(skullRig,skin,[
+    [.11,.203,.214,.018],[.215,.206,.204,.012],[.316,.184,.19,.033],
+    [.466,.156,.147,.088],[L-.117,.149,.113,.152],[L-.034,.128,.091,.173],
+    [L,.063,.056,.178],[L+.019,0,0,.179]
+  ],null,detail);
+  snout.rotation.x=pi/2;
+  const lower=profile(jaw,tall?horn:silk,[
+    [-.121,.093,.081,.027],[.045,.172,.137,.088],[.167,.176,.124,.133],
+    [.366,.122,.081,.176],[L-.235,.128,.063,.209],[L-.167,.11,.075,.22],
+    [L-.124,.051,.042,.223],[L-.12,0,0,.222]
+  ],null,detail);
+  lower.rotation.x=pi/2;
+  ell(skullRig,vitreous,0,-.178,L-.018,.157,.084,.113);
+  ell(skullRig,pitchMat,0,-.199,.379,.172,.091,.231);
+  ell(jaw,pitchMat,0,-.074,.262,.15,.057,.239);
+  ell(jaw,gums,0,-.117,.33,.104,.022,.175);
+  // A split in the bone catches the light when the animal answers.
+  tube(skullRig,tall?horn:silk,[[0,.351,.118],[0,.238,.283],[0,.067,.358],[0,-.074,.562]],[.016,.062,.041,.003]);
+  if(!tall)tube(skullRig,eyes,[[0,.378,.134],[-.025,.245,.318],[.016,.162,.321],[0,.044,.395]],[.009,.014,.006,.001]);
+  for(let s of [-1,1]){
+    const X=x=>s*x;
+    ell(skullRig,pitchMat,X(.097),-.15,L+.071,.043,.023,.013,s*.47);
+    tube(skullRig,hideMat,[[X(.146),-.107,L-.042],[X(.105),-.127,L+.067],[X(.05),-.168,L+.086]],[.002,.013,.003]);
+    tube(skullRig,hideMat,[[X(.191),-.126,.30],[X(.144),-.195,.468],[X(.136),-.26,L-.039],[X(.01),-.25,L+.011]],[.026,.021,.023,.009]);
+    tube(jaw,gums,[[X(.139),-.051,.117],[X(.126),-.11,.29],[X(.113),-.155,L-.187]],[.043,.027,.024]);
+    if(!tall){
+      tube(skullRig,silk,[[X(.15),.129,.27],[X(.12),.029,.345],[X(.109),-.048,.476],[X(.099),-.093,.582]],[.009,.017,.018,.002]);
+    }
+    const lot=tall?4:5;
+    for(let j=0;j<lot;j++){
+      const a=j/(lot-1),z=.339+(L-.4)*a,x=X(.15-.035*a),y=-.151-.097*a;
+      tube(skullRig,ivory,[[x,y,z],[x*1.04,y-.068,z+.009],[x*.84,y-(j===1?.172:.084+.033*Math.sin(j*3.3)),z+.031]],[.027,.013,.002]);
+      tube(jaw,ivory,[[x*.96,y+.059,z-.164],[x*.9,y+.134+.026*Math.sin(j),z-.144]],[.022,.002]);
+    }
+    // The reflected horizontal pupil and tear ducts are set wide apart.
+    const ex=X(.218);
+    ell(skullRig,hideMat,ex,.128,.221,.124,.121,.088,-s*.3);
+    ell(skullRig,vitreous,ex,.129,.259,.099,.097,.081);
+    ell(gaze,eyes,X(.207),0,.094,.043,.038,.012,s*.19);
+    ell(gaze,pitchMat,X(.206),-.003,.106,.028,.012,.006,s*.17);
+    ell(gaze,pin,X(.19),.018,.112,.008,.008,.004);
+    // The inner ridge interrupts the glassy circle of the eye.
+    tube(skullRig,skin,[[X(.112),.147,.305],[X(.177),.181,.334],[X(.268),.205,.309],[X(.321),.19,.228]],[.013,.027,.019,.004]);
+    tube(skullRig,hideMat,[[X(.142),.123,.295],[X(.186),.065,.315],[X(.273),.064,.299],[X(.306),.116,.236]],[.009,.014,.013,.004]);
+    tube(skullRig,silk,[[X(.121),.147,.282],[X(.21),.228,.283],[X(.306),.158,.213]],[.013,.043,.004]);
+    tube(skullRig,skin,[[X(.069),.234,.308],[X(.197),.26,.257],[X(.3),.23,.143]],[.027,.052,.012]);
+    tube(skullRig,mane,[[X(.156),.067,.274],[X(.197),.01,.286],[X(.188),-.12,.327]],[.019,.026,.002]);
+    const ear=groupIn(skullRig,X(.217),.213,-.101);
+    ears.push(ear);
+    for(const inner of [0,1]){
+      const f=inner?.71:1;
+      const blade=profile(ear,inner?hideMat:skin,[
+        [0,.047,.041],[.144,.103,.063],[.282,.117,.075],[.398,.091,.063],
+        [.481,.061,.036],[.56,0,0]
+      ].map(([y,w,d])=>[y*f+(inner?.094:0),w*f,d*f*.57,.051*y+(inner?.026:0)]),null,10);
+      blade.rotation.z=-s*(tall?1.31:1.09);
+      blade.rotation.y=s*-.15;
+    }
+    stockPart17(ear);
+    if(tall){
+      tube(skullRig,skin,[[X(.158),.271,.01],[X(.167),.512,-.042],[X(.189),.635,-.119]],[.092,.066,.048]);
+      ell(skullRig,mane,X(.191),.651,-.121,.078,.089,.082);
+      tube(skullRig,horn,[[X(.134),.376,-.081],[X(.354),.545,-.177],[X(.33),.735,-.249]],[.067,.051,.002]);
+    }else{
+      const crown=[[X(.159),.291,-.088],[X(.272),.54,-.211],[X(.511),.803,-.32],
+        [X(.727),1.095,-.218],[X(.655),1.47,-.137],[X(.523),1.576,.011]];
+      sinew(skullRig,horn,crown,[.091,.075,.071,.058,.036,.002],compactGPU?10:16,6);
+      for(let j=1;j<5;j++){
+        const [x,y,z]=crown[j],out=j%2?1:-1;
+        tube(skullRig,j===4?ivory:horn,[[x,y,z],[x+X(.18*out),y+.103,z+.076],
+          [x+X(.242*out),y+.288+j*.021,z+.176],[x+X(.225*out),y+.415,z+.29]],[.047,.039,.023,.001]);
+      }
+      tube(skullRig,eyes,[[X(.29),.498,-.152],[X(.417),.72,-.225],[X(.576),.844,-.227]],[.009,.018,.002]);
+    }
+    // Long metapodials and a visible cleft through each heel.
+    for(let k=0;k<2;k++){
+      const front=k===0,
+        leg=groupIn(root,X(width*.54),height,(front?.55:-.58)*length),
+        ky=-height*(front?.484:.48),kz=front?.061:-.158,
+        lower=groupIn(leg,X(.054),ky,kz),dy=.09-height-ky,dz=.046-kz;
+      legs.push(leg);leg.userData.lowerIndex=0;
+      tube(leg,skin,[[0,.049,0],[X(.038),ky*.5,front?-.136:.113],[X(.054),ky,kz]],
+        [width*(front?.39:.55),width*.338,.071]);
+      ell(leg,skin,X(.054),ky,kz,.087,.106,.086);
+      ell(torso,skin,X(width*.547),height-.092,(front?.51:-.54)*length,
+        width*.525,width*.81,width*.85,s*.137);
+      tube(lower,skin,[[0,.027,0],[X(.011),dy*.4,dz*.236-(front?.031:.056)],
+        [X(.007),dy*.795,dz-.079],[0,dy,dz]],[.062,.051,.042,.064]);
+      ell(lower,mane,0,dy+.09,dz-.028,.069,.078,.065);
+      for(let h of [-1,1]){
+        const hoof=ell(lower,mane,h*.041,dy-.035,dz+.055,.041,.073,.117);
+        hoof.rotation.y=h*.103;hoof.rotation.x=-.11;
+      }
+      stockPart17(lower);stockPart17(leg);
+    }
+    for(let j=0;j<4;j++){
+      const z=(.37-j*.199)*length;
+      tube(growth,j===1?eyes:horn,[[X(.17),width*.49,z],[X(width*.65),width*.79,z-.055],
+        [X(width*.7),width*1.39,z-.173]],[.051,.039,.002]);
+    }
+    if(!tall)for(let j=0;j<9;j++){
+      const z=.04-j*.074;
+      ell(torso,silk,X(.308+.048*Math.cos(j)),height+.197+.054*Math.sin(j*3),z,.038,.032,.054);
+    }
+  }
+  const tail=groupIn(root,0,height+.09,-length*.927);
+  const th=tall?1.32:.287;
+  tube(tail,skin,[[0,0,.03],[.04,-th*.51,-.186],[0,-th,-.145]],[tall?.06:.114,tall?.035:.12,.037]);
+  ell(tail,tall?mane:silk,0,-th,-.163,.072,tall?.22:.102,.062);
+  stockPart17(skullRig);stockPart17(torso);stockPart17(gaze);stockPart17(jaw);stockPart17(tail);stockPart17(growth);
+  function connect(t,calm,signal){
+    if(tall){
+      const lean=reduce?0:Math.sin(t*1.07)*.055;
+      skullRig.position.x+=lean+.15;
+      skullRig.rotation.z+=.287+lean*.94;
+      skullRig.rotation.x+=.189;
+    }
+    // Bridge length changes with the head's offset, not camera distance.
+    const len=direction.subVectors(skullRig.position,bridge.position).length();
+    bridge.scale.y=len;
+    if(len>1e-6)bridge.quaternion.setFromUnitVectors(up,direction.multiplyScalar(1/len));
+    for(let j=0;j<2;j++){
+      const sign=j===0?-1:1;
+      const flick=reduce?0:Math.pow(Math.max(0,Math.cos(t*3.6+j*1.43)),16);
+      ears[j].rotation.z=sign*(.245*flick-.49*calm+(signal?.227:0));
+      ears[j].rotation.y=sign*(.116+.14*flick+.198*calm);
+    }
+  }
+  connect(0,0,false);
+  return {root,torso,eyes,gaze,skullRig,legs,wings:[],growth,H,Z,jaw,tail,pose:0,
+    contact:shadow(0,0,width*4.19,length*3.1,root),connect,bridge,ears};
+}
+

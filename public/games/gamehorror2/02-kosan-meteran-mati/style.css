@@ -1453,6 +1453,13 @@ html, body {
 #hud-kwh-val{position:relative}
 #hud-kwh-val::after{content:"";position:absolute;inset:auto 0 -4px;height:3px;pointer-events:none;background:repeating-linear-gradient(115deg,#160c05 0 1px,transparent 1px 4px),linear-gradient(90deg,#fba73b var(--reading,0%),#ffffff26 0)}
 
+@media (max-width:539px), (max-width:1039px) and (min-height:541px){
+  #corridor-strip{top:calc(57px + env(safe-area-inset-top));color:#ded4be}
+  #breath-strip{top:calc(74px + env(safe-area-inset-top))}
+  html body :is(#malam-note,#malam-dialogue){top:calc(76px + env(safe-area-inset-top))!important}
+  html body:has(#breath-strip:not([hidden])) :is(#malam-note,#malam-dialogue){top:calc(98px + env(safe-area-inset-top))!important}
+}
+
 /* Landscape handset */
 @media (min-width:540px) and (max-height:540px) and (min-aspect-ratio:4/3) {
   #stage-wrap{--desk:calc(var(--land-scene) + 12px);background:repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 4px),linear-gradient(122deg,#141d21,#0d0f11 60%,#29241b)}

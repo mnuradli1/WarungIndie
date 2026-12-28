@@ -1,4 +1,158 @@
 "use strict";
+// A breath source, vibrating fold and three damped resonators per animal.
+// Each dry mono call is built once, on demand. Spatial placement, occlusion
+// and the limiter stay on the same bus as the footsteps.
+const fieldCalls17=(()=>{
+  // Seconds, fundamental contour, air, flutter, three resonances (Hz).
+  const reeds={
+     0:[1.08,56,101,43,.52,17,314,728,1890],
+     1:[.87,610,1157,309,.29,36,967,2214,3370],
+     2:[1.43,46,207,72,.34,14,431,948,1522],
+     3:[1.06,37,65,31,.74,21,139,351,957],
+     5:[.91,117,238,104,.41,4,459,1041,1968],
+     6:[1.26,241,334,196,.52,9,620,1567,2769],
+     7:[1.14,114,219,88,.96,23,836,2271,3606],
+     8:[1.54,81,121,44,.39,7,258,837,1244],
+    10:[1.02,93,66,52,.71,13,224,655,867],
+    12:[.97,68,123,47,.34,16,273,547,1339],
+    13:[1.04,81,96,53,.92,42,320,1029,2845],
+    14:[1.41,123,233,131,.38,7,493,1057,2101],
+    15:[1.39,76,168,89,.65,11,266,517,1428],
+    17:[.84,129,234,58,.87,27,947,1477,2646],
+    18:[.93,215,462,117,.49,17,728,1137,2433]
+  };
+  const cache=new Map(),hz=22050;
+  const sweep=(a,b,t)=>a+(b-a)*t*t*(3-2*t);
+  // Air through a nostril, a caught breath, a dry scrape. Window and
+  // retime the park's existing location sounds to keep the attacks organic.
+  // Each layer holds sample, in point, onset, rate, weight and low pass.
+  const layers={
+    0:[["singa",1.91,.02,.98,1.73,.85],["stalk",1.29,.2,.91,.41,.54]],
+    1:[["bisik",.27,.06,1.64,.89,.99],["snap",.123,.28,1.76,.42,.92]],
+    2:[["singa",1.92,.04,.62,1.63,.58],["sniff",.21,.56,.63,.84,.48]],
+    3:[["sump",.24,0,1.44,.89,.48],["stalk",.88,.117,.67,.99,.66]],
+    5:[["sniff",.08,0,1.29,.97,.76],["singa",1.96,.41,1.86,1.18,.93]],
+    6:[["bisik",1.64,.03,1.11,1.36,.97],["sniff",.34,.28,1.42,.92,.71]],
+    7:[["bisik",.151,0,.87,1.84,.96],["mist",.89,.316,1.11,1.35,.88]],
+    8:[["stalk",1.78,.07,.54,.56,.59],["singa",2.39,.15,.87,1.56,.69]],
+    10:[["sniff",.23,.054,.81,1.24,.55],["stalk",1.22,.541,.83,.81,.53]],
+    12:[["stalk",1.48,.016,1.54,.76,.47],["sump",.09,.234,1.36,.62,.65]],
+    13:[["mist",.81,.01,1.46,1.31,.88],["bisik",.09,.25,.8,1.02,.93]],
+    14:[["singa",1.98,.033,1.26,1.13,.72],["stalk",.55,.041,1.52,.53,.64]],
+    15:[["sump",.05,.01,.85,1.27,.62],["bisik",1.43,0,.59,1.13,.74]],
+    17:[["snap",.137,.01,1.62,.73,.74],["rattle",.033,.304,1.54,.54,.65]],
+    18:[["bisik",.13,.02,1.52,1.17,.91],["sniff",.084,.329,1.45,1.33,.69]]
+  };
+  const pending=new Map();
+  function prepare(id,context,samples){
+    if(cache.has(id))return Promise.resolve(cache.get(id));
+    if(pending.has(id))return pending.get(id);
+    const iterator=build(id,context,samples);
+    const job=new Promise((resolve,reject)=>{
+      // Work in short slices. Never render a full animal during a combat tick.
+      function next(){
+        const begin=performance.now();
+        try{
+          do{
+            const s=iterator.next();
+            if(s.done){resolve(s.value);return}
+          }while(performance.now()-begin<1.35);
+          setTimeout(next,6);
+        }catch(e){reject(e)}
+      }
+      setTimeout(next,0);
+    }).finally(()=>pending.delete(id));
+    pending.set(id,job);
+    return job;
+  }
+  function* build(id,context,samples){
+    if(cache.has(id))return cache.get(id);
+    const [duration,start,mid,end,air,flutter,f,g,h]=reeds[id];
+    const clip=context.createBuffer(1,Math.ceil(duration*hz),hz);
+    const signal=clip.getChannelData(0);
+    const parts=[];
+    for(const [name,offset,delay,rate,volume,filter] of layers[id]){
+      const src=samples[name];
+      if(!src)continue;
+      parts.push({data:src.getChannelData(0),cursor:offset*src.sampleRate,onset:delay*hz,
+        rate:rate*src.sampleRate/hz,volume,filter,filtered:0});
+    }
+    let seed=13279+id*431;
+    const noise=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2147483648-1);
+    const reed=(freq,width)=>{
+      const r=Math.exp(-pi*width/hz),a=2*r*Math.cos(2*pi*freq/hz),b=r*r;
+      const volume=(1-r)*Math.sin(2*pi*freq/hz);
+      let prev=0,last=0;
+      return value=>{
+        const x=volume*value+a*prev-b*last;
+        last=prev;prev=x;return x;
+      };
+    };
+    const low=reed(f,f*.38),body=reed(g,g*.25),edge=reed(h,h*.27);
+    let phase=0,jitter=0,wind=0,grit=0,top=0,energy=0,pulse=0;
+    const double=id===5||id===10||id===18;
+    const click=id===17||id===13;
+    for(let i=0;i<signal.length;i++){
+      if(i%512===0)yield;
+      const t=i/hz,x=t/duration;
+      const y=double?(x<.418?x/.418:(x-.418)/.582):x;
+      const crest=id===2?.62:id===0?.24:.39;
+      const pitch=y<crest?sweep(start,mid,y/crest):sweep(mid,end,(y-crest)/(1-crest));
+      const upper=double&&x<.418?1.23:1;
+      const a=noise();
+      wind+=.207*(a-wind);
+      jitter+=.017*(a-jitter);
+      grit+=.005*(Math.abs(jitter)*17-grit);
+      pulse+=2*pi*flutter/hz*(.92+.11*grit+.162*Math.sin(16*t)+.07*x);
+      const flutterGain=Math.sin(pulse);
+      phase+=2*pi*pitch*(upper+(.055+.21*air)*jitter+.027*flutterGain+.043*Math.sin(22*t))/hz;
+      const drive=.58*Math.sin(phase)+.31*Math.sin(2.02*phase)+.17*Math.sin(3*phase+.5)+.23*Math.sin(.499*phase+.63);
+      const folds=Math.tanh(2.17*drive+wind*.71);
+      const source=(1-air)*folds+air*(a+wind*1.81);
+      const env=Math.min(1,y*(click?111:16)) * Math.min(1,(1-y)*4.8)*(1-y*.33);
+      const gate=click?.151+.849*Math.max(0,flutterGain)**3:
+        (id===7||id===14?.95:.75)+flutterGain*(id===7||id===14?.046:.226);
+      let v=low(source)*1.21+body(source)*(.74-.25*x)+edge(source)*(.25+.29*air);
+      if(id===6)v+=.087*Math.sin(phase*1.265+.35)*Math.sin(x*pi);
+      if(id===3||id===12)v+=.17*Math.sin(.5*phase);
+      v=env*gate*(.66+grit*.52)*Math.tanh(2.41*v+.26*source);
+      signal[i]=v;
+    }
+    const band=Math.sin(2*pi*37/hz);
+    let bass=0;
+    top=energy=0;
+    for(let i=0;i<signal.length;i++){
+      if(i%1024===0)yield;
+      let mix=0;
+      for(let j=0;j<parts.length;j++){
+        const part=parts[j];
+        if(i<part.onset)continue;
+        const k=part.cursor|0,f=part.cursor-k;
+        if(k+1>=part.data.length)continue;
+        const sample=part.data[k]*(1-f)+part.data[k+1]*f;
+        part.cursor+=part.rate*(1+.023*Math.sin(.0007*i+j*3));
+        part.filtered+=part.filter*(sample-part.filtered);
+        mix+=part.filtered*part.volume*Math.min(1,(i-part.onset)/636);
+      }
+      const v=signal[i];
+      const tail=Math.min(1,(signal.length-1-i)/(.208*hz));
+      const natural=mix*tail;
+      // The call rides the breath's envelope, leaving the original attack.
+      let s=natural+v*(.064+Math.min(.61,Math.abs(natural)*1.23))*(id===13?2.3:id===6||id===14||id===12||id===1?1.81:1);
+      bass+=band*(s-bass);
+      s=Math.tanh(2.13*(s-bass))*Math.min(1,i/50,(signal.length-i-1)/466);
+      signal[i]=s;top=Math.max(top,Math.abs(s));energy+=s*s;
+    }
+    const level=Math.min(.8/Math.max(.0001,top),.154/Math.sqrt(energy/signal.length));
+    for(let i=0;i<signal.length;i++){
+      if(i%4096===0)yield;
+      signal[i]*=level;
+    }
+    cache.set(id,clip);return clip;
+  }
+  return {prepare,get:id=>cache.get(id)};
+})();
+
 // Audio is decoded from local recordings so file:// and HTTP work identically.
 const ambience = (() => {
   let ctx,
@@ -309,6 +463,60 @@ const ambience = (() => {
     src.start(at, cut?.offset ?? 0);
     if (cut?.duration) src.stop(at + cut.duration);
     return item;
+  }
+  function learnCall(id){
+    if(!ctx || muted || !ready)return Promise.resolve(null);
+    return ready.then(()=>fieldCalls17.prepare(id,ctx,samples)).catch(()=>null);
+  }
+  function hushCall(b){
+    if(!ctx)return;
+    for(const item of live){
+      if(item.name!=="animal" || item.position!==b.mob)continue;
+      item.position=null;
+      smooth(item.gain.gain,0,.024);
+      item.src.stop(ctx.currentTime+.098);
+    }
+  }
+  function animal(b,volume=.55){
+    if(!b || b.done || b.listening || !rollCall17.threat(b) || !ctx || muted || mode!=="play")return;
+    if(b.lastCry17>time)return true;
+    const clip=fieldCalls17.get(b.id);
+    if(!clip){learnCall(b.id);return false}
+    const speed=.976+.045*Math.sin(b.age*1.31+b.id*1.44);
+    const item=sound("animal",volume*((line||time<radioUntil) ? .42 : 1),b.mob,speed,false,false,{clip,contact:true});
+    if(!item)return false;
+    b.lastCry17=time+6.3;
+    b.cryAt17=b.age;
+    b.cryLen17=clip.duration/speed;
+    nextGrowl=time+10.5;
+    return true;
+  }
+  async function sampleCall(id,button){
+    if(button.dataset.testing){
+      halt();delete button.dataset.testing;button.textContent="▶ CALL";return;
+    }
+    if(muted)return;
+    const epoch=++previewEpoch;
+    button.dataset.testing="1";
+    button.textContent="LOADING";
+    begin();
+    const clip=await learnCall(id);
+    if(epoch!==previewEpoch||!button.isConnected||mode!=="book")return;
+    const playing=clip && sound("animal",.55,null,1,false,true,{clip});
+    if(!playing){
+      button.textContent="NO AUDIO";
+      delete button.dataset.testing;
+      halt();
+      return;
+    }
+    move(playing,0,0,-1,true);
+    button.textContent="■ STOP";
+    playing.src.addEventListener("ended",()=>{
+      if(epoch!==previewEpoch||!button.isConnected)return;
+      delete button.dataset.testing;
+      button.textContent="▶ CALL";
+      halt();
+    },{once:true});
   }
   async function preview() {
     const btn = $("card").querySelector(".primary");
@@ -778,7 +986,8 @@ const ambience = (() => {
       ) {
         const hiss = enclosure ? enclosure.id === 7 || enclosure.id === 17 : species === 2;
         const sniff = enclosure ? enclosure.id === 10 || enclosure.id === 14 : species === 1;
-        sound(hiss ? "bisik" : sniff ? "sniff" : "stalk", .34 + .15 * danger, who,
+        if(!enclosure||!animal(enclosure,.41+.085*danger))
+          sound(hiss ? "bisik" : sniff ? "sniff" : "stalk", .34 + .15 * danger, who,
           enclosure?.wet ? .78 : enclosure?.id === 2 ? .71 : sniff ? 1.17 : .93);
         nextGrowl = time + 9 + Math.random() * 6;
       }
@@ -844,6 +1053,7 @@ const ambience = (() => {
   }
   return {
     paper,
+    sampleCall,learnCall,animal,hushCall,
     preview,
     begin,
     transmission,

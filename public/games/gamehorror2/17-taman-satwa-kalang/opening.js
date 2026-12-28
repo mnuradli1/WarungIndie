@@ -1,7 +1,7 @@
 "use strict";
 // The ticket, the deer fence and the alarm advance separate, skippable scenes.
 // Keep progression in the campaign save. The actors are only a view of it.
-const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() => {
+const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17, negative17 } = (() => {
   Object.assign(shots, {
     visitors: [-4, 1.5, 59, -2.1, 1.16, 60.8, -1, 1.3, 63, ""],
     chapter0: [-6.2, 1.5, 60.5, -6, 1.5, 59.3, -6, 1.43, 58, chapters[0][4]],
@@ -718,6 +718,8 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() 
     speaking = 0,
     travel = 0,
     speed = 0,
+    warmth = 0,
+    lookDown = 0,
   ) {
     const { head, portrait, waist, arms, legs, knees, ankles, forearms } =
       actor;
@@ -842,6 +844,8 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() 
         reduce ? 0 : speaking + alert * (5.15 + 1.72 * Math.sin(u * 6)),
         gaze,
         1.51 * alert + speaking * 0.06,
+        warmth-.53*alert,
+        reduce?0:lookDown,
       );
   }
   function depotCast() {
@@ -1227,7 +1231,128 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() 
     $("film").prepend(veil);
   }
 
+  // UV in the daylight memory develops an afterimage. Only the discovery
+  // and the clue survive a checkpoint, never an actor or a running timer.
+  const negative17=(()=>{
+    let boy, ink, reveal;
+    const position={x:-5.96,z:57.96,height:1.02};
+    const visible=()=>reveal && reveal.route===run?.route && !run.route.chapter &&
+      run.route.step===1 && mode==="play" && !hidden && !death;
+    function cast(){
+      boy=visitor(stage,position.x,position.z,0,0x3069a4,.763);
+      boy.root.name="The third visitor";
+      const strength={value:0};
+      ink=new T.ShaderMaterial({
+        vertexColors:true,uniforms:{strength},
+        vertexShader:`
+          varying vec3 hue,normalV,toEye;
+          varying float y;
+          void main(){
+            hue=color;
+            vec4 point=modelViewMatrix*vec4(position,1.);
+            normalV=normalMatrix*normal;
+            toEye=-point.xyz;
+            y=(modelMatrix*vec4(position,1.)).y;
+            gl_Position=projectionMatrix*point;
+          }`,
+        fragmentShader:`
+          uniform float strength;
+          varying vec3 hue,normalV,toEye;
+          varying float y;
+          void main(){
+            float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+            float expose=smoothstep(0.,.34,strength*1.8-(1.4-y));
+            if(grain>expose*.948)discard;
+            vec3 n=normalize(normalV);
+            float rim=pow(1.-clamp(dot(n,normalize(toEye)),0.,1.),2.);
+            float value=dot(hue,vec3(.45,.46,.09));
+            vec3 cyan=vec3(.15,.79,.98);
+            vec3 light=vec3(.004,.019,.05)+cyan*(rim*.57+value*(.53+.39*n.y)+.041*grain);
+            light+=vec3(.08,.23,.35)*(1.-expose);
+            gl_FragColor=vec4(light,1.);
+            #include <colorspace_fragment>
+          }`
+      });
+      boy.root.traverse(o=>{
+        if(!o.isMesh)return;
+        if(o.geometry.attributes.color)o.material=ink;
+        else o.visible=false;
+      });
+      const band=groupIn(boy.forearms[0],-.011,-.221,.101);
+      band.rotation.x=-.41;
+      model(band,(o,r,f)=>f(0xffc23f,[[-.026,.031,.037],[-.024,.037,.041],[.023,.038,.041],[.026,.032,.039]]));
+      boy.band=band;
+      boy.halo=glow(0,1.16,-.14,0x59c5fd,2.41,.21,boy.root);
+    }
+    function develop(q){
+      if(visible() || q.chapter || q.step!==1)return;
+      reveal={route:q,t:0,seen:0,knocks:0};
+    }
+    function flash(){
+      const q=run.route;
+      uvLightUntil=time+(reduce?.06:.24);
+      cool=.68;
+      run.stats.testFlashes=(run.stats.testFlashes||0)+1;
+      rumble17(37,.045,.18);
+      ambience.sound("saklar",.31,null,1.23);
+      if(q.step>1||distance(p,nightStops[0][0])>7){
+        notify("The lamp clicks. A faint blue print on your palm fades.",2.1);
+      } else if(!q.step){
+        q.ink17=true;
+        notify("Blue ink. “Look where she was standing.”",3.7);
+      } else develop(q);
+    }
+    function tick(q,dt){
+      if(!visible())return;
+      const o=reveal;
+      if(escort17.sync(q).d<.83)return;
+      const t=o.t+=dt;
+      if(t>.53 && !o.cue){
+        o.cue=true;
+        notify(q.third17?"He’s still waiting.":"There was no one behind her in line.",2.1);
+      }
+      if(t>5.24){reset();return}
+      if(t>.52 && t<4.7 && distance(p,position)<9 &&
+         facing(position)>Math.cos(Math.atan(cam.aspect*Math.tan(cam.fov*pi/360))*.97) &&
+         Math.abs(pitch+.21)<.55)o.seen+=dt;
+      if(o.knocks<2 && t>[1.82,2.51][o.knocks]){
+        ambience.strike("knock",.47,0,o.knocks?.98:.74,position);
+        o.knocks++;
+      }
+      if(t>2.56&&o.seen>.56&&!q.third17){
+        q.third17=true;
+        earn("third17");
+        notify("A yellow wristband. He taps it twice.",3.3);
+        saveShift(true);
+      }
+    }
+    function frame(t){
+      const on=visible() && reveal.t>0 && distance(p,position)>.87;
+      if(boy)boy.root.visible=!!on;
+      if(!on)return;
+      if(!boy)cast();
+      const u=reveal.t, power=ease(u,.04,.66)-ease(u,4.31,5.19);
+      const hold=ease(u,.63,1.46)-ease(u,3.56,4.14);
+      const tap=reduce?0:Math.max(...[1.82,2.51].map(a=>1-ease(Math.abs(u-a),0,.22)));
+      ink.uniforms.strength.value=power;
+      boy.root.rotation.y=Math.atan2(p.x-position.x,p.z-position.z);
+      boy.band.visible=power>.88;
+      boy.halo.material.opacity=power*.29;
+      boy.head.rotation.set(-.29+.64*hold,0,-.11);
+      breathe(boy,t,1,.33);
+      boy.arms[0].rotation.set(-.79*hold,0,.16*hold);
+      boy.forearms[0].rotation.set(-1.03*hold,.56*hold,.35*hold);
+      boy.arms[1].rotation.set(-.64*hold,0,-.29*hold);
+      boy.forearms[1].rotation.set((-1.48+.35*tap)*hold,-.42*hold,-.56*hold);
+    }
+    function reset(){
+      reveal=null;
+      if(boy)boy.root.visible=false;
+    }
+    return {develop,flash,tick,frame,reset,visible};
+  })();
   function openingReset() {
+    negative17.reset();
     powerCut(false);
     if (stage) {
       stage.visible = false;
@@ -1284,6 +1409,7 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() 
     const atFence = name === "deerWatch";
     const step = walk ? run.route.step : 0;
     stage.visible = name !== "chapter1";
+    negative17.frame(t);
     title.style.opacity = titleCard ? "1" : "0";
     veil.style.opacity = titleCard
       ? "1"
@@ -1359,7 +1485,10 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() 
               (0.61 + 0.39 * Math.sin(elapsed * 5))
             : 0;
       const tense = alarm ? progress : step === 2 ? 0.54 : 0;
-      breathe(sister, t, 0.43, tense, speaking, lead?.d || 0, lead?.speed || 0);
+      const glance=name==="chapter0"?ease(elapsed,.44,1.05)*(1-ease(elapsed,1.41,2.08)):0;
+      const warmth=name==="chapter0"?.34+.54*ease(elapsed,1.44,2.31)*(1-ease(elapsed,2.95,3.53)):
+        lead?.nod>0?.85:sister.tickets.visible?.261:0;
+      breathe(sister, t, .43, tense, speaking, lead?.d || 0, lead?.speed || 0, warmth, glance*1.53);
       const release = lead ? ease(lead.age, 0, 0.53) : 1;
       const beckon =
         lead?.waiting && !reduce ? 0.75 + 0.23 * Math.sin(6 * t) : 0;
@@ -1590,5 +1719,5 @@ const { openingFrame, openingReset, depotCast, trailFawn17, lastStaff17 } = (() 
       });
     };
   }
-  return { openingFrame, openingReset, depotCast, lastStaff17, trailFawn17:g=>deer(0,.813,0,g) };
+  return { openingFrame, openingReset, depotCast, lastStaff17, negative17, trailFawn17:g=>deer(0,.813,0,g) };
 })();

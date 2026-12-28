@@ -15,20 +15,22 @@ function caseWithin(range) {
   return best;
 }
 
-function caseAmmo(a,take=false) {
+function caseAmmo(a,take=false,receipt=null) {
   if(a.spentAmmo)return 0;
+  // Each compartment has its own physical stock. Freeze the loadout on first withdrawal.
+  const left=a.rounds || supplyRounds.map((n,i)=>available(i)?Math.round(n*(g.mode===2?.63:1)):0);
   let total=0;
-  for(let i=0;i<supplyRounds.length;i++){
-    const qty=supplyRounds[i];
-    if(!qty || !available(i))continue;
-    const n=Math.min(Math.round(qty*(g.mode===2?.63:1)),Math.max(0,reserveLimit[i]-g.reserve[i]));
+  for(let i=0;i<left.length;i++){
+    if(!left[i]||!available(i))continue;
+    const n=Math.min(left[i],Math.max(0,reserveLimit[i]-g.reserve[i]));
+    if(!n)continue;
     total+=n;
-    if(take)g.reserve[i]+=n;
+    if(receipt)receipt.push([i,n]);
+    if(take){g.reserve[i]+=n;left[i]-=n}
   }
-  if(total && take)a.spentAmmo=true;
+  if(take && total){a.rounds=left;a.spentAmmo=!left.some(Boolean)}
   return total;
 }
-
 function clearCase(a) {
   if(!a.spentMed || !a.spentAmmo || !a.spentScrap)return;
   const i=loot.indexOf(a);
@@ -40,23 +42,24 @@ function takeCase(a) {
   if(!loot.includes(a))return;
   const med=!a.spentMed && g.med<5;
   if(med){a.spentMed=true;g.med++}
-  const ammo=caseAmmo(a,true);
+  const rounds=[],ammo=caseAmmo(a,true,rounds);
   const scrap=!a.spentScrap && addSupply();
   if(scrap)a.spentScrap=true;
   clearCase(a);
-  caseReceipt(med,ammo,scrap);
+  caseReceipt(med,ammo,scrap,rounds);
 }
 
 function healKey(){
   return controller.used ? "D-pad ↑" : mobile ? "Tap +" : "H";
 }
-function caseReceipt(med,ammo,scrap){
+function caseReceipt(med,ammo,scrap,rounds){
   if(!med&&!ammo&&!scrap)return note("Supplies full · use an item first",2);
   const list=[];
   if(med)list.push("+1 medkit");
-  if(ammo)list.push("+"+ammo+" rounds");
+  if(ammo)list.push(rounds?.length===1?"+"+ammo+" "+ammoKind[rounds[0][0]]:"+"+ammo+" rounds");
   if(scrap)list.push("+1 scrap");
   if(med && g.hp<100)list.push(healKey()+" to heal");
+  if(g.pace)reachHand("pickup",.35);
   if(!objectSound("pack",.44))play("reload",.38,1.16);
   pulsePad(.1,.16,65);
   note(list.join(" · "),2.45);
@@ -90,6 +93,7 @@ function nearAction() {
     const label=pickupText(a);
     if(!label.endsWith("full"))return {label,supply:a,run:()=>takeCase(a)};
   }
+  if(g.distress&&!g.hiding&&!g.climbing)return {label:"Verify 93 FM",run:checkSignal};
   if(ladderHere())return {label:"Climb to roof",run:()=>jump()};
   const b=wardrobeHere();
   if(b)return {label:"Hide",run:()=>hideInside(b)};
@@ -98,7 +102,7 @@ function nearAction() {
   const landmark=districtAction();
   if(landmark)return landmark;
   if(a)return {label:pickupText(a),supply:a,run:()=>takeCase(a)};
-  return meleePrompt();
+  return campAction()||meleePrompt();
 }
 
 function treatPrompt(a) {
@@ -193,7 +197,7 @@ function ammoLedger(button,playNow){
     if(isBlade(i)||!available(i))return "";
     const loaded=g.ammo[i], stock=i===2?"∞":g.reserve[i];
     return button(weaponPrint(i)+w.name+(i===g.slot?' <em class="inHand">In hand</em>':""),
-      loaded+" loaded · "+stock+" reserve",
+      loaded+" loaded · "+stock+" reserve"+(w.size?"<br>"+ammoKind[i]:""),
       playNow?.(()=>{if(i!==g.slot)swap(i);else reload()}));
   }).join("")+"</div>";
 }
@@ -315,4 +319,31 @@ function itemStamp(id){
     meal:"M6 5q10-4 20 0v22q-10 4-20 0zM6 6q10 4 20 0M6 10q10 4 20 0M6 23q10 4 20 0M16 21l-4-6m4 6 4-6M12 18h8"
   };
   return '<svg aria-hidden="true" class="itemStamp '+id+'" viewBox="0 0 32 32"><path d="'+shape[id]+'"/></svg>';
+}
+
+// Keep unspent compartments, including supplies dropped by enemies. Infinity
+// (the pistol reserve) is deliberately restored from the weapon definition.
+function packInventory(){
+  return {
+    slot:g.slot,med:g.med,ammo:g.ammo.slice(),reserve:g.reserve.map(n=>Number.isFinite(n)?n:null),
+    boxes:loot.map(a=>[a.x,a.z,a.model.position.y, (a.spentMed?1:0)|(a.spentAmmo?2:0)|(a.spentScrap?4:0),a.rounds?.slice()||null])
+  };
+}
+function unpackInventory(bag){
+  if(!bag||!Array.isArray(bag.boxes))return;
+  g.med=clamp(bag.med|0,0,5);
+  for(let i=0;i<weapons.length;i++){
+    if(isBlade(i))continue;
+    g.ammo[i]=clamp(bag.ammo[i]|0,0,weapons[i].size);
+    g.reserve[i]=i===2?Infinity:clamp(bag.reserve[i]|0,0,reserveLimit[i]);
+  }
+  if(weapons[bag.slot]&&available(bag.slot))g.slot=bag.slot;
+  for(const a of loot.splice(0))retire(a);
+  for(const [x,z,y,spent,rounds] of bag.boxes){
+    drop(x,z,y);
+    const a=loot.at(-1);
+    a.spentMed=!!(spent&1);a.spentAmmo=!!(spent&2);a.spentScrap=!!(spent&4);
+    if(rounds)a.rounds=rounds.slice();
+    a.model.visible=delta(x,z)<45&&y<1;
+  }
 }

@@ -2362,7 +2362,11 @@
     }
   }
 
+  // Paint the idle trace once, then again only after a recording stops.
+  var traceIdle=false;
   function updateVoicePlayback(dt) {
+    if(!state.voice.playingId && traceIdle)return;
+    traceIdle=!state.voice.playingId;
     var canvas = dom.voiceCanvas;
     var ctx = canvas.getContext('2d');
     var w = canvas.width, h = canvas.height;
@@ -2370,8 +2374,8 @@
     ctx.strokeStyle = 'rgba(232, 226, 216, 0.08)';
     ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
 
-    if (!state.voice.playingId) {
-      dom.vvTimer.textContent = '00:00 / 00:00';
+    if (traceIdle) {
+      if(dom.vvTimer.textContent!=='00:00 / 00:00')dom.vvTimer.textContent='00:00 / 00:00';
       return;
     }
     var rec = VOICE_NOTES.find(function (v) { return v.id === state.voice.playingId; });
@@ -2387,15 +2391,16 @@
     }
 
     var cur = Math.min(rec.duration, Math.floor(state.voice.elapsed));
-    dom.vvTimer.textContent = '00:' + String(cur).padStart(2, '0') + ' / 00:' + String(rec.duration).padStart(2, '0');
+    var counter='00:' + String(cur).padStart(2, '0') + ' / 00:' + String(rec.duration).padStart(2, '0');
+    if(dom.vvTimer.textContent!==counter)dom.vvTimer.textContent=counter;
 
     var bars = 40;
     var step = w / bars;
     var t = performance.now() * 0.009;
+    ctx.fillStyle = AUDIO.voiceLevel > 0.65 ? '#d42b35' : '#9e3940';
     for (var i = 0; i < bars; i++) {
       var wave = Math.abs(Math.sin(t + i * 0.42) * Math.cos(t * 0.6 - i * 0.18));
       var amp = (0.12 + wave * (0.44 + AUDIO.voiceLevel * 0.5)) * (h * 0.84);
-      ctx.fillStyle = AUDIO.voiceLevel > 0.65 ? '#d42b35' : '#9e3940';
       ctx.fillRect(i * step + 2, (h - amp) / 2, step - 4, amp);
     }
 

@@ -875,6 +875,12 @@ html, body {
   touch-action: manipulation;
 }
 
+.start-bottom .start-hint {
+  margin:0;max-width:345px;text-align:center;text-wrap:balance;
+  color:#ddc294;font:clamp(12px,1.7dvh,14px)/1.3 system-ui,sans-serif;
+}
+.start-bottom .start-hint strong {color:#f1e5d3;font-weight:650}
+
 .start-earphone {
   margin: 0;
   font-family: var(--serif);

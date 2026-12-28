@@ -1262,7 +1262,8 @@
   function showChore(zone){
     var r=state.ritual, job=chores[r.step];
     nightJob.toggleAttribute('hidden', !job || state.mode!=='playing'||state.view!=='room'||state.paused||
-      state.threat!=null||state.callActive||state.eyesClosed||r.step===3&&!r.swapped);
+      state.threat!=null||state.callActive||state.eyesClosed||r.step===3&&!r.swapped||
+      (state.key.place==='pocket'&&!state.key.called));
     if(nightJob.hidden)return;
     nightJob.toggleAttribute('disabled', zone!==job[0]);
     var msg=(r.step===3?'Ada yang berubah':(r.step+1)+'/3')+' · '+job[1]+'\n'+job[2];
@@ -1370,9 +1371,10 @@
     if (keyPanel.hidden || takeKey.hidden || state.paused || state.threat || state.mode!=='playing') return;
     state.key.place = 'pocket';
     keyPanel.hidden = true;
+    nightJob.hidden = true;
     state.nextThreatIn = 4;
     AudioEng.playCreak(0);
-    showCaption('kunci laras. toleh ke kanan. saat gagang bergerak, ikuti ukiran pada kunci.',4.6);
+    showCaption('Kunci Laras. Lihat pintu kanan dulu. Begitu gagangnya bergerak, ikuti ukirannya.',4.6);
   });
 
   function turnKey(dir) {
@@ -2312,31 +2314,30 @@
       : 0;
     btnEyes.classList.toggle('urgent', ceilingActive && !state.eyesClosed);
     btnEyes.classList.toggle('focused', state.focused);
-    if (elEyesBar) elEyesBar.style.width = (ceilingActive ? eyesPct :
-      state.focused ? 100 : Math.round(state.quietTime * 50)) + '%';
-    if (state.eyesClosed && ceilingActive) {
-      readout(elEyesSub, eyesPct + '%');
-      readout(elEyesCaption, eyesPct > 55 ? 'gamelannya mulai menjauh...' : 'jangan buka dulu...');
-    } else {
-      readout(elEyesSub, state.eyesClosed ? 'terpejam' : (ceilingActive ? 'pejamkan' : 'tahan'));
-      readout(elEyesCaption, state.threat ? 'ada sesuatu di kamar. buka mata!'
-        : state.focused ? 'fokus • waktu reaksi +2,5 dtk'
-        : 'dengarkan hujan... ' + Math.floor(state.quietTime * 50) + '%');
-      if (state.focused) elEyesSub.textContent = 'fokus';
+    // Resolve higher-priority actions before touching the live caption.
+    var progress=ceilingActive?eyesPct:state.focused?100:Math.round(state.quietTime*50);
+    var prompt=state.focused?'fokus':state.eyesClosed?'terpejam':ceilingActive?'pejamkan':'tahan';
+    var message=state.threat?'ada sesuatu di kamar. buka mata!'
+      :state.focused?'fokus • waktu reaksi +2,5 dtk'
+      :'dengarkan hujan... '+Math.floor(state.quietTime*50)+'%';
+    if(state.eyesClosed && ceilingActive){
+      prompt=eyesPct+'%';
+      message=eyesPct>55?'gamelannya mulai menjauh...':'jangan buka dulu...';
     }
-
     if(state.threat?.latching){
-      var latched=Math.min(100,Math.floor(state.threat.latchTime*80));
-      readout(elEyesCaption, 'tahan sampai terdengar klik… '+latched+'%');
-      readout(elEyesSub, latched+'%');
-      if(elEyesBar)elEyesBar.style.width=latched+'%';
-    }else if(state.threat?.latchWindow>0&&!state.threat.triedLatch)elEyesSub.textContent='tahan!';
+      progress=Math.min(100,Math.floor(state.threat.latchTime*80));
+      prompt=progress+'%';
+      message='tahan sampai terdengar klik… '+prompt;
+    }else if(state.threat?.latchWindow>0&&!state.threat.triedLatch)prompt='tahan!';
     if(state.fold.active){
-      readout(elEyesSub, 'BUKA MATA');
+      prompt='BUKA MATA';
       elEyesCaption.toggleAttribute('hidden', true);
       elRoomCaption.toggleAttribute('hidden', false);
       readout(elRoomCaption, 'FLASH • '+zoneLabel(state.fold.target)+' • '+Math.ceil(state.fold.wait)+' dtk — kembalikan lantai ke bawah');
-    }else if(state.eyesClosed&&state.fold.amount>.2)elEyesCaption.textContent='kamarnya berputar... tetap pejam sampai bunyinya hilang';
+    }else if(state.eyesClosed&&state.fold.amount>.2)message='kamarnya berputar... tetap pejam sampai bunyinya hilang';
+    if(elEyesBar)elEyesBar.style.width=progress+'%';
+    readout(elEyesSub,prompt);
+    readout(elEyesCaption,message);
     var t = state.threat;
     elEdgeLeft.classList.toggle('active', !!(t && t.kind === 'window' && z !== 'window' && t.stage > 0.18));
     elEdgeRight.classList.toggle('active', !!(t && t.kind === 'door' && z !== 'door' && t.stage > 0.18));

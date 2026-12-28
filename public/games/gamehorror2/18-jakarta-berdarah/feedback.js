@@ -36,6 +36,8 @@ function buildRoomBus() {
 function updateRoomBus() {
   const now = audioCtx.currentTime,
     inside = !!g.room,
+    resonance = /quay|parking|mrt|b2|station/i.test(g.room?.room||"")?.48:
+      /hotel|apartment|school|clinic/i.test(g.room?.room||"")?.225:.34,
     ear = eyeLevel();
   for (const tap of reflections) {
     const far = tap === reflections[2],
@@ -54,7 +56,7 @@ function updateRoomBus() {
       now,
       0.09,
     );
-    tap.feedback.gain.setTargetAtTime(far ? 0.24 : inside ? 0.36 : 0.16, now, 0.11);
+    tap.feedback.gain.setTargetAtTime(far ? 0.24 : inside ? resonance : 0.16, now, 0.11);
   }
   streetFoley();
 }
@@ -76,6 +78,10 @@ function foleyBuffer(id) {
     relay: 0.45,
     stopBell: 0.84,
     catch: .38,
+    floor: .69,
+    breath: 1.27,
+    cloth: .57,
+    horn:.44,
     draft: 1.45,
     string: 0.21,
   }[id];
@@ -127,6 +133,25 @@ function foleyBuffer(id) {
       const pitch = 790 + ((i * 7919) % 2200);
       grain(t, 0.005 + 0.002 * (i % 4), drip ? 0.67 : 0.32, pitch, -pitch * 0.57, drip ? 0.52 : 0.78);
     }
+  } else if (id === "horn") {
+    for(let j=0;j<10;j++){
+      grain(j*.032,.032,.3,396,17,.034);
+      grain(j*.032,.032,.22,503,9,.082);
+      grain(j*.032,.028,.102,796,-13,.08);
+    }
+  } else if (id === "floor") {
+    grain(0,.087,.79,72,95,.36,.11);
+    grain(.046,.124,.43,146,-24,.6,.158);
+    grain(.064,.083,.19,368,66,.9,.26);
+    grain(.132,.071,.18,213,-49,.62,.14);
+  } else if(id==="breath"||id==="cloth"){
+    for(let i=0;i<26;i++){
+      const phase=i/26, wind=Math.sin(phase*PI)**1.5;
+      if(id==="breath"){
+        grain(i*.039,.067,wind*.44,104+38*wind,0,.963,.107+.116*wind);
+        grain(i*.039,.045,wind*.19,384-95*phase,28,.976,.23);
+      }else grain(i*.015,.027,wind*(.28+.19*Math.sin(i*2)),0,0,1,.41);
+    }
   } else if (id === "catch") {
     // Two wet clicks and a short inhalation. A nonverbal tell below the radio.
     for (const t of [0, .152]) {
@@ -171,7 +196,7 @@ function foley(id, volume, pan, rate, delay = 0, ambient = false) {
   if (
     !opt.sound ||
     (ambient && !opt.environ) ||
-    state !== "play" ||
+    (state!=="play" && !(state==="paused" && modal==="signal" && id==="floor")) ||
     document.hidden ||
     audioCtx?.state !== "running" ||
     foleyVoices.size >= (mobile ? 8 : 12)
@@ -316,11 +341,13 @@ function caseAudio(type) {
   }
   if (type >= 5 || !opt.sound || g.brassAt > elapsed) return;
   g.brassAt = elapsed + (mobile ? 0.36 : 0.24);
+  const wet=!g.room && g.y<.28;
+  if(wet)foley("water",.12,.51,.96,type===1?.62:.38);
   foley(
     "brass",
-    g.room ? 0.15 : 0.092,
+    g.room ? .15 : wet ? .069 : .132,
     0.44 + Math.random() * 0.37,
-    type === 1 ? 0.58 : type === 2 ? 1.17 : 0.89,
+    (type===1?.58:type===2?1.17:.89)*(g.room?.room?.includes("HOTEL")?.76:g.y>1?1.21:1),
     type === 1 ? 0.62 : 0.38,
   );
 }

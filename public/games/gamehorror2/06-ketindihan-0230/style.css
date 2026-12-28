@@ -699,6 +699,12 @@ html, body {
   gap: 10px;
 }
 
+.start-bottom .start-hint {
+  margin:0;max-width:345px;text-align:center;text-wrap:balance;
+  color:#d8babc;font:clamp(12px,1.7dvh,14px)/1.3 system-ui,sans-serif;
+}
+.start-bottom .start-hint strong {color:#f1e5d3;font-weight:650}
+
 .start-earphone {
   margin: 0;
   font-family: var(--mono);
@@ -750,6 +756,11 @@ html, body {
 }
 
 /* ==================== MODALS & END SCREENS ==================== */
+#modal-pause .modal-sheet {
+  max-height: 100%;
+  overflow-y: auto;
+}
+#modal-pause .note-list { flex-shrink: 0; }
 .modal-veil {
   position: absolute;
   inset: 0;

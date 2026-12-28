@@ -54,12 +54,14 @@ const rollCall17=(()=>{
     b.hearing+=dt;
     const second=secondTap(b.id);
     if(!b.beats&&b.hearing>=.25){
-      b.beats=1;
+      b.beats=1;b.tapAge17=b.age;
+      ambience.hushCall(b);b.cryLen17=0;
+      if($("note").textContent===b.title+" • "+b.tip)messageUntil=time-.01;
       ambience.strike("knock",.55,0,.84,b.mob);
       rumble17(41,.055,.2);
     }
     if(b.beats===1&&b.hearing>=second){
-      b.beats=2;
+      b.beats=2;b.tapAge17=b.age;
       ambience.strike("knock",.64,0,1.07,b.mob);
       rumble17(68,.16,.32);
       if(reduce)return settle(b);
@@ -88,8 +90,16 @@ const rollCall17=(()=>{
     warning.visible=false;
     ambience.strike("knock",.27,0,.73);
     rumble17(91,.2,.07);
-    notify("It knows the signal. Reach the terminal before it wakes.",3);
+    notify(distance(p,b)<3.2?"It knows the signal. Save its name.":
+      "It knows the signal. Reach the terminal before it wakes.",3);
     return true;
+  }
+  // Touch release and Use can land between consecutive updates. Accept
+  // the release before the panel freezes simulation, never erase a live reply.
+  function openTerminal(b){
+    if(!b.listening)return true;
+    if(b.beats===2 && stamina>=2 && !listening17())return settle(b);
+    return false;
   }
   function cancel(b){
     if(!b)return;
@@ -171,10 +181,11 @@ const rollCall17=(()=>{
       "The terminal shut down before a name came through.":
       prompt+" Hold "+key()+" within 18 m. "+(reduce?"Wait for both knocks.":"Release on the second knock.")+" Secure the terminal while the animal rests.";
     sheet("SERVICES  /  017   ·   "+saved.length+" OF 15", "Night Roster",
-      '<section id="nameCard17"><div><b>'+(known?roster[row.id][0]+"  /  ":"")+row.title+
+      '<section id="nameCard17"><div><button id="call17" type="button" '+(muted?'disabled>MUTED':'aria-label="Hear '+row.title+' call">▶ CALL')+'</button><b>'+(known?roster[row.id][0]+"  /  ":"")+row.title+
       '</b><p>'+copy+'</p></div><article>'+grid+'</article></section><p>'+
       (saved.length>=3?"Roll call unlocked at the south gate.":"Return three names to open a new choice at the south gate.")+'</p>',actions,back);
     const node=$("nameCard17");
+    $("call17").onclick=e=>ambience.sampleCall(row.id,e.currentTarget);
     for(const btn of node.querySelectorAll("[data-kid]"))btn.onclick=()=>{
       const scroll=$("card").scrollTop;
       book(Number(btn.dataset.kid),fromMap);
@@ -372,5 +383,5 @@ const rollCall17=(()=>{
     staff(shot,t,part);
   }
   function off(){if(hall)hall.visible=false}
-  return {tracked,task,name:id=>kept().includes(id)?roster[id]?.[0]:null,secondTap,releaseWindow,tick,calm,threat,clear,enter,cancel,prompt,collect,kept,record,book,goal,prepare,off,filmFrame};
+  return {tracked,openTerminal,task,name:id=>kept().includes(id)?roster[id]?.[0]:null,secondTap,releaseWindow,tick,calm,threat,clear,enter,cancel,prompt,collect,kept,record,book,goal,prepare,off,filmFrame};
 })();

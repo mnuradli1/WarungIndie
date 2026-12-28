@@ -597,7 +597,7 @@
     }
 
     showCaption('01:00 wib. gerimis turun di jalur hutan jati alas roban.', '', 4.0);
-    setTicker('geser kaca depan untuk belok • klakson di tikungan keramat.', false);
+    setTicker('geser kaca untuk belok • klakson saat tanda muncul', false);
   }
 
   function pauseGame(showModal) {
@@ -737,10 +737,10 @@
     var b = state.backseat;
     var bank = $('seat-bank');
     if (!b.active || state.mode !== 'playing' || state.stalled) {
-      bank.hidden = true;
+      if (!bank.hidden) bank.hidden = true;
       return;
     }
-    bank.hidden = false;
+    if (bank.hidden) bank.hidden = false;
     var label = b.slide > 0 ? 'Dia pindah. Lihat lagi.' : state.cabinCooldown > 0 ?
       'Lampu mengisi ulang…' : b.seenInMirror ? 'Sorot jok sesuai letak wajah di spion.' : 'Tahan spion untuk mencari wajah.';
     if(b.receipt && b.seenInMirror && state.cabinCooldown<=0) label='Bon menahannya di jok '+seatNames[b.seat]+'. Sorot sekarang!';
@@ -1257,7 +1257,9 @@
   function pedal(held) {
     if(!state.pads)return;
     state.pads.down=!!held && state.mode==='playing' && !state.stalled && !state.service;
-    $('btn-brake').setAttribute('aria-pressed',String(state.pads.down));
+    var button = $('btn-brake');
+    if (button.getAttribute('aria-pressed') !== String(state.pads.down))
+      button.setAttribute('aria-pressed',String(state.pads.down));
   }
   function updatePads(dt) {
     var p=state.pads;
@@ -1302,7 +1304,7 @@
     b.classList.toggle('safe-limit',safe);
     var status=p.burnt?(p.down?'LEPAS':'Tunggu '+cooling+' dtk'):p.warning?(safe?'JAGA ≤ ':'≤ ')+p.limit:Math.round(p.heat)+'% panas';
     $('pad-temp').textContent=status;
-    b.setAttribute('aria-label',p.burnt?(p.down?'Lepas rem':'Dinginkan rem '+cooling+' detik'):p.warning?'Tahan rem S sampai rambu, maksimal '+p.limit+' kilometer per jam':'Rem S. Kampas '+Math.round(p.heat)+' persen panas');
+    b.setAttribute('aria-label',p.burnt?(p.down?'Lepas rem':'Dinginkan rem '+cooling+' detik'):p.warning?'Tahan rem sampai rambu, maksimal '+p.limit+' kilometer per jam':'Tahan rem. Kampas '+Math.round(p.heat)+' persen panas');
   }
 
   function drawDescent(g,t) {
@@ -1344,7 +1346,7 @@
   function updateGearGauge() {
     var e = state.engine;
     var advice = state.stalled ? 'MOGOK' : e.climb >= 0 ? (e.low ? 'MENDAKI' : 'GANTI 2 ↑') :
-      (e.low ? 'GANTI D' : e.fog > .1 ? 'KIPAS' : 'GIGI • G');
+      (e.low ? 'GANTI D' : e.fog > .1 ? 'KIPAS' : roadTouch.matches ? 'GIGI D/2' : 'GIGI • G');
     if(!state.stalled && state.pads?.warning)advice=e.low?'TAHAN 2':'2 • REM';
     if (e.low && e.fog > .72) advice = 'EMBUN • D';
     var readout = (e.low ? '2' : 'D') + ' ' + Math.round(e.temp) + '°C';
@@ -1831,6 +1833,7 @@
 
     // 3. Steering (buttons + drag + optional gyro)
     var steerDir = (state.steerRight ? 1 : 0) - (state.steerLeft ? 1 : 0);
+    if (!steerDir && !state.dragActive && window.NightStick) steerDir = window.NightStick.x;
     if (!state.stalled) {
       if (gyro && gyro.isEnabled() && steerDir === 0 && !state.dragActive) {
         if (gyro.hasSignal()) {
@@ -2146,7 +2149,7 @@
       var secondsLeft = Math.ceil(state.stallTimer);
       if (dom.starterLabel && state.lastStarterSeconds !== secondsLeft) {
         state.lastStarterSeconds = secondsLeft;
-        dom.starterLabel.textContent = 'STARTER ' + state.crankCount + '/3 • ' + secondsLeft + ' dtk';
+        readout(dom.starterLabel, 'STARTER ' + state.crankCount + '/3 • ' + secondsLeft + ' dtk');
       }
       var flinch=roadMotion.matches||global.NightOptions?.still?0:
         Math.sin(Math.PI*state.crankRespite/.34);
@@ -2174,12 +2177,12 @@
           state.nextBackseatTimer = (hard ? 17 : 23) + Math.random() * 9;
         }
       }
-      if (dom.mirrorAlert) dom.mirrorAlert.hidden = true;
+      if (dom.mirrorAlert && !dom.mirrorAlert.hidden) dom.mirrorAlert.hidden = true;
     } else if (state.stalled) {
       // The seat switches are locked until ignition. Don't spend the
       // passenger's reaction window while the driver cannot defend.
       syncSeats();
-      if(dom.mirrorAlert) dom.mirrorAlert.hidden=true;
+      if(dom.mirrorAlert && !dom.mirrorAlert.hidden) dom.mirrorAlert.hidden=true;
     } else {
       var bs = state.backseat;
       bs.patience -= dt;
@@ -2205,12 +2208,12 @@
       if (state.mirrorHeld && state.mirrorZoom > 0.56) {
         bs.stareTime += dt;
         if (dom.mirrorAlert) {
-          dom.mirrorAlert.hidden = false;
+          if (dom.mirrorAlert.hidden) dom.mirrorAlert.hidden = false;
           var rem = Math.max(0, 2.5 - bs.stareTime);
-          dom.mirrorAlert.textContent = bs.stareTime > 1.35
+          readout(dom.mirrorAlert, bs.stareTime > 1.35
             ? 'Lepas spion • ' + rem.toFixed(1) + ' dtk'
             : bs.slide > 0 ? 'Dia merangkak ke jok lain.' : bs.seenInMirror ?
-              'Sorot ' + seatNames[bs.seat] + ' • ' + (bs.seat+1) : 'Cari wajahnya…';
+              'Sorot ' + seatNames[bs.seat] + ' • ' + (bs.seat+1) : 'Cari wajahnya…');
         }
         if (bs.stareTime >= 1.35 && !bs.groaned) {
           bs.groaned = true;
@@ -2224,7 +2227,7 @@
           bs.stareTime = 0;
           bs.seenInMirror = false;
           if (dom.edgeTop) dom.edgeTop.classList.remove('pulse', 'amber');
-          if (dom.mirrorAlert) dom.mirrorAlert.hidden = true;
+          if (dom.mirrorAlert && !dom.mirrorAlert.hidden) dom.mirrorAlert.hidden = true;
           if (Audio) Audio.playScare();
           triggerShake(true);
           triggerGlare(0.68);
@@ -2243,7 +2246,7 @@
         }
       } else {
         bs.stareTime = Math.max(0, bs.stareTime - dt * 1.5);
-        if (dom.mirrorAlert) dom.mirrorAlert.hidden = true;
+        if (dom.mirrorAlert && !dom.mirrorAlert.hidden) dom.mirrorAlert.hidden = true;
       }
 
       if (bs.active && bs.patience <= 0) {
@@ -2252,7 +2255,7 @@
         bs.active = false;
         bs.seenInMirror = false;
         if (dom.edgeTop) dom.edgeTop.classList.remove('pulse', 'amber');
-        if (dom.mirrorAlert) dom.mirrorAlert.hidden = true;
+        if (dom.mirrorAlert && !dom.mirrorAlert.hidden) dom.mirrorAlert.hidden = true;
         if (Audio) Audio.playScare();
         triggerShake(true);
         showCaption('tangan dingin mencengkeram bahumu dari jok belakang.', 'danger', 3.2);
@@ -2354,11 +2357,15 @@
     );
   }
 
+  function readout(element, text) {
+    if (element && element.textContent !== text) element.textContent = text;
+  }
+
   function updateHudUI() {
     syncVehicle();
-    if (dom.hudKm) dom.hudKm.textContent = 'KM ' + state.km.toFixed(1);
+    readout(dom.hudKm, 'KM ' + state.km.toFixed(1));
     if (dom.kmBar) dom.kmBar.style.width = ((state.km / TARGET_KM) * 100).toFixed(1) + '%';
-    if (dom.hudSpeed) dom.hudSpeed.textContent = state.speedKmh + ' km/j';
+    readout(dom.hudSpeed, state.speedKmh + ' km/j');
     window.Malam?.gauge?.(dom.hudSpeed, state.speedKmh/120);
 
     var hullInt = Math.round(state.hull);
@@ -2374,16 +2381,9 @@
     }
 
     if (dom.hudBeamTag) {
-      dom.hudBeamTag.classList.remove('high', 'stalled');
-      if (state.stalled) {
-        dom.hudBeamTag.classList.add('stalled');
-        dom.hudBeamTag.textContent = 'MOGOK';
-      } else if (state.highBeam) {
-        dom.hudBeamTag.classList.add('high');
-        dom.hudBeamTag.textContent = 'JAUH';
-      } else {
-        dom.hudBeamTag.textContent = 'DEKAT';
-      }
+      dom.hudBeamTag.classList.toggle('stalled', !!state.stalled);
+      dom.hudBeamTag.classList.toggle('high', !state.stalled && !!state.highBeam);
+      readout(dom.hudBeamTag, state.stalled ? 'MOGOK' : state.highBeam ? 'JAUH' : 'DEKAT');
     }
   }
 
@@ -2466,6 +2466,7 @@
 
   // The shroud trails the crossing figure. The mirror and windshield lunge
   // still use the full portrait for close encounters.
+  var roadTouch=global.matchMedia('(pointer:coarse)');
   var roadMotion=global.matchMedia('(prefers-reduced-motion: reduce)');
   function drawRoadFigure(kind, x, y, size, alpha, t, crossing) {
     sctx.save();
@@ -2679,6 +2680,84 @@
     g.restore();
   }
 
+  // At a given projected depth the road centre is a quadratic in screen Y.
+  // A tapered ribbon through the same curve matches the positions used by
+  // collision cues and roadside sprites. The dashes can move sub-segment.
+  function roadRibbon(g, lane, radius, from, to) {
+    var a = Math.pow(1 - from, 1.82), b = Math.pow(1 - to, 1.82);
+    var bend = state.roadCurve * 44;
+    var left = VW * .5 + 10 * lane;
+    var slope = 114 * lane - state.carX * 64;
+    var x0 = left + slope*a + bend*(1-a)*(1-a);
+    var x1 = left + slope*b + bend*(1-b)*(1-b);
+    var xc = (x0+x1-bend*(a-b)*(a-b))*.5;
+    var y0 = HORIZON_Y + (ROAD_BOTTOM_Y - HORIZON_Y)*a;
+    var y1 = HORIZON_Y + (ROAD_BOTTOM_Y - HORIZON_Y)*b;
+    var r0 = radius*(10+114*a), r1 = radius*(10+114*b), rc = (r0+r1)*.5;
+    g.moveTo(x0-r0, y0);
+    g.quadraticCurveTo(xc-rc,(y0+y1)*.5,x1-r1,y1);
+    g.lineTo(x1+r1, y1);
+    g.quadraticCurveTo(xc+rc,(y0+y1)*.5,x0+r0,y0);
+    g.closePath();
+  }
+
+  var treeline;
+  function drawTreeline(g, gap) {
+    if (!treeline) {
+      treeline = document.createElement('canvas');
+      treeline.width = 232;
+      treeline.height = 108;
+      var ink = treeline.getContext('2d');
+      ink.globalAlpha = .72;
+      for (var i = 0; i < 18; i++) {
+        var x = 116 + (i%2 ? 1 : -1)*(9 + 9*(i>>1));
+        var h = 23 + (i*137%27) + i*3;
+        ink.drawImage(teakSprite(i%5), x-h*.3,108-h,h*.6,h);
+      }
+    }
+    g.drawImage(treeline, gap-116,HORIZON_Y-108);
+  }
+
+  function drawAsphalt(g, beamReach, hazardPulse) {
+    var surface = g.createLinearGradient(0,HORIZON_Y,0,ROAD_BOTTOM_Y);
+    var white = g.createLinearGradient(0,HORIZON_Y,0,ROAD_BOTTOM_Y);
+    var amber = g.createLinearGradient(0,HORIZON_Y,0,ROAD_BOTTOM_Y);
+    var warning = state.stalled ? hazardPulse : 0;
+    var flash = state.lightningFlash > .2 ? state.lightningFlash*.75 : 0;
+    var reach = Math.max(.22,beamReach);
+    var scroll = state.roadScroll*.20;
+    for (var step = 0; step <= 16; step++) {
+      var z = step/16, pos = Math.pow(1-z,1.82);
+      var light = Math.max(flash,1-z/reach);
+      var shade = 22 + light*(state.highBeam ? 56 : 48);
+      var wet = 2*Math.sin((z + scroll)*19);
+      surface.addColorStop(pos,'rgb(' + Math.round(shade+wet+warning*42) + ',' +
+        Math.round(shade*1.02+wet+warning*18) + ',' + Math.round(shade*(state.highBeam ? 1.08 : .92)+wet) + ')');
+      if (!(step%2)) {
+        white.addColorStop(pos,'rgba(218,224,212,'+(light*.69).toFixed(2)+')');
+        amber.addColorStop(pos,'rgba(244,212,126,'+(light*.87).toFixed(2)+')');
+      }
+    }
+    g.fillStyle = surface;
+    g.beginPath();
+    roadRibbon(g,0,1,0,1);
+    g.fill();
+    g.fillStyle = white;
+    g.beginPath();
+    roadRibbon(g,-.93,.009,0,1);
+    roadRibbon(g,.93,.009,0,1);
+    g.fill();
+    g.fillStyle = amber;
+    g.beginPath();
+    for (var at = -(scroll%(2/7)); at < 1; at += 2/7) {
+      var start = Math.max(0,at), end = Math.min(1,at + 1/7);
+      if (start >= end) continue;
+      roadRibbon(g,-.34,.008,start,end);
+      roadRibbon(g,.34,.008,start,end);
+    }
+    g.fill();
+  }
+
   function renderScene() {
     if (state.service && state.mode === 'playing') return drawGarage();
     if (!ctx || !sctx) return;
@@ -2741,70 +2820,12 @@
     fog.addColorStop(1, 'rgba(15,28,30,0)');
     sctx.fillStyle = fog;
     sctx.fillRect(0,0,VW,HORIZON_Y);
-    sctx.save();
-    sctx.globalAlpha = .72;
-    for (var tx = 0; tx < 18; tx++) {
-      var xTree = gap + (tx%2 ? 1 : -1)*(9 + 9*(tx>>1));
-      var hTree = 23 + (tx*137%27) + tx*3;
-      sctx.drawImage(teakSprite(tx%5), xTree-hTree*.3,HORIZON_Y-hTree,hTree*.6,hTree);
-    }
-    sctx.restore();
+    drawTreeline(sctx,gap);
 
     // 2. WET FOREST GROUND & CURVING PANTURA ASPHALT
     sctx.fillStyle = '#0c130f';
     sctx.fillRect(0, HORIZON_Y, VW, ROAD_BOTTOM_Y - HORIZON_Y + 8);
-
-    var SEGMENTS = 46;
-    for (var seg = SEGMENTS; seg >= 1; seg--) {
-      var zFar = seg / SEGMENTS;
-      var zNear = (seg - 1) / SEGMENTS;
-      var pFar = projectZ(zFar);
-      var pNear = projectZ(zNear);
-
-      var lightAmt = clamp(1 - (zFar / Math.max(0.22, beamReach)), 0, 1);
-      if (state.lightningFlash > 0.2) lightAmt = Math.max(lightAmt, state.lightningFlash * 0.75);
-
-      var baseShade = 22 + lightAmt * (state.highBeam ? 56 : 48);
-      // Wet puddle reflection streaks
-      var puddle = 2 * Math.sin(zFar * 19 + state.roadScroll * 2.4);
-      var rC = clamp(Math.round(baseShade + puddle + (state.stalled ? hazardPulse * 42 : 0)), 0, 255);
-      var gC = clamp(Math.round(baseShade * 1.02 + puddle + (state.stalled ? hazardPulse * 18 : 0)), 0, 255);
-      var bC = clamp(Math.round(baseShade * (state.highBeam ? 1.08 : 0.92) + puddle), 0, 255);
-
-      sctx.fillStyle = 'rgb(' + rC + ',' + gC + ',' + bC + ')';
-      sctx.beginPath();
-      sctx.moveTo(pFar.cx - pFar.halfW, pFar.y);
-      sctx.lineTo(pFar.cx + pFar.halfW, pFar.y);
-      sctx.lineTo(pNear.cx + pNear.halfW, pNear.y + 1);
-      sctx.lineTo(pNear.cx - pNear.halfW, pNear.y + 1);
-      sctx.closePath();
-      sctx.fill();
-
-      // Road edge white shoulder lines
-      if (lightAmt > 0.06) {
-        sctx.strokeStyle = 'rgba(218, 224, 212, ' + (lightAmt * 0.62).toFixed(2) + ')';
-        sctx.lineWidth = Math.max(1, pNear.scale * 2.0);
-        sctx.beginPath();
-        sctx.moveTo(pFar.cx - pFar.halfW * 0.93, pFar.y);
-        sctx.lineTo(pNear.cx - pNear.halfW * 0.93, pNear.y);
-        sctx.moveTo(pFar.cx + pFar.halfW * 0.93, pFar.y);
-        sctx.lineTo(pNear.cx + pNear.halfW * 0.93, pNear.y);
-        sctx.stroke();
-
-        // Pantura yellow dashed lane dividers
-        var dashBand = Math.floor(zFar * 7 + state.roadScroll * 1.8);
-        if (dashBand % 2 === 0) {
-          sctx.strokeStyle = 'rgba(244, 212, 126, ' + (lightAmt * 0.78).toFixed(2) + ')';
-          sctx.lineWidth = Math.max(1, pNear.scale * 1.8);
-          sctx.beginPath();
-          sctx.moveTo(pFar.cx - pFar.halfW * 0.34, pFar.y);
-          sctx.lineTo(pNear.cx - pNear.halfW * 0.34, pNear.y);
-          sctx.moveTo(pFar.cx + pFar.halfW * 0.34, pFar.y);
-          sctx.lineTo(pNear.cx + pNear.halfW * 0.34, pNear.y);
-          sctx.stroke();
-        }
-      }
-    }
+    drawAsphalt(sctx,beamReach,hazardPulse);
 
     // Oil-black wheel ruts and broken reflections in standing water.
     sctx.save();

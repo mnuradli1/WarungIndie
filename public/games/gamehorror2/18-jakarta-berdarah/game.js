@@ -77,7 +77,7 @@ function armory() {
     }
   };
 }
-$("ammo").onclick = armory;
+$("ammo").onclick = weaponDial;
 const keys = new Set(),
   pointers = new Map(),
   joy = { x: 0, y: 0 };
@@ -501,6 +501,7 @@ async function startGame(cp = null, intro = false, runMode = "story", route = nu
   // Keep the story pacing slow at every setting. Easy adds room to recover.
   if (runMode === "story" && g.mode === 0) g.med = Math.max(3, g.med);
   resetField(cp);
+  unpackInventory(cp?.inventory);
   resetDistricts(cp);
   resetTerror(cp);
   if (!cp && runMode === "story") {
@@ -526,6 +527,7 @@ function hurt(n, direction, cause = "claw") {
   pulsePad(.64,.25,183);
   if (cause === "claw") exposure();
   g.lastHarm = cause;
+  if(g.pace)g.pace.heat+=n*1.3;
   g.hurtDir = direction ?? g.yaw;
   g.hp = Math.max(0, g.hp - n * level());
   g.safe = 0.79;
@@ -566,6 +568,8 @@ function ai(dt) {
     let d = Math.max(0.001, delta(e.x, e.z));
     e.stagger = Math.max(0, e.stagger - dt);
     e.flinch = Math.max(0, e.flinch - dt * 4.75);
+    if(e.reachThrough>0)e.reachThrough=Math.max(0,e.reachThrough-dt);
+    if(e.wallHit>0)e.wallHit=Math.max(0,e.wallHit-dt);
     if (e.buckle > 0) e.buckle = Math.max(0, e.buckle - dt);
     if (e.loiter || e.idleWeight > 0) {
       e.idleWeight = clamp((e.idleWeight || 0) + dt * (e.loiter ? 2.4 : -5.5), 0, 1);
@@ -575,7 +579,16 @@ function ai(dt) {
     if (e.slam > 0) e.slam = Math.max(0, e.slam - dt);
     if (e.spitting > 0) e.spitting = Math.max(0, e.spitting - dt);
     if (Math.abs(e.pushX) + Math.abs(e.pushZ) > 0.025) {
+      const oldX=e.x,oldZ=e.z, impulse=Math.hypot(e.pushX,e.pushZ);
       move(e, e.pushX * dt, e.pushZ * dt, rad);
+      if (!e.dead && !e.wallHit && impulse>3.4 && Math.hypot(oldX-e.x,oldZ-e.z)<dt*impulse*.65) {
+        e.wallHit=.57;
+        e.stagger=Math.max(.71,e.stagger);
+        e.pushX=e.pushZ=0;
+        e.flinch=1;
+        interruptClaw(e);
+        if(d<13){foley("recoil",.43,terrorPan(e),.62);foley("chip",.33,terrorPan(e),.74,.041)}
+      }
       const drag = Math.exp(-dt * (e.dead ? 7.4 : 11));
       e.pushX *= drag;
       e.pushZ *= drag;
@@ -595,6 +608,7 @@ function ai(dt) {
       continue;
     }
 
+    if ((e.beg || e.tableau || e.lowPose) && stageAction(e,dt,d)) continue;
     e.wound = Math.max(0, (e.wound || 0) - dt);
     if (e.hitTrace && !e.wound) e.hitTrace = null;
     if (g.cover > 0 && escort && e.type < 3 && delta(e.x, e.z, escort) < 6) {
@@ -696,7 +710,7 @@ function ai(dt) {
         e.atk = 1.4;
         if (state !== "play") return;
       } else {
-        e.hand = e.type === 5 ? 1 : -e.hand;
+        e.hand = e.badArm ? -e.badArm : e.type === 5 ? 1 : -e.hand;
         e.windTime = e.windup = slow && !boss
           ? [0.62, 0.49, 0.78][e.type] * (g.runMode === "story" ? difficulties[g.mode].tell : 1)
           : e.type === 1 ? 0.255 : e.type === 2 || boss ? 0.43 : 0.34;
@@ -826,13 +840,18 @@ function reload() {
   g.examine = 0;
   g.loadStart = g.ammo[i];
   g.loadCount = Math.min(w.size - g.loadStart, g.reserve[i]);
-  const duration = i === 1 ? .29 + g.loadCount * .25 : w.reload;
+  const duration = i === 1 ? .29 + g.loadCount * .25 : w.reload * (i<5 && g.loadStart>0?.81:1);
+  g.chambered=false;
+  g.rackBolt=i<5 && i!==1 && !g.loadStart;
   g.loadDuration = g.reload = duration * (g.field.quests[0] === 2 ? 0.76 : 1);
   play("reload", 0.82, 1.4 / w.reload);
 }
 function loadStep(dt) {
   g.reload = Math.max(0, g.reload - dt * (g.reloadAttempt > 0 ? 3.6 : 1));
   const i = g.slot;
+  if(g.rackBolt && g.reload < .17 && !g.chambered){
+    g.chambered=true;foley("slide",.46,-.12,.87);foley("catch",.19,.19,1.47,.083);
+  }
   if (g.reload && i !== 1) return;
   const fraction = 1 - g.reload / g.loadDuration;
   const loaded = g.reload ? Math.floor(fraction * (g.loadCount + .6)) : g.loadCount;
@@ -878,6 +897,7 @@ function heal(carriedOnly=false) {
   g.hp+=gain;
   g.panic=0;
   g.treatedUntil=g.time+1.3;
+  if(g.pace)reachHand('heal',.89);
   note("+"+(Math.ceil(g.hp)-before)+" HP · "+g.med+" medkits left",2.2);
   if(!objectSound("pack",.58,0,.83))play("reload",.4,1.35);
   pulsePad(.18,.22,125);
@@ -984,6 +1004,8 @@ function strike(
     if (power * (head ? 2.5 : 1) < e.hp) note("Spit interrupted", .85);
   }
   e.wound = 1.8;
+  if(g.pace)g.pace.heat+=head?6:3;
+  if(!e.armor&&delta(e.x,e.z)<2.7)g.stained=g.time+23;
   if (e.type < 3) e.hitTrace = { x: originX, z: originZ };
   e.hp -= power * (head ? 2.5 : 1);
   g.hit = 0.15;
@@ -1040,6 +1062,7 @@ function traceInfected(dx, dz, slope, max, hit) {
       y = (eyeLevel() + slope * d - e.floor) / scale;
     const crown = 1.91 - 0.11 * clamp(e.limp * 2, 0, 1) - 0.041 * (e.type === 1);
     if (e.sleep) y += 1.32 * smooth01(e.sleep);
+    if (e.lowPose) y += (e.beg ? .53 : e.tableau==="crawl" ? 1.19 : .93)*smooth01(e.lowPose);
     let pad = mobile ? 0.12 : 0.045;
     if (x > (y > crown - 0.29 ? 0.192 : y < 0.94 ? 0.25 : 0.341) + pad || y < 0 || y > crown + pad)
       continue;
@@ -1089,6 +1112,7 @@ function shoot() {
   const muted = equippedMod("silencer");
   if (i !== 9 && !muted) scatter(g.x, g.z, i === 5 ? 54 : 27);
   g.ammo[i]--;
+  if(g.pace)g.pace.heat+=muted?.37:i===5?7:1;
   caseAudio(i);
   if (i < 5 && g.casings.length < 6) g.casings.push({ t: elapsed, spin: rnd() * 6, type: i });
   if (!g.quiet && !muted) g.noise = Math.min(100, g.noise + [4, 14, 3, 3, 11, 28, 0, 0, 0, 0, 9][i]);
@@ -1132,6 +1156,7 @@ function shoot() {
     );
     shotTrace.victim = null;
     max = traceInfected(dx, dz, slope, max, shotTrace);
+    if(districtNow?.key==="garage" && i!==5 && cutAlarm(dx,dz,slope,max))continue;
     const { victim, hitY, hitSide, head } = shotTrace;
     if (!victim) {
       const f = fuelTarget(shotTrace.wall, g.x + dx * max, eyeLevel() + slope * max, g.z + dz * max);
@@ -1391,6 +1416,7 @@ function step(dt) {
   survivalTick(dt);
   if (state !== "play") return;
   districtTick(dt);
+  pressureTick(dt);
   terrorTick(dt);
   if (state !== "play") return;
   frequencyTick();
@@ -1447,14 +1473,16 @@ function render() {
   weather(elapsed, g);
   rainlightFrame();
   districtVisual(elapsed);
+  campRender();
   terrorVisual(elapsed);
   kitVisual();
   soundscape();
   animateWeapon(g, elapsed);
+  animateHands();
   drawHits();
   drawWorld();
   renderer.clearDepth();
-  if (!g.hiding && !g.climbing) renderer.render(weaponScene, weaponCamera);
+  if (!g.hiding) renderer.render(weaponScene, weaponCamera);
   hud();
 }
 function tick(t) {
@@ -1943,7 +1971,7 @@ function endGame(won, seen = false) {
     checkpoint = null;
     save("checkpoint", null);
   }
-  let text = won ? ending() : lastTransmission();
+  let text = won ? ending()+campEnding() : lastTransmission();
   const casualties = neighbors.reduce((mask, n) => (kit().lost[n.id] ? mask | (1 << n.id) : mask), 0);
   if (won) {
     const lines = endingVoices();
@@ -2055,6 +2083,7 @@ document.addEventListener("keydown", (e) => {
     resumeGame();
     return;
   }
+  if(state==="paused" && modal==="dial"&&e.code==="Tab"){e.preventDefault();return resumeGame()}
   let k = e.code;
   if (state === "film" && ["Escape", "Space", "Enter"].includes(k)) {
     e.preventDefault();
@@ -2075,6 +2104,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "KeyM") pauseGame(true);
   if (k === "KeyG") return contextAction();
   if (g.hiding || g.climbing || g.shock) return;
+  if (k === "Tab")return weaponDial();
   if (k === "KeyI") return openBag();
   if (k === "KeyZ") return quickStance();
   if (k === "KeyK") return bootKick();

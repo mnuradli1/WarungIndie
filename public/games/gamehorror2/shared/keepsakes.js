@@ -135,7 +135,7 @@ function render(run){
  for(let x=32;x<686;x+=16)rect(x,1048,9,1.5,'#6b6257');
  dot(32,1048,12,'#090a0b');dot(688,1048,12,'#090a0b');
  const label=run.improved?'REKOR BARU':best?'TERBAIK':'BELUM TAMAT';
- word('WAKTU MAIN',57,1101,mono,ink);word(label,664,1101,mono,ink,280,'right');
+ word('WAKTU AKTIF',57,1101,mono,ink);word(label,664,1101,mono,ink,280,'right');
  const digits='bold 50px "Courier New",monospace';
  word(Patrol.fmt(time),54,1160,digits,ink);word(best?Patrol.fmt(best):'—',665,1160,digits,stamp,280,'right');
  word('WARUNGINDIE.COM',56,1250,mono,'#c1b6a5');

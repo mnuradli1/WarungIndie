@@ -2997,3 +2997,53 @@ article:has(.storySheet) h2 {
 #panel .outcomeTrace.lost{stroke:#fd8b71}
 #panel[data-view=end] label{font:14px Arial;color:#d5d8cf;padding:8px 0}
 #panel[data-view=end] label b{color:#ffe2ae;font:600 13px Mono}
+
+#panel[data-view=dial] h2{display:none}
+#panel .gunDial{position:relative;width:min(73vh,80vw,490px);aspect-ratio:1;margin:10px auto;border:1px solid #b8a27874;border-radius:50%;background:radial-gradient(circle,#0e1412 38%,#977e4e 38.4%,transparent 39%),repeating-conic-gradient(from 0deg,#d3ac651a 0 1deg,transparent 1deg 5deg)}
+#overlay article:has([data-view=dial]){width:fit-content;padding:20px}
+#panel .gunDial>button{position:absolute;transform:translate(-50%,-50%);display:block;width:23%;min-height:41px;height:19%;background:#242924;border:1px solid #86795b;box-shadow:0 3px 7px #0009;margin:0;padding:2px;font:600 clamp(9px,2.45vw,12px) Mono;letter-spacing:0;color:#f2dab0;text-transform:none;line-height:1.1}
+#panel .gunDial>button.ready,#panel .gunDial>button:hover{border-color:#ffcb80;background:#735131}
+#panel .gunDial .etch{display:block;fill:currentColor;stroke:none;width:92%;height:40%;margin:1px auto 3px}
+#panel .gunDial div{position:absolute;inset:27%;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#panel .gunDial strong{font:600 clamp(13px,4vw,21px) var(--book);margin:5px 0}
+#panel .gunDial div button,#panel .turnBtns button,#panel .mixKit button{margin:0;min-height:36px;height:auto;font:600 13px Mono;color:#b9e8c7;border:1px solid #90a38366;letter-spacing:0;text-transform:none}
+#panel .turnBtns{display:flex;gap:8px;margin-top:7px}
+#panel #showroom{display:block;width:100%;height:min(42vh,390px);touch-action:none;cursor:grab;border:1px solid #9b917a77}
+#panel .mixKit button{margin:8px 0;justify-content:space-around}
+#panel .mixKit small{color:inherit;letter-spacing:0}
+#panel .carryGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+#panel .carryGrid button,#panel .carryGrid>span{background:#151b18;border:1px solid #ad9b7644;height:78px;margin:0;text-align:center;padding:3px;font:600 11px Mono;color:#eddbba;display:block;text-transform:none;letter-spacing:0}
+#panel .carryGrid button.chosen{border-color:#eeb775;background:#60463266}
+#panel .carryGrid b{display:block;color:#f3cb87}
+#panel .carryGrid svg{display:block;width:32px;height:32px;margin:0 auto 4px;stroke:#e2b26d;stroke-width:1.5;fill:none}
+#panel .patient,#panel .cargo{cursor:pointer}
+#panel .patientName small:after{content:" / 3D"}
+#panel .cargo:hover,#panel .patient:hover{background:#fff2}
+@media(max-height:480px) and (orientation:landscape){
+#panel .gunDial{width:min(67vh,70vw)}
+#panel .gunDial>button{font-size:9px}
+#overlay article:has([data-view=dial]){padding-block:10px}
+#panel[data-view=dial]>.primary{height:35px;margin:4px 0}
+}
+
+#hud #ammo{pointer-events:auto;cursor:pointer}
+
+#memoryScreen{display:block;width:100%;aspect-ratio:2;box-shadow:0 0 0 2px #a48e6c55}
+#overlay article:has(#memoryScreen){width:min(93vw,700px)}
+#panel .campNote{padding:8px 13px;border-left:2px solid #e2b77a;background:linear-gradient(110deg,#342f22,#181e1b);margin:10px 0}
+#panel .campNote label{font:14px Arial;color:#d2d9ce;line-height:1.5}
+#panel .campNote label b{color:#d4a967;text-align:right}
+#panel[data-view=camp] button:not(.primary),#panel[data-view=cache] button:not(.primary){height:auto;min-height:40px;padding:8px 1px;line-height:1.25}
+#panel[data-view=camp] .kitMsg{color:#cbdba9}
+
+#panel .receiverPrint{padding:10px 9px 5px;background:#0b1915;color:#aae6be;box-shadow:inset 0 1px 10px #000;border:1px solid #64826866}
+#panel .receiverPrint div{display:flex;justify-content:space-between;font:600 11px Mono;letter-spacing:.03em}
+#panel .receiverPrint svg{display:block;max-height:74px;width:100%;fill:none;stroke:currentColor;stroke-width:1.4;background:repeating-linear-gradient(90deg,transparent 0 12px,#76bb8b19 12px 13px),repeating-linear-gradient(0deg,transparent 0 12px,#76bb8b19 12px 13px)}
+#panel #repeatKnock{height:auto;min-height:34px;margin:0;font:600 12px Mono;color:inherit;border:1px solid #9deabb3b}
+#panel .gunDial.expanded>button{width:19.3%;height:16%;min-height:36px;font-size:clamp(8px,2vw,11px)}
+#panel .gunDial.expanded div{inset:29%}
+#panel .gunDial.expanded .etch{height:34%;margin-bottom:1px}
+#panel .gunDial.expanded #onBench{padding:4px;font-size:11px}
+#panel .gunDial div{pointer-events:none}
+#panel .gunDial div button{pointer-events:auto}
+#panel[data-view=camp] button.primary,#panel[data-view=cache] button.primary{height:auto;padding-block:10px;min-height:52px;line-height:1.15}

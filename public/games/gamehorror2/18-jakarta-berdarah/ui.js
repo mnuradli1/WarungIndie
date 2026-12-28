@@ -98,6 +98,10 @@ function initAudio() {
 }
 function play(n, volume = 1, rate = 1, loop = false, offset = 0, pan = 0, length = 0, muffled = false) {
   if (!sounds[n] || (!loop && audioCtx.state !== "running")) return;
+  if(n==="steps" && length===.44 && state==="play" && g.pace && opt.scares){
+    const copy=enemies.find(e=>e.terror==="peniru"&&!e.dead&&!e.call&&delta(e.x,e.z)<14);
+    if(copy)foley("floor",.28,terrorPan(copy),rate,.33,true);
+  }
   if (n === "steps" && length === .44 && state === "play" && !g.room && g.y < .45)
     foley("water", volume * .61, pan * 1.44, rate * .77, .034, true);
   let src = audioCtx.createBufferSource(),
@@ -171,8 +175,9 @@ function soundscape() {
   window.playInRoom = !!g.room;
   if (opt.sound) updateRoomBus();
   const amount = clamp(count / 6 + (g.boss?.dead === 0 ? 0.48 : 0), 0, 1);
+  const listening=g.pace?.phase==="listen"||!!g.distress;
   const hush =
-    g.coldOpen ||
+    listening || g.coldOpen ||
     talking?.actor ||
     (!arcadeMode() && g.stage === 2 && !g.interference && delta(120, 0) < 18);
   const levels = {
@@ -182,8 +187,8 @@ function soundscape() {
         : g.hiding
           ? 0.24 + 0.065 * g.hiding.t
           : clamp((51 - g.hp) / 52, 0, 0.85),
-    rain: (g.room ? 0.22 : 0.65) * (talking ? 0.44 : 1),
-    night: opt.music * 0.01 * (0.33 + amount * 0.43),
+    rain: (g.hiding?.088:g.room?.22:.65) * (listening?.28:talking?.44:1),
+    night: opt.music * 0.01 * (listening?.09:.33 + amount * .43),
     horde: hush ? 0.025 : ((g.room ? 0.14 : 0.31) + 0.43 * amount) * (talking ? 0.49 : 1),
   };
   for (let [n, gain] of Object.entries(levels))
@@ -265,6 +270,8 @@ function dialog(type, title, kicker, body, actions, close = true) {
   $("overlay").querySelector("article").scrollTop = 0;
 }
 function back() {
+  if(modal==="exhibit"||modal==="cargo")return openBag("",g.pocket);
+  if(["camp","signal","dial","cache"].includes(modal))return resumeGame();
   if (state === "menu") {
     $("overlay").hidden = true;
     modal = "";
@@ -335,7 +342,7 @@ function guide() {
       "<p>Watch the pulses if you can’t hear the knocks. You can replay both channels at Gambir. A wrong answer jams the receivers. Kill the Mimic, hide or leave the platform area to break the connection.</p>" +
       "<p>A voice with a direction marker comes from the street. An infected caller can bring more of them. Interrupt it with a hit or distract it with a lure. Survivors you escort to camp can help you later.</p>" +
       "<h4>Survival</h4>" +
-      "<p>Use the Field Bag to craft supplies, take an antiviral, fit weapon mods or replace your knife. Search buildings to recover Sari’s recordings.</p>" +
+      "<p>Tap the weapon display or press Tab for quick selection. Tap Raka’s ID to rotate his model. Select the cargo strip to inspect items or store them at Camp 04.</p><p>Use the Field Bag to craft supplies, take an antiviral, fit weapon mods or replace your knife. Search buildings to recover Sari’s recordings.</p>" +
       "<p>Press G or tap the action button at a shutter. Shoot, slash or interact with striped glass to break it. The noise attracts the horde. Look for green markers on counters for medicine and food. You eat automatically at 15 stamina.</p>" +
       "<p>Jump over barricades or use Jump at a yellow ladder. Cross rooftop bridges before the Runners catch up. Dropping to the street makes noise.</p>" +
       "<p>Break line of sight or throw a lure. Approach a green locker indoors, press G or tap Hide, then get out before you run out of breath.</p>" +

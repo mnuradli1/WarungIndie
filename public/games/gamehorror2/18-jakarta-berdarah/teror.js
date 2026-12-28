@@ -188,6 +188,7 @@ function batterGate(e, d, dt, dir, targetX = g.x, targetZ = g.z) {
     const n = (hits.get(a) || 0) + (e.type === 2 ? 2 : 1);
     if (a.glass) {
       breakPane(a);
+      e.reachThrough=.58;
       e.stagger = 0.26;
     } else {
       stalkerSound(e, "clang", 0.67, 0.61);
@@ -506,7 +507,7 @@ function terrorTick(dt) {
   if (!terrorCapacity() || g.time < 3.5) return;
   if (opt.scares && t.shock <= 0 && !g.sneak) {
     for (let i = 0; i < remains.length; i++) {
-      if (f.risen & (1 << i) || i % 3 === 1) continue;
+      if (f.risen & (1 << i) || i % 3 === 1 || enemies.some(e=>e.tableau&&e.meal===i)) continue;
       const p = remains[i].position,
         d = delta(p.x, p.z);
       if (Math.abs(p.y - g.y) > 1 || d > 3.45 || d < 1.28 || collides(p.x, p.z, 0.37, g.y)) continue;

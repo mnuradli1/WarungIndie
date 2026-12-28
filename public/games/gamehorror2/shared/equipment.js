@@ -62,6 +62,20 @@ css.textContent=`
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row){direction:rtl}
  .southpaw :is(.controls-deck,.action-grid,.vote-actions,.pm-actions,.call-actions,.room-actions-row,.deck-row,.inspect-row,.defense-row,.actions-row,.caller-actions,.systems-row,.deck-grid,.action-row)>*{direction:ltr}
  .pad-choice{outline:2px solid #ffd89c!important;outline-offset:-3px!important}
+ /* A pause book must never scroll its only way back out of reach. */
+ :is(#modal-pause,#modal-help,#guide-modal,#modal-note,#modal-notes,#modal-codex,#modal-lore) .modal-sheet {
+   overscroll-behavior:contain;scroll-padding-block:66px 8px;touch-action:pan-y
+ }
+ :is(#modal-pause,#modal-help,#guide-modal,#modal-note,#modal-notes,#modal-codex,#modal-lore) .modal-head {
+   position:sticky;top:0;z-index:3;gap:5px;flex-shrink:0;background:inherit
+ }
+ .modal-sheet>.modal-head::before{
+   content:"";position:absolute;inset:-22px 0 100%;background:inherit;pointer-events:none
+ }
+ .modal-head .modal-x {
+   font-size:max(12px,1em);min-width:52px;min-height:44px;flex-shrink:0;touch-action:manipulation
+ }
+ .modal-head .modal-x:focus-visible{outline:2px solid currentColor;outline-offset:2px}
  #fill-screen{font:18px system-ui;min-height:38px;min-width:38px;border:1px solid #89735a66;background:#1119;color:#dac5aa;border-radius:5px;cursor:pointer}
  /* The game styles place their own instruments next to the stage. Use the
     same bounds for touch hit testing and the visible playable surface. */
@@ -159,7 +173,8 @@ if(hub){
    }
  };
  for(const [k,title] of Object.entries({phone:'Speaker HP · arah suara lebih sempit',haptics:'Getaran singkat saat bahaya',still:'Redam guncangan kamera',dim:'Redam kilatan layar',clock:'Tampilkan stopwatch selama bermain'})){
-  const label=document.createElement('label');label.innerHTML='<input type="checkbox" name="'+k+'">'+title;hub.append(label);
+  const label=document.createElement('label');label.innerHTML='<input type="checkbox" name="'+k+'">'+title;
+  hub.insertBefore(label,hub.querySelector('.controller-intro'));
  }
  for(const input of hub.querySelectorAll('input')){
    const k=input.name, range=input.type==='range';
@@ -219,92 +234,23 @@ if(hub){
    b.setAttribute('aria-label','Layar penuh');b.textContent='⛶';b.onclick=fullscreen;bar.append(b);
  }
 }
-// No polling until a pad is connected. Navigation considers visible controls only.
-let selected,held,frame,previous=[];
-function padRoot(){
- const open=document.querySelectorAll('dialog[open]');
- return open[open.length-1]||document;
+// Defer the controller module on touch-only devices. A pad can already
+// be connected when following a link from the anthology to a title.
+const base=document.currentScript?.src;
+let loading=false;
+function padAvailable(){
+ if(!base||loading||!navigator.getGamepads)return;
+ try{
+   if(!Array.from(navigator.getGamepads()).some(p=>p?.mapping==='standard'))return;
+ }catch{return} // Embedded platforms can disable the Gamepad API.
+ loading=true;
+ const script=document.createElement('script');
+ script.src=new URL('gamepad.js',base);
+ script.onload=()=>{removeEventListener('gamepadconnected',padAvailable);script.remove()};
+ script.onerror=()=>{loading=false;script.remove()};
+ document.head.append(script);
 }
-function usable(b,root=padRoot(),offscreen=false){
- if(!b?.isConnected||!root.contains(b)||b.matches(':disabled,[aria-disabled="true"]')||b.closest('[inert]'))return false;
- const r=b.getBoundingClientRect();
- if(!r.width||!r.height||getComputedStyle(b).visibility==='hidden')return false;
- if(offscreen&&(r.bottom<=0||r.top>=innerHeight))return true;
- return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-}
-function release(cancel){
- if(!held)return;
- const {b,point}=held;held=null;
- cancel=cancel||!usable(b);
- b.dispatchEvent(new PointerEvent(cancel?'pointercancel':'pointerup',{...point,buttons:0}));
- // A release can itself change screens. Do not click through to a new layer.
- if(!cancel&&usable(b))b.click();
-}
-function step(dir){
- const root=padRoot();
- const items=[...root.querySelectorAll('button:enabled,a[href],input:enabled,summary,select:enabled,[tabindex="0"]')].filter(b=>usable(b,root,!!hub||root!==document));
- if(!items.length)return;
- const i=items.indexOf(selected);
- selected?.classList.remove('pad-choice');
- selected=items[i<0?0:(i+dir+items.length)%items.length];
- selected.classList.add('pad-choice');selected.focus({preventScroll:true});
- selected.scrollIntoView({block:'nearest'});
-}
-let stick=0,repeatAt=0,repeatKey=0;
-function resetPad(){
- release(true);previous=[];stick=repeatKey=0;
- selected?.classList.remove('pad-choice');selected=null;
-}
-function poll(now){
- frame=0;
- const pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard');
- if(!pad||document.hidden){resetPad();return}
- const down=pad.buttons.map(b=>b.pressed);
- const edge=i=>down[i]&&!previous[i];
- // Latch the dominant axis through the neutral band to ignore stick drift.
- const x=pad.axes?.[0]||0,y=pad.axes?.[1]||0,magnitude=Math.max(Math.abs(x),Math.abs(y));
- if(magnitude<.36)stick=0;
- else if(magnitude>.62)stick=Math.abs(x)>Math.abs(y)?(x<0?14:15):(y<0?12:13);
- const key=[12,13,14,15].find(k=>down[k])||stick;
- const move=key&&(key!==repeatKey||now>=repeatAt);
- if(move)repeatAt=now+(key===repeatKey?135:430);
- repeatKey=key;
- if(!held){
-   if(move&&key<14)step(key===12?-1:1);
-   if(move&&key>=14){
-     const dir=key===14?-1:1;
-     if(selected?.type==='range'&&usable(selected)){
-       const old=selected.value;
-       if(dir>0)selected.stepUp(5);else selected.stepDown(5);
-       if(selected.value!==old)selected.dispatchEvent(new Event('input',{bubbles:true}));
-     }else if(selected?.tagName==='SELECT'&&usable(selected)){
-       let i=selected.selectedIndex+dir;
-       while(selected[i]?.matches(':disabled,[hidden]'))i+=dir;
-       if(selected[i]){
-         selected.selectedIndex=i;
-         selected.dispatchEvent(new Event('change',{bubbles:true}));
-       }
-     }else step(dir);
-   }
-   if(edge(0)){
-     if(!usable(selected))step(1);
-     if(usable(selected)){
-       const r=selected.getBoundingClientRect();
-       const point={bubbles:true,pointerId:92,button:0,buttons:1,isPrimary:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
-       held={b:selected,point};
-       selected.dispatchEvent(new PointerEvent('pointerdown',point));
-     }
-   }
-   if(edge(1)){
-     const dialog=padRoot()===document?null:padRoot();
-     if(dialog){if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close()}
-     else document.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Escape',code:'Escape'}));
-   }
- }
- if(!down[0])release(false);
- previous=down;frame=requestAnimationFrame(poll);
-}
-function connect(){if(!frame && navigator.getGamepads)frame=requestAnimationFrame(poll)}
-addEventListener('gamepadconnected',connect);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPad();else connect()});
+addEventListener('gamepadconnected',padAvailable);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',padAvailable,{once:true});
+else padAvailable();
 })();

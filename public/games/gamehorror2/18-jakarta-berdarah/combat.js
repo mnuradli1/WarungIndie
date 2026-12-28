@@ -373,7 +373,13 @@ function wound(e, power, head, source, y, side, originX, originZ) {
   e.headHit = head;
   e.heavyHit = heavy;
   e.hitSide = sign;
-  e.fallDir = leg || (!heavy && e.phase > 5) ? -1 : 1;
+  const fromBack=dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw);
+  e.fallDir = leg || fromBack>.12 ? -1 : 1;
+  e.fallRoll = clamp((dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw))*.81-sign*.18,-.88,.88);
+  if(!head&&!armored&&e.type<3&&power>=22&&y>1.21&&y<1.55&&Math.abs(side)>.145){
+    e.badArm=fromBack>0?-sign:sign;
+    e.stagger=Math.max(e.stagger,.28);
+  }
   e.flinch = Math.min(1, force + 0.21);
   if (leg && e.type < 3 && !armored) {
     // Transform the lateral hit into the rig's coordinates, even for a rear shot.

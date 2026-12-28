@@ -165,7 +165,8 @@ function start(retry, data = null, level = "normal") {
     if (data) loadShift(data);
   }
   $("note").textContent = $("hint").textContent = "";
-  p = { x: expedition ? -5 : 0, z: 62 };
+  // Centre a tall view between the brass bell and Ratri, not on the bell alone.
+  p = fieldMode==="campaign"&&cam.aspect<.86 ? {x:-5.46,z:61.96} : { x: expedition ? -5 : 0, z: 62 };
   yaw = pitch = step = cool = stun = scare = think = 0;
   uvLightUntil = 0;
   gait17.reset();
@@ -474,7 +475,7 @@ function act() {
   if (borrowed17.cast()) return;
   if (!hidden && !inRide() && !bossActive() && trialAct()) return;
   if (enclosure && !enclosure.done && distance(enclosure, p) < 3.2) {
-    consolePen(enclosure);
+    if(rollCall17.openTerminal(enclosure))consolePen(enclosure);
     return;
   }
   if (hidden) {
@@ -625,7 +626,7 @@ function contact17(who,kind,threshold,limit,clearPath){
 function updateDanger() {
   const b=enclosure, ring=$("alertRing");
   const {who:predator,range,kind,locked}=beamSight17();
-  const visible=!!predator;
+  const visible=!!predator && !(kind==="pen" && b?.listening && b.beats);
   hideElement17(ring,!visible);
   const ready = visible && cool <= 0 && locked;
   const closeShot = ready && range <= 4 && kind!=="door" && kind!=="haunt";
@@ -656,6 +657,7 @@ function uv() {
     chargeReadUntil = time + .95;
     return;
   }
+  if (campaignNight()===-2)return negative17.flash();
   if (tanksUV()) return;
   rumble17(80,.22,.52);
   run.stats.uv++;
@@ -1093,15 +1095,11 @@ function update(dt) {
               ? e + " OPEN GATE"
               : "";
   if (enclosure)
-    readout17.hint = enclosure.done
+    readout17.hint = enclosure.done || enclosure.listening
       ? ""
       : distance(enclosure, p) < 3.2
         ? e + (rollCall17.calm(enclosure)?" SAVE NAME":rollCall17.tracked(enclosure)?" SEAL WITHOUT NAME":" CONTAIN MUTANT")
-        : enclosure.aim && enclosure.age < enclosure.phase
-          ? enclosure.id===12 ? "REVERSE!" : "SIDESTEP!"
-          : rollCall17.threat(enclosure) && distance(p, enclosure.mob) < 4 && cool <= 0
-            ? "FLASH NOW"
-            : rollCall17.prompt(enclosure);
+        : rush17.prompt(enclosure);
   if($("energy").value!==stamina)$("energy").value=stamina;
   showText17($("flash"),
     cool > 0
@@ -1203,7 +1201,7 @@ function update(dt) {
   readout17.flush(compass);
 }
 let grainFrame = -1;
-function render() {
+function render(yieldForMenu=false) {
   torch.target.position.set(0,-.25,-6);
   shutters.forEach((o) => (o.visible = count() < 6));
   passGlow.visible = !hasPass;
@@ -1341,7 +1339,8 @@ function render() {
   grid17.render();
   spoor17.draw(menu);
   counterfoil17.frame(t,menu);
-  cinema17.draw();
+  const waiting=cinema17.draw(yieldForMenu && menu)===false;
+  if(waiting!==$("screen").classList.contains("dusk17"))$("screen").classList.toggle("dusk17",waiting);
   if (!menu && scare > 0 && kind !== 3) apparition(t);
 }
 // Backgrounded mobile canvases can be reclaimed. Stop simulation before
@@ -1371,6 +1370,8 @@ renderer.domElement.addEventListener("webglcontextrestored",()=>{
   resize();
   if(cutout17.close)cutout17.close();else cutout17.removeAttribute("open");
   lostView17=false;
+  queued17.clear();
+  foyer17=null;
   prev=performance.now();
   if(mode==="film"){
     // Replay only the affected shot so a spoken line never loses its opening.
@@ -1384,10 +1385,11 @@ renderer.domElement.addEventListener("webglcontextrestored",()=>{
   }
 });
 let prev = performance.now(),
-  lastBackdrop = -Infinity;
+  // Leave a paint for the admission controls before asking for a 3D backdrop.
+  lastBackdrop = prev+90;
 function loop(now) {
   if(lostView17){requestAnimationFrame(loop);return}
-  let dt = Math.min(0.09, (now - prev) / 1000);
+  let dt = Math.max(0,Math.min(0.09, (now - prev) / 1000));
   monitorFrames((now - prev) / 1000);
   prev = now;
   clock += dt;
@@ -1421,7 +1423,7 @@ function loop(now) {
     (!["pause", "map", "panel", "book", "end"].includes(mode) &&
       now - lastBackdrop >= 40)
   ) {
-    render();
+    render(mode==="title");
     lastBackdrop = now;
   }
   requestAnimationFrame(loop);

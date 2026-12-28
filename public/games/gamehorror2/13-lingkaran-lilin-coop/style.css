@@ -535,6 +535,7 @@ html, body {
   background: #4e4741;
 }
 
+.solo-chip:not(.active) { border-color:#976e45; color:#edd0a0; background:#23160f }
 .solo-chip.active {
   border-color: rgba(102, 178, 158, 0.62);
   color: #bde8dc;
@@ -1927,6 +1928,16 @@ html, body {
 .tac-flame-btn{border-radius:22px 22px 2px 2px;box-shadow:inset 0 0 12px #ae643531}
 
 .candle-rack:has(.candle-flame:not(.lit)){box-shadow:inset 0 0 10px #a3281940}
+
+/* Leave room for the active SOLO+5 label on compact screens. */
+.setup-bar .count-row { min-width:0 }
+.setup-bar .count-btn { min-width:0 }
+@media (max-width:355px) {
+  .setup-bar { gap:4px }
+  .setup-bar .setup-lbl { font-size:9px; letter-spacing:.2px }
+  .setup-bar .count-row { gap:3px }
+  .setup-bar .solo-chip { padding-inline:6px }
+}
 
 /* Landscape station */
 .role-card { display:contents }

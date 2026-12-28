@@ -2,7 +2,47 @@
 // The park's scene root is fixed at the origin. Revisit transformed actors
 // when they come back into view. A hidden enclosure or cinematic cast should
 // not pay for joint and prop matrices every simulation frame.
-function drawWorld17(){
+// Submit programs as a batch so the driver can compile different materials
+// in parallel. Limit work to actual first views, never every hidden habitat.
+const queued17=new Set();
+// In the live menu only, yield while driver programs link. A press on
+// Story, Continue or Settings must not have to wait for the 3D backdrop.
+// Never defer a capture, scene transition or gameplay frame.
+let foyer17=null;
+function prepareView17(yieldForMenu){
+  const key=(mode==="title"?"title":mode==="film"?"film":"play")+(renderer.getRenderTarget()?"post":"direct");
+  if(queued17.has(key))return;
+  queued17.add(key);
+  if(!renderer.extensions.has("KHR_parallel_shader_compile"))return;
+  const batch=new T.Group(),seen=new Set();
+  scene.traverseVisible(o=>{
+    if(!o.material||!cam.layers.test(o.layers)||seen.has(o.material))return;
+    seen.add(o.material);
+    // Reference the objects solely for compilation. Their parents and
+    // transforms must remain exactly as the rig controllers left them.
+    batch.children.push(o);
+  });
+  renderer.compile(batch,cam,scene);
+  if(yieldForMenu && mode==="title"){
+    const ext=renderer.extensions.get("KHR_parallel_shader_compile");
+    const programs=renderer.info.programs?.slice();
+    if(programs?.length && ext)foyer17={programs,ext,until:performance.now()+2600};
+  }
+}
+function menuLink17(){
+  if(!foyer17)return false;
+  const {programs,ext,until}=foyer17,gl=renderer.getContext();
+  if(performance.now()<until&&!gl.isContextLost()){
+    while(programs.length){
+      const program=programs[programs.length-1];
+      if(program.program && renderer.info.programs.includes(program) && !gl.getProgramParameter(program.program,ext.COMPLETION_STATUS_KHR))return true;
+      programs.pop();
+    }
+  }
+  foyer17=null;
+  return false;
+}
+function drawWorld17(yieldForMenu=false){
   const auto=scene.matrixWorldAutoUpdate,lights=renderer.shadowMap;
   const shadows=lights.autoUpdate;
   try{
@@ -13,7 +53,11 @@ function drawWorld17(){
     // Retain the shadow atlas while the torch is off. This avoids a shadow
     // pass in daylight without changing the shader or its light count.
     if(torch.intensity<=0)lights.autoUpdate=false;
+    prepareView17(yieldForMenu);
+    if(yieldForMenu && menuLink17())return false;
+    foyer17=null;
     renderer.render(scene,cam);
+    return true;
   }finally{
     scene.matrixWorldAutoUpdate=auto;
     lights.autoUpdate=shadows;
@@ -205,13 +249,25 @@ const cinema17 = (() => {
     const quad = new T.Mesh(new T.PlaneGeometry(2, 2), shaders[0]);
     quad.frustumCulled = false;
     scene2.add(quad);
+    // Link all three post passes alongside the world shaders. Waiting
+    // until each fullscreen draw would serialize three driver requests.
+    if(renderer.extensions.has("KHR_parallel_shader_compile")){
+      const saved=renderer.getRenderTarget();
+      try{
+        for(let i=0;i<shaders.length;i++){
+          quad.material=shaders[i];
+          renderer.setRenderTarget(i===0?a:i===1?b:null);
+          renderer.compile(scene2,camera);
+        }
+      }finally{renderer.setRenderTarget(saved)}
+    }
     function pass(i, out, source) {
       uniforms.soft.value = source;
       quad.material = shaders[i];
       renderer.setRenderTarget(out);
       renderer.render(scene2, camera);
     }
-    function draw() {
+    function draw(yieldForMenu) {
       renderer.getDrawingBufferSize(size);
       const w = size.x,
         h = size.y;
@@ -222,7 +278,10 @@ const cinema17 = (() => {
         uniforms.px.value.set(1 / w, 1 / h);
       }
       renderer.setRenderTarget(target);
-      drawWorld17();
+      if(!drawWorld17(yieldForMenu)){
+        renderer.setRenderTarget(null);
+        return false;
+      }
       const u = uniforms,
         night =
           1 - Math.min(1, Math.max(0, (scene.background.r - 0.055) * 4.7));
@@ -255,7 +314,7 @@ const cinema17 = (() => {
     return { draw, dispose };
   }
   return {
-    draw() {
+    draw(yieldForMenu=false) {
       if (
         failed ||
         config.grade < 2 ||
@@ -266,14 +325,13 @@ const cinema17 = (() => {
           fx.dispose();
           fx = null;
         }
-        drawWorld17();
-        return;
+        return drawWorld17(yieldForMenu);
       }
       const auto = renderer.info.autoReset;
       renderer.info.autoReset = false;
       renderer.info.reset();
       try {
-        (fx ??= create()).draw();
+        return (fx ??= create()).draw(yieldForMenu);
       } catch (e) {
         failed = true;
         renderer.setRenderTarget(null);

@@ -224,7 +224,7 @@ html, body {
 /* Quiet Environment Strip */
 .env-strip {
   position: absolute;
-  top: calc(44px + env(safe-area-inset-top, 0px));
+  top: calc(53px + env(safe-area-inset-top, 0px));
   left: 11px;
   right: 11px;
   z-index: 12;
@@ -289,7 +289,7 @@ html, body {
 
 .toast-banner {
   position: absolute;
-  top: calc(72px + env(safe-area-inset-top, 0px));
+  top: calc(77px + env(safe-area-inset-top, 0px));
   left: 14px;
   right: 14px;
   z-index: 20;
@@ -415,7 +415,7 @@ html, body {
   text-transform: uppercase;
   flex-shrink: 0;
 }
-.cust-order-tag::after{content:" ?";color:#ffd288}
+.cust-order-tag::after{content:" • Tanya";color:#682c19;font-weight:bold}
 .cust-order-tag:disabled::after{content:""}
 
 .cust-dialogue {
@@ -1031,7 +1031,7 @@ html, body {
     height: 30px;
   }
   .env-strip {
-    top: calc(40px + env(safe-area-inset-top, 0px));
+    top: calc(42px + env(safe-area-inset-top, 0px));
     left: 9px;
     right: 9px;
   }

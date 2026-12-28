@@ -34,6 +34,11 @@ const renderer=(()=>{
 (()=>{
   const list=$("parkScripts17");
   if(renderer){
+    // Acquire before thousands of canvas and buffer uploads can queue a
+    // synchronous driver flush. Keep full link diagnostics in the source build.
+    renderer.extensions.has("KHR_parallel_shader_compile");
+    renderer.capabilities.getMaxAnisotropy();
+    if(typeof packedSound!=="undefined")renderer.debug.checkShaderErrors=false;
     // Ordered classic scripts keep the local development and single-file
     // editions identical. External scripts may download in parallel.
     for(const source of list.content.querySelectorAll("script")){

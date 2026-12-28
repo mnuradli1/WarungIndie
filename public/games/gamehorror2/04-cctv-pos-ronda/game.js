@@ -2121,7 +2121,11 @@
     else if(v.source!==cam || v.clean<1) {label='REKAM • '+Math.floor((v.source===cam?v.clean:0)*100)+'%';blocked=true;}
     button.toggleAttribute('hidden', state.gamelan.phase!=='idle'||state.windowThreat.active);
     button.toggleAttribute('disabled', blocked || state.switchStaticTimer>0 || state.resettingTimer>0);
-    if(button.textContent!==label)button.textContent=label;
+    // Retain the button's text node while its one-second counter changes.
+    if(button.textContent!==label){
+      if(button.firstChild?.nodeType===Node.TEXT_NODE)button.firstChild.data=label;
+      else button.textContent=label;
+    }
     button.classList.toggle('ready',!!v.clip);
   }
 
@@ -2556,8 +2560,9 @@
       var logged = !!(state.patrol.seen & (1 << i));
       btn.classList.toggle('logged', logged);
       var dwell = !logged && state.patrol.cam === i ? state.patrol.dwell : 0;
-      if (dwell) btn.style.setProperty('--dwell', Math.round(dwell * 100) + '%');
-      else if (btn.style.getPropertyValue('--dwell')) btn.style.removeProperty('--dwell');
+      var previous=btn.style.getPropertyValue('--dwell');
+      var progress=dwell ? Math.round(dwell * 100) + '%' : '';
+      if(previous!==progress)btn.style.setProperty('--dwell',progress);
       btn.classList.toggle('has-threat', isUrgentCam || gamelanWarn);
       btn.classList.toggle('has-anomaly', !isUrgentCam && isAnomalyCam);
 
@@ -3717,7 +3722,7 @@
       Audio.playRadioSquelch(true);
       setTicker('pak rt: "malam jumat kliwon, pos 04. jangan lengah sampai subuh."', 'radio-eerie', 'HT PAK RT');
     } else {
-      setTicker('00:00 — shift malam dimulai. pantau 6 kamera & dengarkan ht.', '', 'POS-04');
+      setTicker('Pantau tiap kamera 1 detik. Rekam yang kosong buat umpan.', '', 'POS-04');
     }
     syncUI();
     renderFrame();

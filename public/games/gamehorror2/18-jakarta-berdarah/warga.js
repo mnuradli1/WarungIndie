@@ -81,6 +81,7 @@ function setupNeighbors() {
   flat(tent, lamps.pool, 0, 0.04, 0, 5.2, 6.1);
   batch(tent);
   freezeScenery(tent);
+  buildWard();
   zoneRing = mesh(
     scene,
     new T.RingGeometry(1.73, 1.82, 28),
@@ -312,14 +313,22 @@ function showNeighbors(t) {
           ? PI / 2 + 0.18 * Math.sin(n.id + t)
           : Math.atan2(g.x - n.x, g.z - n.z);
     root.rotation.y += angleDiff(dir, root.rotation.y) * (1 - Math.exp(-dt * 10));
-    const glance=n.threat ? angleDiff(Math.atan2(n.threat.x-n.x,n.threat.z-n.z),root.rotation.y) :
+    const peer=safe&&g.pace?.tentAt-g.time>13?g.pace.speaker:null;
+    const glance=peer&&peer!==n?angleDiff(Math.atan2(peer.rig.root.position.x-stand.x,peer.rig.root.position.z-stand.z),root.rotation.y):n.threat ? angleDiff(Math.atan2(n.threat.x-n.x,n.threat.z-n.z),root.rotation.y) :
       angleDiff(Math.atan2(g.x-stand.x,g.z-stand.z),root.rotation.y);
     n.rig.glance=(n.rig.glance||0)+(clamp(glance,-.83,.83)-(n.rig.glance||0))*(1-Math.exp(-dt*8));
     head.rotation.x = .074 + .22*bend + .036*Math.sin(3*t) - .075*run*amount;
+    if(peer===n)head.rotation.x+=.068*Math.sin(9*t);
     head.rotation.y = .064*Math.sin(t*1.68+n.id)+n.rig.glance*(n.threat?.96:.58);
     arm.rotation.x = guide ? -2.42 + .22*Math.sin(t*4) : -.11-.83*bend+stride*.89;
     actSurvivor(n.rig, t, delta(stand.x, stand.z), stride, bend, guide);
     const r=n.rig, wave=Math.sin(n.phase)*amount;
+    if(peer===n){
+      const talkingNow=clamp(g.pace.tentAt-g.time-13,0,1);
+      r.spine.rotation.x+=talkingNow*(.05+.037*Math.sin(t*4.5));
+      r.arms[1].knee.rotation.x-=talkingNow*(.7+.36*Math.sin(t*3.1));
+      r.mouth.rotation.x=Math.max(r.mouth.rotation.x,.126*talkingNow*Math.abs(Math.sin(10*t)*Math.cos(3.2*t)));
+    }
     r.hip.position.x=.011*Math.sin(t*1.2+n.id)-.031*wave;
     r.hip.rotation.y=.18*stride;
     r.hip.rotation.z=.043*wave;

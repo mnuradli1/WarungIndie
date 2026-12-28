@@ -667,7 +667,7 @@
     syncTorchUI();
     syncMuteUI();
     updateHudDisplay();
-    showCaption('gang melati harusnya cuma seratus enam puluh meter. jalan pelan aja.', false, 4.2);
+    showCaption('Jangan percaya semua coretan. Toleh sebentar saja. Begitu sunyi, berhenti dan hadap depan.', false, 5.6);
   }
 
   function clearButtonStates() {
@@ -1027,20 +1027,26 @@
     return HA.clamp(t, 0, 1);
   }
 
+  // Replacing a text node even with its current value invalidates layout.
+  // Compare the live value so resets and puzzle overrides still take effect.
+  function readout(el,value){
+    if(el.textContent!==value)el.textContent=value;
+  }
+
   function updateHudDisplay() {
     var rem = Math.max(0, Math.round(TOTAL_DIST - state.dist));
     const gate=state.passage?.active?state.passage:null;
-    hudGang.textContent = gate?'LIPATAN '+(gate.step+1)+'/'+gate.signs.length:'GANG ' + state.gang + '/' + TARGET_GANG;
-    hudDist.textContent = gate?Math.max(0, Math.ceil(38-gate.age))+' dtk':rem + 'm';
+    readout(hudGang, gate?'LIPATAN '+(gate.step+1)+'/'+gate.signs.length:'GANG ' + state.gang + '/' + TARGET_GANG);
+    readout(hudDist, gate?Math.max(0, Math.ceil(38-gate.age))+' dtk':rem + 'm');
     window.Malam?.gauge?.(hudDist, gate ? 1-gate.age/38 : rem/TOTAL_DIST);
     if (hudClock) {
       // Diegetic alley time creeps from 02:00 toward 04:30 as player nears Jalan Raya
       var mins = Math.floor(HA.clamp(state.dist / TOTAL_DIST, 0, 1) * 150);
       var hh = 2 + Math.floor(mins / 60);
       var mm = mins % 60;
-      hudClock.textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+      readout(hudClock, String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'));
     }
-    hudBpm.textContent = Math.round(state.bpm) + ' BPM';
+    readout(hudBpm, Math.round(state.bpm) + ' BPM');
     hudBpm.classList.toggle('high', state.bpm >= 112);
 
     hudBreathBar.style.width = Math.round(state.breath) + '%';
@@ -1049,11 +1055,11 @@
     // Tactile sub-labels for instant feedback
     var blockedByFront = !!(state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 3.6);
     if (walkSub) {
-      walkSub.textContent = gate ? (!gate.seen?'baca dulu':state.torchOn!==gate.signs[gate.step]?'senter salah':'tahan untuk lewat') :
-        blockedByFront ? 'terhalang' : (state.walking ? 'melangkah...' : 'tahan untuk melangkah');
+      readout(walkSub, gate ? (!gate.seen?'baca dulu':state.torchOn!==gate.signs[gate.step]?'senter salah':'tahan untuk lewat') :
+        blockedByFront ? 'terhalang' : (state.walking ? 'melangkah...' : 'tahan untuk melangkah'));
     }
     if (holdSub) {
-      holdSub.textContent = state.gaspLock > 0 ? 'terengah...' : (state.holdingBreath ? 'tahan...' : 'diam');
+      readout(holdSub, state.gaspLock > 0 ? 'terengah...' : (state.holdingBreath ? 'tahan...' : 'diam'));
     }
 
     // Subtle edge cues
@@ -1071,31 +1077,31 @@
 
     if (gate) {
       const danger=gate.wrong>0 && state.walking&&!gate.grace&&(!gate.seen||state.torchOn!==gate.signs[gate.step]);
-      viewBadge.hidden=false;
+      viewBadge.toggleAttribute('hidden', false);
       viewBadge.classList.toggle('calm',!danger);
-      viewBadge.textContent=danger?'MUNDUR DALAM '+Math.ceil(6-gate.wrong)+' DTK':
-        gate.seen?'TANDA TERBACA':'BACA DARI BELAKANG';
+      readout(viewBadge, danger?'MUNDUR DALAM '+Math.ceil(6-gate.wrong)+' DTK':
+        gate.seen?'TANDA TERBACA':'BACA DARI BELAKANG');
     } else if (huntUrgent) {
       // Never reassure someone who is holding their breath with the light still on.
       var correction=huntCorrection();
-      viewBadge.hidden=false;
+      viewBadge.toggleAttribute('hidden', false);
       viewBadge.classList.toggle('calm',!correction);
-      viewBadge.textContent=correction||(state.stalkerPhase==='hunt_warn'?'TETAP DIAM':
-        (state.stalkerTimer>1.3?'DI BELAKANG':'DI SAMPING')+' • TAHAN');
+      readout(viewBadge, correction||(state.stalkerPhase==='hunt_warn'?'TETAP DIAM':
+        (state.stalkerTimer>1.3?'DI BELAKANG':'DI SAMPING')+' • TAHAN'));
     } else if (state.lookBackBlend > 0.55) {
-      viewBadge.textContent = state.lookBackHoldTime > 1.25 ? 'HADAP DEPAN!' : 'MENOLEH BELAKANG';
-      viewBadge.classList.remove('calm');
-      viewBadge.hidden = false;
+      readout(viewBadge, state.lookBackHoldTime > 1.25 ? 'HADAP DEPAN!' : 'MENOLEH BELAKANG');
+      viewBadge.classList.toggle('calm',false);
+      viewBadge.toggleAttribute('hidden', false);
     } else if (frontWarn && state.activeFront.divert>0 && state.torchOn) {
-      viewBadge.hidden=false;
-      viewBadge.classList.add('calm');
-      viewBadge.textContent='SOROT KANAN • '+Math.floor(100*state.activeFront.divert/1.1)+'%';
+      viewBadge.toggleAttribute('hidden', false);
+      viewBadge.classList.toggle('calm',true);
+      readout(viewBadge, 'SOROT KANAN • '+Math.floor(100*state.activeFront.divert/1.1)+'%');
     } else if (state.holdingBreath) {
-      viewBadge.textContent = frontWarn && !state.torchOn ? 'DIAM • ' + Math.floor(100 * state.activeFront.calmTime / 1.65) + '%' : 'TAHAN NAPAS';
-      viewBadge.classList.add('calm');
-      viewBadge.hidden = false;
+      readout(viewBadge, frontWarn && !state.torchOn ? 'DIAM • ' + Math.floor(100 * state.activeFront.calmTime / 1.65) + '%' : 'TAHAN NAPAS');
+      viewBadge.classList.toggle('calm',true);
+      viewBadge.toggleAttribute('hidden', false);
     } else {
-      viewBadge.hidden = true;
+      viewBadge.toggleAttribute('hidden', true);
     }
   }
 
@@ -1536,10 +1542,10 @@
         }
       }
       if (state.micHotTimer > 0) state.micHotTimer -= dt;
-      hudMicDot.hidden = false;
+      hudMicDot.toggleAttribute('hidden',false);
       hudMicDot.classList.toggle('hot', state.micHotTimer > 0);
     } else {
-      hudMicDot.hidden = true;
+      hudMicDot.toggleAttribute('hidden',true);
     }
 
     // Flashlight flicker & sodium streetlamp hum

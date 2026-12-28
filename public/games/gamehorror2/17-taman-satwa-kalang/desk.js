@@ -39,7 +39,7 @@ const desk17 = (() => {
   // Single seeded print plate, shared by every paper surface.
   const tile = document.createElement("canvas");
   tile.width = tile.height = 160;
-  const c = tile.getContext("2d");
+  const c = tile.getContext("2d",{willReadFrequently:true});
   let seed = 137;
   const r = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;

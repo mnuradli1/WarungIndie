@@ -296,10 +296,15 @@
     return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
   }
 
+  function hudText(node,value) {
+    var text=String(value);
+    if(node.textContent!==text)node.textContent=text;
+  }
+
   function updateClocks() {
     var t = formatClock();
-    if (dom.startClock) dom.startClock.textContent = t + ' WIB • RSUD LAMA';
-    if (dom.hudClock) dom.hudClock.textContent = t;
+    if (dom.startClock) hudText(dom.startClock, t + ' WIB • RSUD LAMA');
+    if (dom.hudClock) hudText(dom.hudClock, t);
   }
 
   function updateStartScreenMeta() {
@@ -316,7 +321,7 @@
     } else if (hour >= 22 || hour < 5) {
       msg = 'pukul ' + formatClock() + ' wib. jam jaga shift malam bangsal 13 baru saja dimulai.';
     } else {
-      msg = 'tangga darurat dikunci dari luar. hanya lift darurat di selatan yang masih tersambung ke bawah.';
+      msg = 'Tangga darurat terkunci. Lift di selatan masih bisa menyala. Siapa yang menekan tombolnya dari bawah?';
     }
     if (dom.startMetaMsg) dom.startMetaMsg.textContent = msg;
   }
@@ -970,15 +975,17 @@
         tr.index=i;row.seen=true;
         for(var j=0;j<3;j++){
           bandList.children[j].classList.toggle('chosen',i===j);
-          bandList.children[j].setAttribute('aria-pressed',String(i===j));
+          var pressed=String(i===j);
+          if(bandList.children[j].getAttribute('aria-pressed')!==pressed)
+            bandList.children[j].setAttribute('aria-pressed',pressed);
         }
-        button.textContent='R'+row.bed+' · '+row.name+' · '+row.stamp+' · '+row.value+' unit';
+        hudText(button,'R'+row.bed+' · '+row.name+' · '+row.stamp+' · '+row.value+' unit');
         bandText.textContent=row.fake?(tr.saved.length?'“Ini '+tr.saved[0]+'. Saya masih di atas, Sus. Siapa yang tadi turun?”':
           '“Boleh pakai gelangmu sebentar?” Suaranya persis suaramu.'):
           row.urgent?(n?'“Lampunya kedip, Sus. Titip bilang Ibu, tunggu di kios koran.”':'“Asap masuk lewat engsel. Di luar ada suara las, Sus!”'):
           n?'“Saya masih kuat. Cek yang di ujung dulu.”':'“Dulu waktu kebakaran, kami juga diminta tunggu di sini.”';
         if(row.fake)tr.glare=tr.rare?3:1.25;
-        bandGo.textContent='Kirim ke '+row.name+' · R'+row.bed;
+        hudText(bandGo,'Kirim ke '+row.name+' · R'+row.bed);
       };
       bandList.append(button);
     });
@@ -1061,6 +1068,7 @@
         go:i?9:1.7,locked:false,hit:false,turn:0,repath:0,path:[],warning:false};
     });
     player.wardVoiced=false;
+    player.findingFeet=!saveData.wins&&!saveData.deaths;
     player.whistle=null;
     player.braked=0;player.collisions=0;player.drag=0;
   }
@@ -1077,7 +1085,7 @@
       if(!bed.warning&&range<122){
         bed.warning=true;
         window.HospitalAudio.playGurneySqueak(bed.x>player.x?.7:-.7);
-        showToast('Ranjang kosong ikut bergerak. Saat mendekat, tekan REM RODA.',true,3.4);
+        showToast('Ranjangnya jalan sendiri. Begitu tombol aksi berubah, tekan REM RODA.',true,3.4);
       }
       if(sight&&range<17){
         bed.hit=true;player.collisions++;
@@ -1579,6 +1587,15 @@
       }
     }
 
+    // Let the player stop a moving bed before reading papers or entering
+    // cover beside it. Never redirect the existing fuse hold or an exit.
+    for(var bed of player.wardBeds){
+      if(!bed.locked&&!bed.hit&&elapsedTime>=bed.go&&dist(player.x,player.y,bed.x,bed.y)<62&&hasLineOfSight(player.x,player.y,bed.x,bed.y)){
+        currentPrompt={key:'brake'+bed.number,type:'brake',target:bed,icon:ACTION_SVGS.hide,
+          label:'REM RODA',sub:'hentikan ranjang',style:'ready-amber'};
+        return;
+      }
+    }
     for (var j = 0; j < loreItems.length; j++) {
       var item = loreItems[j];
       if (!item.collected && dist(player.x, player.y, item.x, item.y) < 34) {
@@ -1611,13 +1628,6 @@
       }
     }
 
-    for(var bed of player.wardBeds){
-      if(!bed.locked&&!bed.hit&&elapsedTime>=bed.go&&dist(player.x,player.y,bed.x,bed.y)<62&&hasLineOfSight(player.x,player.y,bed.x,bed.y)){
-        currentPrompt={key:'brake'+bed.number,type:'brake',target:bed,icon:ACTION_SVGS.hide,
-          label:'REM RODA',sub:'hentikan ranjang',style:'ready-amber'};
-        return;
-      }
-    }
     if (!elevatorUnlocked && dist(player.x, player.y, elevatorPos.x, elevatorPos.y) < 38) {
       currentPrompt = {
         key: 'locked_' + runFusesDone,
@@ -1634,7 +1644,7 @@
   }
 
   function syncActionButtonUI() {
-    var nextKey = currentPrompt ? currentPrompt.key : 'none';
+    var nextKey = currentPrompt ? currentPrompt.key : player.findingFeet?'first-step':'none';
     if (nextKey === lastPromptKey) return;
     lastPromptKey = nextKey;
 
@@ -1643,7 +1653,7 @@
       dom.btnAction.disabled = true;
       dom.btnActionIcon.innerHTML = ACTION_SVGS.idle;
       dom.btnActionLabel.textContent = 'DEKATI OBJEK';
-      dom.btnActionSub.textContent = 'sekring / tirai / lift';
+      dom.btnActionSub.textContent = player.findingFeet?'geser atau WASD':'sekring / tirai / lift';
       return;
     }
 
@@ -1871,6 +1881,7 @@
       if (keys.ArrowDown || keys.KeyS) moveY += 1;
       if (keys.ArrowLeft || keys.KeyA) moveX -= 1;
       if (keys.ArrowRight || keys.KeyD) moveX += 1;
+      if (!moveX && !moveY && window.NightStick) { moveX = window.NightStick.x; moveY = window.NightStick.y; }
       if (stick.active) {
         moveX += stick.dx;
         moveY += stick.dy;
@@ -1907,6 +1918,7 @@
       }
     }
 
+    if(footDistance>.01)player.findingFeet=false;
     player.weight+=((footDistance>.01?1:0)-player.weight)*Math.min(1,dt*15);
     // 2. Fuse Box Repair (2.0s normal, 2.6s Ekstrem)
     if (player.channelingFuse && isActionHeld && !isSightJackHeld) {
@@ -1916,7 +1928,7 @@
       } else {
         var reqTime = hardMode ? 2.6 : 2.0;
         f.progress = Math.min(1, f.progress + dt / reqTime);
-        dom.fuseProgressWrap.classList.remove('hidden');
+        dom.fuseProgressWrap.classList.toggle('hidden',false);
         dom.fuseProgressFill.style.width = Math.round(f.progress * 100) + '%';
 
         player.fuseSparkTimer -= dt;
@@ -1983,7 +1995,8 @@
     dom.btnSightjack.classList.toggle('reverse-ready',reverseReady);
     var hint = canCastRustle()?'lepas • alihkan':reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
       'buta '+monster.stunnedFor.toFixed(1)+' dtk' : isHot ? 'lepas! terlalu panas' :
-      isSightJackHeld ? 'mengintip matanya…' : player.reverseCharge ? 'intip • balik siap' : 'isi di sekring';
+      isSightJackHeld ? 'mengintip matanya…' : player.reverseCharge ?
+        (monster.state==='CHASE'?'tahan, lepas saat hijau':'tahan • intip') : 'isi di sekring';
     if(dom.sjBtnSub.textContent!==hint)dom.sjBtnSub.textContent=hint;
 
     // 4. Psychological Peripheral Shadow Fakeout (only when Suster is far)
@@ -2027,7 +2040,7 @@
     // 6. Contextual Action Prompt & HUD
     evaluateContextualAction();
     syncActionButtonUI();
-    dom.hudRoom.textContent = player.hiding ? monster.sawPlayerHide?'LARI!':'SISA '+Math.ceil(player.hideSpot.timer)+' dtk' : getRoomName(player.x, player.y);
+    hudText(dom.hudRoom,player.hiding ? monster.sawPlayerHide?'LARI!':'SISA '+Math.ceil(player.hideSpot.timer)+' dtk' : getRoomName(player.x, player.y));
 
     // 7. Smooth Camera Track
     var targetCamX = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
@@ -3336,16 +3349,17 @@
     ctx.fillRect(0, tearY + 5, W, 2);
 
     // 8. Update Sight-Jack HUD Intel (authentic lowercase Indonesian)
-    dom.sjRoomLabel.textContent = 'MATA ENTITAS: ' + getRoomName(monster.x, monster.y);
+    hudText(dom.sjRoomLabel, 'MATA ENTITAS: ' + getRoomName(monster.x, monster.y));
     var sigPct = clamp(Math.round((1 - dP / 440) * 100), 12, 99);
-    dom.sjSignal.textContent = canReverseLink() ? 'LEPAS SEKARANG' :
-      (sightJackHeat > .36 && player.reverseCharge && dP <= 210 ? 'TERLAMBAT' : 'SINYAL ' + sigPct + '%');
+    hudText(dom.sjSignal, canReverseLink() ? 'LEPAS SEKARANG' :
+      (sightJackHeat > .36 && player.reverseCharge && dP <= 210 ? 'TERLAMBAT' : 'SINYAL ' + sigPct + '%'));
 
     dom.sjCrosshair.classList.toggle('locked', playerCenteredInSJ || staringAtHidingCurtain);
     dom.sjAlertText.classList.toggle('danger', playerVisibleInSJ || staringAtHidingCurtain || sightJackOverloaded);
 
+    var alertText;
     if (playerVisibleInSJ) {
-      dom.sjAlertText.textContent = playerCenteredInSJ
+      alertText = playerCenteredInSJ
         ? 'itu punggungmu. dia tepat di belakangmu.'
         : 'bayanganmu tertangkap di sudut matanya.';
       if (!sightJackSelfShocked) {
@@ -3355,7 +3369,7 @@
         window.HospitalAudio.haptic([75, 30, 110], 'lg');
       }
     } else if (staringAtHidingCurtain) {
-      dom.sjAlertText.textContent = monster.sawPlayerHide
+      alertText = monster.sawPlayerHide
         ? 'dia tahu kamu di sana.'
         : 'dia berhenti menatap tiraimu. jangan bergerak.';
       if (!sightJackSelfShocked) {
@@ -3365,21 +3379,22 @@
         window.HospitalAudio.haptic([45, 35, 55], 'sm');
       }
     } else if (sightJackOverloaded) {
-      dom.sjAlertText.textContent = 'tautan terlalu lama — dia merasakan arahmu.';
+      alertText = 'tautan terlalu lama — dia merasakan arahmu.';
     } else if (sightJackHeat > 0.72) {
-      dom.sjAlertText.textContent = 'tautan memanas... lepas sebelum dia merasakanmu.';
+      alertText = 'tautan memanas... lepas sebelum dia merasakanmu.';
     } else if (monster.state === 'CHASE') {
-      dom.sjAlertText.textContent = 'seretannya mempercepat ke arahmu.';
+      alertText = 'seretannya mempercepat ke arahmu.';
     } else if (monster.state === 'INVESTIGATE') {
-      dom.sjAlertText.textContent = 'dia mendengar sesuatu dan menyisir lorong.';
+      alertText = 'dia mendengar sesuatu dan menyisir lorong.';
     } else {
-      dom.sjAlertText.textContent = 'merayap pelan menyusuri ubin koridor.';
+      alertText = 'merayap pelan menyusuri ubin koridor.';
     }
-    if(canCastRustle())dom.sjAlertText.textContent='LEPAS untuk memancingnya ke ranjang lain';
-    else if(monster.feint&&!canReverseLink())dom.sjAlertText.textContent=monster.feint.lost?'Telunjuknya menekuk. Tetap berlindung.':'Dia pura-pura pergi. Belok sekarang!';
-    else if (canReverseLink()) dom.sjAlertText.textContent = 'LEPAS SEKARANG untuk membutakan suster';
+    if(canCastRustle())alertText='LEPAS untuk memancingnya ke ranjang lain';
+    else if(monster.feint&&!canReverseLink())alertText=monster.feint.lost?'Telunjuknya menekuk. Tetap berlindung.':'Dia pura-pura pergi. Belok sekarang!';
+    else if (canReverseLink()) alertText = 'LEPAS SEKARANG untuk membutakan suster';
     else if (player.reverseCharge && !player.hiding && !monster.stunnedFor && sightJackHeat <= .36 && dP <= 210)
-      dom.sjAlertText.textContent = 'tahan sebentar untuk membalik tautan…';
+      alertText = 'tahan sebentar untuk membalik tautan…';
+    hudText(dom.sjAlertText,alertText);
   }
 
   // =========================================================================

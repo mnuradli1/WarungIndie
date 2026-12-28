@@ -317,6 +317,9 @@ const pens17 = (() => {
       running: false,
       age: recent ? 0.68 : 0,
       heard: false,
+      lastCry17: 0,
+      cryAt17: -2,
+      cryLen17: 0,
       feint: null,
       feintUsed: !!(recent && b.feintUsed),
       freeze: idle.freeze,
@@ -333,11 +336,13 @@ const pens17 = (() => {
       impact: 0,
       wasFrozen: idle.freeze > 0,
       evade: null,
+      evadeFrom: null,
+      cleanUntil: 0,
     });
   }
   function interrupt(b) {
     b.feint = b.aim = null;
-    b.phase = b.restUntil = 0;
+    b.phase = b.restUntil = b.cleanUntil = 0;
     b.running = b.distracted = false;
     b.wasFrozen = true;
     b.cycle = b.age + b.freeze + 1.2;
@@ -360,10 +365,22 @@ const pens17 = (() => {
     b.distracted = !!(ok && b.age < b.investigate);
     return b.distracted ? bait : null;
   }
-  function finish(b) {
+  function finish(b,clean) {
     b.aim = null;
     b.running = false;
     b.restUntil = b.age + (b.id === 2 ? 1.45 : b.id === 12 ? 0.86 : 0.74);
+    if(clean){
+      // Earn the same second wind as a close dodge on the street. The extra
+      // commitment also leaves time to reach a cabinet without using UV.
+      run.stats.slips=(run.stats.slips||0)+1;
+      run.stats.penSlips=(run.stats.penSlips||0)+1;
+      const gain=Math.min(12,100-stamina);
+      stamina+=gain;
+      if(stamina>23)winded=false;
+      b.restUntil+=.75;
+      b.cleanUntil=b.age+1.16;
+      b.cleanText="CLEAN DODGE"+(gain>=1?"  +"+Math.floor(gain)+" STAMINA":"");
+    }
     b.cycle = Math.max(b.restUntil + 0.48, b.cycle);
     b.impact = b.age;
     if (b.wet) ecosystem.ripple(b.mob.x, b.mob.z, 2.8);
@@ -376,6 +393,7 @@ const pens17 = (() => {
     if (distance(p, b.mob) < 5) rumble17(85, 0.23, 0.27);
   }
   function call(b) {
+    if(ambience.animal(b))return;
     const high = [1, 13, 17].includes(b.id),
       heavy = [2, 8, 10, 18].includes(b.id);
     ambience.sound(

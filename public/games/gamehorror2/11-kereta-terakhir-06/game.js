@@ -524,129 +524,112 @@
     return false;
   }
 
+  // The HUD also updates on input between frames. Compare live properties so
+  // a restored screen or a temporary lock never leaves a stale cached label.
+  function hudText(node, value) {
+    if (node && node.textContent !== value) node.textContent = value;
+  }
+
+  function hudHidden(node, value) {
+    if (node && node.hidden !== value) node.hidden = value;
+  }
+
+  function hudDisabled(node, value) {
+    if (node && node.disabled !== value) node.disabled = value;
+  }
+
+  function hudPressed(node, active) {
+    var pressed = active ? 'true' : 'false';
+    if (node.getAttribute('aria-pressed') !== pressed) node.setAttribute('aria-pressed', pressed);
+  }
+
   function updateHUD() {
     syncTicket();
     var san = Math.max(0, Math.min(100, Math.round(state.sanity)));
     var br = Math.max(0, Math.min(100, Math.round(state.breath)));
-
-    if (dom['sanity-val']) dom['sanity-val'].textContent = String(san);
+    hudText(dom['sanity-val'], String(san));
+    hudText(dom['breath-val'], String(br));
     if (dom['sanity-bar']) {
       dom['sanity-bar'].style.width = san + '%';
       dom['sanity-bar'].classList.toggle('low', san <= 35);
     }
-    if (dom['breath-val']) dom['breath-val'].textContent = String(br);
     if (dom['breath-bar']) {
       dom['breath-bar'].style.width = br + '%';
       dom['breath-bar'].classList.toggle('low', br <= 30);
     }
 
+    var blackout = state.tunnelState === 'blackout';
+    var warning = state.tunnelState === 'warning';
     var pill = dom['tunnel-pill'];
-    var tStat = dom['tunnel-status'];
-    if (pill && tStat) {
-      pill.classList.remove('warning', 'blackout');
-      if (state.tunnelState === 'blackout') {
-        pill.classList.add('blackout');
-        tStat.textContent = state.aisle?.listen>0 ?
-          (state.isDucking?'DIA MENYIMAK':'TUNDUK!') : 'TEROWONGAN';
-      } else if (state.tunnelState === 'warning') {
-        pill.classList.add('warning');
-        tStat.textContent = 'LAMPU KEDIP';
-      } else {
-        tStat.textContent = 'REL TERBUKA';
-      }
+    if (pill) {
+      pill.classList.toggle('warning', warning);
+      pill.classList.toggle('blackout', blackout);
     }
+    var status = warning ? 'LAMPU KEDIP' : 'REL TERBUKA';
+    if (blackout) status = state.aisle?.listen>0 ?
+      (state.isDucking?'DIA MENYIMAK':'TUNDUK!') : 'TEROWONGAN';
+    hudText(dom['tunnel-status'], status);
 
     var inScare = state.scarePhase !== 'none';
     if (state.screen === 'game') {
-      if (dom['hud-top']) dom['hud-top'].hidden = inScare;
-      if (dom['control-deck']) dom['control-deck'].hidden = inScare;
+      hudHidden(dom['hud-top'], inScare);
+      hudHidden(dom['control-deck'], inScare);
     }
-    var lockActions = inScare || state.transitionLock || state.tunnelState === 'blackout' || state.locoPhase === 'stopping';
+    var locked = inScare || state.transitionLock || blackout || state.locoPhase === 'stopping';
+    var reflect = dom['btn-reflect'], duck = dom['btn-duck'];
+    if (reflect) {
+      reflect.classList.toggle('active', state.reflectMode);
+      hudPressed(reflect, state.reflectMode);
+      hudDisabled(reflect, locked);
+    }
+    hudText(dom['btn-reflect-label'], state.reflectMode ? 'TUTUP KACA' : 'INTIP KACA');
+    hudHidden(dom['reflect-indicator'], !state.reflectMode || blackout || state.isDucking || inScare);
 
-    if (dom['btn-reflect']) {
-      dom['btn-reflect'].classList.toggle('active', state.reflectMode);
-      dom['btn-reflect'].setAttribute('aria-pressed', state.reflectMode ? 'true' : 'false');
-      dom['btn-reflect'].disabled = lockActions;
+    var threatened = (blackout || warning) && !state.isDucking && hasActiveEntity() && !inScare;
+    if (duck) {
+      duck.classList.toggle('active', state.isDucking);
+      duck.classList.toggle('held', state.isDucking);
+      duck.classList.toggle('urgent', threatened);
+      hudPressed(duck, state.isDucking);
+      hudDisabled(duck, inScare);
     }
-    if (dom['btn-reflect-label']) {
-      dom['btn-reflect-label'].textContent = state.reflectMode ? 'TUTUP KACA' : 'INTIP KACA';
-    }
-    if (dom['reflect-indicator']) {
-      dom['reflect-indicator'].hidden = !(state.reflectMode && state.tunnelState !== 'blackout' && !state.isDucking && !inScare);
-    }
+    hudText(dom['btn-duck-label'], state.isDucking ? 'TAHAN NAPAS' : 'MENUNDUK');
+    hudHidden(dom['blackout-alert'], !blackout || !threatened);
 
-    if (dom['btn-duck']) {
-      dom['btn-duck'].classList.toggle('active', state.isDucking);
-      dom['btn-duck'].classList.toggle('held', state.isDucking);
-      dom['btn-duck'].setAttribute('aria-pressed', state.isDucking ? 'true' : 'false');
-      var urgentDuck = (state.tunnelState === 'blackout' || state.tunnelState === 'warning') && !state.isDucking && hasActiveEntity() && !inScare;
-      dom['btn-duck'].classList.toggle('urgent', urgentDuck);
-      dom['btn-duck'].disabled = inScare;
+    var locomotive = state.carriage === 1;
+    var canBrake = locomotive && state.locoPhase === 'brake' && !locked;
+    var marked = !locomotive && hasSpottedAnomaly();
+    var partial = state.hardMode && marked && state.anomalies.some(function (a) { return !a.spotted; });
+    var spotted = marked && !partial;
+    var station = dom['btn-wait-station'], advance = dom['btn-advance'];
+    hudDisabled(station, locomotive || locked);
+    if (station) station.classList.toggle('suggested', spotted && !locked);
+    hudDisabled(advance, locomotive ? !canBrake : locked);
+    if (advance) {
+      advance.classList.toggle('ready-safe', !locomotive && state.clearedAtStation && !locked);
+      advance.classList.toggle('brake-mode', canBrake);
     }
-    if (dom['btn-duck-label']) {
-      dom['btn-duck-label'].textContent = state.isDucking ? 'TAHAN NAPAS' : 'MENUNDUK';
-    }
+    hudHidden(dom['ico-advance'], locomotive);
+    hudHidden(dom['ico-brake'], !locomotive);
+    if (dom['brake-bar']) dom['brake-bar'].style.width = (locomotive ? state.brakeProgress : 0) + '%';
 
-    if (dom['blackout-alert']) {
-      dom['blackout-alert'].hidden = !(state.tunnelState === 'blackout' && !state.isDucking && hasActiveEntity() && !inScare);
-    }
-
-    if (state.carriage === 1) {
-      if (dom['btn-wait-station']) {
-        dom['btn-wait-station'].disabled = true;
-        dom['btn-wait-station'].classList.remove('suggested');
-      }
-      if (dom['btn-station-label']) dom['btn-station-label'].textContent = 'TANPA PERON';
-      if (dom['btn-station-sub']) dom['btn-station-sub'].textContent = 'lokomotif';
-
-      var canBrake = state.locoPhase === 'brake' && !lockActions;
-      if (dom['btn-advance']) {
-        dom['btn-advance'].disabled = !canBrake;
-        dom['btn-advance'].classList.remove('ready-safe');
-        dom['btn-advance'].classList.toggle('brake-mode', canBrake);
-      }
-      if (dom['ico-advance']) dom['ico-advance'].hidden = true;
-      if (dom['ico-brake']) dom['ico-brake'].hidden = false;
-      if (dom['btn-advance-label']) dom['btn-advance-label'].textContent = canBrake ? 'TARIK REM' : 'REM TERKUNCI';
-      if (dom['btn-advance-kicker']) {
-        dom['btn-advance-kicker'].textContent = canBrake
-          ? 'tahan ' + Math.round(state.brakeProgress) + '%'
-          : 'tunggu gelap lewat';
-      }
-      if (dom['brake-bar']) dom['brake-bar'].style.width = state.brakeProgress + '%';
+    if (locomotive) {
+      hudText(dom['btn-station-label'], 'TANPA PERON');
+      hudText(dom['btn-station-sub'], 'lokomotif');
+      hudText(dom['btn-advance-label'], canBrake ? 'TARIK REM' : 'REM TERKUNCI');
+      hudText(dom['btn-advance-kicker'], canBrake ? 'tahan ' + Math.round(state.brakeProgress) + '%' : 'tunggu gelap lewat');
     } else {
-      var partial = state.hardMode && hasSpottedAnomaly() && state.anomalies.some(function (a) { return !a.spotted; });
-      var spotted = hasSpottedAnomaly() && !partial;
-      if (dom['btn-wait-station']) {
-        dom['btn-wait-station'].disabled = lockActions;
-        dom['btn-wait-station'].classList.toggle('suggested', spotted && !lockActions);
-      }
-      if (dom['btn-station-label']) dom['btn-station-label'].textContent = spotted ? 'USIR DI STASIUN' : 'TUNGGU STASIUN';
-      if (dom['btn-station-sub']) dom['btn-station-sub'].textContent = partial ? 'tandai satu lagi' : spotted ? 'turunkan entitas' : 'bila ada entitas';
-
-      if (dom['btn-advance']) {
-        dom['btn-advance'].disabled = lockActions;
-        dom['btn-advance'].classList.remove('brake-mode');
-        dom['btn-advance'].classList.toggle('ready-safe', state.clearedAtStation && !lockActions);
-      }
-      if (dom['ico-advance']) dom['ico-advance'].hidden = false;
-      if (dom['ico-brake']) dom['ico-brake'].hidden = true;
-      if (dom['btn-advance-label']) dom['btn-advance-label'].textContent = state.carriage === 2 ? 'KE LOKOMOTIF' : 'PINDAH GERBONG';
-      if (dom['btn-advance-kicker']) dom['btn-advance-kicker'].textContent = state.clearedAtStation ? 'gerbong bersih' : 'bila aman';
-      if (dom['brake-bar']) dom['brake-bar'].style.width = '0%';
+      hudText(dom['btn-station-label'], spotted ? 'USIR DI STASIUN' : 'TUNGGU STASIUN');
+      hudText(dom['btn-station-sub'], partial ? 'tandai satu lagi' : spotted ? 'turunkan entitas' : 'bila ada entitas');
+      hudText(dom['btn-advance-label'], state.carriage === 2 ? 'KE LOKOMOTIF' : 'PINDAH GERBONG');
+      hudText(dom['btn-advance-kicker'], state.clearedAtStation ? 'gerbong bersih' : 'bila aman');
     }
 
-    // Subtle micro-hint on Gerbong 06 onboarding
-    if (dom['onboarding-hint']) {
-      if (state.carriage === 6 && !lockActions) {
-        dom['onboarding-hint'].hidden = false;
-        if (state.anomalies.length === 0) dom['onboarding-hint'].textContent = 'pindah gerbong ->';
-        else if (hasSpottedAnomaly()) dom['onboarding-hint'].textContent = 'usir di stasiun';
-        else if (state.reflectMode) dom['onboarding-hint'].textContent = 'ketuk yg aneh';
-        else dom['onboarding-hint'].textContent = 'intip kaca dulu';
-      } else {
-        dom['onboarding-hint'].hidden = true;
-      }
+    var hint = dom['onboarding-hint'];
+    hudHidden(hint, state.carriage !== 6 || locked);
+    if (hint && !hint.hidden) {
+      hudText(hint, !state.anomalies.length ? 'pindah gerbong →' : partial ? 'cari satu lagi' : marked ? 'usir di stasiun' :
+        state.reflectMode ? 'ketuk di kaca' : 'intip kaca dulu');
     }
   }
 
@@ -1007,10 +990,10 @@
 
   function syncHistory() {
     var record = histories[state.carriage];
-    eraControls.hidden = !state.past || state.screen !== 'game';
-    eraOpen.hidden = !record || !state.archive || state.screen !== 'game' || !!state.past ||
+    hudHidden(eraControls, !state.past || state.screen !== 'game');
+    hudHidden(eraOpen, !record || !state.archive || state.screen !== 'game' || !!state.past ||
       state.tunnelState !== 'open' || state.transitionLock || state.isDucking ||
-      state.scarePhase !== 'none' || !!state.archive[state.carriage];
+      state.scarePhase !== 'none' || !!state.archive[state.carriage]);
     if (!eraOpen.hidden && eraOpen.dataset.year !== String(record.year)) {
       eraOpen.dataset.year = record.year;
       eraOpen.textContent = 'MANIFES ' + record.year + ' • ' + record.name;
@@ -1188,10 +1171,10 @@
     syncHistory();
     var book = state.ticket;
     var last = state.carriage === 1;
-    ticketCase.hidden = !book || state.screen !== 'game' || state.scarePhase !== 'none' ||
+    hudHidden(ticketCase, !book || state.screen !== 'game' || state.scarePhase !== 'none' ||
       state.transitionLock || state.tunnelState !== 'open' || state.isDucking ||
       (last ? state.locoPhase !== 'brake' || book.stamps.length !== 3 || book.valid :
-        state.carriage % 2 !== 0 || book.found);
+        state.carriage % 2 !== 0 || book.found));
     if (ticketCase.hidden) return;
     if (book.open && state.reflectMode) book.read=true;
     var key=[state.carriage,book.open,state.reflectMode,book.sequence.length,book.error,book.read].join('/');
@@ -1413,12 +1396,12 @@
       state.safeCarriagesGiven++;
       state.ledText = pickRandom(NORMAL_LED_TEXTS);
       state.tunnelTimer = state.hardMode ? (11 + Math.random() * 5) : (16 + Math.random() * 6);
-      setStatusText('gerbong 0' + num + ' — periksa semua pantulan di kaca.');
+      setStatusText(num===6 ? 'Cari yang janggal.' : 'G0' + num + ' • periksa semua pantulan.');
     } else {
       var count = state.nightmare ? 2 : (state.hardMode && num <= 3 && Math.random() < 0.5) ? 2 : 1;
       spawnCarriageAnomalies(num, count);
       state.tunnelTimer = state.hardMode ? (7.2 + Math.random() * 3.8) : (10.5 + Math.random() * 5.0);
-      setStatusText('gerbong 0' + num + ' — periksa semua pantulan di kaca.');
+      setStatusText(num===6 ? 'Cari yang janggal.' : 'G0' + num + ' • periksa semua pantulan.');
     }
 
     if (!state.isCursedLed) {
@@ -1569,7 +1552,7 @@
 
     showScreen('game');
     setupCarriage(6);
-    showBanner('terbangun di gerbong 06. kereta 00:40 melaju melewati stasiun mati...', '', 3.6);
+    showBanner('Intip kaca. Ketuk kursi yang beda di pantulan.', '', 3.6);
   }
 
   function toggleReflect() {
@@ -1708,7 +1691,7 @@
         pulseSideRadar(pan, false);
         var remaining = state.hardMode && state.anomalies.some(function (target) { return !target.spotted; });
         showBanner('terdeteksi: ' + info.name + (remaining ? '. satu lagi bersembunyi.' : '. tekan usir di stasiun.'), 'danger', 3.4);
-        setStatusText(remaining ? 'cari satu tanda lagi.' : 'entitas terkunci — tekan usir di stasiun.');
+        setStatusText(remaining ? 'Belum semua ditandai.' : 'Entitas ditandai.');
       } else {
         showBanner('sudah ditandai. tekan usir di stasiun agar ia turun.', 'warn', 2.0);
       }

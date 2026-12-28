@@ -1438,7 +1438,7 @@ function pose(e, t, viewer = g) {
   b[0].rotation.set(
     -back * fall * 1.51,
     alive * (.13 * drive + hand * (0.076 * draw - 0.076 * rake)) + flop * 0.25 * fall,
-    0.037 * walk * s + 0.07 * fall * flop,
+    .037*walk*s + .07*fall*flop + (e.fallRoll||0)*Math.sin(PI*fall)*.48,
     "YXZ",
   );
   b[1].rotation.set(
@@ -1639,5 +1639,113 @@ function pose(e, t, viewer = g) {
       palm.x += (.52 - palm.x)*throat;
       palm.y += (-side*.7 - palm.y)*throat;
     }
+  }
+  streetPose(e,b,arms,legs,lod,clock,alive);
+}
+
+// Street clothes use one shared vertex-coloured mesh on a single moving bone.
+// The attachment is owned by a pooled rig, never by its previous occupant.
+const uniforms=[];
+function streetUniform(role){
+  if(uniforms[role])return uniforms[role];
+  const p=new T.Group(), soot=0x23262b, ash=0xb5afa1, gold=0xb68c43;
+  if(role===0||role===3){
+    const fabric=role?0x454637:0x21283b;
+    cyl(p,fabric,0,.319,.009,.298,.095,.299);
+    ball(p,fabric,0,.365,0,.313,.092,.298);
+    cyl(p,soot,0,.288,.009,.304,.034,.306);
+    ball(p,soot,0,.275,.155,.253,.029,.203).rotation.x=.14;
+    ball(p,gold,.012,.32,.159,.046,.061,.014);
+    box(p,ash,.012,.321,.17,.036,.008,.004);
+    if(role){
+      box(p,soot,-.159,.21,0,.031,.106,.057);
+      box(p,soot,-.163,.154,.092,.012,.012,.18);
+      ball(p,0x141616,-.161,.154,.181,.024,.028,.048);
+    }
+  }else if(role===1){
+    ball(p,0x257553,0,.293,-.012,.348,.269,.361);
+    ball(p,0x293334,0,.26,.157,.323,.029,.189).rotation.x=.17;
+    for(const s of [-1,1]){
+      ball(p,0x285d42,s*.144,.192,-.024,.061,.223,.21);
+      box(p,0xbcc379,s*.166,.255,.003,.012,.022,.147).rotation.x=-.21;
+      cyl(p,soot,s*.172,.19,.053,.032,.016,.032).rotation.z=PI/2;
+      box(p,soot,s*.119,.1,.015,.021,.184,.024).rotation.x=.43;
+    }
+  }else if(role===4){
+    // Torn surgical mask, loose strap hanging under the right ear.
+    ball(p,0x78978b,0,.116,.121,.204,.123,.089).rotation.z=-.21;
+    for(let i=0;i<3;i++)box(p,0xa9c1ae,0,.095+i*.022,.164,.145,.005,.005).rotation.z=-.21;
+    for(const s of [-1,1])box(p,ash,s*.103,.137,.065,.011,.009,.148).rotation.x=.44;
+    box(p,0x592622,.044,.086,.161,.037,.039,.011).rotation.z=-.32;
+    box(p,ash,.123,.064,.009,.009,.151,.009).rotation.x=-.22;
+  }else{
+    const rail=role===5;
+    for(const s of [-1,1]){
+      const x=s*(rail?.121:.039);
+      box(p,rail?0xad592a:0x3b4a66,x,.3,.147,rail?.066:.018,.336,.017).rotation.z=s*(rail?.089:-.23);
+      if(rail)for(const y of [.265,.295])box(p,0xced277,x,y,.159,.062,.016,.009);
+    }
+    if(!rail)box(p,0x422537,-.023,.174,.169,.046,.288,.024).rotation.z=-.139;
+    const tag=group(p,rail?.082:.035,rail?.19:.119,.189);
+    tag.rotation.z=rail?-.12:.31;
+    box(tag,ash,0,0,0,.081,.119,.009);
+    box(tag,rail?0x894110:0x354865,0,.047,.006,.077,.019,.005);
+    box(tag,0x55423c,-.012,.009,.006,.032,.043,.006);
+    for(let i=0;i<3;i++)box(tag,soot,0,-.021-i*.009,.006,.057,.003,.004);
+  }
+  batch(p);
+  return uniforms[role]=p;
+}
+function streetPose(e,b,arms,legs,lod,t,alive){
+  const skin=e.model.userData;
+  const role=e.look<2&&!e.terror?Math.floor(e.phase):-1;
+  const outfit=role>=0&&role<6&&lod<2;
+  if(outfit&&skin.job!==role){
+    if(skin.trim)skin.trim.removeFromParent();
+    skin.job=role;
+    skin.trim=streetUniform(role).clone();
+    b[role===2||role===5?1:2].add(skin.trim);
+  }
+  if(skin.trim)skin.trim.visible=outfit;
+  if(!alive)return;
+  const rise=smooth01(e.lowPose||0)*alive;
+  const beg=e.beg, crawl=e.tableau==="crawl", lowLoop=Math.sin(t*(crawl?5.1:3.27)+e.phase);
+  const tremor=Math.sin(8*t+e.phase);
+  const lean=alive*(e.wallHit||0)/.57,reach=alive*(e.reachThrough||0)/.58;
+  if(rise){
+    b[0].position.y+=rise*((crawl?.242:beg?.474:.385)-b[0].position.y);
+    b[0].position.z-=rise*(crawl?.47:.225);
+    b[1].rotation.x+=rise*((crawl?1.403:beg?.49:1.205+.144*lowLoop)-b[1].rotation.x);
+    b[2].rotation.x+=rise*((crawl?-.87:beg?-.43:.39+.15*tremor)-b[2].rotation.x);
+    b[2].rotation.z-=rise*(beg?.31:.09)*lowLoop;
+    b[1].rotation.y+=rise*(crawl?.18:.048)*lowLoop;
+  }
+  if(lean){
+    b[1].rotation.x-=.38*lean;
+    b[2].rotation.x+=lean*.51;
+    b[0].position.y-=.14*Math.sin(PI*lean);
+  }
+  for(let i=0;i<2;i++){
+    const sign=i?1:-1, upper=b[arms[i][0]].rotation, elbow=b[arms[i][1]].rotation;
+    if(e.badArm===sign){
+      upper.x+=alive*.85*(-.04+.13*tremor-upper.x);
+      upper.z+=alive*.85*(.24*sign-upper.z);
+      elbow.x+=alive*.84*(-.21-elbow.x);
+    }
+    if(reach&&e.hand===sign){
+      upper.x+=reach*(-1.51-upper.x);
+      elbow.x+=reach*(-.27-elbow.x);
+      b[1].rotation.z-=sign*.23*reach;
+    }
+    if(lean)upper.z+=sign*.92*lean;
+    if(!rise)continue;
+    const swing=lowLoop*sign;
+    upper.x+=rise*((crawl?-1.94+.21*swing:beg?(i?-1.48+.17*lowLoop:-.28):-.91+.13*swing)-upper.x);
+    upper.z+=rise*(sign*(crawl?.45:.29)-upper.z);
+    elbow.x+=rise*((crawl?-1.22-.18*swing:beg?(i?-.62:-2.01):-.93)-elbow.x);
+    const thigh=b[legs[i][0]].rotation, knee=b[legs[i][1]].rotation;
+    thigh.x+=rise*((crawl?1.29+.13*swing:i?-1.84:-.64)-thigh.x);
+    thigh.z+=rise*(sign*.23-thigh.z);
+    knee.x+=rise*((crawl?.35:i?2.06:2.45)-knee.x);
   }
 }

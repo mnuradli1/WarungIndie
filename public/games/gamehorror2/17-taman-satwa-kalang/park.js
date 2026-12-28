@@ -72,10 +72,10 @@ function texture(w, h, draw) {
   return m;
 }
 const grain = texture(240, 240, (c) => {
-  for (let i = 0; i < 57600; i++) {
-    c.fillStyle = rand() < 0.5 ? "#000" : "#fff";
-    c.fillRect(i % 240, (i / 240) | 0, 1, 1);
-  }
+  const pixels=c.createImageData(240,240);
+  const bits=new Uint32Array(pixels.data.buffer);
+  for (let i=0;i<bits.length;i++) bits[i]=rand()<.5?0xff000000:0xffffffff;
+  c.putImageData(pixels,0,0);
 });
 $("grain").style.backgroundImage = "url(" + grain.image.toDataURL() + ")";
 const halo = texture(128, 128, (c) => {

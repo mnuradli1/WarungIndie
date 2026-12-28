@@ -209,6 +209,7 @@ function meleePrompt() {
         g.fire = 0.58;
         g.slash = blades[0].delay;
         g.contact = 0;
+        if(g.pace)reachHand('finish',.51);
         g.safe = 0.32;
         g.punch = 1;
         strike(e, e.hp + 20, false, true, 6, 1.55);
@@ -410,13 +411,9 @@ function openBag(msg = "", page = 0) {
     playNow(toggleLight),
   );
   h += button(
-    "Inspect",
-    weapons[g.slot].name,
-    playNow(() => {
-      g.examine = 1.65;
-      play("reload", 0.32, 0.8);
-    }),
-  );
+    "Inspect in 3D", weapons[g.slot].name,()=>exhibit(false));
+  h+=button("Raka","Rotate character",()=>exhibit(true));
+  h+=button("Manage slots",atTent()?"Open camp locker":"Inspect or discard",()=>cargoMenu());
   h += memoryButtons(button);
   if (a && !a.glass && !a.open && !k.boards[a.b.id])
     h += button(
@@ -468,7 +465,9 @@ function openBag(msg = "", page = 0) {
     const reason=recipeBlock(s,id,cost);
     h+=button("Craft +1",reason||cost+" scrap",()=>build(id,cost),!!reason);
   }
-  const recipes=h+'</div>';
+  const recipes=h+'</div><div class="mixKit">'+button("Combine medkit","1 antiviral + 2 scrap",()=>{
+    if(s.serum&&s.scrap>=2&&g.med<5){s.serum--;s.scrap-=2;g.med++;keep("Medkit assembled")}
+  },!s.serum||s.scrap<2||g.med>=5)+'</div>';
   h=fieldActions+'<h4>Melee · slot 7</h4><div class="kitGrid bladesTray">';
   handTools.forEach(
     (w, i) =>
@@ -522,6 +521,12 @@ function openBag(msg = "", page = 0) {
     '<div role="status" class="kitMsg">'+(msg||(insideBase()?"Safe Camp · recovering":""))+'</div>'+
     pages.map((html,i)=>'<div data-pocket-view="'+i+'" hidden>'+html+'</div>').join("")+'</div></div>',[["Resume",resumeGame]]);
   selectPocket(page);
+  const file=$("panel").querySelector(".patient");
+  file.role="button";file.tabIndex=0;file.title="Inspect Raka in 3D";file.onclick=()=>exhibit(true);
+  file.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")file.click()};
+  const cargo=$("panel").querySelector(".cargo");
+  cargo.role="button";cargo.tabIndex=0;cargo.onclick=()=>cargoMenu();cargo.title="Manage slots";
+  cargo.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")cargo.click()};
   for(const b of $("panel").querySelectorAll("[data-pocket]"))b.onclick=()=>selectPocket(+b.dataset.pocket);
   for (const b of $("panel").querySelectorAll("[data-kit]")) b.onclick = items[b.dataset.kit];
 }

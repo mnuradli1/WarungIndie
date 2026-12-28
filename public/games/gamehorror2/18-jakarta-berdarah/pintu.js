@@ -400,6 +400,7 @@ function takeParcel(item) {
     note("Rations " + f.meals + "/2 · auto-use when tired", 2);
   }
   f.taken[item.key] = 1;
+  if(g.pace)reachHand('pickup');
   addSupply();
   if (!objectSound("pack", 0.48, 0, item.med ? 1.1 : 0.95)) play("reload", 0.37, 1.22);
   saveProgress(item.b);
@@ -466,7 +467,11 @@ function interactShop(action) {
   if (gate.glass) {
     breakPane(gate);
     g.kick = 0.23;
-  } else toggleGate(gate);
+  } else {
+    const was=gate.open;
+    toggleGate(gate);
+    if(gate.open!==was)reachHand("door",.48);
+  }
 }
 
 // The same dispatch was relayed to every branch of a trade. Each carries one

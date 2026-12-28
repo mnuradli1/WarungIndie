@@ -570,7 +570,7 @@ function chapterNote(i) {
   const note = [
     "Follow the gold marker. Press " +
       action +
-      " nearby. The alarm ends this visit.",
+      " nearby. Try " + uv + " at the ticket bell. The alarm ends this visit.",
     "Use a green gate. Stun the mutant with " +
       uv +
       ", press " +
@@ -655,6 +655,8 @@ function nightEntry(i) {
       (step ? "<br>" + firstTicket : "") + (step > 1 ? "<br>" + joinedTickets : ""),
   ];
   let entry = text[i] + (reply ? "<br><b>" + reply[2] + "</b>" : "");
+  if(q.third17 && i===3)entry+="<br>The boy at the ticket bell wore his band inside out. You turn the first one over. Two dents. The width of his thumbnail.";
+  if(q.third17 && i===6)entry+="<br>It was Bima at the bell. He was trying to tell me to stop.";
   if (i === 5) {
     if (step) entry += "<br>" + fuseReply(1);
     if (step > 1) entry += "<br>" + fuseReply(2);
@@ -703,7 +705,10 @@ function campaignAct() {
   if (q.chapter === 0) {
     if (q.step === 3) chapterOpen(1);
     else if (q.step === 2) beginFilm("deerWatch");
-    else notify("Follow Ratri to the deer fence.", 5);
+    else {
+      if(q.ink17)negative17.develop(q);
+      notify("Follow Ratri to the deer fence.",5);
+    }
   } else if (q.chapter === 2) {
     if (q.step === 1) notify("Crate open. Take the ration to the trough.", 4);
     else {
@@ -792,6 +797,7 @@ function campaignTick(dt) {
   if (!run.route || death || mode !== "play") return;
   const q = run.route;
   if (q.mode==='campaign' && !q.chapter && (q.step===1||q.step===2)) escort17.tick(q,dt);
+  if(q.mode==="campaign"&&q.chapter===0)negative17.tick(q,dt);
   if (enclosure && !saved.has("model" + enclosure.id))
     earn("model" + enclosure.id);
   if ((q.bookCount || 0) !== Object.keys(run.book).length) {

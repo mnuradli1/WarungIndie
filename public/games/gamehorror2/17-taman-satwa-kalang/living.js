@@ -293,14 +293,14 @@ const livingFrame = (() => {
           vec2 grit17=texture2D(lvFloor,padWorld17*.44).rb;
           vec2 furrow=vec2(abs(paddock17.x+5.),length(paddock17));
           float path17=min(furrow.x,furrow.y-1.36);
-          path17=min(path17,length(vec2(max(0.,furrow.x-3.),abs(paddock17.y))));
+          path17=min(path17,length(vec2(max(0.,abs(paddock17.x+2.5)-2.5),abs(paddock17.y))));
           float clay=1.-smoothstep(.92,2.47,path17+(wear17.g-.5)*1.84+grit17.x*.46);
           vec3 soil=mix(vec3(.51,.83,.54),vec3(1.72,1.27,.96),clay);
           float damp17=smoothstep(.33,.71,wear17.r+grit17.y*.17);
           diffuseColor.rgb*=soil*(1.15-.62*damp17)*(.4+grit17.x*1.22);
         `).replace("#include <opaque_fragment>", `
           vec2 cover=texture2D(contact17,padWorld17/222.+.5).rg;
-          float horizon=1.-clamp(abs(normalize(vViewPosition).y),0.,1.);
+          float horizon=1.-clamp(abs(dot(normalize(vViewPosition),normal)),0.,1.);
           outgoingLight+=vec3(.021,.034,.048)*damp17*horizon*horizon*lvRain;
           outgoingLight*=(1.-cover.r*.69)*(1.-(.12+.59*lvDay)*cover.g);
           #include <opaque_fragment>

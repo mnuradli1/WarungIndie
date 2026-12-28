@@ -25,7 +25,7 @@ const handbook17=(()=>{
         ["journal",K("KeyE"),"Take back a name","Reach the yellow terminal while the animal is calm and solve the puzzle. Three names on the Night Roster give you another choice at the gate."]
       ],
       [
-        ["run",move,"The Horned One","Watch its shoulders. When it braces, step sideways. A clean dodge gives you stamina back."],
+        ["run",move,"The Horned One","Step aside when it braces. In pens, cross the red edge before a rush. Dodge within 5 m to recover stamina."],
         ["ear",K("KeyC"),"The Crawler","Running draws it. Get around a corner and hold still. In a blue locker the same button holds your breath."],
         ["eye",pad?"RS":touch?"DRAG":"MOUSE","Mother Mist","She moves when you look away. Back out facing her. A bottle or a trail of false footsteps won’t fool her."],
         ["uv",K("Space"),"A close flash","Violet means you have a shot. Wait for the gold teeth inside four metres for a faster recharge and a second wind."]

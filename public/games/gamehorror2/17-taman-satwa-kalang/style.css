@@ -882,6 +882,7 @@ meter::-webkit-meter-optimum-value {
   background-position: center;
   mask-image: radial-gradient(ellipse, transparent 35%, #000 90%);
 }
+#rainGlass>canvas {display:block;width:100%;height:100%;object-fit:cover}
 body.nv > canvas {
   filter: grayscale(1) sepia(0.86) hue-rotate(62deg) brightness(1.62)
     contrast(1.05);

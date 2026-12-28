@@ -22,8 +22,8 @@ function resumeRoute(cp) {
   // Reopen a pinned investigation. Timed escorts and active hunts cannot be
   // reconstructed from a pin alone, so keep the story default for those.
   const f = cp.field;
-  const keep = f.track === "bus" && f.survival?.slips !== 255;
-  return { ...cp, field: { ...f, track: keep ? "bus" : null } };
+  const keep = (f.track==="bus" && f.survival?.slips!==255) || f.track==="camp" || /^b\d+$/.test(f.track);
+  return { ...cp, field: { ...f, track: keep ? f.track : null } };
 }
 function briefing(mode) {
   if (mode === "live" && arcadeMode()) return arcadeInfo();

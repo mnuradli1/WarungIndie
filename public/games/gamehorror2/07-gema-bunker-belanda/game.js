@@ -1657,11 +1657,11 @@
       }
     }
     var next=nearestPhone(), nearby=reachablePhone(next);
-    wirePanel.hidden=false;
+    hudHidden(wirePanel,false);
     surveyFloor();
     answerEcho(dt);
     if (wirePanel.dataset.live!==String(lineCount>=2)) wirePanel.dataset.live=String(lineCount>=2);
-    wireJoin.hidden=!nearby;
+    hudHidden(wireJoin,!nearby);
     if (nearby && wireJoin.dataset.line !== next.tag) {
       wireJoin.dataset.line=next.tag;
       wireJoin.textContent='SAMBUNG TELEPON '+next.tag+' [R]';
@@ -1822,7 +1822,7 @@
     floorReading.classList.toggle('air-ready',!!d?.ready&&!player.clapCd);
     floorReading.classList.toggle('air-danger',!!d?.flood&&d.air<35&&!d.ready);
     if(label!==floorReading.textContent)floorReading.textContent=label;
-    pump.hidden=!(nearPipe(well)||(!player.drained&&nearPipe(sump)));
+    hudHidden(pump,!(nearPipe(well)||(!player.drained&&nearPipe(sump))));
     var command=nearPipe(well)?'BUKA SUMUR [F]':'KURAS • BERISIK [F]';
     if(!pump.hidden&&pump.textContent!==command)pump.textContent=command;
     if(floor!==player.floor) {
@@ -2064,7 +2064,7 @@
     setGameplayHudVisible(true);
 
     document.title = 'GEMA [0/3] — Sektor IV';
-    setWhisper(player.plus?'Setiap kunci harus diuji. Tepuk pelan di dekatnya, lalu ambil.':'Gema keras mencari kunci. Kalau dentingnya dua kali, tepuk pelan untuk cek arah.',null,6);
+    setWhisper(player.plus?'Uji tiap kunci. Dekati, tekan TEPUK, lalu ambil.':'GEMA KERAS menuntunmu ke kunci. Dua denting? Tekan TEPUK. Mungkin dia meniru.',null,6);
 
     // Gentle starting echo so the player immediately sees the damp 1942 concrete around them
     emitWave(player.x, player.y, 188, 215, 86, 'clap', 0.95);
@@ -2090,6 +2090,7 @@
     if (keysDown.ArrowDown || keysDown.KeyS) iy += 1;
     if (keysDown.ArrowLeft || keysDown.KeyA) ix -= 1;
     if (keysDown.ArrowRight || keysDown.KeyD) ix += 1;
+    if (!ix && !iy && window.NightStick) { ix = window.NightStick.x; iy = window.NightStick.y; }
 
     if (stick.active && (Math.abs(stick.dx) > 0.08 || Math.abs(stick.dy) > 0.08)) {
       ix = stick.dx;
@@ -2693,6 +2694,14 @@
     return 'TL';
   }
 
+  function hudText(node,value) {
+    var text=String(value);
+    if(node.textContent!==text)node.textContent=text;
+  }
+  function hudHidden(node,value) {
+    if(node.hidden!==value)node.hidden=value;
+  }
+
   function updateHudAndTension(dt) {
     var dist = Math.hypot(predator.x - player.x, predator.y - player.y);
     var proximity = Math.max(0, Math.min(1, 1 - (dist - 35) / 310));
@@ -2706,7 +2715,7 @@
     if (player.sneaking && !player.moving && tension < 0.7) targetBpm = Math.max(56, targetBpm - 10);
     currentBpm += (targetBpm - currentBpm) * Math.min(1, dt * 3.5);
     var displayBpm = Math.round(currentBpm);
-    hudBpm.textContent = String(displayBpm);
+    hudText(hudBpm, String(displayBpm));
     hudBpmBox.classList.toggle('high', displayBpm >= 112);
 
     var interval = 60 / Math.max(54, currentBpm);
@@ -2740,62 +2749,66 @@
     for (var s = 0; s < SECTORS.length; s++) {
       var sec = SECTORS[s];
       if (player.x >= sec.x1 && player.x <= sec.x2 && player.y >= sec.y1 && player.y <= sec.y2) {
-        if(hudSector.textContent!==sec.name)hudSector.textContent=sec.name;
+        hudText(hudSector, sec.name);
         break;
       }
     }
 
-    hudBearing.classList.remove('loud', 'danger', 'silent');
+    var tone='';
     if(predator.inhale>0){
-      hudBearing.textContent='DIAM • TAHAN NAPAS';
-      hudBearing.classList.add('danger');
+      hudText(hudBearing, 'DIAM • TAHAN NAPAS');
+      tone='danger';
     } else if(predator.scentLost>0&&predator.state==='SEARCH'){
-      hudBearing.textContent='MUNDUR • '+predator.scentLost.toFixed(1)+' dtk';
-      hudBearing.classList.add('silent');
+      hudText(hudBearing, 'MUNDUR • '+predator.scentLost.toFixed(1)+' dtk');
+      tone='silent';
     } else if (predator.state === 'HUNT' && dist < 240) {
-      hudBearing.textContent = 'IA MEMBURU';
-      hudBearing.classList.add('danger');
+      hudText(hudBearing, 'IA MEMBURU');
+      tone='danger';
     } else if ((predator.state === 'SEARCH' || predator.state === 'INVESTIGATE') && dist < 200) {
-      hudBearing.textContent = 'IA MENGENDUS';
-      hudBearing.classList.add('danger');
+      hudText(hudBearing, 'IA MENGENDUS');
+      tone='danger';
     } else if (player.keys >= 3) {
       var exDx = EXIT_GATE.x - player.x;
       var exDy = EXIT_GATE.y - player.y;
       var meters = Math.max(1, Math.round(Math.hypot(exDx, exDy) / 14));
-      hudBearing.textContent = 'GERBANG ' + bearingLabel(exDx, exDy) + ' • ' + meters + 'M';
-      hudBearing.classList.add('silent');
+      hudText(hudBearing, 'GERBANG ' + bearingLabel(exDx, exDy) + ' • ' + meters + 'M');
+      tone='silent';
     } else if (player.metalPing > 0 && player.metalPing < 3.1) {
       var metal = player.mimic || nearestKey();
-      if (metal) hudBearing.textContent = (player.mimic?.pulse===2?'TING ×2 ':'BESI ') + bearingLabel(metal.x - player.x, metal.y - player.y);
+      if (metal) hudText(hudBearing, (player.mimic?.pulse===2?'TING ×2 ':'BESI ') + bearingLabel(metal.x - player.x, metal.y - player.y));
     } else if (player.sneaking && !player.moving) {
-      hudBearing.textContent = 'DIAM TOTAL';
-      hudBearing.classList.add('silent');
+      hudText(hudBearing, 'DIAM TOTAL');
+      tone='silent';
     } else if (player.sneaking) {
-      hudBearing.textContent = 'MERAYAP SENYAP';
-      hudBearing.classList.add('silent');
+      hudText(hudBearing, 'MERAYAP SENYAP');
+      tone='silent';
     } else if (player.moving) {
-      hudBearing.textContent = 'LANGKAH TERDENGAR';
-      hudBearing.classList.add('loud');
+      hudText(hudBearing, 'LANGKAH TERDENGAR');
+      tone='loud';
     } else {
-      hudBearing.textContent = 'SEKTOR IV • SUNYI';
+      hudText(hudBearing, 'SEKTOR IV • SUNYI');
     }
+
+    hudBearing.classList.toggle('danger',tone==='danger');
+    hudBearing.classList.toggle('silent',tone==='silent');
+    hudBearing.classList.toggle('loud',tone==='loud');
 
     // Breath & Stealth Banner
     if (player.sneaking || player.breath < 0.96) {
-      stealthBanner.hidden = false;
+      hudHidden(stealthBanner, false);
       breathFill.style.width = (player.breath * 100).toFixed(0) + '%';
       if (player.sneaking && dist < 115) {
-        stealthBanner.classList.add('tense');
-        stealthText.textContent = 'jangan bergerak — ia di sebelahmu';
+        stealthBanner.classList.toggle('tense',true);
+        hudText(stealthText, 'jangan bergerak — ia di sebelahmu');
       } else if (player.breath < 0.28) {
-        stealthBanner.classList.add('tense');
-        stealthText.textContent = 'dada mulai sesak...';
+        stealthBanner.classList.toggle('tense',true);
+        hudText(stealthText, 'dada mulai sesak...');
       } else {
-        stealthBanner.classList.remove('tense');
-        stealthText.textContent = player.sneaking ? (player.moving ? 'merayap senyap' : 'tahan napas') : 'mengatur napas';
+        stealthBanner.classList.toggle('tense',false);
+        hudText(stealthText, player.sneaking ? (player.moving ? 'merayap senyap' : 'tahan napas') : 'mengatur napas');
       }
     } else {
-      stealthBanner.hidden = true;
+      hudHidden(stealthBanner, true);
     }
 
     breathBtnBar.style.width = (player.breath * 100).toFixed(0) + '%';
@@ -2810,32 +2823,32 @@
       var openAt=dive.lure?2:2.45;
       var delay=dive.ready?player.clapCd||dive.pulse:dive.pulse-openAt;
       btnClap.classList.toggle('cooldown',player.clapCd>0);
-      clapSubEl.textContent=(player.clapCd>0&&dive.ready?'Jeda ':dive.ready?'SERAP ':'Tunggu ')+(Math.ceil(delay*10)/10).toFixed(1);
+      hudText(clapSubEl, (player.clapCd>0&&dive.ready?'Jeda ':dive.ready?'SERAP ':'Tunggu ')+(Math.ceil(delay*10)/10).toFixed(1));
       clapCdBar.style.width=Math.round(100*delay/(dive.ready?openAt:3.8-openAt))+'%';
     }else if (player.clapCd > 0) {
-      btnClap.classList.add('cooldown');
-      clapSubEl.textContent = player.clapCd.toFixed(1) + 'd';
+      btnClap.classList.toggle('cooldown',true);
+      hudText(clapSubEl, player.clapCd.toFixed(1) + 'd');
       clapCdBar.style.width = ((player.clapCd / maxClapCd) * 100).toFixed(0) + '%';
     } else {
-      btnClap.classList.remove('cooldown');
-      clapSubEl.textContent = dive?.flood?'cari udara':'pelan';
+      btnClap.classList.toggle('cooldown',false);
+      hudText(clapSubEl, dive?.flood?'cari udara':'pelan');
       clapCdBar.style.width = '0%';
     }
 
     var maxSonarCd = hardMode ? 2.0 : 1.65;
     if (player.sonarCd > 0) {
-      btnSonar.classList.add('cooldown');
-      sonarCdText.textContent = player.sonarCd.toFixed(1) + 'd';
+      btnSonar.classList.toggle('cooldown',true);
+      hudText(sonarCdText, player.sonarCd.toFixed(1) + 'd');
       sonarCdBar.style.width = ((player.sonarCd / maxSonarCd) * 100).toFixed(0) + '%';
     } else {
-      btnSonar.classList.remove('cooldown');
-      sonarCdText.textContent = 'siap';
+      btnSonar.classList.toggle('cooldown',false);
+      hudText(sonarCdText, 'siap');
       sonarCdBar.style.width = '0%';
     }
 
     var tossLabel=player.sneaking?'GULIR':'BATU';
-    if(pebbleTitle.textContent!==tossLabel)pebbleTitle.textContent=tossLabel;
-    pebbleCountEl.textContent = player.pebbles + '/' + player.maxPebbles;
+    hudText(pebbleTitle, tossLabel);
+    hudText(pebbleCountEl, player.pebbles + '/' + player.maxPebbles);
     btnPebble.classList.toggle('cooldown', player.pebbles <= 0 || player.pebbleCd > 0);
     if (player.pebbles < player.maxPebbles) {
       var totalRe = hardMode ? 22 : 16;
@@ -2844,7 +2857,7 @@
       pebbleCdBar.style.width = '100%';
     }
 
-    if (predator.state === 'HUNT' && dist < 170) {
+    if (predator.state === 'HUNT' && dist < 170 && document.title!=='GEMA — ia di belakangmu') {
       document.title = 'GEMA — ia di belakangmu';
     }
 
@@ -2854,7 +2867,7 @@
     }
     if (metaReturnTimer > 0) {
       metaReturnTimer -= dt;
-      if (metaReturnTimer <= 0) metaReturnOverlay.hidden = true;
+      if (metaReturnTimer <= 0) hudHidden(metaReturnOverlay, true);
     }
 
     // Smooth camera follow in world coordinates (+ subtle gyro aim offset if enabled)

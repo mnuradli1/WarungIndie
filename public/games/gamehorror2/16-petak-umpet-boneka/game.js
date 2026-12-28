@@ -560,120 +560,114 @@
   }
 
   var reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Update text and accessibility-relevant properties only when their
+  // final values differ. Restored UI and moving timers share this path.
+  function hudText(node, value, className) {
+    if (node.textContent !== value) node.textContent = value;
+    if (className && node.className !== className) node.className = className;
+  }
+
+  function hudDisabled(node, value) {
+    if (node.disabled !== value) node.disabled = value;
+  }
+
   function updateControlsUI() {
     var room = ROOMS[state.playerRoom];
-    loom.hidden = room.id !== 'jahit' || !state.threads || state.isHiding || state.doll.inRoom;
-    elWhisper.classList.toggle('sewing',!loom.hidden);
-    elRoom.textContent = room.name;
-    elClock.textContent = formatGameClock();
-    elSalt.textContent = state.saltCount + '/3';
+    var sewing = room.id === 'jahit' && !!state.threads && !state.isHiding && !state.doll.inRoom;
+    if (loom.hidden !== !sewing) loom.hidden = !sewing;
+    elWhisper.classList.toggle('sewing', sewing);
+    hudText(elRoom, room.name);
+    hudText(elClock, formatGameClock());
+    hudText(elSalt, state.saltCount + '/3');
     window.Malam?.gauge?.(elSalt, state.saltCount/3);
     elSaltBox.classList.toggle('ready', state.saltCount >= 3);
 
     var bPct = Math.round(state.breath);
-    elBreathPct.textContent = '' + bPct;
+    hudText(elBreathPct, String(bPct));
     elBreathBar.style.width = bPct + '%';
     elBreathBar.classList.toggle('low', bPct < 30 || state.exhaustedTimer > 0);
 
-    // Anti-camping hiding spot feedback
-    if (state.doll.yankState !== 'none') {
-      elSpotStatus.textContent = 'terbongkar';
-      elSpotStatus.className = 'hud-spot danger';
-      elBtnHideSub.textContent = 'ketuk pintu sekarang!';
-      elBtnHide.classList.add('camp-danger');
-    } else if (state.campRiskRoom === state.playerRoom) {
-      elSpotStatus.textContent = room.spot + ' • diingat';
-      elSpotStatus.className = 'hud-spot warn';
-      elBtnHideSub.textContent = 'peringatan: dia ingat tempat ini. pindah ruang.';
-      elBtnHide.classList.add('camp-danger');
-    } else if (state.isHiding) {
-      elSpotStatus.textContent = room.spot;
-      elSpotStatus.className = 'hud-spot';
-      elBtnHideSub.textContent = 'lepaskan untuk keluar • jaga sisa napas';
-      elBtnHide.classList.remove('camp-danger');
+    var yanked = state.doll.yankState !== 'none';
+    var fleeing = state.doll.yankState === 'telegraph';
+    var remembered = state.campRiskRoom === state.playerRoom;
+    var hideHint;
+    if (yanked) {
+      hudText(elSpotStatus, 'terbongkar', 'hud-spot danger');
+      hideHint = 'ketuk pintu sekarang!';
+    } else if (remembered) {
+      hudText(elSpotStatus, room.spot + ' • diingat', 'hud-spot warn');
+      hideHint = 'peringatan: dia ingat tempat ini. pindah ruang.';
     } else {
-      elSpotStatus.textContent = room.spot;
-      elSpotStatus.className = 'hud-spot';
-      elBtnHideSub.textContent = 'tahan untuk sembunyi di ' + room.spot;
-      elBtnHide.classList.remove('camp-danger');
+      hudText(elSpotStatus, room.spot, 'hud-spot');
+      hideHint = state.isHiding ? 'lepaskan untuk keluar • jaga sisa napas' : 'tahan untuk sembunyi di ' + room.spot;
     }
+    elBtnHide.classList.toggle('camp-danger', yanked || remembered);
+    hudText(elBtnHideSub, state.bent ? 'jangan keluar sebelum benangnya putus' : hideHint);
 
-    // Proximity alert
-    if (state.doll.inRoom) {
-      elAlert.textContent = state.doll.yankState==='telegraph'?'Lari '+(Math.ceil(state.doll.yankTimer*10)/10).toFixed(1)+' dtk':state.isHiding&&state.doll.inspect>.85?'menguping':'di dalam ruang';
-      elAlert.className = 'hud-alert danger';
+    // Select the highest-priority warning before updating the live region.
+    if (state.bent) {
+      hudText(elAlert, (state.isHiding ? 'tahan ' : 'sembunyi ') + Math.ceil(state.bent.left), 'hud-alert danger');
+    } else if (state.doll.inRoom) {
+      hudText(elAlert, fleeing ? 'Lari ' + (Math.ceil(state.doll.yankTimer*10)/10).toFixed(1) + ' dtk' :
+        state.isHiding && state.doll.inspect>.85 ? 'menguping' : 'di dalam ruang', 'hud-alert danger');
     } else if (isAdjacent(state.playerRoom, state.doll.room)) {
-      elAlert.textContent = state.tvTrap && room.id==='tamu' ? 'tahan sekarang' :
-        state.doll.plan?.to===state.playerRoom ? (isBraced(state.doll.room,state.playerRoom)?'kayu berderak':'gagang berputar') : 'dekat pintu';
-      elAlert.className = 'hud-alert near';
+      hudText(elAlert, state.tvTrap && room.id==='tamu' ? 'tahan sekarang' :
+        state.doll.plan?.to===state.playerRoom ? (isBraced(state.doll.room,state.playerRoom)?'kayu berderak':'gagang berputar') :
+        'dekat pintu', 'hud-alert near');
     } else {
-      elAlert.textContent = 'sepi';
-      elAlert.className = 'hud-alert';
+      hudText(elAlert, 'sepi', 'hud-alert');
     }
 
-    // Grab Salt button
     var hasSaltHere = !!state.saltRooms[state.playerRoom];
     var canRig = !state.threads && room.id==='tamu' && state.saltCount>0 && !state.tvTrap;
     var nearBrace = state.brace && state.brace.includes(state.playerRoom);
     var canGrab = !state.bent && !state.isHiding && state.grabTimer <= 0 && state.phase === 'playing' &&
       (hasSaltHere || (!state.doll.inRoom && (canRig || (state.brace ? nearBrace : state.braces))));
-    elBtnGrab.disabled = !canGrab;
-    elBtnGrabLabel.textContent = hasSaltHere ? 'AMBIL GARAM' : state.choosing ? 'BATAL' :
-      canRig ? 'JERAT TV' : state.brace ? (nearBrace ? 'CABUT GANJAL' : 'TERGANJAL') : state.braces ? 'GANJAL PINTU' : 'HABIS';
-    elBtnGrabSub.textContent = hasSaltHere ? 'garam kasar di sudut ruang' : state.choosing ? 'pilih pintu di atas' :
-      canRig ? 'pancing lalu sembunyi' : state.brace ? (nearBrace ? (state.doll.destination||state.tvTrap||state.snare?'buka jalan lagi':'decit memancingnya') : 'kembali ke pintunya') : 'sisa '+state.braces+' • cari garam';
+    hudDisabled(elBtnGrab, !canGrab);
+    hudText(elBtnGrabLabel, hasSaltHere ? 'AMBIL GARAM' : state.choosing ? 'BATAL' :
+      canRig ? 'JERAT TV' : state.brace ? (nearBrace ? 'CABUT GANJAL' : 'TERGANJAL') : state.braces ? 'GANJAL PINTU' : 'HABIS');
+    hudText(elBtnGrabSub, hasSaltHere ? 'garam kasar di sudut ruang' : state.choosing ? 'pilih pintu di atas' :
+      canRig ? 'pancing lalu sembunyi' : state.brace ? (nearBrace ? (state.doll.destination||state.tvTrap||state.snare?'buka jalan lagi':'decit memancingnya') : 'kembali ke pintunya') : 'sisa '+state.braces+' • blokir pintu');
 
-    // Splash Salt Water climax button
     var canSplash = state.saltCount >= 3 && state.doll.inRoom && state.phase === 'playing';
-    elBtnSplash.disabled = !canSplash;
+    hudDisabled(elBtnSplash, !canSplash);
     elBtnSplash.classList.toggle('armed-wait', state.saltCount >= 3 && !state.doll.inRoom);
     if (canSplash) {
-      elBtnSplashLabel.textContent = 'SIRAM AIR GARAM';
-      elBtnSplashSub.textContent = 'ucapkan "aku menang!"';
+      hudText(elBtnSplashLabel, 'SIRAM AIR GARAM');
+      hudText(elBtnSplashSub, 'ucapkan "aku menang!"');
     } else if (state.saltCount >= 3) {
-      elBtnSplashLabel.textContent = 'AIR GARAM SIAP';
-      elBtnSplashSub.textContent = 'cari atau tunggu bonekanya';
+      hudText(elBtnSplashLabel, 'AIR GARAM SIAP');
+      hudText(elBtnSplashSub, 'cari atau tunggu bonekanya');
     } else {
-      elBtnSplashLabel.textContent = 'AIR GARAM (' + state.saltCount + '/3)';
-      elBtnSplashSub.textContent = 'akhiri ritual';
+      hudText(elBtnSplashLabel, 'AIR GARAM (' + state.saltCount + '/3)');
+      hudText(elBtnSplashSub, 'akhiri ritual');
     }
 
-    // Hide button visual state
     elBtnHide.classList.toggle('hiding', state.isHiding);
     elBtnHide.classList.toggle('exhausted', state.exhaustedTimer > 0);
-    if (state.exhaustedTimer > 0) {
-      elBtnHideLabel.textContent = 'TERENGAH-ENGAH...';
-    } else if (state.isHiding) {
-      elBtnHideLabel.textContent = 'SEMBUNYI & INTIP';
-    } else {
-      elBtnHideLabel.textContent = 'SEMBUNYI & TAHAN NAPAS';
-    }
+    hudText(elBtnHideLabel, state.exhaustedTimer > 0 ? 'TERENGAH-ENGAH...' :
+      state.isHiding ? 'SEMBUNYI & INTIP' : 'SEMBUNYI & TAHAN NAPAS');
+    if (elHideBanner.hidden !== !state.isHiding) elHideBanner.hidden = !state.isHiding;
+    hudText(elHideSpotName, room.spot);
 
-    elHideBanner.hidden = !state.isHiding;
-    elHideSpotName.textContent = room.spot;
-
-    if(state.bent){
-      elAlert.className='hud-alert danger';
-      elAlert.textContent=(state.isHiding?'tahan ':'sembunyi ')+Math.ceil(state.bent.left);
-      elBtnHideSub.textContent='jangan keluar sebelum benangnya putus';
-    }
     // During a yank both her hands are busy. A second thumb can choose
     // an escape while the first still holds the hiding control.
-    var fleeing=state.doll.yankState==='telegraph';
-    var locked = !!state.bent || (state.isHiding && !fleeing) || state.grabTimer > 0 || state.phase !== 'playing' ||
-      exitBlocked();
-    var pills = elRoomNav.querySelectorAll('.door-pill');
+    var locked = !!state.bent || (state.isHiding && !fleeing) || state.grabTimer > 0 ||
+      state.phase !== 'playing' || exitBlocked();
+    var pills = elRoomNav.children;
+    var echo = state.stepEcho > 0 && !locked;
     for (var i = 0; i < pills.length; i++) {
-      var threaded=hasThread(room.id,pills[i].dataset.target);
-      pills[i].disabled = locked || !!(fleeing && !threaded && isBraced(room.id,pills[i].dataset.target));
-      pills[i].classList.toggle('slipknot',threaded);
-      var echo = state.stepEcho > 0 && !locked;
-      pills[i].classList.toggle('echo', echo);
-      var dir = threaded?'selip 1×':isBraced(room.id,pills[i].dataset.target) ? 'terganjal' : fleeing ? 'LARI' : state.choosing ? 'ganjal' :
-        state.trip?.from===room.id && state.trip.to===pills[i].dataset.target ? (state.stepEcho>0?'simpul! '+state.stepEcho.toFixed(1):'lepas simpul') :
-        state.doll.plan?.to===room.id && pills[i].dataset.target===state.doll.room?'garukan!':
-        echo ? 'gema ' + state.stepEcho.toFixed(1) + 's' : pills[i].dataset.direction;
-      if (pills[i].firstChild.textContent !== dir) pills[i].firstChild.textContent = dir;
+      var pill = pills[i], to = pill.dataset.target;
+      var threaded = hasThread(room.id,to);
+      var blocked = !!isBraced(room.id,to);
+      hudDisabled(pill, locked || (fleeing && !threaded && blocked));
+      pill.classList.toggle('slipknot',threaded);
+      pill.classList.toggle('echo', echo);
+      var dir = threaded?'selip 1×':blocked?'terganjal':fleeing?'LARI':state.choosing?'ganjal':
+        state.trip?.from===room.id && state.trip.to===to ? (state.stepEcho>0?'simpul! '+state.stepEcho.toFixed(1):'lepas simpul') :
+        state.doll.plan?.to===room.id && to===state.doll.room?'garukan!':
+        echo ? 'gema ' + state.stepEcho.toFixed(1) + 's' : pill.dataset.direction;
+      hudText(pill.firstChild, dir);
     }
   }
 
@@ -3059,7 +3053,7 @@
 
     rebuildRoomNav();
     updateControlsUI();
-    showWhisper('tv ruang tamu nyala sendiri. bak kamar mandi sudah kosong—cari 3 garam kasar.', '', 4.2);
+    showWhisper('Ketuk nama ruang untuk pindah. Cari 3 bungkus garam sebelum jam 04.00.', '', 4.2);
     if(state.haunt)showWhisper('“Nisa belum bangun juga, Kak.” Ada dua boneka di rumah. Cari tiga bungkus garam.','doll',4.5);
     window.Malam?.voice?.();
 

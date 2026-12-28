@@ -105,11 +105,11 @@ function profile(g, m, rows, warp, segments = 56) {
   geo.computeVertexNormals();
   return piece(g, m, geo);
 }
-function compact(g) {
+function compact(g,blend=null) {
   let groups = new Map();
   for (let o of [...g.children])
     if (o.isMesh && !o.isInstancedMesh) {
-      let m = o.material;
+      let m = blend?.swatches?.has(o.material) ? blend.material : o.material;
       if (!groups.has(m)) groups.set(m, []);
       groups.get(m).push(o);
     }
@@ -119,6 +119,7 @@ function compact(g) {
       nor = [],
       uv = [],
       indices = [];
+    const colors=m===blend?.material?[]:null;
     for (let part of parts) {
       part.updateMatrix();
       let geo = part.geometry.clone().applyMatrix4(part.matrix),
@@ -127,6 +128,10 @@ function compact(g) {
       for (let v of geo.attributes.normal.array) nor.push(v);
       for (let v of geo.attributes.uv.array) uv.push(v);
       for (let v of geo.index.array) indices.push(v + n);
+      if(colors){
+        const {r,g,b}=part.material.color;
+        for(let j=0;j<geo.attributes.position.count;j++)colors.push(r,g,b);
+      }
       g.remove(part);
       geo.dispose();
     }
@@ -138,6 +143,7 @@ function compact(g) {
       ["uv", uv, 2],
     ])
       geo.setAttribute(name, new T.Float32BufferAttribute(arr, size));
+    if(colors)geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
     piece(g, m, geo);
   }
 }
