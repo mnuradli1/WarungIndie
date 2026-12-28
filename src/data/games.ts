@@ -384,7 +384,7 @@ export const GAMES: Game[] = [
     id: 'age-of-war-chronicles',
     slug: 'age-of-war-chronicles',
     title: 'Age of War: Chronicles — 3D Edition',
-    subtitle: 'Strategi Perang 3D WebGL2 Lintas 6 Zaman — PBR, Bloom, Kamera 2.5D/3D/Wide',
+    subtitle: 'Strategi Perang 3D WebGL2 Lintas 6 Zaman + Mode 1v1 PvP Online Real-Time',
     episodeCode: '3D STRATEGY • SENJU STUDIO',
     anthology: 'Koleksi Senju Studio',
     sessionSource: 'Senju Studio',
@@ -441,13 +441,14 @@ export const GAMES: Game[] = [
       'Mencari versi super ringan dengan sprite 2D lukisan tangan? Coba juga Age of War: Chronicles — 2D HD Edition di WarungIndie!',
     ],
     rulesOrFeatures: [
+      'BARU: Mode 1v1 PvP Online Real-Time via Cloudflare Durable Objects — buat Room Code, bagikan 1-klik Invite Link, pilih Commander, Quick Emotes, & Instant Rematch!',
       '6 Zaman peradaban (Stone, Castle, Renaissance, Industrial, Modern, Future) dengan 30 unit 3D berartikulasi.',
       '4 slot turret benteng + 3 cabang upgrade permanen (War Treasury, Fortress Masonry, Drill Grounds).',
       'Jurus pamungkas khas tiap zaman (Meteor Cataclysm, bombardir artileri, serangan orbital, dll.).',
       'Kamera 2.5D/3D/Wide, efek PBR & Bloom, pengatur kecepatan perang, Era Codex, dan 4 kesulitan hingga Insane.',
     ],
     genres: ['Strategi', 'Pertahanan Menara', 'Aksi'],
-    tags: ['3D', 'Three.js', 'Tug-of-War', 'Evolusi Zaman', 'Tower Defense', 'HP & PC'],
+    tags: ['PvP 1v1 Online', '3D', 'Three.js', 'Tug-of-War', 'Evolusi Zaman', 'Tower Defense', 'HP & PC'],
     priceIdr: 0,
     originalPriceIdr: 79000,
     discountPercent: 100,
@@ -508,6 +509,14 @@ export const GAMES: Game[] = [
     ],
     changelog: [
       {
+        version: 'v1.5.0 (1v1 Online PvP Real-Time)',
+        date: '28 Des 2026',
+        highlights: [
+          'Mode baru 1v1 Online PvP Real-Time dengan Room Code (AOW-XXXX) & 1-klik Copy Invite Link langsung lewat warungindie.com!',
+          'Mesin simetris adil (PVP_FAIR_PROFILE), Mirrored HUD untuk Guest (fraksi Merah), 4 Commander Active Skills, Quick Emotes, live Ping, & Instant Rematch.',
+        ],
+      },
+      {
         version: 'v1.1.0 (3D WebGL2 Studio Edition)',
         date: '28 Des 2026',
         highlights: [
@@ -523,14 +532,14 @@ export const GAMES: Game[] = [
     id: 'age-of-war-chronicles-2d',
     slug: 'age-of-war-chronicles-2d',
     title: 'Age of War: Chronicles — 2D HD',
-    subtitle: 'Edisi 2D Hand-Painted HD — 106 Sprite Lukisan Tangan, Super Ringan & Mulus di HP/PC',
+    subtitle: 'Edisi 2D Hand-Painted HD + Mode 1v1 Duel PvP Online Real-Time — Super Ringan di HP/PC',
     episodeCode: '2D HD STRATEGY • SENJU STUDIO',
     anthology: 'Koleksi Senju Studio',
     sessionSource: 'Senju Studio',
     developer: 'Senju Studio',
     publisher: 'WarungIndie Originals',
     releaseDate: 'Des 2026 (Web Build)',
-    status: 'Full Web Release (Senju Studio 3D)',
+    status: 'Full Web Release (Senju Studio 2D)',
     playMode: 'web-free',
     playUrl: '/games/senjustudio/age-of-war-chronicles-2d/index.html',
     preferredViewport: 'desktop',
@@ -580,13 +589,14 @@ export const GAMES: Game[] = [
       'Ingin mencoba versi 3D sinematik dengan efek pencahayaan PBR & kamera bebas? Mainkan juga Age of War: Chronicles — 3D Edition di WarungIndie!',
     ],
     rulesOrFeatures: [
-      '106 aset ilustrasi 2D Hand-Painted HD: 30 unit (pemain & musuh), 12 benteng era, 24 turret, 6 jurus, dan latar era.',
+      'BARU: Mode 1v1 Duel PvP Online Real-Time — buat Room Code 4 huruf (Standard / Blitz 1.5×), kirim 1-klik Invite Link (?join=), Mirrored View Player 2, Quick Emote, & Rematch!',
+      '106+ aset ilustrasi 2D Hand-Painted HD termasuk frame animasi serangan unit baru, benteng era, turret, dan jurus spesial.',
       'Mesin Canvas2D ultra-ringan: tanpa syarat WebGL, lancar di HP kentang, tablet, maupun laptop.',
       'Simulasi taktik lengkap: 6 zaman evolusi, 4 slot turret markas, upgrade Armory, dan Era Codex.',
       '4 tingkat kesulitan (Normal, Hard, Insane, Sandbox 3x Gold & XP) + minimap interaktif.',
     ],
     genres: ['Strategi', 'Pertahanan Menara', 'Aksi'],
-    tags: ['2D HD', 'Hand-Painted', 'Tug-of-War', 'Evolusi Zaman', 'Tower Defense', 'HP & PC'],
+    tags: ['PvP 1v1 Online', '2D HD', 'Hand-Painted', 'Tug-of-War', 'Evolusi Zaman', 'Tower Defense', 'HP & PC'],
     priceIdr: 0,
     originalPriceIdr: 79000,
     discountPercent: 100,
@@ -646,6 +656,14 @@ export const GAMES: Game[] = [
       },
     ],
     changelog: [
+      {
+        version: 'v1.2.0 (1v1 Duel PvP Real-Time & Attack Sprites)',
+        date: '28 Des 2026',
+        highlights: [
+          'Mode baru 1v1 Duel PvP Online Real-Time via Cloudflare Durable Objects: Room Code 4 huruf, 1-klik Invite Link, Standard & Blitz 1.5×, Mirrored View Player 2, Live Ping, Quick Emote, & Rematch.',
+          'Tambahan frame sprite serangan HD baru untuk unit tingkat lanjut.',
+        ],
+      },
       {
         version: 'v1.0.0 (2D Hand-Painted HD Release)',
         date: '28 Des 2026',

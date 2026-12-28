@@ -8,9 +8,9 @@ export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
   'archipelago-wild-gp':
     '3D Three.js Nusantara animal racing! Ride 5 Indonesian mounts (Sumatran Tiger, Sumbawa Stallion, Komodo Dragon) or drive 3 chariot teams across 5 iconic tracks from Bali to Raja Ampat.',
   'age-of-war-chronicles':
-    '3D WebGL2 Studio Edition of Age of War: Chronicles! Command 30 articulated 3D units across 6 eras with PBR lighting, Bloom, 2.5D/3D/Wide cameras, 4 base turrets, and era ultimates.',
+    '3D WebGL2 Studio Edition of Age of War: Chronicles — now with Real-Time 1v1 Online PvP (Room Codes & Invite Links)! Command 30 articulated 3D units across 6 eras with PBR lighting, Bloom, 2.5D/3D/Wide cameras, 4 turrets & era ultimates.',
   'age-of-war-chronicles-2d':
-    '2D Hand-Painted HD Edition of Age of War: Chronicles! 106 custom painted sprites & backdrops on an ultra-fast Canvas2D engine—evolve across 6 eras with zero WebGL overhead on any phone or PC.',
+    '2D Hand-Painted HD Edition of Age of War: Chronicles — now with Real-Time 1v1 Online Duel PvP! 106+ painted sprites & attack frames on an ultra-fast Canvas2D engine across 6 eras with zero WebGL overhead on any phone or PC.',
   '8-detik':
     'Watch over your father via a cheap home camera: live audio, but the picture updates only once every 8 seconds. The terror happens between frames.',
   genggam:

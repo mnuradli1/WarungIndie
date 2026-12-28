@@ -55,11 +55,27 @@ export function ensureCleanGameServiceWorkers(): Promise<void> {
 /**
  * Mengubah `/games/.../index.html` menjadi `/games/.../` supaya Cloudflare Pages
  * langsung mengembalikan HTTP 200 tanpa redirect 308 (menghindari bug ERR_FAILED
- * pada iframe ketika Service Worker lama masih aktif di browser pengunjung).
+ * pada iframe ketika Service Worker lama masih aktif di browser pengunjung),
+ * sekaligus meneruskan parameter undangan PvP (`?room=`, `?join=`, `?relay=`).
  */
 export function toIframeUrl(playUrl?: string): string | undefined {
   if (!playUrl) return playUrl;
-  return playUrl.replace(/\/index\.html([?#].*)?$/, '/$1');
+  const clean = playUrl.replace(/\/index\.html([?#].*)?$/, '/$1');
+  if (typeof window === 'undefined' || !window.location.search) return clean;
+  try {
+    const incoming = new URLSearchParams(window.location.search);
+    const forward = new URLSearchParams();
+    for (const key of ['room', 'join', 'relay']) {
+      const val = incoming.get(key)?.trim();
+      if (val) forward.set(key, val);
+    }
+    if ([...forward.keys()].length === 0) return clean;
+    const [basePath, hashPart] = clean.split('#');
+    const sep = basePath.includes('?') ? '&' : '?';
+    return `${basePath}${sep}${forward.toString()}${hashPart ? `#${hashPart}` : ''}`;
+  } catch {
+    return clean;
+  }
 }
 
 /** Mendaftarkan Service Worker ringan milik host WarungIndie (PWA & cache aset immutable, tanpa mencegat navigasi). */

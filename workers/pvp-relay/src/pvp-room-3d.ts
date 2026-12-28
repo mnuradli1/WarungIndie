@@ -1,0 +1,288 @@
+import { DurableObject } from 'cloudflare:workers';
+
+type SeatRole3D = 'host' | 'guest';
+
+interface SeatAttachment3D {
+  role: SeatRole3D;
+  name: string;
+  commander: string;
+  skin: string;
+  ready: boolean;
+  rematch: boolean;
+}
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Upgrade, Connection',
+};
+
+export function sanitizeRoomCode3D(raw: string): string {
+  return raw.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+}
+
+export function makeRoomCode3D(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = 'AOW-';
+  const bytes = new Uint8Array(4);
+  crypto.getRandomValues(bytes);
+  for (let i = 0; i < 4; i++) out += chars[bytes[i] % chars.length];
+  return out;
+}
+
+/**
+ * Cloudflare Durable Object for Age of War: Chronicles — 3D Edition 1v1 PvP rooms
+ * using the WebSocket Hibernation API. One DO instance per room code.
+ */
+export class PvpRoom3D extends DurableObject {
+  private roomCode = '';
+  private matchStarted = false;
+
+  constructor(ctx: DurableObjectState, env: Record<string, unknown>) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => {
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS room_meta (
+          k TEXT PRIMARY KEY,
+          v TEXT NOT NULL
+        )
+      `);
+      const row = this.ctx.storage.sql
+        .exec<{ v: string }>(`SELECT v FROM room_meta WHERE k = 'roomCode'`)
+        .toArray()[0];
+      if (row) this.roomCode = row.v;
+    });
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      const sockets = this.ctx.getWebSockets();
+      return Response.json(
+        {
+          ok: true,
+          game: 'age-of-war-3d',
+          roomCode: this.roomCode,
+          players: sockets.length,
+          matchStarted: this.matchStarted,
+        },
+        { headers: CORS_HEADERS }
+      );
+    }
+
+    const url = new URL(request.url);
+    const code = sanitizeRoomCode3D(url.searchParams.get('room') || '') || this.roomCode || makeRoomCode3D();
+    if (code !== this.roomCode) {
+      this.roomCode = code;
+      this.ctx.storage.sql.exec(
+        `INSERT OR REPLACE INTO room_meta (k, v) VALUES ('roomCode', ?)`,
+        code
+      );
+    }
+
+    const name = (url.searchParams.get('name') || 'Commander').trim().slice(0, 20) || 'Commander';
+    const commander = (url.searchParams.get('commander') || 'iron_bastion').slice(0, 24);
+    const skin = (url.searchParams.get('skin') || 'royal_sapphire').slice(0, 24);
+
+    const existing = this.ctx.getWebSockets();
+    const hasHost = existing.some((s) => (s.deserializeAttachment() as SeatAttachment3D | null)?.role === 'host');
+    const hasGuest = existing.some((s) => (s.deserializeAttachment() as SeatAttachment3D | null)?.role === 'guest');
+
+    if (hasHost && hasGuest) {
+      return new Response(JSON.stringify({ error: 'ROOM_FULL' }), {
+        status: 409,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const role: SeatRole3D = !hasHost ? 'host' : 'guest';
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+
+    this.ctx.acceptWebSocket(server);
+    const seat: SeatAttachment3D = {
+      role,
+      name,
+      commander,
+      skin,
+      ready: false,
+      rematch: false,
+    };
+    server.serializeAttachment(seat);
+
+    console.log(JSON.stringify({ event: 'pvp3d_join', room: this.roomCode, role }));
+    server.send(
+      JSON.stringify({
+        type: 'welcome',
+        roomCode: this.roomCode,
+        role,
+      })
+    );
+    this.broadcastLobbyState();
+
+    await this.ctx.storage.setAlarm(Date.now() + 2 * 60 * 60 * 1000);
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  private getSeats(): { ws: WebSocket; seat: SeatAttachment3D }[] {
+    const out: { ws: WebSocket; seat: SeatAttachment3D }[] = [];
+    for (const ws of this.ctx.getWebSockets()) {
+      const seat = ws.deserializeAttachment() as SeatAttachment3D | null;
+      if (seat) out.push({ ws, seat });
+    }
+    return out;
+  }
+
+  private broadcast(payload: unknown, exclude?: WebSocket): void {
+    const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === exclude) continue;
+      try {
+        ws.send(text);
+      } catch {
+        // ignore broken peer
+      }
+    }
+  }
+
+  private broadcastLobbyState(): void {
+    const seats = this.getSeats();
+    const host = seats.find((s) => s.seat.role === 'host')?.seat ?? null;
+    const guest = seats.find((s) => s.seat.role === 'guest')?.seat ?? null;
+    this.broadcast({
+      type: 'lobby',
+      roomCode: this.roomCode,
+      matchStarted: this.matchStarted,
+      host,
+      guest,
+    });
+  }
+
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (typeof message !== 'string' || message.length > 65_536) return;
+    const seat = ws.deserializeAttachment() as SeatAttachment3D | null;
+    if (!seat) return;
+
+    let msg: Record<string, unknown>;
+    try {
+      msg = JSON.parse(message);
+    } catch {
+      return;
+    }
+
+    const type = String(msg.type || '');
+
+    if (type === 'ping') {
+      ws.send(JSON.stringify({ type: 'pong', ts: msg.ts }));
+      return;
+    }
+
+    if (type === 'lobby_update') {
+      if (typeof msg.name === 'string') seat.name = msg.name.trim().slice(0, 20) || seat.name;
+      if (typeof msg.commander === 'string') seat.commander = msg.commander.slice(0, 24);
+      if (typeof msg.skin === 'string') seat.skin = msg.skin.slice(0, 24);
+      if (typeof msg.ready === 'boolean') seat.ready = msg.ready;
+      ws.serializeAttachment(seat);
+      this.broadcastLobbyState();
+
+      const seats = this.getSeats();
+      const hostSeat = seats.find((s) => s.seat.role === 'host')?.seat;
+      const guestSeat = seats.find((s) => s.seat.role === 'guest')?.seat;
+      if (hostSeat && guestSeat && hostSeat.ready && guestSeat.ready && !this.matchStarted) {
+        this.matchStarted = true;
+        for (const s of seats) {
+          s.seat.rematch = false;
+          s.ws.serializeAttachment(s.seat);
+        }
+        this.broadcast({
+          type: 'match_start',
+          roomCode: this.roomCode,
+          host: hostSeat,
+          guest: guestSeat,
+          seed: Date.now() & 0x7fffffff,
+        });
+      }
+      return;
+    }
+
+    if (type === 'rematch_vote') {
+      seat.rematch = true;
+      ws.serializeAttachment(seat);
+      const seats = this.getSeats();
+      const hostSeat = seats.find((s) => s.seat.role === 'host')?.seat;
+      const guestSeat = seats.find((s) => s.seat.role === 'guest')?.seat;
+      this.broadcast({
+        type: 'rematch_state',
+        hostRematch: Boolean(hostSeat?.rematch),
+        guestRematch: Boolean(guestSeat?.rematch),
+      });
+      if (hostSeat && guestSeat && hostSeat.rematch && guestSeat.rematch) {
+        this.matchStarted = true;
+        for (const s of seats) {
+          s.seat.rematch = false;
+          s.ws.serializeAttachment(s.seat);
+        }
+        this.broadcast({
+          type: 'match_start',
+          roomCode: this.roomCode,
+          host: hostSeat,
+          guest: guestSeat,
+          seed: Date.now() & 0x7fffffff,
+        });
+      }
+      return;
+    }
+
+    if (type === 'match_end') {
+      if (seat.role === 'host') {
+        this.matchStarted = false;
+      }
+      return;
+    }
+
+    if (type === 'emote') {
+      const emote = String(msg.emote || '').slice(0, 8);
+      if (emote) {
+        this.broadcast({ type: 'emote', from: seat.role, emote });
+      }
+      return;
+    }
+
+    if (
+      (seat.role === 'host' && (type === 'snap' || type === 'ev')) ||
+      (seat.role === 'guest' && type === 'cmd')
+    ) {
+      this.broadcast(message, ws);
+    }
+  }
+
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    const leaving = ws.deserializeAttachment() as SeatAttachment3D | null;
+    this.matchStarted = false;
+    console.log(JSON.stringify({ event: 'pvp3d_leave', room: this.roomCode, role: leaving?.role ?? 'unknown' }));
+    this.broadcast(
+      {
+        type: 'peer_left',
+        role: leaving?.role ?? 'unknown',
+      },
+      ws
+    );
+    for (const s of this.getSeats()) {
+      if (s.ws === ws) continue;
+      s.seat.ready = false;
+      s.seat.rematch = false;
+      s.ws.serializeAttachment(s.seat);
+    }
+    this.broadcastLobbyState();
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    await this.webSocketClose(ws);
+  }
+
+  async alarm(): Promise<void> {
+    if (this.ctx.getWebSockets().length === 0) {
+      this.ctx.storage.sql.exec(`DELETE FROM room_meta`);
+    }
+  }
+}

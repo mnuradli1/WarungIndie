@@ -1,0 +1,39 @@
+{
+  "name": "warungindie-pvp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-28",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "routes": [
+    {
+      "pattern": "warungindie.com/api/pvp*",
+      "zone_name": "warungindie.com"
+    },
+    {
+      "pattern": "warungindie.com/api/aow-pvp*",
+      "zone_name": "warungindie.com"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PVP_ROOM_2D",
+        "class_name": "PvpRoom2D"
+      },
+      {
+        "name": "PVP_ROOM_3D",
+        "class_name": "PvpRoom3D"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PvpRoom2D", "PvpRoom3D"]
+    }
+  ]
+}

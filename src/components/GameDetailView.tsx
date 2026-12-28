@@ -206,6 +206,13 @@ export const GameDetailView: React.FC = () => {
     return { challenger: challenger || (lang === 'en' ? 'Your friend' : 'Temanmu'), mins };
   }, [game?.id, lang]);
 
+  const pvpInviteCode = useMemo(() => {
+    if (typeof window === 'undefined') return '';
+    const p = new URLSearchParams(window.location.search);
+    const raw = (p.get('room') || p.get('join') || '').trim();
+    return raw.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+  }, [game?.id]);
+
   // Prefetch HTML game sejak halaman detail dibuka agar mulai main terasa instan.
   useEffect(() => {
     if (game?.playUrl) prefetchGameUrl(game.playUrl);
@@ -214,7 +221,7 @@ export const GameDetailView: React.FC = () => {
   useEffect(() => {
     setSlideIdx(0);
     setZoomed(false);
-    setInlinePlaying(false);
+    setInlinePlaying(Boolean(pvpInviteCode && !isMobileDevice && game?.playUrl));
     setTheaterMode(false);
     setInlineSwReady(false);
     setInlineLoaded(false);
@@ -763,6 +770,31 @@ export const GameDetailView: React.FC = () => {
         <span aria-hidden="true">/</span>
         <span className="truncate font-semibold text-krem">{game.title}</span>
       </nav>
+
+      {pvpInviteCode && game.playUrl && (
+        <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lampu/55 bg-panel p-4 shadow-[0_0_24px_rgba(245,177,61,0.12)]">
+          <div className="flex items-center gap-3">
+            <Swords className="h-6 w-6 shrink-0 text-lampu" />
+            <p className="text-[15px] leading-snug text-krem">
+              <strong>{t('Undangan Duel 1v1 PvP Online', '1v1 Online PvP Invite')}</strong>{' '}
+              · Room{' '}
+              <span className="rounded-md bg-kayu px-2 py-0.5 font-mono-tech font-bold text-lampu">
+                {pvpInviteCode}
+              </span>
+            </p>
+          </div>
+          {!inlinePlaying && (
+            <button
+              type="button"
+              onClick={handlePlay}
+              className="btn-main inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-bold"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              {t(`Gabung Room ${pvpInviteCode}`, `Join Room ${pvpInviteCode}`)}
+            </button>
+          )}
+        </div>
+      )}
 
       {challengeBanner && (
         <div className="mt-2 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lampu/40 bg-panel p-4">
