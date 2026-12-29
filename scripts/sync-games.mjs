@@ -427,8 +427,8 @@ for (const entry of SENJU_STANDALONE_GAMES) {
       const jsPath = path.join(jsAssetsDir, f.name);
       const raw = fs.readFileSync(jsPath, 'utf8');
       const fixed = raw.replace(
-        /setProperty\(\s*["']--forge-bg["']\s*,\s*["']url\(['"]?\.\/assets\/ui\/([^'")]+)['"]?\)["']\s*\)/g,
-        'setProperty("--forge-bg","url(\'./ui/$1\')")'
+        /setProperty\(\s*(["']--[^"']+["'])\s*,\s*(["'])url\((['"]?)\.\/assets\/([^'")]+)\3\)\2\s*\)/g,
+        'setProperty($1,$2url($3./$4$3)$2)'
       );
       if (fixed !== raw) {
         writeFileSafe(jsPath, fixed);
