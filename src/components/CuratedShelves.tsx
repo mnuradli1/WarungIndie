@@ -4,8 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  ExternalLink,
-  Play,
   Sparkles,
   Swords,
   Timer,
@@ -32,11 +30,10 @@ interface ShelfDefinition {
 }
 
 const ShelfCard: React.FC<{ game: Game }> = ({ game }) => {
-  const { launchWebGame, deviceClass, lang, t } = useStore();
+  const { deviceClass, lang, t } = useStore();
   const horror = isHorrorGame(game);
   const minutes = maxMinutes(game);
   const isNew = NEW_BADGE_IDS.has(game.id);
-  const isExternalOnly = game.playMode === 'external-web' && !game.playUrl && Boolean(game.externalPlayUrl);
   const devicePill = orientationLabel(game, deviceClass, lang);
   const rawGenre =
     game.genres.find((g) => !/^horor$|^horror$/i.test(g.trim())) ?? game.genres[0] ?? null;
@@ -82,8 +79,8 @@ const ShelfCard: React.FC<{ game: Game }> = ({ game }) => {
         </span>
       </GameLink>
 
-      <div className="flex min-w-0 items-center justify-between gap-2 p-2.5">
-        <GameLink slug={game.slug} className="min-w-0 flex-1">
+      <GameLink slug={game.slug} className="flex min-w-0 items-center justify-between gap-2 p-2.5">
+        <span className="min-w-0 flex-1">
           <span
             title={game.title}
             className="block truncate text-[14px] leading-snug font-bold text-krem transition-colors group-hover:text-lampu sm:text-[14.5px]"
@@ -96,31 +93,14 @@ const ShelfCard: React.FC<{ game: Game }> = ({ game }) => {
               {t('GRATIS', 'FREE')}
             </span>
           </span>
-        </GameLink>
-
-        {isExternalOnly ? (
-          <a
-            href={game.externalPlayUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t(`Buka ${game.title} di situs developer`, `Open ${game.title} on developer site`)}
-            title={t(`Buka ${game.title}`, `Open ${game.title}`)}
-            className="btn-main inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition-transform hover:scale-105 active:scale-95"
-          >
-            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={() => launchWebGame(game.id)}
-            aria-label={`${t('Main', 'Play')} ${game.title}`}
-            title={`${t('Main', 'Play')} ${game.title}`}
-            className="btn-main inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition-transform hover:scale-105 active:scale-95"
-          >
-            <Play className="h-4 w-4 shrink-0 translate-x-[0.5px] fill-current" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+        </span>
+        <span
+          aria-hidden="true"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-panel2 text-redup transition group-hover:bg-lampu group-hover:text-[#1c1305]"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </span>
+      </GameLink>
     </article>
   );
 };

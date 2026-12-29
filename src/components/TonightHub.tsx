@@ -13,7 +13,7 @@ type HubTab = 'daily' | 'marathon';
  * dalam satu kartu bertab agar beranda tetap padat dan pengunjung HP lebih cepat mencapai katalog.
  */
 export const TonightHub: React.FC = () => {
-  const { games, dailyChallenge, streak, launchWebGame, startMarathon, lang, t } = useStore();
+  const { games, dailyChallenge, streak, startMarathon, lang, t } = useStore();
   const [tab, setTab] = useState<HubTab>('daily');
 
   const doneToday = Boolean(dailyChallenge && streak.lastCompletedDay === dailyChallenge.dayKey);
@@ -107,16 +107,15 @@ export const TonightHub: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => launchWebGame(dailyChallenge.game.id)}
+          <GameLink
+            slug={dailyChallenge.game.slug}
             className={`inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-bold sm:h-12 ${
               doneToday ? 'btn-2' : 'btn-main'
             }`}
           >
             <Play className="h-4 w-4 fill-current" />
-            {doneToday ? t('Main lagi', 'Play again') : t('Terima tantangan', 'Accept challenge')}
-          </button>
+            {doneToday ? t('Buka game', 'Open game') : t('Lihat tantangan', 'View challenge')}
+          </GameLink>
         </div>
       )}
 

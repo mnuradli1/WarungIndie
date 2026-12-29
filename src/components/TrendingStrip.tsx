@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Flame, Ghost, Play, ThumbsUp, Trophy } from 'lucide-react';
+import { Flame, Ghost, ThumbsUp, Trophy } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { fetchGlobalLeaderboard, type GlobalLeaderEntry } from '../lib/communityApi';
 import { prefetchGameUrl } from '../lib/device';
@@ -37,7 +37,7 @@ function podiumBorderClass(idx: number): string {
 }
 
 export const TrendingStrip: React.FC = () => {
-  const { games, liveGameStats, liveReactions, launchWebGame, t } = useStore();
+  const { games, liveGameStats, liveReactions, t } = useStore();
   const [tab, setTab] = useState<TrendTab>('ramai');
   const [leaders, setLeaders] = useState<GlobalLeaderEntry[] | null>(null);
 
@@ -202,19 +202,11 @@ export const TrendingStrip: React.FC = () => {
                       #{i + 1}
                     </span>
                   </span>
-                  <span className="mt-2 block truncate pr-11 text-[15px] font-bold text-krem transition-colors group-hover:text-lampu">
+                  <span className="mt-2 block truncate text-[15px] font-bold text-krem transition-colors group-hover:text-lampu">
                     {game.title}
                   </span>
-                  <span className="block truncate pr-11 text-[13px] text-redup tabular-nums">{metric}</span>
+                  <span className="block truncate text-[13px] text-redup tabular-nums">{metric}</span>
                 </GameLink>
-                <button
-                  type="button"
-                  onClick={() => launchWebGame(game.id)}
-                  aria-label={`${t('Main', 'Play')} ${game.title}`}
-                  className="btn-main absolute right-2.5 bottom-2.5 flex h-10 w-10 items-center justify-center rounded-full"
-                >
-                  <Play className="ml-0.5 h-4 w-4 fill-current" />
-                </button>
               </li>
             );
           })}

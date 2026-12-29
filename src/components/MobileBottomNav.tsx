@@ -11,7 +11,7 @@ export const MobileBottomNav: React.FC<{ onHome: () => void }> = ({ onHome }) =>
     focusSearch,
     dailyChallenge,
     streak,
-    launchWebGame,
+    openGameDetail,
     launchRandomWebGame,
     t,
   } = useStore();
@@ -35,7 +35,7 @@ export const MobileBottomNav: React.FC<{ onHome: () => void }> = ({ onHome }) =>
 
   const handleInstantPlayTap = () => {
     if (missionPending && dailyChallenge) {
-      launchWebGame(dailyChallenge.game.id);
+      openGameDetail(dailyChallenge.game.slug);
     } else {
       launchRandomWebGame(true);
     }

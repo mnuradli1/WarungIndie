@@ -30,7 +30,7 @@ type TimePick = 'short' | 'long' | 'any';
 type VibePick = 'racing' | 'strategy' | '3d' | 'cctv' | 'story' | 'scary';
 
 export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
-  const { games, isMobileDevice, launchWebGame, openGameDetail, lang, t } = useStore();
+  const { games, isMobileDevice, openGameDetail, lang, t } = useStore();
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, open);
   const [step, setStep] = useState(0);
@@ -343,22 +343,12 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   type="button"
                   onClick={() => {
                     onClose();
-                    launchWebGame(pick.id);
+                    openGameDetail(pick.slug);
                   }}
                   className="btn-main inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[15px] font-bold"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  {t('Main sekarang', 'Play now')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    openGameDetail(pick.slug);
-                  }}
-                  className="btn-2 inline-flex h-12 items-center justify-center rounded-full px-5 text-[14px] font-semibold"
-                >
-                  {t('Detail', 'Details')}
+                  {t('Buka halaman game', 'Open game page')}
                 </button>
               </div>
               <div className="flex items-center justify-between pt-1 text-[13px]">

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, ExternalLink, Flame, Heart, Play, Trophy } from 'lucide-react';
+import { ChevronRight, Clock, Flame, Heart, Trophy } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { NEWEST_GAME_ORDER } from '../data/games';
 import { gameSummary, genreLabel as localizeGenre } from '../data/gamesEn';
@@ -35,7 +35,6 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
   hideWishlistButton = false,
 }) => {
   const {
-    launchWebGame,
     liveGameStats,
     deviceClass,
     lang,
@@ -101,7 +100,6 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
   const plays = liveGameStats[game.id]?.plays ?? 0;
   const isNew = NEW_BADGE_IDS.has(game.id);
   const isHot = !isNew && plays >= 5;
-  const isExternalOnly = game.playMode === 'external-web' && !game.playUrl && Boolean(game.externalPlayUrl);
   const isFree = game.webPlayFree || game.priceIdr === 0;
   const devicePill = orientationLabel(game, deviceClass, lang);
   const shortDevicePill =
@@ -206,7 +204,7 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
             </span>
           )}
 
-          <span className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-3.75rem)] flex-col items-start gap-1 md:max-w-[calc(100%-6rem)]">
+          <span className="pointer-events-none absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1">
             {hovered && canCyclePreviews && (
               <span
                 aria-hidden="true"
@@ -306,9 +304,9 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
         </span>
       </GameLink>
 
-      {/* Tombol Wishlist 1-ketuk & Play cepat di atas thumbnail (di luar GameLink agar tidak memicu navigasi) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-video">
-        {!hideWishlistButton && (
+      {/* Tombol Wishlist 1-ketuk di atas thumbnail (di luar GameLink agar tidak memicu navigasi) */}
+      {!hideWishlistButton && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-video">
           <button
             type="button"
             onClick={() => toggleWishlist(game.id)}
@@ -323,44 +321,14 @@ export const GameCard: React.FC<{ game: Game; hideWishlistButton?: boolean }> = 
           >
             <Heart className={`h-4 w-4 ${wishlisted ? 'fill-cabe text-cabe' : ''}`} aria-hidden="true" />
           </button>
-        )}
-
-        {isExternalOnly ? (
-          <a
-            href={game.externalPlayUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t(`Buka ${game.title} di situs developer`, `Open ${game.title} on developer site`)}
-            title={t(`Buka ${game.title}`, `Open ${game.title}`)}
-            className="btn-main pointer-events-auto absolute right-2 bottom-2 z-20 inline-flex h-10 min-w-10 items-center justify-center rounded-full px-0 shadow-[0_4px_16px_rgba(0,0,0,0.7)] ring-2 ring-kayu/85 transition-all duration-200 group-hover:scale-105 hover:scale-110 active:scale-95 md:group-hover:gap-1.5 md:group-hover:px-3"
-          >
-            <ExternalLink className="h-4 w-4 shrink-0" />
-            <span className="hidden max-w-0 overflow-hidden text-[13px] font-bold whitespace-nowrap opacity-0 transition-all duration-200 md:inline md:group-hover:max-w-[3.5rem] md:group-hover:opacity-100">
-              {t('Buka', 'Open')}
-            </span>
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={() => launchWebGame(game.id)}
-            aria-label={`${t('Main', 'Play')} ${game.title}`}
-            title={`${t('Main', 'Play')} ${game.title}`}
-            className="btn-main pointer-events-auto absolute right-2 bottom-2 z-20 inline-flex h-10 min-w-10 items-center justify-center rounded-full px-0 shadow-[0_4px_16px_rgba(0,0,0,0.7)] ring-2 ring-kayu/85 transition-all duration-200 group-hover:scale-105 hover:scale-110 active:scale-95 md:group-hover:gap-1.5 md:group-hover:px-3"
-          >
-            <Play className="h-4 w-4 shrink-0 translate-x-[0.5px] fill-current" />
-            <span className="hidden max-w-0 overflow-hidden text-[13px] font-bold whitespace-nowrap opacity-0 transition-all duration-200 md:inline md:group-hover:max-w-[3.5rem] md:group-hover:opacity-100">
-              {t('Main', 'Play')}
-            </span>
-          </button>
-        )}
-      </div>
+        </div>
+      )}
     </article>
   );
 };
 
 export const GameListRow: React.FC<{ game: Game }> = ({ game }) => {
   const {
-    launchWebGame,
     liveGameStats,
     deviceClass,
     lang,
@@ -376,7 +344,6 @@ export const GameListRow: React.FC<{ game: Game }> = ({ game }) => {
   const plays = liveGameStats[game.id]?.plays ?? 0;
   const isNew = NEW_BADGE_IDS.has(game.id);
   const isHot = !isNew && plays >= 5;
-  const isExternalOnly = game.playMode === 'external-web' && !game.playUrl && Boolean(game.externalPlayUrl);
   const isFree = game.webPlayFree || game.priceIdr === 0;
   const devicePill = orientationLabel(game, deviceClass, lang);
   const summaryText = gameSummary(game, lang);
@@ -529,30 +496,15 @@ export const GameListRow: React.FC<{ game: Game }> = ({ game }) => {
           <Heart className={`h-4 w-4 ${wishlisted ? 'fill-cabe text-cabe' : ''}`} aria-hidden="true" />
         </button>
 
-        {isExternalOnly ? (
-          <a
-            href={game.externalPlayUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t(`Buka ${game.title} di situs developer`, `Open ${game.title} on developer site`)}
-            title={t(`Buka ${game.title}`, `Open ${game.title}`)}
-            className="btn-main inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-0 text-[13px] font-bold sm:w-auto sm:px-4"
-          >
-            <ExternalLink className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">{t('Buka', 'Open')}</span>
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={() => launchWebGame(game.id)}
-            aria-label={`${t('Main', 'Play')} ${game.title}`}
-            title={`${t('Main', 'Play')} ${game.title}`}
-            className="btn-main inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-0 text-[13px] font-bold sm:w-auto sm:px-4"
-          >
-            <Play className="h-4 w-4 shrink-0 translate-x-[0.5px] fill-current" />
-            <span className="hidden sm:inline">{t('Main', 'Play')}</span>
-          </button>
-        )}
+        <GameLink
+          slug={game.slug}
+          aria-label={`${t('Lihat detail', 'View details for')} ${game.title}`}
+          title={`${t('Lihat detail', 'View details for')} ${game.title}`}
+          className="btn-2 inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1 rounded-full px-0 text-[13px] font-bold transition group-hover:bg-lampu group-hover:text-[#1c1305] sm:w-auto sm:px-4"
+        >
+          <span className="hidden sm:inline">{t('Detail', 'Details')}</span>
+          <ChevronRight className="h-4 w-4 shrink-0" />
+        </GameLink>
       </div>
     </article>
   );

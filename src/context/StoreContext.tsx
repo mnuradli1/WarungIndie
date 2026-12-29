@@ -724,7 +724,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const pick = list[Math.floor(Math.random() * list.length)];
     if (pick) {
       showToast(`Malam ini: ${pick.title}`);
-      launchWebGame(pick.id);
+      if (activePlayerGameId) {
+        launchWebGame(pick.id);
+      } else {
+        openGameDetail(pick.slug);
+      }
     }
   };
 

@@ -1,13 +1,14 @@
 import React from 'react';
-import { Clock, Play, Trophy } from 'lucide-react';
+import { ChevronRight, Clock, Trophy } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { prefetchGameUrl } from '../lib/device';
 import { formatPlaytime } from '../lib/suggest';
 import { thumb } from '../lib/thumb';
+import { GameLink } from './GameLink';
 
 /** Hanya muncul kalau pengunjung sudah pernah memainkan game. */
 export const ContinuePlayingStrip: React.FC = () => {
-  const { games, recentlyPlayed, launchWebGame, getGameAchievementProgress, t } = useStore();
+  const { games, recentlyPlayed, getGameAchievementProgress, t } = useStore();
   const recent = recentlyPlayed.flatMap((entry) => {
     const game = games.find((g) => g.id === entry.gameId);
     return game ? [{ game, playtimeSeconds: entry.playtimeSeconds }] : [];
@@ -24,13 +25,12 @@ export const ContinuePlayingStrip: React.FC = () => {
           const ach = getGameAchievementProgress(g.id);
           const pct = Math.min(100, (ach.unlocked / Math.max(1, ach.total)) * 100);
           return (
-            <button
+            <GameLink
               key={g.id}
-              type="button"
-              onClick={() => launchWebGame(g.id)}
+              slug={g.slug}
               onMouseEnter={() => prefetchGameUrl(g.playUrl)}
               onFocus={() => prefetchGameUrl(g.playUrl)}
-              aria-label={`${t('Lanjutkan', 'Continue')} ${g.title}`}
+              aria-label={`${t('Buka detail', 'Open details for')} ${g.title}`}
               className="surface-card group flex w-[296px] shrink-0 items-center gap-3 rounded-xl p-2.5 text-left transition-all duration-150 hover:border-lampu/60! hover:shadow-[0_10px_28px_-10px_rgba(245,177,61,0.3)]! sm:w-72 lg:w-auto"
             >
               <span className="relative h-15 w-22 shrink-0 overflow-hidden rounded-lg bg-kayu ring-1 ring-garis/45">
@@ -84,9 +84,9 @@ export const ContinuePlayingStrip: React.FC = () => {
                 aria-hidden="true"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-panel2 text-lampu ring-1 ring-garis/60 transition-colors duration-150 group-hover:bg-lampu group-hover:text-[#1c1305] group-hover:ring-lampu"
               >
-                <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                <ChevronRight className="h-4 w-4" />
               </span>
-            </button>
+            </GameLink>
           );
         })}
       </div>

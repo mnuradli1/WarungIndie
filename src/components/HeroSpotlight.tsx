@@ -57,7 +57,6 @@ function formatIdr(amount: number): string {
 export const HeroSpotlight: React.FC = () => {
   const {
     games,
-    launchWebGame,
     activePlayerGameId,
     deviceClass,
     lang,
@@ -462,14 +461,13 @@ export const HeroSpotlight: React.FC = () => {
               {/* CTA Row */}
               <div className="flex items-center gap-2">
                 {game.playUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => launchWebGame(game.id)}
+                  <GameLink
+                    slug={game.slug}
                     className="btn-main inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full px-4 text-[14px] font-bold whitespace-nowrap"
                   >
                     <Play className="h-4 w-4 shrink-0 fill-current" />
-                    {t('Main sekarang', 'Play now')}
-                  </button>
+                    {t('Lihat & Mainkan', 'View & Play')}
+                  </GameLink>
                 ) : game.externalPlayUrl ? (
                   <a
                     href={game.externalPlayUrl}
@@ -480,14 +478,14 @@ export const HeroSpotlight: React.FC = () => {
                     <ExternalLink className="h-4 w-4 shrink-0" />
                     {t('Main di situs developer', 'Play on developer site')}
                   </a>
-                ) : null}
-
-                <GameLink
-                  slug={game.slug}
-                  className="btn-2 inline-flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap"
-                >
-                  {t('Detail', 'Details')}
-                </GameLink>
+                ) : (
+                  <GameLink
+                    slug={game.slug}
+                    className="btn-main inline-flex h-10 flex-1 items-center justify-center rounded-full px-4 text-[14px] font-bold whitespace-nowrap"
+                  >
+                    {t('Lihat Detail', 'View Details')}
+                  </GameLink>
+                )}
 
                 <button
                   type="button"
@@ -581,14 +579,13 @@ export const HeroSpotlight: React.FC = () => {
 
             <div className="mt-3 flex items-center gap-2 [@media(max-height:500px)]:mt-2">
               {game.playUrl ? (
-                <button
-                  type="button"
-                  onClick={() => launchWebGame(game.id)}
+                <GameLink
+                  slug={game.slug}
                   className="btn-main inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-bold whitespace-nowrap md:flex-none md:px-5"
                 >
                   <Play className="h-4 w-4 shrink-0 fill-current" />
-                  {t('Main sekarang', 'Play now')}
-                </button>
+                  {t('Lihat & Mainkan', 'View & Play')}
+                </GameLink>
               ) : game.externalPlayUrl ? (
                 <a
                   href={game.externalPlayUrl}
@@ -599,14 +596,14 @@ export const HeroSpotlight: React.FC = () => {
                   <ExternalLink className="h-4 w-4 shrink-0" />
                   {t('Main di situs developer', 'Play on developer site')}
                 </a>
-              ) : null}
-
-              <GameLink
-                slug={game.slug}
-                className="btn-2 inline-flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[13.5px] font-semibold whitespace-nowrap md:px-5"
-              >
-                {t('Detail', 'Details')}
-              </GameLink>
+              ) : (
+                <GameLink
+                  slug={game.slug}
+                  className="btn-main inline-flex h-10 flex-1 items-center justify-center rounded-full px-4 text-[14px] font-bold whitespace-nowrap md:flex-none md:px-5"
+                >
+                  {t('Lihat Detail', 'View Details')}
+                </GameLink>
+              )}
 
               <button
                 type="button"

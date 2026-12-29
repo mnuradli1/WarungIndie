@@ -12,7 +12,6 @@ import {
   Library,
   LogIn,
   LogOut,
-  Play,
   RefreshCw,
   Search,
   X,
@@ -44,7 +43,6 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
     navigateWishlist,
     navigateProfile,
     openGameDetail,
-    launchWebGame,
     launchRandomWebGame,
     games,
     wishlist,
@@ -670,7 +668,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                             onMouseDown={(e) => e.preventDefault()}
                             onFocus={() => prefetchGameUrl(g.playUrl)}
                             onClick={() => pickGame(g.slug)}
-                            className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 text-left"
+                            className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
                           >
                             <img
                               src={thumb(g.coverImage)}
@@ -691,24 +689,6 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                               </span>
                             </span>
                           </button>
-                          {g.playUrl && (
-                            <button
-                              type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onMouseEnter={() => prefetchGameUrl(g.playUrl)}
-                              onFocus={() => prefetchGameUrl(g.playUrl)}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setFocused(false);
-                                launchWebGame(g.id);
-                              }}
-                              title={t(`Langsung main ${g.title}`, `Play ${g.title} now`)}
-                              aria-label={t(`Langsung main ${g.title}`, `Play ${g.title} now`)}
-                              className="btn-main flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-                            >
-                              <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
-                            </button>
-                          )}
                         </li>
                       );
                     })}

@@ -3,14 +3,16 @@ import { useStore } from '../context/StoreContext';
 import { urlForPage } from '../lib/route';
 
 /** Tautan asli ke halaman game: bisa dibuka di tab baru, dan bisa diikuti mesin pencari. */
-export const GameLink: React.FC<{ slug: string; className?: string; children: React.ReactNode }> = ({
-  slug,
-  className,
-  children,
-}) => {
+export const GameLink: React.FC<
+  { slug: string; className?: string; children: React.ReactNode } & Omit<
+    React.AnchorHTMLAttributes<HTMLAnchorElement>,
+    'href' | 'onClick'
+  >
+> = ({ slug, className, children, ...rest }) => {
   const { openGameDetail } = useStore();
   return (
     <a
+      {...rest}
       href={urlForPage(`#game/${slug}`)}
       className={className}
       onClick={(e) => {
