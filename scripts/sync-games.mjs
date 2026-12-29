@@ -418,6 +418,20 @@ for (const entry of SENJU_STANDALONE_GAMES) {
   if (entry.rewriteRootPaths) {
     rewriteCopiedRelativePaths(destDir);
   }
+  // Fix CSS custom property relative url() set from JS (resolved relative to /assets/*.css -> avoid /assets/assets/)
+  const jsAssetsDir = path.join(destDir, 'assets');
+  if (fs.existsSync(jsAssetsDir)) {
+    for (const f of fs.readdirSync(jsAssetsDir, { withFileTypes: true })) {
+      if (!f.isFile() || !f.name.endsWith('.js')) continue;
+      const jsPath = path.join(jsAssetsDir, f.name);
+      const raw = fs.readFileSync(jsPath, 'utf8');
+      const fixed = raw.replace(
+        /setProperty\(\s*["']--forge-bg["']\s*,\s*["']url\(['"]?\.\/assets\/ui\/([^'")]+)['"]?\)["']\s*\)/g,
+        'setProperty("--forge-bg","url(\'./ui/$1\')")'
+      );
+      if (fixed !== raw) writeFileSafe(jsPath, fixed);
+    }
+  }
   stripNestedServiceWorker(destDir);
   injectWarungIndieBridge(path.join(destDir, 'index.html'));
   pruneNonRuntime(destDir);

@@ -1,16 +1,20 @@
 import { PvpRoom2D } from './pvp-room-2d';
 import { PvpRoom3D, makeRoomCode3D, sanitizeRoomCode3D } from './pvp-room-3d';
+import { Matchmaker } from './matchmaker';
+import { handleDailyLeaderboardRequest } from './daily-leaderboard';
 
-export { PvpRoom2D, PvpRoom3D };
+export { PvpRoom2D, PvpRoom3D, Matchmaker };
 
 export interface Env {
   PVP_ROOM_2D: DurableObjectNamespace<PvpRoom2D>;
   PVP_ROOM_3D: DurableObjectNamespace<PvpRoom3D>;
+  MATCHMAKER: DurableObjectNamespace<Matchmaker>;
+  DAILY_LB_KV: KVNamespace;
 }
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Upgrade, Connection',
 };
 
@@ -62,11 +66,28 @@ export default {
       );
     }
 
-    // 2. Age of War: Chronicles — 2D HD (/api/pvp*)
+    // 2. Age of War: Chronicles — 2D HD Quick Match (/api/matchmake?mode=duel|coop)
+    if (path === '/api/matchmake' || path.startsWith('/api/matchmake/')) {
+      const mode = url.searchParams.get('mode') === 'coop' ? 'coop' : 'duel';
+      const stub = env.MATCHMAKER.getByName(`global_${mode}`);
+      return stub.fetch(request);
+    }
+
+    // 3. Age of War: Chronicles — 2D HD Daily War Leaderboard (/api/daily-leaderboard)
+    if (path === '/api/daily-leaderboard' || path.startsWith('/api/daily-leaderboard/')) {
+      return handleDailyLeaderboardRequest(request, env);
+    }
+
+    // 4. Age of War: Chronicles — 2D HD Rooms (/api/pvp*)
     if (path === '/api/pvp' || path.startsWith('/api/pvp/')) {
       if (path === '/api/pvp/health') {
         return Response.json(
-          { ok: true, service: 'warungindie-pvp', game: 'age-of-war-2d' },
+          {
+            ok: true,
+            service: 'warungindie-pvp',
+            game: 'age-of-war-2d',
+            features: ['duel', 'coop', 'spectator', 'matchmake', 'daily-leaderboard'],
+          },
           { headers: CORS_HEADERS }
         );
       }
@@ -93,7 +114,12 @@ export default {
       {
         ok: true,
         service: 'warungindie-pvp',
-        routes: ['/api/pvp?room=ABCD', '/api/aow-pvp/ws?room=AOW-XXXX'],
+        routes: [
+          '/api/pvp?room=ABCD',
+          '/api/matchmake?mode=duel|coop',
+          '/api/daily-leaderboard?date=YYYY-MM-DD',
+          '/api/aow-pvp/ws?room=AOW-XXXX',
+        ],
       },
       { headers: CORS_HEADERS }
     );

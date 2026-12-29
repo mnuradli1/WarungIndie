@@ -14,6 +14,14 @@
       "zone_name": "warungindie.com"
     },
     {
+      "pattern": "warungindie.com/api/matchmake*",
+      "zone_name": "warungindie.com"
+    },
+    {
+      "pattern": "warungindie.com/api/daily-leaderboard*",
+      "zone_name": "warungindie.com"
+    },
+    {
       "pattern": "warungindie.com/api/aow-pvp*",
       "zone_name": "warungindie.com"
     }
@@ -27,13 +35,27 @@
       {
         "name": "PVP_ROOM_3D",
         "class_name": "PvpRoom3D"
+      },
+      {
+        "name": "MATCHMAKER",
+        "class_name": "Matchmaker"
       }
     ]
   },
+  "kv_namespaces": [
+    {
+      "binding": "DAILY_LB_KV",
+      "id": "fc6b5ed29c994f229628b7736dffa470"
+    }
+  ],
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["PvpRoom2D", "PvpRoom3D"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["Matchmaker"]
     }
   ]
 }
