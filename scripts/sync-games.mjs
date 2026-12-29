@@ -421,6 +421,7 @@ for (const entry of SENJU_STANDALONE_GAMES) {
   // Fix CSS custom property relative url() set from JS (resolved relative to /assets/*.css -> avoid /assets/assets/)
   const jsAssetsDir = path.join(destDir, 'assets');
   if (fs.existsSync(jsAssetsDir)) {
+    const htmlPath = path.join(destDir, 'index.html');
     for (const f of fs.readdirSync(jsAssetsDir, { withFileTypes: true })) {
       if (!f.isFile() || !f.name.endsWith('.js')) continue;
       const jsPath = path.join(jsAssetsDir, f.name);
@@ -429,7 +430,18 @@ for (const entry of SENJU_STANDALONE_GAMES) {
         /setProperty\(\s*["']--forge-bg["']\s*,\s*["']url\(['"]?\.\/assets\/ui\/([^'")]+)['"]?\)["']\s*\)/g,
         'setProperty("--forge-bg","url(\'./ui/$1\')")'
       );
-      if (fixed !== raw) writeFileSafe(jsPath, fixed);
+      if (fixed !== raw) {
+        writeFileSafe(jsPath, fixed);
+        if (fs.existsSync(htmlPath)) {
+          const htmlRaw = fs.readFileSync(htmlPath, 'utf8');
+          const escaped = f.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const htmlPatched = htmlRaw.replace(
+            new RegExp(`(\\.\\/assets\\/${escaped})(["'])`, 'g'),
+            '$1?v=wi1$2'
+          );
+          if (htmlPatched !== htmlRaw) writeFileSafe(htmlPath, htmlPatched);
+        }
+      }
     }
   }
   stripNestedServiceWorker(destDir);
