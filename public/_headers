@@ -42,6 +42,21 @@
 /games/senjustudio/:game/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+/games/senjustudio/:game/assets/models/*
+  Cache-Control: public, max-age=300, must-revalidate
+
+/games/senjustudio/:game/assets/sprites/*
+  Cache-Control: public, max-age=300, must-revalidate
+
+/games/senjustudio/:game/assets/ui/*
+  Cache-Control: public, max-age=300, must-revalidate
+
+/games/senjustudio/:game/assets/hd/*
+  Cache-Control: public, max-age=300, must-revalidate
+
+/games/senjustudio/:game/assets/2d/*
+  Cache-Control: public, max-age=300, must-revalidate
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

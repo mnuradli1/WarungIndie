@@ -2,10 +2,10 @@
  * IMPORTANT: NEVER intercepts navigate requests or HTML documents so Cloudflare Pages
  * 308 Pretty URL redirects (e.g. /games/.../index.html -> /games/.../) are always handled
  * natively by the browser and NEVER trigger ERR_FAILED inside game iframes. */
-const CACHE_NAME = 'warungindie-host-v3';
+const CACHE_NAME = 'warungindie-host-v4';
 
 const IMMUTABLE_PATH_RE =
-  /^\/(assets\/|art\/(kecil|webp)\/|screenshots\/webp\/|games\/senjustudio\/[^/]+\/assets\/)/;
+  /^\/(assets\/|art\/(kecil|webp)\/|screenshots\/webp\/|games\/senjustudio\/[^/]+\/assets\/[^/]+\.(?:js|css)$)/;
 
 const LEGACY_GAME_CACHE_RE = /^(kalang-17-v|aow3d-|aow2d-|archipelago-|stn-)/i;
 
