@@ -372,12 +372,20 @@ function rewriteCopiedRelativePaths(rootDir) {
 const senjuTargetRoot = path.resolve(projectRoot, 'public', 'games', 'senjustudio');
 let senjuSynced = 0;
 for (const entry of SENJU_STANDALONE_GAMES) {
-  const srcRoot = path.resolve(projectRoot, '..', entry.sourceDir, entry.distSubdir);
+  const srcBase = path.resolve(projectRoot, '..', entry.sourceDir);
+  const srcRoot = path.join(srcBase, entry.distSubdir);
   if (!fs.existsSync(path.join(srcRoot, 'index.html'))) continue;
   const destDir = path.join(senjuTargetRoot, entry.id);
   fs.rmSync(destDir, { recursive: true, force: true });
   fs.mkdirSync(destDir, { recursive: true });
   copyRecursive(srcRoot, destDir, 0);
+  // Ikut salin aset baru di public/assets/ (mis. model .glb yg baru disimpan setelah vite build terakhir)
+  const srcPublicAssets = path.join(srcBase, 'public', 'assets');
+  if (fs.existsSync(srcPublicAssets)) {
+    const destAssets = path.join(destDir, 'assets');
+    fs.mkdirSync(destAssets, { recursive: true });
+    copyRecursive(srcPublicAssets, destAssets, 2);
+  }
   if (entry.rewriteRootPaths) {
     rewriteCopiedRelativePaths(destDir);
   }
