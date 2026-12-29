@@ -67,7 +67,14 @@ for (const g of PLAYABLE_GAMES) {
       if (g.playUrl.includes('/senjustudio/')) {
         const nestedSw = path.join(path.dirname(htmlFull), 'sw.js');
         if (fs.existsSync(nestedSw)) {
-          errors.push(`Nested sw.js masih ada di ${path.dirname(g.playUrl)} (harus dibuang saat sync)`);
+          const swContent = fs.readFileSync(nestedSw, 'utf8');
+          const isSafeCleanupSw =
+            swContent.includes('WarungIndie Cleanup SW') &&
+            swContent.includes('self.registration.unregister()') &&
+            !/addEventListener\(\s*['"]fetch['"]/.test(swContent);
+          if (!isSafeCleanupSw) {
+            errors.push(`Nested sw.js tidak aman di ${path.dirname(g.playUrl)} (harus berupa cleanup SW tanpa fetch handler)`);
+          }
         }
       }
     }

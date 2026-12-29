@@ -24,14 +24,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-Yo8HldqH.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Fxyv_09y.css">
+  <script type="module" crossorigin src="./assets/index-BLTSjgjI.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DTcSOkgA.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
   <div id="app">
     <canvas id="game-canvas"></canvas>
     <div id="ui-root"></div>
+    <div id="boot-splash" style="position:fixed;inset:0;z-index:999;background:radial-gradient(circle at 50% 42%,#2a1e13 0%,#120d08 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity 0.35s ease;font-family:'Cinzel','Outfit',serif;color:#ffe6a3;">
+      <div style="font-size:22px;font-weight:900;letter-spacing:0.14em;text-shadow:0 2px 12px rgba(240,184,73,0.45);">AGE OF WAR: CHRONICLES</div>
+      <div style="width:min(72vw,260px);height:8px;border-radius:999px;background:#1a130c;border:1.5px solid #a87434;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.65);">
+        <div id="boot-splash-fill" style="height:100%;width:12%;background:linear-gradient(90deg,#c9861d,#ffe184);transition:width 0.14s ease;"></div>
+      </div>
+      <div id="boot-splash-txt" style="font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;color:#cbb994;text-transform:uppercase;">Preparing Battlefield...</div>
+    </div>
   </div>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

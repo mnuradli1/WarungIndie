@@ -332,10 +332,39 @@ function stripNestedServiceWorker(rootDir) {
     );
     if (fixed !== raw) writeFileSafe(htmlPath, fixed);
   }
+  // Write a self-destructing cleanup SW so any returning browser/phone stuck on a legacy
+  // nested game SW (e.g. aow3d-studio-v1) immediately replaces it, clears its old caches,
+  // unregisters itself, and reloads the fresh V28 production bundle!
   const swPath = path.join(rootDir, 'sw.js');
-  if (fs.existsSync(swPath)) {
-    try { fs.rmSync(swPath, { force: true }); } catch {}
-  }
+  const killerSw = `/* WarungIndie Cleanup SW — evicts legacy nested game caches & unregisters itself. */
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((k) => /^(aow3d-|aow2d-|archipelago-|stn-)/i.test(k))
+            .map((k) => caches.delete(k))
+        );
+      } catch {}
+      try {
+        await self.registration.unregister();
+      } catch {}
+      try {
+        const clients = await self.clients.matchAll({ type: 'window' });
+        for (const c of clients) {
+          c.navigate(c.url).catch(() => {});
+        }
+      } catch {}
+    })()
+  );
+});
+`;
+  writeFileSafe(swPath, killerSw);
 }
 
 function rewriteCopiedRelativePaths(rootDir) {
