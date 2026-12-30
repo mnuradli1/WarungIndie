@@ -3,12 +3,14 @@ import type { UiLang } from '../lib/i18n';
 
 /** Ringkasan singkat bahasa Inggris untuk seluruh katalog game WarungIndie. */
 export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
+  'rantang-goyang':
+    '2D motion-comic balance arcade game! Play as a rainy-night Indonesian warung waiter balancing two towering tiffin stacks across a slippery floor with 120 Hz spring physics, expressive comic reactions, and instant retries.',
   'sky-train-nomad':
     '2D side-scrolling action-survival & moving sky-train base builder! Assemble 16 modular train cars, recruit 7 autonomous crew roles, swing your Sky-Grapple onto raiding airships, and conquer 6 altitude biomes & 6 Apex Bosses.',
   'archipelago-wild-gp':
     '3D Three.js Nusantara animal racing! Ride 5 Indonesian mounts (Sumatran Tiger, Sumbawa Stallion, Komodo Dragon) or drive 3 chariot teams across 5 iconic tracks from Bali to Raja Ampat.',
   'age-of-war-chronicles':
-    '3D WebGL2 Studio Edition of Age of War: Chronicles! Command 30 6-clip animated 3D units across 6 dynamic eras with Army Synergies, 3D Era Ultimates, 3D Barracks, 360° Photo Mode, 3-Star Campaign, Endless Mutators, Global Ranks & 1v1 PvP Quick-Match.',
+    '3D WebGL2 Studio Edition of Age of War: Chronicles! Command 35 6-clip animated 3D units across 7 dynamic eras (including Secret Cosmic Age VII: Astral Singularity!) with 4 Playable 3D Hero Commanders, Army Synergies, 7 3D Era Ultimates, 3D Barracks, 360° Photo Mode, Global Ranks & 1v1 PvP Quick-Match.',
   'age-of-war-chronicles-2d':
     '2D Hand-Painted HD Edition of Age of War: Chronicles — now with Real-Time 1v1 Online Duel PvP! 106+ painted sprites & attack frames on an ultra-fast Canvas2D engine across 6 eras with zero WebGL overhead on any phone or PC.',
   '8-detik':
@@ -107,7 +109,9 @@ const GENRE_EN: Record<string, string> = {
   'Co-op': 'Co-op',
   Deduksi: 'Deduction',
   Balap: 'Racing',
+  Arkade: 'Arcade',
   'Arkade 3D': '3D Arcade',
+  Kasual: 'Casual',
   Strategi: 'Strategy',
   'Pertahanan Menara': 'Tower Defense',
 };

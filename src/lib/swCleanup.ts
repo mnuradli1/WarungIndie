@@ -65,7 +65,7 @@ export function toIframeUrl(playUrl?: string): string | undefined {
   try {
     const incoming = new URLSearchParams(window.location.search);
     const forward = new URLSearchParams();
-    for (const key of ['room', 'join', 'relay']) {
+    for (const key of ['room', 'join', 'relay', 'ch_mode', 'ch_world', 'ch_diff', 'ch_mut', 'ch_time', 'ch_by']) {
       const val = incoming.get(key)?.trim();
       if (val) forward.set(key, val);
     }

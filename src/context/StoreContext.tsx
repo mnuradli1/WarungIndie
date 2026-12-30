@@ -182,6 +182,7 @@ interface StoreContextValue extends StoreState {
 const STORAGE_KEY = 'warungindie_store_v7';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
+  'rantang-goyang': { gameId: 'rantang-goyang', addedAt: '2026-12-30', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'archipelago-wild-gp': { gameId: 'archipelago-wild-gp', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'age-of-war-chronicles': { gameId: 'age-of-war-chronicles', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'age-of-war-chronicles-2d': { gameId: 'age-of-war-chronicles-2d', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },

@@ -297,6 +297,12 @@ guardEarlyFit(gh1Target);
 // 2b. Sync game standalone di folder D:\SENJUSTUDIO (Sky-Train Nomad, Archipelago Wild GP, Age of War 3D & 2D HD, dll.)
 const SENJU_STANDALONE_GAMES = [
   {
+    id: 'rantang-goyang',
+    sourceDir: 'ComicStyle',
+    singleHtml: true,
+    rewriteRootPaths: false,
+  },
+  {
     id: 'sky-train-nomad',
     sourceDir: '2D New Games',
     distSubdir: 'dist',
@@ -402,12 +408,16 @@ const senjuTargetRoot = path.resolve(projectRoot, 'public', 'games', 'senjustudi
 let senjuSynced = 0;
 for (const entry of SENJU_STANDALONE_GAMES) {
   const srcBase = path.resolve(projectRoot, '..', entry.sourceDir);
-  const srcRoot = path.join(srcBase, entry.distSubdir);
+  const srcRoot = entry.singleHtml ? srcBase : path.join(srcBase, entry.distSubdir);
   if (!fs.existsSync(path.join(srcRoot, 'index.html'))) continue;
   const destDir = path.join(senjuTargetRoot, entry.id);
   fs.rmSync(destDir, { recursive: true, force: true });
   fs.mkdirSync(destDir, { recursive: true });
-  copyRecursive(srcRoot, destDir, 0);
+  if (entry.singleHtml) {
+    copyFileSafe(path.join(srcRoot, 'index.html'), path.join(destDir, 'index.html'));
+  } else {
+    copyRecursive(srcRoot, destDir, 0);
+  }
   // Ikut salin aset baru di public/assets/ (mis. model .glb yg baru disimpan setelah vite build terakhir)
   const srcPublicAssets = path.join(srcBase, 'public', 'assets');
   if (fs.existsSync(srcPublicAssets)) {

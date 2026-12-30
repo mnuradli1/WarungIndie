@@ -606,14 +606,11 @@ global.LingkaranSet=global.NightStage.create({build(env){
   const wall=k.bulb(null,0,106,21,0xff9759,15200,247);
   const edge=k.bulb(null,129,113,-26,0x719fc4,14700,275);
   const darken=k.veil(.74);
-  let fire,props;
+  let fire,props,warmed=false;
   return {scene:k.scene,render(d,f){
     if(!fire){
       pendapa(k,mat);
       props=offerings(k,mat,d.points);fire=shrine(k,mat,d.points);
-      // Include the hidden visitor in the opening batch. Otherwise the
-      // first flash of its face can stall input halfway through a gesture.
-      env.renderer.compile(k.scene,k.camera);
     }
     const flash=f.lowFlash?0:d.flash;
     const lit=d.wicks.filter(w=>w.burning).length/3;
@@ -626,6 +623,27 @@ global.LingkaranSet=global.NightStage.create({build(env){
     masks(d,f);fire(d,f);props(d,f);ghost(d,f);hands(d,f);leaves(d,f);
     ink.tex.image=d.marks;ink.tex.needsUpdate=true;
     darken(clamp(d.dark,0,.86),0,d.panic);
+    if(!warmed){
+      // compile() alone still left 87 buffers for the first raised hand.
+      // Exercise the real opaque, skinned and alpha-tested paths once
+      // behind a one-pixel scissor, before any turn has been dealt.
+      // The dummy contains no portrait or card. The public pass clears it.
+      const renderer=env.renderer,scissor=renderer.getScissor(new k.T.Vector4());
+      const hadScissor=renderer.getScissorTest();
+      const swatch=document.createElement('canvas');
+      swatch.width=96;swatch.height=124;
+      swatch.getContext('2d').fillRect(0,0,96,124);
+      ghost({t:0,visitor:{x:120,y:102,size:92,alpha:.92,portrait:swatch,
+        t:0,ward:.1,reach:.36,target:null}},f);
+      renderer.setScissor(0,0,1,1);
+      renderer.setScissorTest(true);
+      try{k.show()}finally{
+        renderer.setScissor(scissor);
+        renderer.setScissorTest(hadScissor);
+        ghost(d,f);
+      }
+      warmed=true;
+    }
     k.show();
   }};
 }});

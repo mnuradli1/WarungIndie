@@ -154,9 +154,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Aksi 2D, Balap & Strategi Gratis di Browser (Senju Studio)',
     heading: 'Aksi, balap & strategi di browser',
     description:
-      'Mainkan game non-horor karya Senju Studio langsung di browser: bangun kereta langit HD di Sky-Train Nomad, pacu satwa Nusantara di Archipelago Wild GP, hingga perang lintas 6 zaman di Age of War: Chronicles (3D & 2D HD).',
-    shortLabel: 'Balap & Strategi',
-    customMatch: (g) => g.genres.some((gn) => /Balap|Strategi|Pertahanan Menara/i.test(gn)),
+      'Mainkan game non-horor karya Senju Studio langsung di browser: seimbangkan rantang di Rantang Goyang!, bangun kereta langit HD di Sky-Train Nomad, pacu satwa Nusantara di Archipelago Wild GP, hingga perang lintas 6 zaman di Age of War: Chronicles (3D & 2D HD).',
+    shortLabel: 'Arkade, Balap & Strategi',
+    customMatch: (g) => g.genres.some((gn) => /Balap|Strategi|Pertahanan Menara|Arkade/i.test(gn)),
   },
   {
     slug: 'indonesian-browser-horror-games',
@@ -164,7 +164,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Best Free Indonesian Indie Browser Games (No Download)',
     heading: 'Free Indonesian Indie Games in Your Browser',
     description:
-      'Play 44 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 2D HD sky-train action-survival, 3D WebGL2 horror & Antologi Malam 02:00 3D, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
+      'Play 45 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 2D motion-comic arcade Rantang Goyang!, 2D HD sky-train action-survival, 3D WebGL2 horror & Antologi Malam 02:00 3D, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
     shortLabel: 'English Catalog',
     lang: 'en',
     customMatch: () => true,

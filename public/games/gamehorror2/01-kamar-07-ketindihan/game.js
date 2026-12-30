@@ -1624,6 +1624,110 @@
     };window.Saksi.start(s);
   }
 
+  // Two depressions, one bed. Rina's sister used to leave half of it
+  // untouched. A second night remembers the last successful escape.
+  function newMattress(){
+    return {count:0,active:false,side:1,lean:1,depth:0,elapsed:0,left:0,
+      away:0,listen:0,listenCount:0,clear:0,failed:0,echo:false,
+      habit:meta.lastBed==='listen'?'listen':meta.lastBed==='turn'?'turn':'',last:0};
+  }
+  function bedCue(text,cue){
+    const b=state.bed;
+    if(b.cue===cue&&state.captionText===text)return;
+    b.cue=cue;showCaption(text,10);
+  }
+  function bedRelease(how){
+    const b=state.bed;
+    b.active=false;
+    elRoomCaption.classList.remove('on-mattress');
+    btnPanLeft.classList.remove('free-side');btnPanRight.classList.remove('free-side');
+    if(how==='listen'){
+      b.listenCount++;
+      state.focused=true;
+      showCaption('“Sini, Rin. Bagianmu masih hangat.” Suara Laras, persis di bawah telinga.',3.2);
+      pushChatMessage({thread:'grup',sender:'Rina (06)',text:b.listenCount===1?
+        'kamu dengar juga? dulu aku sama laras tidur gantian. cuma dia yg manggil aku begitu.':
+        'aku baru cek. di kasurku ada bekas kepalamu. di sisimu ada aku, ya?'});
+    }else if(how==='turn'){
+      b.clear++;
+      state.battery=Math.min(100,state.battery+5);
+      showCaption('Aku bisa gerak. Di lipatan sprei ada baterai cadangan. +5%',3);
+      pushChatMessage({thread:'grup',sender:'Rina (06)',text:b.clear===1?
+        'di lipatan itu laras suka nyimpen baterai buat lampu baca. kok kamu tau?':
+        'dulu dia selalu geser ke tepi biar aku kebagian tempat. sempit ya kasurnya?'});
+    }else{
+      b.failed++;state.focused=false;
+      state.bpm=Math.min(162,state.bpm+26);
+      state.maxBpm=Math.max(state.bpm,state.maxBpm);
+      state.battery=Math.max(2,state.battery-4);
+      showCaption('Ada tangan merogoh sakuku. Daya turun 4%. Tadi harusnya aku menoleh ke sisi kosong.',3.7);
+    }
+    state.nextThreatIn=Math.max(state.nextThreatIn,3.9);
+    if(how){
+      b.last=-b.side;b.habit=how;meta.lastBed=how;saveMeta(meta);
+    }
+    AudioEng.playSprings(b.side,true);
+  }
+  function mattressTick(dt){
+    const b=state.bed;
+    if(!b)return false;
+    const slot=(state.plus?[[17,39],[76,102],[126,140]]:[[20,39],[79,102]])[b.count];
+    if(!b.active){
+      b.depth=Math.max(0,b.depth-dt*1.91);
+      if(!slot||state.gameMin<slot[0])return false;
+      if(state.gameMin>slot[1]){b.count++;return false;}
+      if(state.view!=='room'||state.threat||state.callActive||state.fold.active||state.fold.amount>.1||
+         state.eyesClosed||state.waking.active||state.holdingBolt||state.flashAmt>.01)return false;
+      b.active=true;b.count++;b.elapsed=0;b.away=0;b.listen=0;b.cue='';
+      b.echo=b.habit==='listen'&&(b.count>1||state.plus);
+      b.follow=b.habit==='turn'&&(b.count>1||state.plus);
+      b.time=window.Malam?.easy?8.6:state.hard||state.nightmare?5.8:7.2;
+      b.left=b.time;b.moveAt=b.follow?1.36:0;b.turned=false;
+      b.side=Math.abs(state.pan-.5)>.17?Math.sign(state.pan-.5):
+        state.watch.weights.door>state.watch.weights.window?1:-1;
+      b.lean=b.side;state.phantom=null;
+      state.focused=false;state.quietTime=0;
+      elRoomCaption.classList.add('on-mattress');
+      AudioEng.playSprings(b.side,false);vibrate([35,115,19]);
+    }
+    b.elapsed+=dt;b.left=Math.max(0,b.time-b.elapsed);
+    const room=state.view==='room';
+    if(b.moveAt&&!b.turned&&b.elapsed>=b.moveAt){
+      b.turned=true;b.side*=-1;b.away=0;
+      AudioEng.playSprings(b.side,false);vibrate([27,82,35]);
+    }
+    const still=reducedMotion.matches||window.NightOptions?.still||window.NightOptions?.gentle;
+    b.lean=still?b.side:lerp(b.lean,b.side,Math.min(1,dt*11));
+    const ready=b.elapsed>(b.follow?1.6:.72);
+    const free=(state.pan-.5)*b.side<-.205;
+    b.away=room&&ready&&free&&!state.eyesClosed?b.away+dt:Math.max(0,b.away-dt*2);
+    if(room&&state.eyesClosed){
+      const before=b.listen;
+      b.listen+=dt;
+      if(before<1.48&&b.listen>=1.48){AudioEng.playSprings(-b.side,true);vibrate([22,80,22]);}
+    }else if(b.echo&&b.listen>=1.48&&room){bedRelease('listen');return false;}
+    else b.listen=0;
+    const progress=clamp(Math.max(b.away/1.05,b.listen/(b.echo?1.48:2.32)),0,1);
+    b.depth=(still?.89:smoothstep(0,.91,b.elapsed)*(.92+.056*Math.sin(b.elapsed*4.9)))*(1-.39*progress);
+    if(b.away>=1.05||(!b.echo&&b.listen>=2.32)||b.left<=0){
+      bedRelease(b.away>=1.05?'turn':!b.echo&&b.listen>=2.32?'listen':'');
+      return false;
+    }
+    const side=b.side<0?'kiri':'kanan',turn=b.side>0?'KIRI':'KANAN';
+    const cue=b.follow&&!b.turned?'Jahitan bergeser. Dia meniru gerakku…':
+      (b.turned?'Pindah ke '+side+'! ':'Kasur ambles di '+side+'. ')+
+      (free?'Tetap menoleh ke '+turn+'.':'Toleh ke '+turn+' atau tahan PEJAM.');
+    if(room)bedCue(cue,b.side);
+    elRoomCaption.style.setProperty('--load',Math.round(progress*100)+'%');
+    elRoomCaption.style.setProperty('--left',Math.ceil(b.left/b.time*100)+'%');
+    btnPanLeft.classList.toggle('free-side',ready&&b.side>0);
+    btnPanRight.classList.toggle('free-side',ready&&b.side<0);
+    state.bpm=lerp(state.bpm,80+24*b.depth,dt*1.7);
+    state.maxBpm=Math.max(state.maxBpm,state.bpm);AudioEng.setHeartbeatBpm(state.bpm);
+    syncHud(currentZone(state.pan));
+    return true;
+  }
+
   function learnGaze(dt,zone){
     var w=state.watch;
     var fade=1-dt*.067;

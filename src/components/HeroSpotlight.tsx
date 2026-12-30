@@ -17,6 +17,7 @@ import { webpImg } from '../lib/thumb';
 import { GameLink } from './GameLink';
 
 const SPOTLIGHT_IDS = [
+  'rantang-goyang',
   'age-of-war-chronicles-2d',
   'age-of-war-chronicles',
   'archipelago-wild-gp',

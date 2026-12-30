@@ -1118,6 +1118,16 @@
     // escape footfalls, including wet boots. Deliberate shouts still carry.
     if (pack?.run>0 && (noiseType==='puddle'||noiseType==='step')) return;
 
+    // Boots heard during the answer update only its last known location.
+    const tread=player.tread;
+    if (tread?.duet) {
+      if(noiseType==='step'||noiseType==='puddle'){
+        tread.duet.targetX=nx;tread.duet.targetY=ny;
+        return;
+      }
+      if(noiseType==='pebble')tread.fooled++;
+      breakTread(tread,true);
+    }
     var isDecoy = (noiseType === 'pebble');
     // A soft sound on the other side of the wall can make him check the
     // next room. It does not give him the same fix as an open doorway.
@@ -1282,6 +1292,91 @@
   // Quiet hand-clap: short reveal, low hunter draw radius!
   // Once he learns the loud pulse, the hunter answers with a metallic imitation.
   // The bad bearing always leads to where he was heard, never to an arbitrary wall.
+
+  // Sektor IV. The surveyor wears his father's boots. On hearing two or three
+  // consecutive steps the hunter repeats *that* tread, at its recorded pace.
+  // A stopped breath leaves him listening to his own answer. No live target
+  // coordinates are supplied to the renderer, and a wall muffles the answer.
+  function resetTread(){
+    player.tread={trail:[],count:0,right:false,duet:null,rest:0,quiet:0,learned:0,
+      broken:0,fooled:0,missed:0,lesson:0,side:0,firstPipe:false,firstStop:false};
+  }
+  function footfall(surface){
+    const b=player.tread;
+    if(!b||b.duet||b.rest>0||player.muster.active||pack?.t||pack?.run)return;
+    const trail=b.trail,last=trail[trail.length-1];
+    if(last&&elapsedSec-last.at>.95)trail.length=0;
+    b.right=!b.right;
+    trail.push({x:player.x,y:player.y,a:player.angle,side:b.right?1:-1,surface,at:elapsedSec});
+    if(trail.length>3)trail.shift();
+    const dist=Math.hypot(predator.x-player.x,predator.y-player.y);
+    const muted=!hasLineOfSight(predator.x,predator.y,player.x,player.y);
+    const dangerous=predator.state==='HUNT'||dist<134;
+    if(predator.graceTimer>0||predator.inhale||predator.scentLost||dist<43||
+        dist>(muted?138:surface==='KAIN'?139:247)||trail.length<(dangerous?2:3))return;
+    const span=window.Malam?.easy&&!hardMode?1.73:hardMode?1.03:1.34;
+    const gap=Math.min(.68,Math.max(.24,elapsedSec-last.at));
+    // An audible source is a snapshot. The second heel stays at that point
+    // even if a stone or a shout interrupts the listening animation.
+    b.duet={x:predator.x,y:predator.y,at:0,span,gap,frame:0,hold:0,muted,
+      answer:trail.slice(-2),targetX:player.x,targetY:player.y};
+    b.learned++;
+    b.trail=[];
+    predator.windup=0;
+    predator.angle=Math.atan2(player.y-predator.y,player.x-predator.x);
+    setWhisper(b.learned===1?'Ada yang meniru sepatumu. Lepas arah, tahan DIAM!':'Derap ganda. Berhenti. Tahan DIAM!', 'alert',span+.3);
+    window.BunkerAudio?.vibrate([15,64,15],'light');
+  }
+  function breakTread(b,lost){
+    b.duet=null;
+    b.rest=lost?6:hardMode?13:9;
+    b.trail=[];
+  }
+  function answerTread(dt){
+    const b=player.tread;
+    if(!b)return false;
+    b.rest=Math.max(0,b.rest-dt);
+    b.quiet=Math.max(0,b.quiet-dt);
+    const e=b.duet;
+    if(!e)return false;
+    // A throw lures him away. Other deliberate noises remain dangerous.
+    if(player.muster.active||pack?.t||pack?.run){breakTread(b,false);return false;}
+    e.at+=dt;
+    if(e.frame<2&&e.at>e.frame*e.gap){
+      const match=e.answer[e.frame++];
+      window.BunkerAudio?.playBorrowedStep?.(match.surface,match.side,getStereoPan(e.x,e.y),e.muted);
+      // Only a real reflected sound can draw his outline.
+      if(!e.muted&&Math.hypot(player.x-e.x,player.y-e.y)<185){
+        emitWave(e.x,e.y,61,156,16,'predator',.46);
+        spawnEchoApparition(e.x,e.y,predator.angle,.46,false);
+        echoApparitions[echoApparitions.length-1].turn=predator.angle+match.side*.52;
+      }
+    }
+    e.hold=player.sneaking&&!player.moving?e.hold+dt:0;
+    if(e.frame===2&&e.hold>=.23){
+      b.broken++;
+      breakTread(b,false);
+      // The silence after the second tread buys a short, real escape.
+      b.quiet=hardMode?1.05:window.Malam?.easy?2.1:1.56;
+      predator.state='SEARCH';predator.path=[];predator.searchTimer=b.quiet+.25;
+      predator.scentLost=b.quiet;predator.sniffRest=b.quiet+.24;
+      predator.angle+=Math.PI*.78;
+      window.BunkerAudio?.playPredatorScrape(getStereoPan(e.x,e.y),.55,e.muted);
+      setWhisper(b.broken===1?'Ia meneruskan langkahmu sendirian. Balik arah, sekarang.':'Kau memutus iramanya. Mundur pelan.', 'good',2.4);
+      return true;
+    }
+    if(e.at<e.span)return true;
+    b.missed++;
+    breakTread(b,true);
+    // Disclose the last audible point only. A stationary, unbraced player
+    // who already moved away is not magically tracked through walls.
+    notifyPredatorNoise(e.targetX,e.targetY,358,3,
+      'Ia hafal irama sepatumu. Kau masih di sana saat cakarnya menyusul.','tread');
+    if(predator.state==='HUNT')player.lastNoiseType='tread';
+    setWhisper('Derapnya menyusul. Belok atau lempar BATU!', 'alert',2.3);
+    return false;
+  }
+
   function falseReturn(force) {
     if(player.keys>=3||lineCount>=2||player.mimic||!nearestKey())return;
     var learned=player.loudHabit>=(player.plus?1:2);
@@ -1311,7 +1406,7 @@
     }
   }
   window.Malam?.dialogueWhen?.(()=>gameState==='playing'&&!chapter?.active&&
-    !player.muster?.active&&!player.dive?.flood&&!player.mimic&&!player.echoReply&&
+    !player.muster?.active&&!player.dive?.flood&&!player.tread?.duet&&!player.mimic&&!player.echoReply&&
     !player.sneaking&&player.metalPing<=0&&player.sonarCd<=0&&player.clapCd<=0&&
     !pebblesFlying.length&&predator.state==='PATROL'&&!predator.inhale&&
     (predator.x-player.x)**2+(predator.y-player.y)**2>240*240);
@@ -1635,6 +1730,10 @@
       if(p.age+dt>=.4)window.BunkerAudio?.playIronGroan(getStereoPan(p.x+p.dx,p.y+p.dy),.24);
     }
     p.age+=dt;
+    if(p.age>=.4&&player.tread&&!player.tread.firstPipe){
+      player.tread.firstPipe=true;
+      if(!player.tread.duet&&!predator.inhale)setWhisper('Geser layar mengikuti tetes hijau. Lepas DIAM untuk isi napas. Busur merah itu pemburu.', 'good',4.4);
+    }
     if(p.age>2.5)player.pipe=null;
   }
   function triggerClapQuiet() {
@@ -1858,7 +1957,7 @@
   // Mirror the hunter's actual sensing states under the player's thumb.
   // The lung meter below remains independent, including during recovery.
   function updateBreathCue() {
-    var cue = player.gaspedCooldown > 0 ? '' : pack?.run>0&&pack.run<=1.1 ? (player.sneaking?'hold':'brace') : predator.inhale > 0
+    var cue = player.gaspedCooldown > 0 ? '' : pack?.run>0&&pack.run<=1.1 ? (player.sneaking?'hold':'brace') : (predator.inhale > 0 || player.tread?.duet)
       ? (player.sneaking && !player.moving ? 'hold' : 'wait')
       : predator.scentLost > 0 && predator.state === 'SEARCH' ? 'back' : '';
     if ((btnSneak.dataset.sniff || '') !== cue) {
@@ -2241,6 +2340,7 @@
   function setupRun() {
     window.Malam?.begin();
     chapter.reset();
+    resetTread();
     pack=window.Malam?.easy&&!hardMode?{ready:true,t:0,loose:0,run:0,side:1}:null;
     restoreStoneButton();
     player.dive={air:100,seal:false,phase:0,flood:false,pulse:0,warning:false,vents:0,
@@ -2365,7 +2465,7 @@
     setGameplayHudVisible(true);
 
     document.title = 'GEMA [0/3] — Sektor IV';
-    setWhisper(player.plus?'Uji tiap kunci. Dekati, tekan TEPUK, lalu ambil.':'Tekan GEMA untuk mencari kunci. Dua denting? Periksa dengan TEPUK. Mungkin dia meniru.',null,6);
+    setWhisper(player.plus?'Uji tiap kunci. Dekati, tekan TEPUK, lalu ambil.':'Cari 3 kunci. Tahan DIAM, ketuk TEPUK dengan jari lain. Tunggu panah PIPA.',null,6);
 
     // Gentle starting echo so the player immediately sees the damp 1942 concrete around them
     emitWave(player.x, player.y, 188, 215, 86, 'clap', 0.95);
@@ -2475,6 +2575,7 @@
     if (player.moving && travelled>.03) {
       player.stepTimer -= dt;
       if (player.stepTimer <= 0) {
+        footfall(player.sneaking?'KAIN':inPuddle?'AIR':footing());
         if (player.sneaking) {
           player.stepTimer = 0.68;
           emitWave(player.x, player.y, 44, 130, 18, 'step', 0.42);
@@ -2551,7 +2652,9 @@
           notifyPredatorNoise(EXIT_GATE.x, EXIT_GATE.y, 340, 2, 'gerbang baja berderit. ia menunggu di pintu keluar.', 'gate');
         } else {
           document.title = 'GEMA [' + player.keys + '/3] — Sektor IV';
-          setWhisper('kunci ' + player.keys + '/3. ' + (muffled ? 'kau meredam bunyinya di telapak tangan.' : 'besi berdenting! tahan napas saat mengambil kunci berikutnya.'), muffled ? 'good' : 'alert', 3.6);
+          if(!player.tread?.duet)setWhisper('Kunci ' + player.keys + '/3. ' + (muffled ?
+            (player.keys===1?'Di gagangnya ada bekas las Bapak. Air mulai naik.':'Tak ada bunyi. Tapi di ujung lorong sepatu Bapak masih jalan.') :
+            'Besi berdenting! Tahan DIAM saat memungut kunci berikutnya.'), muffled ? 'good' : 'alert', 4.2);
         }
       }
     }
@@ -2730,6 +2833,7 @@
     if (predator.vocalCooldown > 0) predator.vocalCooldown -= dt;
     if (predator.echoAlertFlash > 0) predator.echoAlertFlash = Math.max(0, predator.echoAlertFlash - dt * 0.7);
 
+    if(answerTread(dt))return;
     var distToPlayer = Math.hypot(predator.x - player.x, predator.y - player.y);
     var pan = getStereoPan(predator.x, predator.y);
     var sp = getSpatialCoords(predator.x, predator.y);
@@ -3295,7 +3399,7 @@
     var dSafe = Math.max(1, dist);
     var nx = dx / dSafe;
     var ny = dy / dSafe;
-    var pulse = 0.72 + 0.28 * Math.sin(elapsedSec * (5 + tension * 9));
+    var pulse = window.NightOptions?.still||window.NightOptions?.lowFlash ? .93 : .86+.14*Math.sin(elapsedSec*(4+tension*5));
     var radarStrength = dist < 340 ? Math.pow(Math.max(0, 1 - dist / 340), 1.35) * pulse : 0;
 
     radarLeft.style.opacity = (nx < -0.18 ? Math.min(1, -nx * radarStrength * 1.35) : 0).toFixed(3);
@@ -3319,6 +3423,9 @@
     }else if(pack?.run>0){
       hudText(hudBearing,pack.run<=1.1?'TAHAN NAPAS':'LARI '+escapeBearing()+' '+(Math.ceil(pack.run*10)/10).toFixed(1)+' dtk');
       tone='silent';
+    }else if(player.tread?.duet){
+      hudText(hudBearing,player.moving?'BERHENTI • TAHAN':player.sneaking?'TETAP DIAM':'DIAM • TAHAN');
+      tone='danger';
     }else if(predator.inhale>0){
       hudText(hudBearing, player.moving?'BERHENTI • TAHAN':
         player.sneaking?'TETAP DIAM':'DIAM • TAHAN');
@@ -3494,6 +3601,7 @@
     goCause.textContent = player.lastNoiseReason || 'cakar dingin menyambar lehermu dari balik gelap.';
 
     var tipMap = {
+      tread: 'Ada dua derap menyusul. Lepas arah dan tahan DIAM sampai terdengar gesekan. Mundur saat ia menoleh.',
       strap: 'saat cakarnya menyangkut tas, tombol batu berubah jadi LEPAS. ketuk sekali lalu lari ke tikungan.',
       flood:'Tepuk pelan untuk mencari gelembung. Tunggu SERAP, lalu tepuk lagi. Pompa mengakhiri banjir.',
       sonar: 'gema keras menariknya ke titik tempatmu berdiri. pakai tepuk pelan untuk mengintip lorong, atau segera bergeser setelah berteriak.',
@@ -3579,6 +3687,15 @@
       vicDesc.textContent+=notesList.some(note=>note.id==='n1'&&note.collected)?
         ' Di lembar 1942 tertulis, “Kunci dari luar.” Bekas tekanannya masih baru di kertas yang paling bawah.':
         ' Di balik catatan ekspedisi 2019 ada foto gerbang. Yang memegang tiga kunci di situ ternyata kamu.';
+    }
+    if(player.tread?.broken){
+      vicDesc.textContent+=player.tread.broken>1?
+        ' Sepatu Bapak kau lepas di tangga terakhir. Dari bawah, dua tumitnya masih beradu. Kali ini kau tahu kapan harus diam.':
+        ' Di atas, kau menemukan sandal kanan Bapak. Sebelah kirinya masih berjalan di bawah tanah.';
+    }else if(player.tread?.missed){
+      vicDesc.textContent+=' Kau berhenti di jalan setapak. Bunyi sepatumu terus naik ke rumah.';
+    }else if(player.tread?.fooled){
+      vicDesc.textContent+=' Di kantongmu ada batu terakhir. Dua kali ia mengetuk sendiri.';
     }
     if(player.dive?.vents)vicDesc.textContent+=' Setiap kali bernapas kau mendengar '+player.dive.vents+' gelembung pecah di dalam dada.';
     vicDesc.textContent+=chapter.result;
@@ -4377,7 +4494,9 @@
     stick.dx = 0;
     stick.dy = 0;
 
-    if (wasTap && gameState === 'playing') {
+    // Releasing the movement finger on the sniff beat is a stop, not
+    // a second clap. The dedicated TEPUK control still works deliberately.
+    if (wasTap && gameState === 'playing' && !predator.inhale && !player.tread?.duet) {
       triggerClapQuiet();
     }
   }
@@ -4437,6 +4556,7 @@
 
   btnSneak.addEventListener('pointerdown', function (e) {
     e.preventDefault();
+    if(sneakHeldBtn||gameState!=='playing'||chapter.active)return;
     sneakHeldBtn = true;
     sneakPointerId = e.pointerId;
     try { btnSneak.setPointerCapture(e.pointerId); } catch (err) {}

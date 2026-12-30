@@ -49,6 +49,7 @@
     { match: 'gameshorror3/hitung', id: 'hitung', storage: 'hitung.v1' },
     { match: 'gameshorror3/genggam', id: 'genggam' },
     { match: 'gameshorror3/8-detik', id: '8-detik', storage: '8detik.v1' },
+    { match: 'senjustudio/rantang-goyang', id: 'rantang-goyang' },
     { match: 'senjustudio/sky-train-nomad', id: 'sky-train-nomad', storage: 'stn_save_v1' },
     { match: 'senjustudio/archipelago-wild-gp', id: 'archipelago-wild-gp', storage: 'archipelago_wild_gp_save_v1' },
     { match: 'senjustudio/age-of-war-chronicles-2d', id: 'age-of-war-chronicles-2d', storage: 'aow_chronicles_record_v1' },
