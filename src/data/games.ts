@@ -104,10 +104,10 @@ export const GAMES: Game[] = [
     deviceOptimization: 'mobile',
     bothDevices: true,
     deviceNote: 'PC: ← / → atau A / D untuk lawan oleng, lalu Spasi / ↑ / W saat slow-mo untuk pantulkan rantang dengan lutut. HP: ketuk sisi menyala & usap ke atas',
-    coverImage: '/art/rantang-goyang.jpg',
+    coverImage: '/art/rantang-goyang-v2.jpg',
     screenshots: [
       {
-        src: '/art/rantang-goyang.jpg',
+        src: '/art/rantang-goyang-v2.jpg',
         caption: 'Key Art V2 Misi Kondangan — Aksi penyelamatan slow-motion memantulkan rantang dengan lutut menuju tenda Hajatan Pak RT!',
         badge: 'KEY ART V2',
       },
