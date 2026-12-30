@@ -272,6 +272,8 @@
     }
   ];
 
+  var depthStage = window.MeteranStage?.(DOORS, LORE_SCRAPS);
+
   // ==========================================================================
   // GAME STATE
   // ==========================================================================
@@ -2125,7 +2127,8 @@
       st.timer -= dt;
 
       // Check if player shines flashlight directly at Kamar 05 doorway peek
-      var lookingAtDoor = relD > 0.2 && relD < 2.6 && state.torchOn && !state.crouched && state.aimX < 0.52;
+      var lookingAtDoor = relD > 0.2 && relD < 2.6 && state.torchOn && !state.crouched &&
+        (state.aimX - 0.5) * state.facing < 0.02;
       if (lookingAtDoor) {
         if (!st.glareTime) window.WarungIndieSDK?.achieve?.('kosan-met-shadow');
         st.glareTime += dt;
@@ -3406,11 +3409,13 @@
   // ==========================================================================
   function render() {
     if (state.phase === 'scare') {
+      depthStage?.hide();
       var prog = clamp(1 - state.scareTimer / 0.92, 0, 1);
       HA.drawLungingScare(ctx, VW, VH, state.scareArchetype, prog);
       return;
     }
 
+    if (depthStage?.present(canvas, state)) return;
     var emissiveBoxes = [];
     renderCorridorScene(emissiveBoxes);
 

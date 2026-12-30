@@ -262,7 +262,7 @@ const escort17 = (() => {
   };
   let route, leg;
   const tag=$("beckon17");
-  let turn,tagUntil=0;
+  let turn,tagUntil=0,foundUntil=0,foundX=0,foundZ=0;
   function offsetToHer(){
     const a=Math.atan2(p.x-state.x,p.z-state.z)-yaw;
     return Math.atan2(Math.sin(a),Math.cos(a));
@@ -275,6 +275,9 @@ const escort17 = (() => {
     const q=run?.route;
     if(mode!=="play"||q!==route||leg!==q.step||tag.hidden)return;
     turn={route:q, yaw, pitch, age:0};
+    // Her walking lane and the next clear turn can fall on opposite
+    // edges of a narrow view. Let the player take that turn after looking.
+    foundUntil=state.age+3.2;foundX=p.x;foundZ=p.z;
     return true;
   }
   tag.onclick=find;
@@ -298,11 +301,13 @@ const escort17 = (() => {
     // Keep the target under a finger during the first step back into
     // frame. Tapping the tag or reaching the viewer always takes priority.
     const latched=!tag.hidden && state.age<tagUntil;
+    const following=state.age<foundUntil && Math.hypot(foundX-p.x,foundZ-p.z)<3.6 &&
+      Math.abs(offsetToHer())<2.17;
     const outside=latched || !framed(tag.hidden ? .94 : .76);
     const visible=q.mode==="campaign" && q.chapter===0 && q.step===1 &&
       route===q && q.step===leg && !hidden && !death && !inRide() && field17.cam<0 &&
       (run.pin==="main"||run.pin==="route") &&
-      state.age>.27 && !negative17.visible() && outside && !turn && !state.ahead && distance(p,state)>1.21 &&
+      state.age>.27 && !negative17.visible() && !following && outside && !turn && !state.ahead && distance(p,state)>1.21 &&
       distance(p,missionStop())>3.6;
     const wasOpen=!tag.hidden;
     hideElement17(tag,!visible);
@@ -323,7 +328,7 @@ const escort17 = (() => {
   }
   function sync(q) {
     if (route !== q || leg !== q.step) {
-      turn=null;tagUntil=0;
+      turn=null;tagUntil=foundUntil=0;
       route = q;
       leg = q.step;
       const floor = leg === 2 ? fence : 0;

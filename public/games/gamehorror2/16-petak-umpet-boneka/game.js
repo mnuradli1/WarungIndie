@@ -17,7 +17,7 @@
   var REAL_SECONDS_FULL_NIGHT = 210; // 3.5 real minutes
 
   // --------------------------------------------------------------------------
-  // 5 CONNECTED DARK INDONESIAN HOUSE ROOMS
+  // 6 CONNECTED DARK INDONESIAN HOUSE ROOMS
   //          loteng (0,-1)
   //           /       \
   // kamar (-1,0) — tamu (0,0) — dapur (1,0)
@@ -2844,9 +2844,10 @@
   }
 
   function render() {
-    if(state.phase==='lining')return;
+    if(state.phase==='lining'){global.RumahNingsih?.hide();return;}
     // 1. 3-Frame Lunging Jumpscare directly on display canvas!
     if (state.phase === 'scare') {
+      global.RumahNingsih?.hide();
       var prog = 1 - clamp(state.scareTimer / state.scareDuration, 0, 1);
       if (HA && HA.drawLungingScare) {
         HA.drawLungingScare(ctx, W, H, 'boneka', prog,state.scareStyle);
@@ -2859,7 +2860,12 @@
 
     var isTitle = (state.phase === 'start');
     var room = isTitle ? ROOMS.tamu : ROOMS[state.playerRoom];
+    var near=!isTitle&&(state.doll.inRoom||isAdjacent(room.id,state.doll.room));
+    if(global.RumahNingsih?.present(elCanvas,{s:state,room:room,near:near},isTitle?15:0))return;
+    drawFlatRoom(room,isTitle);
+  }
 
+  function drawFlatRoom(room,isTitle) {
     // 2. Render full room scene into offscreen sceneCanvas (sctx)
     sctx.clearRect(0, 0, W, H);
     drawRoomArchitecture(room, isTitle);
@@ -2905,10 +2911,26 @@
       sctx.restore();
     }
 
-    // 3. Start veil live doll sitting motionless on the living room floor beside CRT TV!
+    // 3. The same three threads that reveal her wrist motions during play.
     if (isTitle) {
-      var titleFrame = (Math.sin(state.t * 1.1) > 0.92) ? 1 : 0;
-      drawDollEntity(122, 236, 0.88, titleFrame, 0.96, false);
+      var still=reducedMotion.matches||global.NightOptions?.still;
+      var t=still?0:state.t, beat=Math.floor(t*6)/6;
+      var x=139+Math.sin(t*1.14)*2.4,y=179+Math.sin(t*2.28)*1.1,scale=1.69;
+      sctx.save();
+      var dye=sctx.createLinearGradient(0,45,0,240);
+      dye.addColorStop(0,'rgba(142,34,42,.05)');
+      dye.addColorStop(.65,'rgba(201,50,48,.8)');
+      dye.addColorStop(1,'rgba(164,41,40,.83)');
+      sctx.strokeStyle=dye;sctx.lineWidth=1.12;
+      for(var side=-1;side<=1;side++){
+        var hand=dollWrist(side,0,0,beat);
+        var end=x+side*hand.x*scale;
+        sctx.beginPath();sctx.moveTo(139+side*74,0);
+        sctx.quadraticCurveTo(end+side*14+Math.sin(t*1.7+side)*2,123,end,y+(side?hand.y:-19)*scale);
+        sctx.stroke();
+      }
+      sctx.restore();
+      drawDollEntity(x,y,scale,Math.sin(beat*1.1)>.92?1:0,.99,false);
     } else {
       // Coarse salt item pickup
       drawSaltItem(room);
@@ -3030,10 +3052,10 @@
     if (HA && HA.renderNightPass) {
       var isTamu = (room.id === 'tamu');
       var beamX = isTitle
-        ? 92 + Math.sin(state.t * 0.7) * 6
+        ? 127 + Math.sin(t * 0.7) * 6
         : W * 0.5 + state.aimX * 68 + Math.sin(state.t * 1.1) * 4;
       var beamY = isTitle
-        ? 202 + Math.cos(state.t * 0.9) * 4
+        ? 181 + Math.cos(t * 0.9) * 4
         : H * 0.48 + state.aimY * 48 + Math.cos(state.t * 0.9) * 3;
 
       var emissive = null;
@@ -3430,6 +3452,9 @@
   // MAIN RAF LOOP
   // --------------------------------------------------------------------------
   updateStartMeta();
+  // Present the actual low-power scene before the first throttled frame,
+  // including while the browser is preparing a WebGL context.
+  drawFlatRoom(ROOMS.tamu,true);
   var lastTime = performance.now();
 
   function frame(now) {

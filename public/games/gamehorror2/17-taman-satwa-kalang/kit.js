@@ -220,6 +220,7 @@ function pack() {
       Math.ceil(b.cell) +
       "% battery</b><br>"+note+"</p>"+(need?"":"<p>Flares distract hunters and ground mutants for 9 seconds. Stay out of their path. When hiding in a locker, hold your breath to lose pursuers faster.</p>")+"<p>" +
       [
+        run.stats.bara===1?"Bara · One rescue from a street hunter":run.stats.bara===2?"Bara · Rescue used":"",
         hasPass ? "Gate card" : "",
         evidence ? "Archive 017" : "",
         run.labKey ? "Lab key" : "",

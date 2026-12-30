@@ -1647,8 +1647,20 @@
 
     var sx = ((clientX - rect.left) / rect.width) * W;
     var sy = ((clientY - rect.top) / rect.height) * H;
+    if (global.KeretaSet?.live && !state.past) {
+      var p = global.RitualWorks.framePoint(rect,clientX,clientY,H);
+      var camera = coachCamera();
+      // Intersect the view ray with the glass even mid-rise from a crouch.
+      var tilt=.143*state.duckBlend;
+      var z=550,along=(p.y-H*.5)/(z*camera.zoom),sine=Math.sin(tilt),cosine=Math.cos(tilt);
+      sy=H*.5+z*(sine+along*cosine)/(cosine-along*sine)-camera.camY/camera.zoom+111*state.duckBlend;
+      sx=W*.5+(p.x-W*.5)/(camera.zoom*(cosine-along*sine))-camera.swayX;
+      // The extra visible carriage doors are outside the three evidence bays.
+      if (sx+state.panX < -22 || sx+state.panX > W+22) return;
+    }
     if (state.identity) {
-      if (sy>=84 && sy<215) chooseManifest(Math.min(2,Math.max(0,Math.floor(sx/80))));
+      var slot=global.KeretaSet?.live?Math.round((sx+state.panX-W*.5)/86)+1:Math.floor(sx/80);
+      if (sy>=84 && sy<215) chooseManifest(Math.min(2,Math.max(0,slot)));
       return;
     }
     if (state.past) {
@@ -2576,8 +2588,65 @@
   }
 
   // ==================== 240x380 ARTISANAL CARRIAGE RENDERER ====================
+  function coachCamera() {
+    var still=global.NightOptions?.still || trainMotion.matches;
+    var swayX=still?0:Math.sin(state.swayPhase)*1.4*state.trainSpeed;
+    var swayY=still?0:Math.abs(Math.sin(state.swayPhase*2))*state.trainSpeed;
+    return {swayX:swayX,swayY:swayY,camY:state.duckBlend*54+swayY*.5,
+      zoom:1+(still?0:state.reflectBlend*.06)};
+  }
+
+  function renderCoin(g,camOffsetX,emissiveBoxes){
+    var coin=state.coinMark;
+    if(coin && !coin.spotted && state.reflectMode && state.tunnelState==='open' && state.anomalies.includes(coin)){
+      var cx=SEATS[coin.seatIndex].x;
+      g.save();
+      g.translate(cx,117);
+      g.fillStyle='#261908';g.fillRect(-4,-8,8,21);
+      g.fillStyle='#a46c2f';g.strokeStyle='#ffe3a2';g.lineWidth=1.5;
+      g.beginPath();g.arc(0,0,9,0,Math.PI*2);g.fill();g.stroke();
+      g.fillStyle='#34200e';g.fillRect(-2,-2,4,4);
+      g.fillStyle='#ffdb8c';g.fillRect(-5,-6,6,1);g.fillRect(3,4,2,1);
+      g.restore();
+      emissiveBoxes.push({x:cx+camOffsetX-10,y:107,w:20,h:20,boost:.85});
+    }
+  }
+
+  function displayCoach(){
+    if (!global.KeretaSet?.available) return false;
+    var camera=coachCamera(),swayY=camera.swayY;
+    var showInk=!!state.tapPulse || (state.carriage!==1 &&
+      (state.footprintSeatIndex>=0 || state.anomalies.some(a=>a.spotted)));
+    return global.KeretaSet.present(dom['train-canvas'], {
+      s:state,pan:state.panX-camera.swayX,cy:camera.camY/camera.zoom,zoom:camera.zoom,
+      active:hasActiveEntity(),showInk:showInk,
+      archetype:ANOMALY_INFO[state.anomalies[0]?.type]?.archetype || 'shadow',
+      windowGlass:function(g) {
+        for(var i=0;i<3;i++)renderWindowAndReflection(g,SEATS[i],state.passengers[i],i,swayY);
+        renderCoin(g,0,[]);
+      },
+      windshield:function(g){
+        renderLocomotiveOffscreen(g,camera.swayX,swayY,[],true);
+      },
+      ink:function(g){
+        if(state.carriage!==1){
+          if(state.footprintSeatIndex>=0)renderWetFootprints(g,state.footprintSeatIndex);
+          renderSpottedMarkers(g,0,[]);
+        }
+        var p=state.tapPulse;
+        if(p){
+          g.strokeStyle=p.ok?'#ff484e':'#94d8c4';g.globalAlpha=p.t/.72;g.lineWidth=1.5;
+          g.beginPath();g.arc(p.x+22+state.panX,p.y,6+(1-p.t/.72)*18,0,Math.PI*2);g.stroke();
+        }
+      }
+    });
+  }
+
   function renderFrame() {
     if (!ctx || !offCtx) return;
+    if(state.past || state.scarePhase==='lunge' || state.scarePhase==='beat' || state.jumpscareFlash>.15)
+      global.KeretaSet?.hide();
+    else if(displayCoach())return;
     if (state.past) return drawHistory(ctx);
 
     // 3-frame lunging jumpscare overrides canvas cleanly
@@ -2630,19 +2699,7 @@
       offCtx.save();
       offCtx.translate(camOffsetX, 0);
       renderPassengerCarriageOffscreen(offCtx, swayX, swayY, camOffsetX, emissiveBoxes);
-      var coin=state.coinMark;
-      if(coin && !coin.spotted && state.reflectMode && state.tunnelState==='open' && state.anomalies.includes(coin)){
-        var cx=SEATS[coin.seatIndex].x;
-        offCtx.save();
-        offCtx.translate(cx,117);
-        offCtx.fillStyle='#261908';offCtx.fillRect(-4,-8,8,21);
-        offCtx.fillStyle='#a46c2f';offCtx.strokeStyle='#ffe3a2';offCtx.lineWidth=1.5;
-        offCtx.beginPath();offCtx.arc(0,0,9,0,Math.PI*2);offCtx.fill();offCtx.stroke();
-        offCtx.fillStyle='#34200e';offCtx.fillRect(-2,-2,4,4);
-        offCtx.fillStyle='#ffdb8c';offCtx.fillRect(-5,-6,6,1);offCtx.fillRect(3,4,2,1);
-        offCtx.restore();
-        emissiveBoxes.push({x:cx+camOffsetX-10,y:107,w:20,h:20,boost:.85});
-      }
+      renderCoin(offCtx,camOffsetX,emissiveBoxes);
       offCtx.restore();
     }
 
@@ -3783,13 +3840,23 @@
       g.arc(fx, st.y, 11, 0, Math.PI * 2);
       g.fill();
 
-      g.fillStyle = 'rgba(6, 10, 12, 0.94)';
-      g.beginPath();
-      g.ellipse(fx, st.y, 4, 7.5, st.side * 0.15, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = 'rgba(155, 215, 208, 0.52)';
-      g.lineWidth = 1;
-      g.stroke();
+        // Rounded heel, offset instep and five separate wet toe marks.
+        g.save();
+        g.translate(fx,st.y);
+        g.rotate(st.side*.15);
+        g.scale(st.side,1);
+        g.fillStyle='rgba(5,10,13,.96)';
+        g.strokeStyle='rgba(156,222,212,.70)';
+        g.lineWidth=.8;
+        g.beginPath();
+        g.moveTo(-3,-4);g.bezierCurveTo(-3,-8,5,-7,4,-2);
+        g.bezierCurveTo(4,2,2,4,3,6);g.bezierCurveTo(2,10,-4,8,-3,5);
+        g.bezierCurveTo(0,1,-3,-1,-3,-4);g.fill();g.stroke();
+        for(var toe=0;toe<5;toe++){
+          var r=1.14-.11*toe;
+          g.beginPath();g.ellipse(-3+toe*1.76,-8+toe*toe*.16,r,r*1.32,0,0,6.29);g.fill();g.stroke();
+        }
+        g.restore();
     }
   }
 
@@ -3802,7 +3869,7 @@
       var my = 148;
       if (a.type === 'cursed_led') { mx = 142; my = 49; }
       else if (a.type === 'inverted_strap') { mx = 42 + a.strapIndex * 50; my = 48; }
-      else if (a.type === 'wet_footprints') { my = 282; }
+      else if (a.type === 'wet_footprints') { mx=142+(mx-142)*.76;my=280; }
 
       var pulse = 0.65 + 0.35 * Math.sin(state.time * 8);
       g.save();
@@ -3822,7 +3889,7 @@
   }
 
   // ==================== LOKOMOTIF (GERBONG 01) 240x380 ====================
-  function renderLocomotiveOffscreen(g, swayX, swayY, emissiveBoxes) {
+  function renderLocomotiveOffscreen(g, swayX, swayY, emissiveBoxes, glassOnly) {
     if (textures.steel) g.drawImage(textures.steel, -20, 0, W + 40, H);
     else { g.fillStyle = '#141a1d'; g.fillRect(0, 0, W, H); }
     g.fillStyle = 'rgba(10, 16, 18, 0.56)';
@@ -3919,6 +3986,7 @@
 
     g.restore();
 
+    if(glassOnly)return;
     // Windshield steel frame & center stanchion
     g.strokeStyle = '#2c393e';
     g.lineWidth = 3;

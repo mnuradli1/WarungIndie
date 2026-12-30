@@ -42,6 +42,18 @@ export default {
           { headers: CORS_HEADERS }
         );
       }
+      if (stripped === '/api/leaderboard' || stripped === '/leaderboard') {
+        const stub = env.PVP_ROOM_3D.getByName('__GLOBAL_LEADERBOARD__');
+        const forwardUrl = new URL(request.url);
+        forwardUrl.searchParams.set('doKind', 'leaderboard');
+        return stub.fetch(new Request(forwardUrl.toString(), request));
+      }
+      if (stripped === '/quickmatch') {
+        const stub = env.PVP_ROOM_3D.getByName('__GLOBAL_MATCHMAKER__');
+        const forwardUrl = new URL(request.url);
+        forwardUrl.searchParams.set('doKind', 'quickmatch');
+        return stub.fetch(new Request(forwardUrl.toString(), request));
+      }
       if (stripped === '/ws' || stripped.startsWith('/room/')) {
         const rawCode = stripped.startsWith('/room/')
           ? stripped.slice('/room/'.length).split('/')[0]
@@ -60,7 +72,13 @@ export default {
           ok: true,
           service: 'warungindie-pvp',
           game: 'age-of-war-3d',
-          endpoints: ['/api/aow-pvp/health', '/api/aow-pvp/create', '/api/aow-pvp/ws?room=AOW-XXXX'],
+          endpoints: [
+            '/api/aow-pvp/health',
+            '/api/aow-pvp/create',
+            '/api/aow-pvp/quickmatch',
+            '/api/aow-pvp/ws?room=AOW-XXXX',
+            '/api/aow-pvp/api/leaderboard',
+          ],
         },
         { headers: CORS_HEADERS }
       );

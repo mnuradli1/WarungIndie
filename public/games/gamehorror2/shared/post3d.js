@@ -77,8 +77,11 @@
     '    col += sampleSoftBloom(uv, texel) * uBloom;',
     '  }',
 
-    '  // Deep cinematic horror S-curve contrast & cool obsidian shadow tint',
+    '  // The render target holds linear light. Lift wet asphalt and cloth',
+    '  // before contrast so practical lights can stay below clipping.',
     '  col = max(col, vec3(0.0));',
+    '  col = pow(col * 1.12, vec3(0.69));',
+    '  col *= (0.98 + 0.16 / (1.0 + col));',
     '  col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), uContrast);',
     '  col += vec3(0.003, 0.006, 0.009) * (1.0 - clamp(dot(col, vec3(0.333)), 0.0, 1.0));',
 
@@ -86,7 +89,7 @@
     '  col += vec3(0.75, 0.86, 1.0) * uFlash * 0.28;',
 
     '  // Heavy optical lens vignette + subtle crimson dread rim',
-    '  float vig = smoothstep(0.95, 0.24, dist * (1.05 + uVignette * 0.45));',
+    '  float vig = 1.0 - smoothstep(0.24, 0.95, dist * (1.05 + uVignette * 0.45));',
     '  col *= mix(1.0 - uVignette * 0.78, 1.0, vig);',
     '  float dreadRim = smoothstep(0.32, 0.78, dist) * uDread;',
     '  col = mix(col, col * vec3(1.18, 0.62, 0.62) + vec3(0.14, 0.012, 0.018), dreadRim * 0.52);',
@@ -144,7 +147,7 @@
       return null;
     }
 
-    var szVec = new T.Vector2();
+    var szVec = new T.Vector2(), firstSetup = null;
 
     function render(scene, camera, params) {
       params = params || {};
@@ -162,17 +165,34 @@
       if (params.vignette != null) mat.uniforms.uVignette.value = params.vignette;
       if (params.grain != null) mat.uniforms.uGrain.value = params.grain;
       mat.uniforms.uChroma.value = params.chroma != null ? params.chroma : 0.002;
-      mat.uniforms.uDread.value = params.dread || 0;
-      mat.uniforms.uFlash.value = params.flash || 0;
+      const dim = global.NightOptions?.dim || global.NightOptions?.gentle;
+      mat.uniforms.uDread.value = (params.dread || 0) * (dim ? .44 : 1);
+      mat.uniforms.uFlash.value = Math.min(params.flash || 0, dim ? .07 : .78);
+      if(dim) {
+        mat.uniforms.uGrain.value *= .5;
+        mat.uniforms.uChroma.value = 0;
+        mat.uniforms.uBloom.value *= .58;
+      }
       if (params.contrast != null) mat.uniforms.uContrast.value = params.contrast;
 
       renderer.setRenderTarget(rt);
-      renderer.render(scene, camera);
-      renderer.setRenderTarget(null);
+      try {
+        // Off-screen materials need the same light list and output color
+        // space here as during play. Preparing against the canvas misses both.
+        if(firstSetup){renderer.compile(firstSetup,camera,scene);firstSetup=null;}
+        renderer.render(scene, camera);
+      } finally {
+        renderer.setRenderTarget(null);
+      }
       renderer.render(postScene, postCam);
     }
 
-    return { render: render };
+    function dispose() {
+      rt.dispose();
+      postScene.children[0].geometry.dispose();
+      mat.dispose();
+    }
+    return {render: render, dispose: dispose, prepare:function(object){firstSetup=object;}};
   }
 
   global.Post3D = { create: create };

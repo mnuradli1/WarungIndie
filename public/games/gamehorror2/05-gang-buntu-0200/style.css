@@ -1346,8 +1346,18 @@ html, body {
   font-weight: 700;
   letter-spacing: 1px;
 }
-.control-deck .tac-sub {
-  display: none;
+.control-deck .tac-sub {display:none}
+.control-deck #btn-walk {overflow:visible;position:relative}
+.control-deck #walk-sub:not(:empty) {
+  position:absolute;display:block;bottom:0;right:50%;transform:translate(41%,75%);
+  width:max-content;max-width:none;padding:2px 6px;pointer-events:none;
+  font:500 clamp(10px,2.85vw,12px)/1.15 system-ui,sans-serif;
+  color:#eafff5;background:#061611e8;border-bottom:1px solid #6bd79c80;
+  white-space:nowrap;border-radius:3px;letter-spacing:0;
+}
+.control-deck .tac-walk[data-warning] #walk-sub {background:#491f1ce8;color:#ffebbe;border-color:#ffca8d}
+@media(max-height:700px){
+  .control-deck #walk-sub:not(:empty) {transform:translate(38%,57%);font-size:10px}
 }
 .tac-torch.active {
   border-color: rgba(245, 198, 108, 0.78);
@@ -1539,4 +1549,45 @@ html, body {
   #route-fork small{font-size:11px}
   #hud-top .hud-vitals{min-width:0}
   #hud-top .hud-meta-row{gap:5px}
+}
+
+/* The HD back plate owns the width. Keep the document, input region and
+   centre line in one coordinate system as the viewport rotates. */
+@media (min-height:541px) {
+  html[data-night-stage=live] #phone-shell {max-width:none;border:0}
+  html[data-night-stage=live] :is(.end-inner,.ending-inner) {max-width:460px}
+  html[data-night-stage=live] #stage-wrap::after {opacity:.36}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #malam-dialogue:not([hidden]),
+  html[data-night-stage=live] #malam-note:not([hidden]) {
+    left:50%!important;top:max(63px,env(safe-area-inset-top))!important;
+    transform:translateX(-50%)!important;max-width:min(485px,58vw)!important;
+    text-shadow:0 2px 7px #020203;padding:7px 13px;
+    font-size:clamp(14px,1.84dvh,17px);line-height:1.42;
+  }
+  html[data-night-stage=live] #screen-start .start-bottom {max-width:420px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-center {max-width:520px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-title {font-size:clamp(32px,6.3dvh,58px)}
+  html[data-night-stage=live] #hud-top {padding-inline:clamp(18px,3vw,46px);padding-top:max(16px,env(safe-area-inset-top))}
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  html[data-night-stage=live] #stage-wrap > canvas:first-child {left:0;width:var(--land-scene);object-fit:fill}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #control-deck {padding:0 clamp(24px,4vw,64px) max(24px,env(safe-area-inset-bottom))}
+  html[data-night-stage=live] #alley-caption {left:50%;right:auto;transform:translateX(-50%);width:min(560px,65vw);bottom:max(110px,12dvh);font-size:17px}
+  html[data-night-stage=live] #screen-start {background:linear-gradient(0deg,#020305df,transparent 70%,#090b10a1)}
+  html[data-night-stage=live] :is(#route-fork,#alley-resident) {max-width:390px}
+}
+
+@media (min-height:541px), (max-aspect-ratio:4/3) {
+  #alley-resident {top:auto;bottom:calc(116px + env(safe-area-inset-bottom,0px));max-height:36dvh;overflow:auto}
+}
+@media (max-height:690px) and (max-aspect-ratio:4/3) {
+  #alley-resident {bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  body #stage-wrap #alley-resident {left:calc((100% + var(--land-scene))/2);top:auto;bottom:84px;transform:translateX(-50%);width:calc(100% - var(--land-scene) - 14px);max-height:calc(100dvh - max(106px,25dvh) - 84px);overflow:auto}
+  #alley-resident #resident-voice {font-size:12px;line-height:1.25}
 }

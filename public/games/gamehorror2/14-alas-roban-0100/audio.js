@@ -38,6 +38,7 @@
   var tireSrc = null;
   var tireBP = null;
   var tireGain = null;
+  var brakeBP = null, brakeGain = null;
 
   var gravelSrc = null;
   var gravelBP = null;
@@ -330,6 +331,12 @@
     tireBP.connect(tireGain);
     tireGain.connect(ambBedGain);
     tireSrc.start(now);
+    // A narrow resonant scrape shares the tyre bed. No oscillator or
+    // buffer is created by a brake press, even with a damaged rotor.
+    brakeBP=ctx.createBiquadFilter();brakeBP.type='bandpass';
+    brakeBP.frequency.value=1827;brakeBP.Q.value=14;
+    brakeGain=ctx.createGain();brakeGain.gain.value=0;
+    tireSrc.connect(brakeBP);brakeBP.connect(brakeGain);brakeGain.connect(ambBedGain);
 
     // 4. Shoulder gravel crunch (modulated when car drifts onto road edge)
     gravelSrc = ctx.createBufferSource();
@@ -379,11 +386,11 @@
     engOsc1 = engOsc2 = engRattleSrc = rainRoofSrc = rainGlassSrc = tireSrc = gravelSrc = droneOsc = null;
     engLP = engGain = engRattleBP = engRattleGain = null;
     rainRoofBP = rainRoofGain = rainGlassHP = rainGlassGain = null;
-    tireBP = tireGain = gravelBP = gravelGain = droneGain = null;
+    tireBP = tireGain = brakeBP = brakeGain = gravelBP = gravelGain = droneGain = null;
     if (pro) pro.setInfrasound(0);
   }
 
-  function updateDrive(speed01, rainLevel, tension, stalled, shoulderAmt) {
+  function updateDrive(speed01, rainLevel, tension, stalled, shoulderAmt, low, tirePulse, braking, brakeHeat) {
     if (pro && pro.mix) pro.mix.quiet(stalled || speed01 < 0.02);
     currentTension = clamp(tension || 0, 0, 1);
     currentStalled = !!stalled;
@@ -391,24 +398,32 @@
     var now = ctx.currentTime;
     var spd = clamp(speed01 || 0, 0, 1.3);
     var sh = clamp(shoulderAmt || 0, 0, 1);
+    var pulse = clamp(tirePulse || 0,0,1);
+    var load = braking ? .71 : 1;
 
     if (engOsc1 && engOsc2 && engGain && engLP) {
       if (stalled) {
         engGain.gain.setTargetAtTime(0.0001, now, 0.07);
         if (engRattleGain) engRattleGain.gain.setTargetAtTime(0.0001, now, 0.07);
       } else {
-        var baseHz = 36 + spd * 33;
+        var baseHz = 32 + spd * (low ? 70 : 37) + .83*Math.sin(now*9.4)*(1-spd);
         engOsc1.frequency.setTargetAtTime(baseHz, now, 0.12);
         engOsc2.frequency.setTargetAtTime(baseHz * 2.01, now, 0.12);
-        engLP.frequency.setTargetAtTime(135 + spd * 115, now, 0.12);
-        engGain.gain.setTargetAtTime(0.07 + spd * 0.045, now, 0.12);
-        if (engRattleGain) engRattleGain.gain.setTargetAtTime(0.015 + spd * 0.02, now, 0.12);
+        engLP.frequency.setTargetAtTime(128 + spd * (low ? 198 : 122)*load, now, 0.12);
+        engGain.gain.setTargetAtTime((0.037 + spd * (low ? .093 : .078))*load, now, 0.12);
+        if (engRattleGain) engRattleGain.gain.setTargetAtTime(0.012 + spd * 0.023 + pulse*.071, now, pulse?.009:.041);
       }
     }
 
     if (tireGain && tireBP) {
-      tireGain.gain.setTargetAtTime(0.006 + spd * 0.072, now, 0.15);
-      tireBP.frequency.setTargetAtTime(340 + spd * 380, now, 0.15);
+      tireGain.gain.setTargetAtTime(stalled?.0001:spd*.078+pulse*.073, now, pulse?.014:.063);
+      tireBP.frequency.setTargetAtTime(340 + spd*380 - pulse*385, now, pulse?.018:.071);
+    }
+    if(brakeGain && brakeBP) {
+      var rub = !stalled && braking && spd>.03;
+      var hot=clamp((brakeHeat||0)*.01,0,1);
+      brakeGain.gain.setTargetAtTime(rub?(.031+.087*hot)*Math.min(1,spd*1.52):.0001,now,rub?.064:.034);
+      if(rub)brakeBP.frequency.setTargetAtTime(1330+spd*457+hot*957+19*Math.sin(now*19),now,.048);
     }
 
     if (gravelGain) {
@@ -745,10 +760,92 @@
     }
   }
 
-  function playBackseatBreath(intensity) {
+  // Damp fabric travelling across vinyl, buckle rebound and the hiss of the
+  // old winch share one noise buffer. Keep each transient off the voice bus.
+  function friction(start, length, f0, f1, level, q, panA, panB, attack) {
+    var src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),env=ctx.createGain();
+    src.buffer=noiseBuf;
+    bp.type='bandpass';bp.Q.value=q;
+    bp.frequency.setValueAtTime(f0,start);
+    bp.frequency.exponentialRampToValueAtTime(f1,start+length);
+    env.gain.setValueAtTime(.0001,start);
+    env.gain.exponentialRampToValueAtTime(level,start+attack);
+    env.gain.exponentialRampToValueAtTime(.0001,start+length);
+    src.connect(bp);bp.connect(env);
+    if(ctx.createStereoPanner){
+      var pan=ctx.createStereoPanner();
+      pan.pan.setValueAtTime(panA,start);
+      pan.pan.linearRampToValueAtTime(panB,start+length*.76);
+      env.connect(pan);pan.connect(masterGain);
+    }else env.connect(masterGain);
+    src.start(start,Math.random()*.75);src.stop(start+length+.02);
+  }
+
+  function clockTick(seconds){
+    if(muted||paused||!driveActive||!noiseBuf||!ctx||!masterGain)return;
+    const now=ctx.currentTime, stress=1-Math.min(1,seconds/10);
+    friction(now,.051,seconds%2?2780:2270,1220,.097+stress*.06,7,.44,.44,.001);
+    friction(now+.018,.084,854,427,.046+stress*.025,10,.43,.43,.002);
+    if(seconds<=3)friction(now+.165,.071,1880,1110,.107,7,.45,.44,.001);
+  }
+
+  function playSeatDrag(from,to){
+    if(!ensureAudio()||muted||paused||!noiseBuf)return;
+    var a=(from-1)*.77,b=(to-1)*.77,t=ctx.currentTime;
+    friction(t,.57,520,185,.28,2.5,a,b,.17);
+    friction(t+.095,.43,2070,960,.092,1.4,a,b,.12);
+    friction(t+.31,.21,441,614,.16,6,b,b,.031);
+    friction(t+.432,.23,239,106,.43,1.4,b,b,.009);
+    friction(t+.47,.19,1520,1460,.084,10,b,b,.0018);
+  }
+
+  function playWorkshop(what,level){
+    if(!ensureAudio()||muted||paused||!noiseBuf)return;
+    var t=ctx.currentTime;
+    if(what==='gear'){
+      friction(t,.127,417,170,.26,2,-.26,-.25,.008);
+      friction(t+.081,.16,level?845:613,203,.23,4,-.26,-.2,.002);
+      friction(t+.164,.097,2751,955,.108,5,-.3,-.27,.003);
+    }else if(what==='approach'){
+      // One shoe drags. The steps grow nearer as the silhouette does.
+      var progress=clamp(level/8,0,1),hard=level%2;
+      var pan=(1-progress)*.57+(hard?.092:-.085),vol=.122+progress*progress*.34;
+      if(!hard)friction(t,.27,1501,757,vol*.18,1,pan+.14,pan,.044);
+      friction(t,.215,173,82,vol,2,pan,pan,.011);
+      friction(t+.045,.26,1117,435,vol*.37,1.82,pan,pan-.084,.013);
+    }else if(what==='glass'){
+      for(var j=0;j<2;j++){
+        var beat=t+j*.178;
+        friction(beat,.134,340,218,.224,3,-.45,-.44,.007);
+        friction(beat+.004,.16,2171,1851,.184,13,-.44,-.43,.002);
+      }
+    }else if(what==='pump'){
+      friction(t,.18,760,460,.29,4,-.41,-.41,.006);
+      friction(t+.08,.94,920,1820,.065,1,-.32,-.32,.16);
+      for(var i=0;i<5;i++)friction(t+.09+i*.112,.21,134+i*8,340+i*13,.37,4,-.38,-.36,.027);
+    }else if(what==='log'){
+      friction(t,.28,1450,3930,.093,1.3,-.12,.34,.068);
+      friction(t+.12,.2,3300,750,.12,.72,.34,.45,.042);
+    }else if(what==='slip'){
+      friction(t,.57,2140,272,.34,7,.31,-.67,.015);
+      friction(t+.21,.33,365,85,.64,1,-.67,-.67,.008);
+    }else{
+      var pitch=1+(level||0)*.14;
+      var clicks=what==='pull'?6:what==='fix'?4:1;
+      for(var n=0;n<clicks;n++){
+        var at=t+n*(what==='pull'?.064:.116);
+        friction(at,.054,2520*pitch,2280*pitch,.21,7,.33,.3,.002);
+        friction(at+.006,.12,500*pitch,211*pitch,.31,2,.3,.33,.006);
+      }
+      if(what==='pull')friction(t,.65,320*pitch,688*pitch,.23,9,.55,.17,.23);
+      friction(t+clicks*.065,.19,1143,1116,.11,14,.31,.31,.004);
+    }
+  }
+
+  function playBackseatBreath(intensity,seat) {
     if (!ensureAudio() || muted) return;
     if (pro) {
-      var side = (Math.random() - 0.5) * 0.42;
+      var side = seat == null ? (Math.random() - 0.5) * 0.42 : (seat-1)*.76;
       pro.playVocalHorror('whisper_close', side, 0.1, 0.85, intensity || 0.88);
     }
   }
@@ -867,6 +964,9 @@
     playPotholeHit: playPotholeHit,
     playRoadsideGamelan: playRoadsideGamelan,
     playVacuumSilence: playVacuumSilence,
+    clockTick: clockTick,
+    playSeatDrag: playSeatDrag,
+    playWorkshop: playWorkshop,
     playBackseatBreath: playBackseatBreath,
     playKuntilanakLaugh: playKuntilanakLaugh,
     playBackseatGroan: playBackseatGroan,

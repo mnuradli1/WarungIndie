@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
-<body>
+<body class="night-wide">
   <div id="phone-shell" class="phone-shell">
 
     <!-- ==================== FULL-BLEED LIVE BEDROOM STAGE ==================== -->
@@ -114,7 +114,7 @@
         </div>
 
         <!-- Realistic Black Anodized Smartphone Top-Edge Peeking from Bottom -->
-        <button id="switch-hp" class="phone-grab-bar" type="button">
+        <button id="switch-hp" class="phone-grab-bar" type="button" aria-keyshortcuts="H" title="Buka HP (H)">
           <span class="phone-edge-hw" aria-hidden="true">
             <span class="grab-pill"></span>
             <span class="phone-cam"></span>
@@ -203,7 +203,7 @@
       </div>
 
       <!-- Physical Android Home-Pill to Lower Phone -->
-      <button id="switch-kamar" class="phone-lower-bar" type="button">
+      <button id="switch-kamar" class="phone-lower-bar" type="button" aria-keyshortcuts="H" title="Lihat kamar (H)">
         <span class="grab-label">TURUNKAN HP</span>
         <span id="dot-kamar" class="grab-danger" hidden></span>
         <span class="grab-pill"></span>
@@ -347,6 +347,10 @@
   <script src="../shared/patrol.js" defer></script>
   <script src="../shared/audio/cast1.js" defer></script>
   <script src="../shared/events.js" data-title="01" defer></script>
+  <script src="../shared/vendor/three.min.js" defer></script>
+  <script src="../shared/night-stage.js" defer></script>
+  <script src="../shared/interior.js" defer></script>
+  <script src="scene3d.js" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

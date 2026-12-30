@@ -304,6 +304,7 @@ let ground = new T.Mesh(
 ground.rotation.x = -pi / 2;
 ground.position.z = -103;
 scene.add(ground);
+// @yield-park
 const iron = 0x201f20,
   bark = 0x282123,
   leaf = 0x182c29,
@@ -417,6 +418,7 @@ const names = [
   "REPTILES",
   "GIRAFFE",
 ];
+// @yield-park
 for (let id = 0; id < 9; id++) {
   let x = (id % 3) * 40 - 40,
     z = Math.floor(id / 3) * 40 - 40;
@@ -471,6 +473,7 @@ for (let id = 0; id < 9; id++) {
   }
   buildPen(id, x, z);
 }
+// @yield-park
 expandPark();
 for (let x of roads)
   for (let z of lanes) {
@@ -550,10 +553,15 @@ for (let n of nodes) {
       );
   }
 }
+// @yield-park
 annex();
+// @yield-park
 buildExpansion();
+// @yield-park
 buildFrontier();
+// @yield-park
 buildDetail();
+// @yield-park
 const scenery = [],
   staticLit = new T.MeshLambertMaterial(),
   staticUnlit = new T.MeshBasicMaterial();

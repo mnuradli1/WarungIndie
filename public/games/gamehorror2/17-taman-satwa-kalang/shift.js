@@ -334,7 +334,7 @@ function homeActions() {
 }
 window.addEventListener("pagehide", () => saveShift(true));
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
+  if (document.hidden && typeof pause==="function") {
     saveShift(true);
     pause();
   }

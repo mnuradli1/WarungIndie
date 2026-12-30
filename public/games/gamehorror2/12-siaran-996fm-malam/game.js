@@ -20,6 +20,11 @@
   var FREQ_MIN = 88.0;
   var FREQ_MAX = 108.0;
   var BASE_MAIN_FREQ = 99.6;
+  // Share one tolerance between the receiver, relay, transcript and signal
+  // drain. Decimal FM steps such as 98.8 and 99.2 can differ by > 0.4 in JS.
+  function inTune(distance, narrow) {
+    return distance <= (narrow ? 0.4 : 0.5) + 1e-8;
+  }
   var EMERGENCY_FREQ = 104.2;
   var FORBIDDEN_FREQS = [99.9, 88.8];
   var TOTAL_SHIFT_MINUTES = 270; // 00:00 -> 04:30 Subuh
@@ -74,7 +79,10 @@
 
   // Tarnished brass light inside the studio catches ridges of the hand.
   // Each joint has a bony swell and two creases where the pads fold under.
-  function drawKnockingHand(g,fist,track,still,t){
+  function drawKnockingHand(g,fist,track,still,t,joints){
+    // The studio takes the same finger positions. Leave condensation on the
+    // glass and let its articulated hand cast the silhouette in front of it.
+    if(!joints){
     var skin=g.createLinearGradient(-12,0,11,0);
     skin.addColorStop(0,'#191817');skin.addColorStop(.26,'#84705b');skin.addColorStop(.37,'#948668');
     skin.addColorStop(.54,'#665244');skin.addColorStop(.76,'#392727');skin.addColorStop(1,'#888778');
@@ -97,7 +105,7 @@
     var pad=g.createLinearGradient(-2.5,0,2.5,0);
     pad.addColorStop(0,'#2a211b');pad.addColorStop(.38,'#96876a');pad.addColorStop(.64,'#867258');pad.addColorStop(1,'#352122');
     // A local gradient follows the orientation of the bent phalanx.
-    function joint(x,y,u,v,w,nail){
+    var joint=function(x,y,u,v,w,nail){
       g.save();g.translate(x,y);g.rotate(Math.atan2(u-x,y-v));g.scale(w,Math.hypot(u-x,v-y)/9);
       g.fillStyle=pad;g.beginPath();g.moveTo(-2.35,1.5);
       g.bezierCurveTo(-1.7,-5,-2.6,-6,-2.1,-9);g.bezierCurveTo(-1.7,-12,2.1,-12,2.3,-9);
@@ -113,6 +121,7 @@
         g.fillStyle='#e0d4ada1';g.fillRect(-1.3,-10,1.8,1.6);
       }
       g.restore();
+    };
     }
     for(var finger=3;finger>=-1;finger--){
       var thumb=finger===-1;
@@ -128,6 +137,10 @@
         g.beginPath();g.moveTo(tipX,tipY);g.lineTo(tipX+1,tipY-track);g.stroke();
       }
       var width=thumb?1.18:1-finger*.055;
+      if(joints){
+        joints.push({x:root,y:thumb?5:-6,u:jointX,v:jointY,a:tipX,b:tipY,flex:flex,width:width});
+        continue;
+      }
       joint(root,thumb?5:-6,jointX,jointY,width,false);
       // As the nail turns towards the pane, the knuckle eclipses its tip.
       // Keep the bony crest visible through the foreshortened part of the arc.
@@ -459,8 +472,6 @@
       // Pointer & gyro state
       this.draggingCanvas = false;
       this.draggingSlider = false;
-      this.dragStartX = 0;
-      this.dragStartFreq = BASE_MAIN_FREQ;
       this.lastTickFreq = BASE_MAIN_FREQ;
       this.camParallaxX = 0;
       this.camParallaxY = 0;
@@ -798,19 +809,24 @@
         self._setFrequency(parseFloat(e.target.value));
       });
       slider.addEventListener('pointerdown', function (e) {
-        if (self.phase !== 'playing') return;
-        self.draggingSlider = true;
+        if (self.phase !== 'playing' || self.draggingSlider || self.draggingCanvas) {
+          e.preventDefault();
+          return;
+        }
+        self.draggingSlider = {id:e.pointerId};
         if (slider.setPointerCapture) {
           try { slider.setPointerCapture(e.pointerId); } catch (err) {}
         }
         syncSliderFromClientX(e.clientX);
       });
       slider.addEventListener('pointermove', function (e) {
-        if (!self.draggingSlider || self.phase !== 'playing') return;
+        if (self.draggingSlider?.id !== e.pointerId || self.phase !== 'playing') return;
         e.preventDefault();
         syncSliderFromClientX(e.clientX);
       });
-      var endSliderDrag = function () { self.draggingSlider = false; };
+      var endSliderDrag = function (e) {
+        if (self.draggingSlider?.id === e.pointerId) self.draggingSlider = false;
+      };
       slider.addEventListener('pointerup', endSliderDrag);
       slider.addEventListener('pointercancel', endSliderDrag);
       slider.addEventListener('lostpointercapture', endSliderDrag);
@@ -820,22 +836,34 @@
       canvas.addEventListener('pointerdown', function (e) {
         if (self.phase !== 'playing' || self.state.dispatch) return;
         e.preventDefault();
+        if (self.draggingCanvas || self.draggingSlider) return;
         if (canvas.setPointerCapture) {
           try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         }
-        self.draggingCanvas = true;
-        self.dragStartX = e.clientX;
-        self.dragStartFreq = self.state.currentFreq;
+        self.draggingCanvas = {
+          id:e.pointerId, x:e.clientX, startY:e.clientY, value:self.state.currentFreq, fine:false
+        };
       });
       canvas.addEventListener('pointermove', function (e) {
-        if (!self.draggingCanvas || self.phase !== 'playing') return;
+        var dial=self.draggingCanvas;
+        if (dial?.id !== e.pointerId || self.phase !== 'playing') return;
         e.preventDefault();
         var rect = canvas.getBoundingClientRect();
-        var deltaPx = e.clientX - self.dragStartX;
-        var mhzPerPx = (FREQ_MAX - FREQ_MIN) / Math.max(190, rect.width * 1.15);
-        self._setFrequency(self.dragStartFreq + deltaPx * mhzPerPx);
+        // Pull down to engage the vernier, then turn four times more
+        // slowly. Preserve the fraction between ticks and never jump on shift.
+        var fine = e.clientY - dial.startY >= (dial.fine ? 16 : 28);
+        var deltaPx = e.clientX - dial.x;
+        dial.x = e.clientX;
+        dial.fine = fine;
+        var scaleWidth=global.SiaranSet?.live
+          ? Math.min(rect.width,rect.height*W/H) : rect.width;
+        var mhzPerPx = (FREQ_MAX - FREQ_MIN) / Math.max(190, scaleWidth * 1.15);
+        dial.value = clamp(dial.value + deltaPx * mhzPerPx * (fine ? .25 : 1), FREQ_MIN, FREQ_MAX);
+        self._setFrequency(dial.value);
       });
-      var endCanvasDrag = function () { self.draggingCanvas = false; };
+      var endCanvasDrag = function (e) {
+        if (self.draggingCanvas?.id === e.pointerId) self.draggingCanvas = false;
+      };
       canvas.addEventListener('pointerup', endCanvasDrag);
       canvas.addEventListener('pointercancel', endCanvasDrag);
       canvas.addEventListener('lostpointercapture', endCanvasDrag);
@@ -905,9 +933,11 @@
           return;
         }
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-          self._setFrequency(self.state.currentFreq - 0.2);
+          e.preventDefault();
+          self._setFrequency(self.state.currentFreq - (e.shiftKey ? .1 : .2));
         } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-          self._setFrequency(self.state.currentFreq + 0.2);
+          e.preventDefault();
+          self._setFrequency(self.state.currentFreq + (e.shiftKey ? .1 : .2));
         } else if (e.key === 'l' || e.key === 'L') {
           if(!e.repeat)self._toggleBoothLight();
         } else if (e.key === 'b' || e.key === 'B' || e.key === 'j' || e.key === 'J') {
@@ -1461,9 +1491,10 @@
       var st = this.state, r = st.relay;
       r.time -= dt;
       var target = this._tuningTarget();
-      if (Math.abs(st.currentFreq - target) > .40001 || r.channel !== target) r.hold = 0;
+      var tuned=inTune(Math.abs(st.currentFreq - target), true);
+      if (!tuned || r.channel !== target) r.hold = 0;
       r.channel = target;
-      if (Math.abs(st.currentFreq - target) <= .40001) r.hold += dt;
+      if (tuned) r.hold += dt;
       if (r.time <= 0 || (r.connected && r.hold >= 1)) {
         var ok = r.time > 0 && target === r.answer;
         st.relay = null;
@@ -2259,6 +2290,7 @@
           this._eruptJumpscare();
         }
       } else if (this.phase === 'scare') {
+        global.SiaranSet?.hide();
         this.state.scareTimer -= dt;
         var prog = 1 - clamp(this.state.scareTimer / 0.85, 0, 1);
         if (global.HorrorArtisanal) {
@@ -2435,9 +2467,8 @@
 
       // 4. Signal Lock & Stability
       var activeTarget = this._tuningTarget();
-      var lockTol = hard ? 0.40 : 0.50;
       var distToTarget = Math.abs(st.currentFreq - activeTarget);
-      var isLocked = distToTarget <= lockTol;
+      var isLocked = inTune(distToTarget, st.relay || hard);
       var distToHijackMain = Math.abs(st.currentFreq - st.mainTargetFreq);
 
       if (st.relay) {
@@ -2802,10 +2833,18 @@
 
     }
 
-    _renderBoothScene(dt) {
+    _renderBoothScene(dt, fallback) {
       var bctx = this.bufCtx;
       var st = this.state;
       var HA = global.HorrorArtisanal;
+      var studio=!fallback && global.SiaranSet?.available;
+      var hand=null;
+      // Keep the FM scale legible at arm's length without supersampling
+      // the original 2D night-camera path on low-power devices.
+      if(studio&&!global.Malam?.lowResolution){
+        if(!this.boothFilm)this.boothFilm=global.RitualWorks.art(W,H,null,2);
+        bctx=this.boothFilm;
+      }
       var px = Math.round(this.camParallaxX);
       var py = Math.round(this.camParallaxY);
       var progress = st.gameMinutes / TOTAL_SHIFT_MINUTES;
@@ -3195,7 +3234,9 @@
             bctx.translate(ex+dw*.5+toward*(30-windup*7),handY);
             bctx.scale(toward*(1+knock*.18),1+knock*.12);
             bctx.rotate(-.31*windup+.14*knock-.12*scrape);
-            drawKnockingHand(bctx,fist,windup?0:handY-129,stillPose,this.elapsedTime);
+            if(studio)hand={x:ex+dw*.5+toward*(30-windup*7),y:handY,
+              side:toward,windup:windup,knock:knock,scrape:scrape,hiddenFor:hiddenFor,joints:[]};
+            drawKnockingHand(bctx,fist,windup?0:handY-129,stillPose,this.elapsedTime,hand?.joints);
             bctx.restore();
           }
 
@@ -3231,6 +3272,7 @@
 
       bctx.restore();
 
+      if(!studio){
       // 4. Varnished Teak Wooden Window Frame & Mullions
       if (this.surfaces.wood) {
         bctx.drawImage(this.surfaces.wood, 0, 0, W, 6, 0, wy0 - 4, W, 6);
@@ -3326,6 +3368,7 @@
       bctx.fillStyle = '#100e0d';
       bctx.fillRect(0, 180, W, 2);
 
+      }
       // ---- UNOBSTRUCTED INSTRUMENT STRIP (Y: 185..229 — always clear even when caller ringing!) ----
       var scopeX = 10, scopeY = 185, scopeW = 160, scopeH = 25;
       bctx.fillStyle = '#070d09';
@@ -3344,7 +3387,7 @@
       // Live Waveform
       var activeTarget = this._tuningTarget();
       var dist = Math.abs(st.currentFreq - activeTarget);
-      var locked = dist <= (st.relay || this.hardMode ? .40001 : .5);
+      var locked = inTune(dist, st.relay || this.hardMode);
       var nearForbidden = Math.abs(st.currentFreq - 99.9) <= 0.12 || Math.abs(st.currentFreq - 88.8) <= 0.12;
       var onHijack = (st.hijackState === 'active' && !locked && Math.abs(st.currentFreq - st.mainTargetFreq) < 2.3) || nearForbidden;
 
@@ -3449,6 +3492,19 @@
 
       if(!this.receiverFace)this.receiverFace=receiverFace();
       bctx.drawImage(this.receiverFace,0,180,240,85);
+      if(studio) {
+        var sideLight=st.windowSide==='left'?-1:1;
+        if(global.SiaranSet.present(this.dom.canvas,{
+          s:st,film:bctx.canvas,t:this.elapsedTime,px:this.camParallaxX,py:this.camParallaxY,
+          active:signActive&&signFlicker,freq:(st.currentFreq-FREQ_MIN)/(FREQ_MAX-FREQ_MIN),
+          locked:locked,onHijack:onHijack,side:sideLight,dawn:dawnMix,hand:hand,
+          beam:st.windowState!=='idle'?44*sideLight:Math.sin(this.elapsedTime*1.4)*28,
+          panic:this.phase==='dread'?1:clamp(st.tension,0,1)
+        }))return;
+        // Rendering can fail during context loss. Finish this frame in 2D
+        // without advancing rain, radio timing or any threat a second time.
+        return this._renderBoothScene(0,true);
+      }
       var knobXs = [118, 148, 178, 208];
       for (var ki = 0; ki < knobXs.length; ki++) {
         var kx = knobXs[ki], ky = 241;
@@ -3545,12 +3601,15 @@
       meter(d.valStability,d.barStability,Math.round(st.stability),30);
       meter(d.valSanity,d.barSanity,Math.round(st.sanity),32);
 
-      if(this.lastReadout!==st.currentFreq){
+      const fine=!!this.draggingCanvas?.fine;
+      if(this.lastReadout!==st.currentFreq || this.lastFine!==fine){
         this.lastReadout=st.currentFreq;
-        d.freqReadout.innerHTML=st.currentFreq.toFixed(1)+' <small>MHz</small>';
+        this.lastFine=fine;
+        d.freqReadout.classList.toggle('fine',fine);
+        d.freqReadout.innerHTML=st.currentFreq.toFixed(1)+' <small>'+(fine?'¼×':'MHz')+'</small>';
       }
       const dist=Math.abs(st.currentFreq-this._tuningTarget());
-      const locked=dist<=(st.relay||this.hardMode ? .40001 : .5);
+      const locked=inTune(dist, st.relay || this.hardMode);
       const nearForbidden=Math.abs(st.currentFreq-99.9)<=.12||Math.abs(st.currentFreq-88.8)<=.12;
       if(nearForbidden)readout(d.signalLockTag,'TERLARANG','lock-chip hijack');
       else if(live&&!locked&&Math.abs(st.currentFreq-st.mainTargetFreq)<2.3)

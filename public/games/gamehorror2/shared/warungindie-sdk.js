@@ -163,7 +163,13 @@
       var scare=document.getElementById('scare-canvas');
       if(scare&&!scare.classList.contains('hidden')&&scare.getClientRects().length)return scare;
     }
-    return document.getElementById(name+'-canvas');
+    var scene=document.getElementById(name+'-canvas');
+    // The telephone reuses its GPU surface for both the lock screen and
+    // the private viewfinder. The wallpaper has a dedicated safe copy.
+    if(mission===3)return scene;
+    // Never pick the biggest layer. A GPU surface must be bound to the
+    // existing public view, not a puzzle, role, vote or diary.
+    return global.NightStage?.publicSurface(scene) || scene;
   }
   function currentSession(save) {
     var m=global.Malam, row=panels[mission];

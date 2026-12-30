@@ -1347,11 +1347,14 @@ function pose(e, t, viewer = g) {
   const surge = alive * ((fast ? 0.15 : heavy ? 0.093 : 0.126) * rake - 0.052 * draw + 0.034 * through);
   const list = twist * 0.043 * walk * (0.52 + 0.48 * Math.cos(a - 0.43));
   const stagger = e.flinch * (1 - e.flinch) * 4;
+  const deflectTime = e.deflection ? t - e.deflection.at : 1;
+  const rebound = deflectTime < .24
+    ? smooth01(deflectTime / .09) * smooth01((.24 - deflectTime) / .15) * alive : 0;
   const idle = e.idleWeight || 0;
   const sway = idle * Math.sin(.93 * clock + e.phase);
   const search=restlessLook(clock,e.phase,idle*(1-walk)*(1-throat)*(1-Math.max(draw,rake)));
   const aim = (1 - idle) * smooth01((4.5 - range) / 3);
-  const agony = e.flinch,
+  const agony = e.flinch * (deflectTime < .065 ? smooth01(deflectTime / .065) : 1),
     flop = e.hitSide;
   const wind = e.local === 2 ? 2.1 : e.local === 1 ? 1.55 : e.type === 4 ? 1.65 : 1.17;
   const cast = e.warning > 0 ? clamp(1 - e.warning / wind, 0, 1) : 0;
@@ -1628,6 +1631,11 @@ function pose(e, t, viewer = g) {
       b[wrist].rotation.x+=lag;
       b[wrist].rotation.z+=side*lag*.62;
       b[elbow].rotation.y-=side*.17*through*alive;
+      // A stopped strike rolls the wrist out and folds the elbow instead
+      // of tracing the full unopposed swipe across the player's body.
+      b[arm].rotation.z += side * .31 * rebound;
+      b[elbow].rotation.x -= .52 * rebound;
+      b[wrist].rotation.z += side * .44 * rebound;
     }
     if (throat && side === hand) {
       const armPose = b[arm].rotation, fore = b[elbow].rotation, palm = b[wrist].rotation;

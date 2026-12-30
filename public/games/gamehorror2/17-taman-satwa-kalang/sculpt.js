@@ -1061,13 +1061,63 @@ function chitin(rig) {
 }
 
 // Fur flows back from the muzzle along the cheeks and neck.
+// The dog can cock either ear and snap the lower teeth up behind the
+// upper canines. Only rigid pieces move. The teeth stay in their sockets.
+function houndMouth17(head) {
+  const hinge=new T.Group(),lower=new T.Group();
+  head.add(hinge);
+  hinge.name="lower jaw";hinge.position.set(0,-.236,.138);
+  hinge.add(lower);lower.position.copy(hinge.position).negate();
+  const enamel=surface(0xb99869,0x3f332a,.001);
+  mass(head,pitchMat,0,-.195,.299,.207,.181,.197);
+  mass(head,gums,0,-.173,.446,.179,.060,.134);
+  mass(lower,hideMat,0,-.402,.352,.188,.081,.235);
+  mass(lower,pitchMat,0,-.366,.375,.183,.059,.202);
+  mass(lower,gums,0,-.337,.452,.113,.038,.084);
+  for(const s of [-1,1]){
+    sinew(lower,hideMat,[[s*.12,-.24,.113],[s*.174,-.332,.3],[s*.104,-.423,.493]],[.067,.073,.04],7,7);
+    sinew(head,pitchMat,[[s*.011,-.15,.591],[s*.118,-.176,.572],[s*.19,-.172,.442],[s*.208,-.208,.297]],[.018,.03,.024,.012],8,6);
+    // A broken corner of the right fang and three incisors on each side.
+    for(let i=0;i<6;i++){
+      const canine=i===3;
+      const x=s*[.016,.048,.082,.135,.16,.163][i];
+      const z=[.57,.564,.556,.531,.462,.394][i];
+      const width=canine?.03:i<3?.014+i*.002:.021;
+      const tip=canine?(s<0?-.365:-.32):-.248-.018*Math.sin(4*i+s);
+      sinew(head,enamel,[[x,-.161,z-.022],[x*1.045,-.215,z],[x*.95,tip,z-(canine?.042:.012)]],
+        [width,width*.92,canine&&s>0?.009:.002],canine?6:4,6);
+      const u=x*(canine?.73:1),v=z-(canine?.023:.035);
+      sinew(lower,enamel,[[u,-.372,v-.018],[u,-.335,v],[u*.96,canine?-.239:-.308+.012*Math.cos(i+s),v-.012]],
+        [width*.77,width*.71,.002],canine?6:4,6);
+    }
+    // Nostrils, tear ducts and whisker roots break up the torchlight.
+    mass(head,pitchMat,s*.059,-.042,.657,.029,.022,.012,-s*.4);
+    for(let i=0;i<6;i++){
+      const x=.094+(i%3)*.039,y=-.1-.026*(i%2);
+      mass(head,pitchMat,s*x,y,.598-(x-.12)**2*3,.007,.005,.007);
+    }
+    const ear=new T.Group();head.add(ear);
+    ear.position.set(s*.224,.23,-.034);
+    ear.name=s<0?"left ear":"right ear";
+    profile(ear,mane,[
+      [-.1,.10,.09],[-.024,.14,.116],[.076,.12,.085],[.19,.086,.052],
+      [.269,.048,.029],[.365,.002,.002]
+    ],(v,a,i)=>{v[0]+=s*(.014+i*.022);v[2]-=i*i*.004},10);
+    profile(ear,hideMat,[
+      [.018,.016,.005,.102],[.058,.079,.013,.078],[.15,.055,.01,.036],[.26,.003,.003,-.03]
+    ],(v,a,i)=>v[0]+=s*(.054+i*.018),8);
+  }
+  compact(lower);
+  return hinge;
+}
 function predator(head, tiger = false) {
   const coat = tiger ? surface(0xd78241, 0x18100b) : mane,
     beard = tiger ? chalk : hideMat;
   mass(head, coat, 0, 0.012, -0.022, 0.384, 0.39, 0.449);
-  mass(head, pitchMat, 0, -0.226, 0.339, 0.218, 0.244, 0.241);
+  const hinge=tiger?null:houndMouth17(head);
+  if(tiger)mass(head, pitchMat, 0, -0.226, 0.339, 0.218, 0.244, 0.241);
   mass(head, coat, 0, -0.048, 0.267, 0.214, 0.202, 0.328);
-  mass(head, beard, 0, -0.405, 0.348, 0.203, 0.089, 0.249);
+  if(tiger)mass(head, beard, 0, -0.405, 0.348, 0.203, 0.089, 0.249);
   mass(head, vitreous, 0, -0.041, 0.598, 0.122, 0.077, 0.068);
   for (let s of [-1, 1]) {
     mass(head, beard, s * 0.122, -0.116, 0.453, 0.139, 0.106, 0.144);
@@ -1096,52 +1146,54 @@ function predator(head, tiger = false) {
       ],
       [0.044, 0.059, 0.017],
     );
-    sinew(
-      head,
-      coat,
-      [
-        [s * 0.222, 0.184, 0],
-        [s * 0.301, 0.342, -0.056],
-        [s * 0.361, tiger ? 0.421 : 0.58, -0.141],
-      ],
-      [0.166, 0.123, tiger ? 0.072 : 0.002],
-    );
-    mass(
-      head,
-      hideMat,
-      s * 0.298,
-      0.344,
-      0.018,
-      0.074,
-      0.105,
-      0.066,
-      -s * 0.36,
-    );
-    for (let i = 0; i < 8; i++) {
-      let x = s * (0.012 + i * 0.021),
-        z = 0.57 - i * i * 0.0012;
+    if(tiger){
       sinew(
         head,
-        ivory,
+        coat,
         [
-          [x, -0.162, z],
-          [x, -0.224, z + 0.007],
-          [x * 0.9, i === 6 ? -0.362 : -0.262, z - 0.018],
+          [s * 0.222, 0.184, 0],
+          [s * 0.301, 0.342, -0.056],
+          [s * 0.361, 0.421, -0.141],
         ],
-        [0.024, 0.016, 0.001],
-        7,
+        [0.166, 0.123, 0.072],
       );
-      sinew(
+      mass(
         head,
-        ivory,
-        [
-          [x, -0.379, z - 0.044],
-          [x, -0.337, z - 0.022],
-          [x * 0.99, i === 5 ? -0.256 : -0.307, z - 0.014],
-        ],
-        [0.021, 0.016, 0.001],
-        7,
+        hideMat,
+        s * 0.298,
+        0.344,
+        0.018,
+        0.074,
+        0.105,
+        0.066,
+        -s * 0.36,
       );
+      for (let i = 0; i < 8; i++) {
+        let x = s * (0.012 + i * 0.021),
+          z = 0.57 - i * i * 0.0012;
+        sinew(
+          head,
+          ivory,
+          [
+            [x, -0.162, z],
+            [x, -0.224, z + 0.007],
+            [x * 0.9, i === 6 ? -0.362 : -0.262, z - 0.018],
+          ],
+          [0.024, 0.016, 0.001],
+          7,
+        );
+        sinew(
+          head,
+          ivory,
+          [
+            [x, -0.379, z - 0.044],
+            [x, -0.337, z - 0.022],
+            [x * 0.99, i === 5 ? -0.256 : -0.307, z - 0.014],
+          ],
+          [0.021, 0.016, 0.001],
+          7,
+        );
+      }
     }
     for (let j = 0; j < 14; j++) {
       let h = between(-0.187, -0.086);
@@ -1179,4 +1231,5 @@ function predator(head, tiger = false) {
         );
   }
   compact(head);
+  return hinge;
 }

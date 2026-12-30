@@ -227,8 +227,10 @@ function* findGuide(start, goal) {
         z = node.z + dz;
       if ((best.get((x + 110) * 400 + z) ?? Infinity) <= node.cost + 2)
         continue;
-      if (walkableGuide(x, z) && walkableGuide(x - dx / 2, z - dz / 2) &&
-          clearsBoards17(node,{x,z}))
+      // Search and steering must agree on the full clearance at a lamp.
+      // A walkable grid point can still lie inside the turning margin.
+      if (walkableGuide(x,z) && walkableGuide(x-dx/2,z-dz/2) &&
+          clearsBoards17(node,{x,z}) && clearsLamps17(node,{x,z}))
         push({ x, z, cost: node.cost + 2, prev: node });
     }
   }

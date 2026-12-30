@@ -342,6 +342,27 @@
   }
 
   // Physically modeled Suster Ngesot crawl: wet palm slap (tuk) + wet cloth/skin drag on ceramic tiles (sreeek) + rusted IV caster squeak
+  // Four staggered nails on a ceramic tile, followed by a palm if she
+  // misses. The direction comes from the same wrist as the animation.
+  function playNails(pan,miss){
+    if(!isInitialized||!ctx||isMuted||isPaused||!noiseBuffer)return;
+    const room=createPanner(pan),t=ctx.currentTime;
+    room.connect(worldBus);
+    for(let i=0;i<(miss?2:4);i++){
+      const start=t+i*(miss?.043:.019),length=miss?.154:.09;
+      const src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),env=ctx.createGain();
+      src.buffer=noiseBuffer;
+      bp.type='bandpass';bp.Q.value=miss?2.1:6;
+      bp.frequency.setValueAtTime(miss?732-i*166:2800+i*295,start);
+      bp.frequency.exponentialRampToValueAtTime(miss?164:972+i*58,start+length);
+      env.gain.setValueAtTime(.0001,start);
+      env.gain.exponentialRampToValueAtTime(miss?.265:.122,start+.005);
+      env.gain.exponentialRampToValueAtTime(.0001,start+length);
+      src.connect(bp);bp.connect(env);env.connect(room);
+      src.start(start,(i+1)*.018);src.stop(start+length+.008);
+    }
+  }
+
   function playMonsterStep(pan, proximity) {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
     var prox = Math.max(0.05, Math.min(1, proximity || 0));
@@ -620,6 +641,33 @@
     osc.stop(now + 0.40);
   }
 
+  // The receiver's relay clicks in the player's ear. It must stay clear
+  // through the 360 Hz low-pass on the ward while borrowing her eyes.
+  function playLinkReady() {
+    if (!isInitialized || !ctx || isMuted || isPaused || !noiseBuffer) return;
+    const t=ctx.currentTime, contact=ctx.createBufferSource(), metal=ctx.createBiquadFilter();
+    contact.buffer=noiseBuffer;
+    metal.type='bandpass';
+    metal.frequency.value=2480;
+    metal.Q.value=1.7;
+    const click=ctx.createGain();
+    click.gain.setValueAtTime(.001,t);
+    click.gain.linearRampToValueAtTime(.19,t+.002);
+    click.gain.exponentialRampToValueAtTime(.0001,t+.033);
+    contact.connect(metal);metal.connect(click);click.connect(masterGain);
+    contact.start(t,.14,.043);
+    const pulse=ctx.createOscillator(), env=ctx.createGain();
+    pulse.type='sine';
+    pulse.frequency.setValueAtTime(1180,t+.006);
+    pulse.frequency.exponentialRampToValueAtTime(904,t+.095);
+    env.gain.setValueAtTime(.0001,t+.006);
+    env.gain.linearRampToValueAtTime(.076,t+.011);
+    env.gain.exponentialRampToValueAtTime(.0001,t+.115);
+    pulse.connect(env);env.connect(masterGain);
+    pulse.start(t+.006);pulse.stop(t+.12);
+    pulse.onended=()=>{contact.disconnect();metal.disconnect();click.disconnect();pulse.disconnect();env.disconnect()};
+  }
+
   function playFuseTick() {
     if (!isInitialized || !ctx || isMuted || isPaused) return;
     var now = ctx.currentTime;
@@ -876,6 +924,7 @@
     setAmbience: setAmbience,
     setInfrasound: setInfrasound,
     setSightJack: setSightJack,
+    playNails: playNails,
     playMonsterStep: playMonsterStep,
     playGurneySqueak: playGurneySqueak,
     playPlayerStep: playPlayerStep,
@@ -885,6 +934,7 @@
     playSpotScare: playSpotScare,
     playSightJackSelfShock: playSightJackSelfShock,
     playLinkOverload: playLinkOverload,
+    playLinkReady: playLinkReady,
     playFuseTick: playFuseTick,
     playFuseComplete: playFuseComplete,
     playHideToggle: playHideToggle,

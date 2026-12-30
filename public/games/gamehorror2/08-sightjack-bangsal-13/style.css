@@ -1326,11 +1326,31 @@ html, body {
 }
 
 #btn-sightjack.reverse-ready {
-  color:#e7fff3; border-color:#adffdb; background:#135037;
-  box-shadow:0 0 18px #7acba746;
+  /* The doctor's thumb is over this button. The scope echoes it immediately. */
+  transition:none;
+  color:#f3fff6; border-color:#adffdb; background:#135037;
+  box-shadow:inset 0 0 0 1px #79cd9c,0 0 18px #7acba746;
 }
 #btn-sightjack.reverse-ready .tac-sub { color:#fff; font-weight:bold; }
 #btn-sightjack.reverse-ready .tac-bar { background:#9df9cd; }
+#btn-sightjack.reverse-ready .tac-ico {color:#adffdb}
+#sj-overlay.release-now .sj-crosshair {
+  transition:none; opacity:1;
+  transform:translate(-50%,-50%) scale(.95);
+  filter:drop-shadow(0 1px 2px #010a07);
+}
+#sj-overlay.release-now .sj-crosshair span {
+  border-color:#adffdb; width:18px; height:18px;
+}
+#sj-overlay.release-now .sj-crosshair::after {
+  position:absolute;content:"LEPAS";top:calc(100% + 5px);left:50%;
+  transform:translateX(-50%);padding:3px 9px 2px;
+  color:#021a11;background:#adffdb;
+  font:bold 13px/1.1 var(--mono);letter-spacing:1.25px;
+}
+#sj-overlay.release-now .sj-signal,
+#sj-overlay.release-now .sj-alert-text {color:#bcffdd}
+#sj-overlay.release-now .sj-hud-bottom {border-color:#78c89f;background:#021912ed}
 
 #dispatch:not([open]){display:none}
 #dispatch::backdrop{background:#020605eb}
@@ -1567,7 +1587,13 @@ html, body {
   #sj-overlay .sj-hud-top {letter-spacing:0}
   #fuse-progress-wrap {left:calc(var(--land-scene)/2);width:calc(var(--film) - 14px);bottom:12px}
   #hud-top {padding-block:10px}
-  #hud-top .hud-room {font-size:clamp(14px,2vw,19px)}
+  #hud-top .hud-room {
+    font-size:clamp(10.5px,1.48vw,14px);line-height:1.12;
+    white-space:normal;overflow-wrap:anywhere;letter-spacing:.045em;
+    padding:2px 5px;
+  }
+  #hud-top .hud-room-row {gap:3px}
+  #hud-top .hard-badge {letter-spacing:0;font-size:8px;padding-inline:2px}
   #hud-top :is(.hud-stat,.hud-clock) {font-size:clamp(10px,1.4vw,14px)}
   #stage-wrap.sj-active {background:linear-gradient(110deg,#030406 var(--land-scene),#2c0c11,#0b0404)}
   #dispatch[open] {
@@ -1583,4 +1609,105 @@ html, body {
   #dispatch-list {grid-area:1/2/5/3;grid-template-rows:repeat(3,1fr)}
   #dispatch-go {grid-area:5/2}
   #dispatch button {min-height:44px;padding:5px}
+}
+
+/* The HD back plate owns the width. Keep the document, input region and
+   centre line in one coordinate system as the viewport rotates. */
+@media (min-height:541px) {
+  html[data-night-stage=live] #phone-shell {max-width:none;border:0}
+  html[data-night-stage=live] :is(.end-inner,.ending-inner) {max-width:460px}
+  html[data-night-stage=live] #stage-wrap::after {opacity:.36}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #malam-dialogue:not([hidden]),
+  html[data-night-stage=live] #malam-note:not([hidden]) {
+    left:50%!important;top:max(63px,env(safe-area-inset-top))!important;
+    transform:translateX(-50%)!important;max-width:min(485px,58vw)!important;
+    text-shadow:0 2px 7px #020203;padding:7px 13px;
+    font-size:clamp(14px,1.84dvh,17px);line-height:1.42;
+  }
+  html[data-night-stage=live] #screen-start .start-bottom {max-width:420px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-center {max-width:520px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-title {font-size:clamp(32px,6.3dvh,58px)}
+  html[data-night-stage=live] #hud-top {padding-inline:clamp(18px,3vw,46px);padding-top:max(16px,env(safe-area-inset-top))}
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  html[data-night-stage=live] #stage-wrap > canvas:first-child {left:0;width:var(--land-scene);object-fit:fill}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #controls-deck {max-width:550px;margin-inline:auto}
+  html[data-night-stage=live] .room-caption {max-width:480px;margin-inline:auto}
+  html[data-night-stage=live] .sj-hud-bottom {max-width:470px;margin-inline:auto}
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  html[data-night-stage=live] :is(#hide-overlay,#sj-overlay){left:0;width:var(--land-scene)}
+}
+
+/* Jaga malam, November 1998. The film returns to the same folder on pause. */
+#night-chart[hidden],#sj-record[hidden] {display:none!important}
+#stage-wrap > :is(#night-chart,#sj-record) {display:none}
+#hud-top #btn-help {position:relative}
+#hud-top #btn-help.has-print::before {
+  content:"";position:absolute;right:-3px;bottom:-3px;
+  width:10px;height:8px;border:2px solid #efdec1;border-bottom-width:4px;
+  background:#721a17;transform:rotate(9deg);box-shadow:0 2px 5px #000
+}
+#sj-record {
+  flex:none;margin:0 auto;padding:9px 10px 8px;color:#433328;
+  background:repeating-linear-gradient(86deg,#543e3112 0 1px,transparent 1px 5px),
+    linear-gradient(103deg,#aa9577,#f2e8cf 10%,#e4d8b8 88%,#bbad8f);
+  box-shadow:0 6px 14px #05020399,inset 0 0 14px #80533345;
+  font:bold 11px/1.4 monospace;font-variant-numeric:tabular-nums;
+}
+#sj-record figcaption {display:flex;justify-content:space-between;flex-wrap:wrap;margin-bottom:5px}
+#sj-record p {margin:6px 0 0;color:#732522;letter-spacing:.04em}
+#sj-print,#sj-strip {display:block;position:static;width:100%;height:auto}
+#sj-print {border:1px solid #36241c;background:#160b0a}
+#modal-help #sj-record {width:100%;max-width:300px}
+@media(min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){
+  #modal-help #sj-record {grid-column:2;grid-row:2;max-width:min(265px,78dvh);padding:5px}
+}
+@media (min-width:940px) and (min-aspect-ratio:5/4) and (min-height:560px),
+       (min-width:500px) and (min-height:280px) and (max-height:540px) and (min-aspect-ratio:4/3){
+  html[data-night-stage=live] #stage-wrap > :is(#night-chart,#sj-record) {
+    position:absolute;top:47%;display:block;width:clamp(174px,16.8vw,238px);
+    pointer-events:none;z-index:4
+  }
+  #stage-wrap > #sj-record {left:3.2%;transform:translateY(-50%) rotate(-2.5deg)}
+  #night-chart {
+    right:3.2%;transform:translateY(-50%);padding:11px;opacity:.91;
+    font:bold clamp(10px,.84vw,13px)/1.3 monospace;letter-spacing:.08em;color:#89bda6;
+    border-radius:4px;border:1px solid #52625688;
+    background:linear-gradient(113deg,#2d3b31,#0d1513 44%,#0c120ff5);
+    box-shadow:0 10px 20px #030807a6,inset 0px 2px #a6baac22,inset 0 -4px 5px #0008
+  }
+  #sj-strip {
+    margin:6px auto;border:1px solid #344b3c;border-radius:6% / 12%;
+    box-shadow:inset 0 0 23px #030c08,inset 0 2px #000;
+    background:linear-gradient(165deg,#b5fadb22,transparent 46%),
+      repeating-linear-gradient(#8bebba17 0 1px,transparent 1px 9px),
+      repeating-linear-gradient(90deg,#8bebba17 0 1px,transparent 1px 9px),#071d18
+  }
+  .vitals-ward,.vitals-line {display:flex;justify-content:space-between;align-items:center;gap:6px}
+  #sj-vital {color:#cadfa6}
+  .vitals-line i {background:#547e6a45;display:block;height:5px;flex:1}
+  #sj-meter {display:block;width:100%;height:100%;background:#da8f67;transform-origin:left}
+}
+@media (min-width:500px) and (min-height:280px) and (max-height:540px) and (min-aspect-ratio:4/3){
+  /* In the small two-thumb layout put the monitor between the ward
+     name and the controls. Dialogue and warnings take priority. */
+  html:root[data-night-stage=live] {
+    --land-scene:clamp(max(min(235px,39vw),66.667dvh),calc(var(--land-width) - clamp(304px,39vw,360px)),min(142dvh,62vw))
+  }
+  html[data-night-stage=live] #stage-wrap {--film:var(--land-scene);--rail:0px}
+  html body #stage-wrap > #night-chart:not([hidden]) {
+    display:block;position:absolute;pointer-events:none;z-index:4;top:46.8%;
+    left:calc(50% + var(--land-scene)/2);right:auto;transform:translate(-50%,-50%);
+    width:min(280px,calc(100% - var(--land-scene) - 32px),63dvh);
+    padding:clamp(6px,2dvh,11px);font-size:clamp(10px,2.7dvh,13px)
+  }
+  #night-chart.release-now {border-color:#87e2ac;background:#0e2c21}
+  #night-chart.release-now #sj-vital {color:#baffd2}
+  #stage-wrap:has(#toast-banner:not(.hidden)):not(.sj-active) #night-chart,
+  body:has(:is(#malam-note,#malam-dialogue):not([hidden])) #night-chart {visibility:hidden}
 }

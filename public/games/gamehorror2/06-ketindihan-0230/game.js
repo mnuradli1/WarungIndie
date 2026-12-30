@@ -959,7 +959,7 @@
     E.hudMicDot.style.transform = '';
     setGameplayHUDVisible(true);
     document.title = S.hard ? '02:30 — MALAM JUMAT' : '02:30 — KETINDIHAN';
-    showCaption('02:30. Cuma jariku yang bisa bergerak. Ketuk GERAK JARI, tunggu jeda, lalu ulangi.', '', 5.0, 2);
+    showCaption('02:30. Cuma jariku yang bisa bergerak. Ketuk JARI, tunggu jeda, lalu ulangi.', '', 5.0, 2);
   }
 
   function setManualPause(on) {
@@ -1306,7 +1306,7 @@
       if(b.done||S.elapsed<4.2||S.nerve<12||S.entityState!=='creeping'||S.holdEyes)return false;
       b.active=true;b.side=S.lookX<0?1:-1;b.need=S.plus?3:2;
       S.captionEnd=0;
-      showCaption('Ada yang merayap dari kaki. Ketuk GERAK JARI saat tulisan TARIK muncul.', 'urgent',3.2,3);
+      showCaption('Ada yang merayap dari kaki. Ketuk JARI saat tulisan TARIK muncul.', 'urgent',3.2,3);
       audio?.playMattressCreak(b.side*.54,false);
     }
     S.fanAngle+=dt*.43;S.lid=lerp(S.lid,S.holdEyes?1:0,dt*8);
@@ -1324,7 +1324,7 @@
         if(step>=0 && b.progress<1){
           b.side*=-1;
           if(b.pinnedStep===step)showCaption('TARIK • kainnya masih tersangkut. Gerakkan jarimu.','urgent',interval*.92,3);
-          else showCaption('TARIK • ketuk GERAK JARI sekarang','urgent',interval*.53,3);
+          else showCaption('TARIK • ketuk JARI sekarang','urgent',interval*.53,3);
           audio?.playMattressCreak(b.side*.83,step>=b.need);
           vib(14);
         }
@@ -1483,7 +1483,7 @@
           showCaption('beban di dadamu mundur pelan... per kasur kembali naik.', 'dawn', 3.4, 3);
         } else {
           showCaption(
-            shut ? 'napas ' + S.crushSteps + '/3... terus pejamkan mata, buang perlahan.' : 'pejamkan mata sambil atur napas supaya bebannya lepas.',
+            shut ? 'napas ' + S.crushSteps + '/3… jangan buka mata dulu. embuskan pelan.' : 'matamu masih terbuka. tahan PEJAMKAN sambil mengetuk NAPAS.',
             '', 2.4, 3
           );
         }
@@ -1866,7 +1866,7 @@
     }
     shake(true);
     vib([85, 55, 110]);
-    showCaption('beban berat menindih dadamu! tahan pejamkan mata lalu tap atur napas 3x pelan.', 'urgent', 5.0, 3);
+    showCaption('dadamu tertindih. tahan PEJAMKAN. tiap lingkaran penuh, ketuk NAPAS.', 'urgent', 5.0, 3);
   }
 
   function hudText(node,value) {
@@ -1948,7 +1948,7 @@
       }
       hudText(E.breathGuideTxt, S.holdEyes
         ? (breathReady?'NAPAS SEKARANG':'tunggu lingkaran penuh')+' ('+S.crushSteps+'/3)'
-        : 'tahan pejamkan mata + atur napas');
+        : 'tahan PEJAMKAN · ketuk NAPAS 3×');
     }
 
     // Closed-eyelid subtle whisper
@@ -1976,6 +1976,7 @@
 
     // 3-Frame Lunging Jumpscare override!
     if (S.mode === 'scare' && HA) {
+      W.KetindihanStage?.hide();
       var prog = 1 - clamp(S.scareTimer / 0.85, 0, 1);
       HA.drawLungingScare(ctx, VW, VH, S.scareArchetype, prog);
       // The involuntary blink becomes the last thing the player can still control.
@@ -1994,6 +1995,10 @@
       }
       return;
     }
+
+    if (W.KetindihanStage?.present(E.canvas, {
+      state:S,t,playing,pn,rhythm,drawMotor,drawUnderCloth,drawEyelashFringe
+    })) return;
 
     // Subtle breathing bob & dread micro-tremor
     var bobY = M.sin(t * lerp(1.5, 4.2, pn)) * lerp(1.2, 2.8, pn);
@@ -3036,6 +3041,18 @@
   E.canvas.addEventListener('pointerup', stopDrag);
   E.canvas.addEventListener('pointercancel', stopDrag);
   E.canvas.addEventListener('lostpointercapture', stopDrag);
+
+  // A mouse glance must not consume the next Space when the visitor
+  // turns to stare. Keyboard and assistive clicks keep their native focus.
+  function leavePointerControl(e) {
+    if (e.detail > 0 && document.activeElement === e.currentTarget) e.currentTarget.blur();
+  }
+  [E.btnLeft, E.btnRight, E.btnGyroRecenter, E.btnMute].forEach(function (button) {
+    button.addEventListener('click', leavePointerControl);
+  });
+  motorKeys.forEach(function (button) {
+    button.addEventListener('click', leavePointerControl);
+  });
 
   E.btnLeft.addEventListener('click', function () {
     if (S.mode !== 'playing' || S.paused) return;

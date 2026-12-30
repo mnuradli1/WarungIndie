@@ -756,9 +756,14 @@ function animateWeapon(g, t) {
   if (knife.visible) {
     const i = g.slash ? g.edge : g.slot - 6;
     knife.children.forEach((m, j) => (m.visible = j === (!i && kit().tool ? kit().tool + 2 : i)));
-    let w = blades[i],
-      phase = g.slash ? 1 - g.slash / w.delay : 0,
-      block = Math.min(1, g.guard * 10);
+    const w = blades[i], phase = g.slash ? 1 - g.slash / w.delay : 0;
+    const deflectTime = g.deflection ? t - g.deflection.at : 1;
+    const recoil = deflectTime < .24
+      ? g.deflection.height * smooth01((.24 - deflectTime) / .24) *
+        (1 - smooth01(phase * w.delay / .08)) : 0;
+    const impulse = recoil && !opt.calm ? smooth01(deflectTime / .075) * recoil : 0;
+    const raise = smooth01((guardTime - g.guard + .025) / .08);
+    const block = Math.max(recoil, Math.min(1, g.guard * 10) * raise);
     // Contact uses the same timestamp as damage. Carry each swing past its target.
     const time = phase * w.delay,
       wind = smooth01(time / (w.wind * 0.61)),
@@ -792,6 +797,12 @@ function animateWeapon(g, t) {
       z += 0.122 * prepare - 0.133 * cut;
       pitch += 0.82 * prepare - 0.65 * cut - 0.44 * exit;
       swing = -0.58 * prepare + 0.27 * cut + 0.14 * exit;
+    }
+    if (impulse) {
+      x -= .043 * impulse * g.deflection.side;
+      z += .068 * impulse;
+      pitch -= .15 * impulse;
+      swing += .19 * impulse * g.deflection.side;
     }
     knife.scale.setScalar((1 - 0.37 * narrow) * (i === 2 ? 0.74 : 1));
     knife.position.set(

@@ -1233,8 +1233,31 @@ html, body {
   font-size: 10.5px;
   letter-spacing: 1.5px;
 }
-.tac-sub {
-  display: none;
+/* The grip, release and breath timing are live game cues. Keep each under
+   the corresponding thumb target even on a short landscape display. */
+#controls-deck.controls-deck {
+  padding-bottom:calc(27px + env(safe-area-inset-bottom,0px));
+}
+.controls-deck .tac-btn {overflow:visible}
+.controls-deck .tac-sub {
+  position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);
+  width:max-content;padding:1px 3px;white-space:nowrap;letter-spacing:0;
+  font:500 clamp(10px,2.8vw,12px)/1.16 system-ui,sans-serif;
+  color:inherit;background:#07060b9c;text-shadow:0 1px 3px #000;
+  border-radius:3px;pointer-events:none;
+}
+.controls-deck .tac-eyes .tac-sub {top:calc(100% + 4px)}
+.controls-deck :is(.danger,.urgent) .tac-sub {color:#ffe8cc;background:#5d1726e8}
+.controls-deck .tac-prog {
+  bottom:3px;left:28%;transform:scaleX(.44);transform-origin:left;
+  border-radius:2px;
+}
+@media(max-width:350px),(max-height:540px) {
+  .controls-deck .tac-sub {font-size:10px}
+  .controls-deck .tac-main {letter-spacing:.65px}
+}
+@media(max-height:700px) {
+  .room-caption#room-caption {bottom:calc(107px + env(safe-area-inset-bottom,0px))}
 }
 .tac-prog {
   height: 3px;
@@ -1372,4 +1395,36 @@ html, body {
     left:calc((100vw - var(--land-width))/2 + 6px)!important;
     top:auto!important;bottom:6px!important;width:calc(var(--land-scene) - 12px)!important;
   }
+}
+
+/* The HD back plate owns the width. Keep the document, input region and
+   centre line in one coordinate system as the viewport rotates. */
+@media (min-height:541px) {
+  html[data-night-stage=live] #phone-shell {max-width:none;border:0}
+  html[data-night-stage=live] :is(.end-inner,.ending-inner) {max-width:460px}
+  html[data-night-stage=live] #stage-wrap::after {opacity:.36}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #malam-dialogue:not([hidden]),
+  html[data-night-stage=live] #malam-note:not([hidden]) {
+    left:50%!important;top:max(63px,env(safe-area-inset-top))!important;
+    transform:translateX(-50%)!important;max-width:min(485px,58vw)!important;
+    text-shadow:0 2px 7px #020203;padding:7px 13px;
+    font-size:clamp(14px,1.84dvh,17px);line-height:1.42;
+  }
+  html[data-night-stage=live] #screen-start .start-bottom {max-width:420px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-center {max-width:520px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-title {font-size:clamp(32px,6.3dvh,58px)}
+  html[data-night-stage=live] #hud-top {padding-inline:clamp(18px,3vw,46px);padding-top:max(16px,env(safe-area-inset-top))}
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  html[data-night-stage=live] #stage-wrap > canvas:first-child {left:0;width:var(--land-scene);object-fit:fill}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #vital-strip {max-width:260px;right:auto;left:clamp(16px,3vw,46px);width:24vw}
+  html[data-night-stage=live] #controls-deck {max-width:610px;margin-inline:auto;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+  html[data-night-stage=live] #room-caption {max-width:475px;margin-inline:auto;text-wrap:balance}
+  html[data-night-stage=live] #wake-test {max-width:545px;margin-inline:auto}
+  html[data-night-stage=live] #btn-glance-left {left:4vw}
+  html[data-night-stage=live] #btn-glance-right {right:4vw}
 }

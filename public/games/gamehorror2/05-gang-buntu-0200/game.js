@@ -729,7 +729,7 @@
     gangFlash.hidden = true;
     if (btnGyroRecenter) btnGyroRecenter.hidden = !(gyro && gyro.isEnabled());
     if (hudClock) hudClock.textContent = '02:00';
-    if (walkSub) walkSub.textContent = 'tahan untuk melangkah';
+    if (walkSub) walkSub.textContent = 'tahan maju';
     if (holdSub) holdSub.textContent = 'diam';
 
     syncNyaliUI();
@@ -1136,8 +1136,9 @@
     // Tactile sub-labels for instant feedback
     var blockedByFront = !!(state.activeFront && !state.activeFront.resolved && state.activeFront.zDist < 3.6);
     if (walkSub) {
+      walkSub.parentElement.toggleAttribute('data-warning',Boolean(blockedByFront||gate));
       readout(walkSub, gate ? (!gate.seen?'baca dulu':state.torchOn!==gate.signs[gate.step]?'senter salah':'tahan untuk lewat') :
-        blockedByFront ? 'terhalang' : (state.walking ? 'melangkah...' : 'tahan untuk melangkah'));
+        blockedByFront ? 'terhalang' : (state.walking ? '' : 'tahan maju'));
     }
     if (holdSub) {
       readout(holdSub, state.gaspLock > 0 ? 'terengah...' : (state.holdingBreath ? 'tahan...' : 'diam'));
@@ -1519,7 +1520,7 @@
         window.GangAudio.playBreathGasp();
         showCaption('napasku habis... terengah.', true, 2.2);
         if (state.stalkerPhase === 'hunt_pass') {
-          triggerCloseCallOrScare('old_woman', 'suara napasmu terdengar tepat di sampingnya.', 'lepas tahan napas sebelum habis, atau atur napas sebelum lampu berkedip.', true);
+          triggerCloseCallOrScare('old_woman', 'suara napasmu terdengar tepat di sampingnya.', 'Lepas DIAM sebelum napas habis. Ambil udara sebelum lampunya berkedip.', true);
           return;
         }
       }
@@ -1780,13 +1781,13 @@
       window.GangAudio.setCricketsSilent(true);
       if (f.kind === 'pocong') {
         window.GangAudio.playVocalHorror('distant_sob', 0, 0, -0.9, 0.72);
-        showCaption('ada yang berdiri di bawah lampu depan. matikan senter, tahan napas.', true, 4.0);
+        showCaption('Ada yang berdiri di bawah lampu. Matikan senter, lalu tahan DIAM.', true, 4.0);
       } else if (f.kind === 'wallhead') {
         window.GangAudio.playVocalHorror('whisper_close', -0.9, 0.4, -0.5, 0.75);
-        showCaption('di kiri! berhenti, geser cahaya ke kanan. atau matikan senter dan tahan napas.', true, 4.5);
+        showCaption('Di kiri! Berhenti, arahkan cahaya ke kanan. Atau matikan senter dan tahan DIAM.', true, 4.5);
       } else if (f.kind === 'deadend') {
         window.GangAudio.playLampSputter();
-        showCaption('gangnya buntu. matikan senter. toleh sebentar atau tahan napas.', true, 4.0);
+        showCaption('Gang buntu. Matikan senter. Toleh sebentar atau tahan DIAM.', true, 4.0);
       }
     }
 
@@ -1835,7 +1836,7 @@
         : (f.kind === 'wallhead'
           ? 'sosok di atas tembok kiri melompat turun tepat di depanmu.'
           : 'dinding buntu itu tidak terbuka karena sentermu terus menyala.');
-      var tip = 'saat ada sosok atau jalan buntu di depan, matikan senter lalu tahan napas sebentar sampai hilang.';
+      var tip = 'Matikan senter, lalu tahan tombol DIAM sampai sosok atau temboknya hilang.';
       triggerCloseCallOrScare(f.archetype, msg, tip, false);
     }
   }
@@ -1904,7 +1905,7 @@
           window.GangAudio.setCricketsSilent(true);
           window.GangAudio.triggerVacuumSilence(state.stalkerTimer);
           window.GangAudio.playVocalHorror('whisper_close', Math.random() < 0.5 ? -0.9 : 0.9, 0.1, 0.75, 0.92);
-          showCaption('suasana mendadak sunyi. langkahnya berhenti. matikan senter, tahan napas.', true, 3.8);
+          showCaption('Langkahnya berhenti. Hadap depan, matikan senter, lalu tahan DIAM.', true, 3.8);
           recordAnomaly('reverse_whisper');
         }
       }
@@ -3161,6 +3162,11 @@
   }
 
   function renderFrame() {
+    if(state.mode==='scare')window.GangMelatiStage?.hide();
+    else if(window.GangMelatiStage?.present(canvas,{
+      state, numbers:windowsAtNight, folding:drawFoldingLane, parade:drawSilentNeighbors,
+      tension:computeTension()
+    }))return;
     // 3-Frame Lunging Jumpscare directly on main canvas!
     if (state.mode === 'scare') {
       var prog = 1.0 - HA.clamp(state.scareTimer / 0.78, 0, 1);
@@ -3500,7 +3506,7 @@
       input.lookBack = false;
       state.lookBackBlend = 0;
       state.activeFront = { kind: 'pocong', archetype: 'pocong', side: 0, zDist: 6.2, resolved: false, calmTime: 0, warned: true };
-      showCaption('ada yang berdiri di bawah lampu depan. matikan senter, tahan napas.', true, 5.0);
+      showCaption('Ada yang berdiri di bawah lampu. Matikan senter, lalu tahan DIAM.', true, 5.0);
     },
     previewScare: function () {
       if (state.mode !== 'playing') startNewRun();

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../shared/hd-viewport.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
-<body class="hd-full">
+<body class="hd-full night-wide">
   <div id="phone-shell" class="phone-shell">
 
     <!-- ==================== FULL-BLEED LIVE ANGKRINGAN STAGE ==================== -->
@@ -73,9 +73,9 @@
         <section class="dialogue-strip" aria-label="Percakapan Tamu">
           <div class="dialogue-head">
             <span id="cust-name" class="cust-name">menunggu tamu...</span>
-            <button type="button" id="cust-order-tag" class="cust-order-tag" title="Tanya kebiasaan pembeli" hidden>kopi hitam</button>
+            <button type="button" id="cust-order-tag" class="cust-order-tag" aria-keyshortcuts="T" title="Tanya kebiasaan pembeli (T)" hidden>kopi hitam</button>
           </div>
-          <p id="cust-dialogue" class="cust-dialogue">
+          <p id="cust-dialogue" class="cust-dialogue" aria-live="polite" aria-atomic="true">
             ceret mulai mendidih di atas anglo. gerimis tipis jatuh di atas terpal biru...
           </p>
         </section>
@@ -166,7 +166,7 @@
             </span>
           </button>
 
-          <button id="btn-banish" class="tac-btn tac-tarp" type="button">
+          <button id="btn-banish" class="tac-btn tac-tarp" type="button" aria-keyshortcuts="B" title="Tahan B untuk menutup terpal">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v10l-9 5-9-5V5z"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             <span class="tac-txt">
               <span class="tac-main">TERPAL</span>
@@ -200,7 +200,7 @@
 
       <div class="start-center">
         <p id="start-real-clock" class="start-clock">02:00 WIB</p>
-        <h1 class="start-title">ANGKRINGAN 02:00</h1>
+        <h1 class="start-title">ANGKRINGAN <b>02:00</b></h1>
         <p class="start-sub">gerobak tepi makam &bull; 00:00 &ndash; 04:30</p>
         <p id="returning-msg" class="start-memory" hidden></p>
       </div>
@@ -227,11 +227,13 @@
           <li>Pilih <strong>Cek Bayar</strong>. Daun, koran dan uang kuburan bisa menyamar jadi rupiah. Warga juga bisa menatap balik. Begitu mata kalian bertemu, periksa kolong. Kalau kedua tanda wajar, layani.</li>
           <li>Tamu manusia? Ketuk minuman atau makanan pesanannya. Kalau bukan manusia, tahan <strong>Tutup Terpal</strong>. Di mode sulit, jangkrik bisa tetap ramai. Tiga pesanan warga berturut-turut tanpa salah memberi satu garam.</li>
             <li>kalau jangkrik mendadak diam dan bohlam bergetar, jangan langsung seduh gelas.</li>
-            <li>ketuk nama pesanan untuk tanya kebiasaan tamu. ingat tangan yang mengetuk meja. tiruan yang salah tangan akan menampakkan diri bila ditanya. bertanya menghabiskan sedikit kesabaran.</li>
+            <li>Ketuk nama pesanan untuk tanya kebiasaan tamu. Ingat tangan yang mengetuk meja. Tiruan bisa hafal jawabannya, tapi salah tangan. Sekali tanya, tamu jadi sedikit kurang sabar.</li>
+            <li>Di keyboard, tekan <strong>T</strong> untuk bertanya, <strong>F</strong> untuk melihat kaki dan <strong>U</strong> untuk mengecek uang. Yakin mau mengusirnya? Tahan <strong>B</strong> sampai terpal turun. Lepas kalau ragu.</li>
             <li class="blood">garam krosok di laci bisa ditabur untuk memaksa sosok menunjukkan wujud aslinya &mdash; atau menenangkan arwah yang sekadar minta didoakan sebelum subuh.</li>
             <li>angkat saat jarum masuk pita kuning. kalau lewat, tunggu putaran berikut. sesudah tiga cangkir, isi ulang ceret. kalau ada jari di pagar, sorot dulu. menyorot pagar kosong bikin tamu kesal. di Main lagi +, seduh dua kali sesuai arah panah.</li>
             <li>sesudah masak, susun kembalian dari isi laci. sisakan uang kecil untuk pembeli berikutnya. waktu tetap berjalan. batal untuk periksa lagi.</li>
             <li>kalau uangnya kurang, ikhlaskan selisihnya untuk mendapat garam atau catat bon. warga berikutnya bisa melunasi bon, tapi yang di makam bisa ikut membaca nama di situ. jangan percaya hanya satu tanda.</li>
+            <li>Penumpang becak ingat wajah orang yang berutang. Saat pembeli berikutnya menunggu, geser ke kanan dan tahan sampai bel berbunyi. Sekali berarti cek kaki, dua kali cek uang. Di komputer tahan →. Kalau ada pikap di kiri, coba tengok dengan ←.</li>
             <li>kata ibu, kalau empat warga sudah makan dan satu arwah pulang dengan damai, carilah piring kelima. jangan sisakan utang.</li>
           </ul>
           <p class="cn-sign">&mdash; mas bagas, juragan sebelum kamu</p>
@@ -311,7 +313,11 @@
   <script src="../shared/events.js" data-title="15" defer></script>
   <script src="../shared/interlude.js" defer></script>
   <script src="../shared/vendor/three.min.js" defer></script>
+  <script src="../shared/night-stage.js" defer></script>
+  <script src="../shared/visitors.js" defer></script>
   <script src="../shared/post3d.js" defer></script>
+  <script src="warung3d.js" defer></script>
+  <script src="makam3d.js" defer></script>
   <script src="scene3d.js" defer></script>
   <script src="pos.js" defer></script>
   <script src="game.js" defer></script>

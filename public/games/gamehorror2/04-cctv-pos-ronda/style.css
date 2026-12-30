@@ -2171,3 +2171,56 @@ html, body {
   #vhs-decoy { top: 26px; right: 10px; min-height: 34px; }
   #btn-curtain { min-height: 42px; padding: 4px 8px; }
 }
+
+/* Fit the entire feed inside the actual CRT aperture. Width changes the
+   field of view while the visitable part of each camera stays in frame. */
+html[data-night-stage=live] #phone-shell {max-width:none; border:0}
+@media (min-height:541px), (max-width:499px), (max-aspect-ratio:399/300){
+  html[data-night-stage=live] #stage-wrap {
+    display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  html[data-night-stage=live] #top-hud {grid-area:1/1}
+  html[data-night-stage=live] #control-deck {grid-area:3/1}
+  html[data-night-stage=live] #stage-wrap :is(.crt-viewport,#cctv-canvas) {
+    grid-area:2/1;position:relative;inset:auto;min-height:0;min-width:0;width:100%;height:100%;
+  }
+}
+@media (min-height:541px) and (min-width:890px) {
+  html[data-night-stage=live] #stage-wrap {
+    --controls:clamp(342px,30vw,464px);
+    grid-template-columns:minmax(0,1fr) var(--controls);grid-template-rows:auto minmax(0,1fr);
+  }
+  html[data-night-stage=live] #top-hud {grid-column:1/-1}
+  html[data-night-stage=live] #stage-wrap:has(#top-hud[hidden]) {grid-template-columns:minmax(0,1fr)}
+  html[data-night-stage=live] #control-deck {
+    grid-area:2/2;justify-content:center;border-top:0;border-left:3px solid #141715;
+    padding:clamp(8px,2.7vh,32px) 14px;gap:clamp(10px,2vh,32px);
+  }
+  html[data-night-stage=live] #cam-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  html[data-night-stage=live] #cam-grid .cam-btn {height:clamp(45px,9vh,96px)}
+  html[data-night-stage=live] #cam-grid .cam-lbl {font-size:12px}
+  html[data-night-stage=live] #cam-grid .cam-code {font-size:clamp(17px,2.8vh,30px)}
+  html[data-night-stage=live] #control-deck :is(.act-btn,.sys-btn) {min-height:clamp(48px,9vh,90px)}
+  html[data-night-stage=live] #ticker-bar {min-height:clamp(64px,11vh,98px)}
+  html[data-night-stage=live] #ticker-msg {font-size:14px}
+  html[data-night-stage=live] #watch-report {max-width:460px; margin-inline:auto}
+  html[data-night-stage=live] body :is(#malam-note,#malam-dialogue) {
+    top:92px!important;left:calc(50vw - clamp(171px,15vw,232px))!important;
+    width:min(410px,40vw)!important;transform:translateX(-50%)!important;
+    font-size:13px!important;line-height:1.25;
+  }
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){
+  html[data-night-stage=live] #cctv-canvas {left:0;width:var(--land-scene)}
+}
+
+@media(min-width:890px) and (min-height:541px) {
+  html[data-night-stage=live] #control-deck :is(.act-title,.act-sub) {font-size:clamp(10.5px,.9vw,14px)}
+  html[data-night-stage=live] #stage-wrap :is(.window-hint,.window-badge,.osd-top,.osd-bottom,#vhs-decoy) {font-size:12px}
+  html[data-night-stage=live] #window-hud {padding-bottom:32px}
+}
+
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3){
+  #watch-report #watch-caption {white-space:normal; font-size:9px; line-height:1.12}
+  #watch-report button {font-size:9px;letter-spacing:.02em}
+}

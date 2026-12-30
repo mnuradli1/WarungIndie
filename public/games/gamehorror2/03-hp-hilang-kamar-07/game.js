@@ -868,7 +868,7 @@
     return 0;
   }
 
-  var bgFrameAcc = 0;
+  var bgFrameAcc = 0, publicWall=-1;
   // The photograph under the cracked glass. Rain, the slit in the door
   // and the inhabitants are separate layers above these fixed furnishings.
   var boardingRoom;
@@ -978,7 +978,10 @@
   function renderBackgroundStage(dt, t) {
     // Only render live wallpaper when visible (splash, lock, or home)
     var bgVisible = !state.started || state.activeView === 'lock' || state.activeView === 'home';
-    if (!bgVisible) return;
+    if (!bgVisible) {
+      if (state.activeView !== 'camera') global.LarasLens?.hide();
+      return;
+    }
 
     bgFrameAcc += dt;
     if (bgFrameAcc < 0.05) return; // 20Hz atmospheric wallpaper saves CPU while staying buttery
@@ -988,6 +991,23 @@
     var W = 240, H = 380;
     var ctx = bgOffCtx;
     var stage = getWallpaperEscalation();
+    if (global.LarasLens?.present(dom.bgCanvas, {s:state, pad:PADLOCK_CODE, wallpaper:stage}, 20)) {
+      // Reuse only a public wallpaper frame for the store's photo button.
+      // The GL canvas is also the live camera and may show a puzzle clue
+      // by the time the host reads it on the next animation frame.
+      if (publicWall!==stage && !state.corruptNoteUnlocked && !state.timeline?.next) {
+        const art=global.LarasLens.surface;
+        if(art){
+          const out=dom.bgCanvas.getContext('2d');
+          out.save();
+          out.setTransform(1,0,0,1,0,0);
+          out.drawImage(art,0,0,dom.bgCanvas.width,dom.bgCanvas.height);
+          out.restore();
+          publicWall=stage;
+        }
+      }
+      return;
+    }
     if(!boardingRoom)boardingRoom=bakeBoardingRoom();
     ctx.drawImage(boardingRoom,0,0);
     // Rain streaks on glass
@@ -3162,6 +3182,25 @@
           updateHomeHUD();
         }
       }
+    }
+
+    var visibleHere = (haunt.phase === 'active' || haunt.phase === 'warning' || haunt.phase === 'recoil') && haunt.dir === state.camDir;
+    // Draw the same viewfinder, focus lock, afterimage and directional hints
+    // on a transparent layer for both camera modes. No second game clock.
+    if (global.LarasLens?.available) {
+      ctx.clearRect(0, 0, W, H);
+      if (state.account?.spoof && state.camMode === 'rear' && visibleHere) {
+        ctx.save();
+        ctx.globalAlpha=.31;
+        ctx.translate(Math.sin(t*1.9)*12-15,2);
+        drawArtisanalCamGhost(ctx,W,H,haunt.ghostType,haunt.approach,flashLit,haunt.phase === 'recoil',t);
+        ctx.restore();
+      }
+      indicators(ctx);
+      if (global.LarasLens.present(dom.camCanvas, {s:state,pad:PADLOCK_CODE,overlay:camOff,tension:camTension,blind:adapted*.5,soft:softFlash})) return;
+    }
+
+    if (state.camMode === 'front') {
 
       if (surfPlaster) ctx.drawImage(surfPlaster, 0, 0, W, H);
       else { ctx.fillStyle = '#181a1d'; ctx.fillRect(0, 0, W, H); }
@@ -3384,7 +3423,6 @@
       }
 
       dressCameraRoom(ctx,state.camDir,flashLit,t);
-      var visibleHere = (haunt.phase === 'active' || haunt.phase === 'warning' || haunt.phase === 'recoil') && haunt.dir === state.camDir;
       if (visibleHere) {
         var prog = haunt.phase === 'warning' ? 0.16 : haunt.approach;
         drawArtisanalCamGhost(ctx, W, H, haunt.ghostType, prog, flashLit, haunt.phase === 'recoil', t);
@@ -3409,77 +3447,80 @@
       }
     }
 
-    // Subtle retinal flash burn-in after hitting ghost
-    if (!flashLit && state.flashBurnTimer > 0 && state.flashBurnHit && state.flashBurnDir === state.camDir && state.camMode === 'rear') {
-      dstCtx.save();
-      dstCtx.globalCompositeOperation = 'difference';
-      dstCtx.globalAlpha = Math.min(softFlash ? .08 : .58, state.flashBurnTimer);
-      drawArtisanalCamGhost(dstCtx, W, H, state.flashBurnGhostType, state.flashBurnApproach, true, false, t);
-      dstCtx.restore();
-    }
-
-    // Light bleeding across the rolling shutter exposes the side of her face.
-    // A bad frame is a clue, never a hit. Turning the lens onto her clears it.
-    if(haunt.missed && !flashLit && state.flashCooldown>0 && state.camMode==='rear' &&
-        state.camDir!==haunt.dir && (haunt.phase==='active'||haunt.phase==='warning')){
-      var trace=ART?.bakePortrait(haunt.ghostType,1);
-      if(trace){
-        var left=haunt.dir<state.camDir;
-        var strength=Math.min(1,state.flashCooldown*2);
+    indicators(dstCtx);
+    function indicators(dstCtx) {
+      // Subtle retinal flash burn-in after hitting ghost
+      if (!flashLit && state.flashBurnTimer > 0 && state.flashBurnHit && state.flashBurnDir === state.camDir && state.camMode === 'rear') {
         dstCtx.save();
-        dstCtx.translate(left?0:W,H*.46);
-        if(!left)dstCtx.scale(-1,1);
-        dstCtx.globalCompositeOperation='screen';
-        dstCtx.globalAlpha=strength*(softFlash?.46:.68);
-        dstCtx.drawImage(trace,-40,-59,102,130);
-        dstCtx.fillStyle='#a5d8c3';
-        for(var row=0;row<6;row++){
-          dstCtx.globalAlpha=.32*strength;
-          dstCtx.fillRect(0,row*9-18,34+row%3*8,1);
-        }
+        dstCtx.globalCompositeOperation = 'difference';
+        dstCtx.globalAlpha = Math.min(softFlash ? .08 : .58, state.flashBurnTimer);
+        drawArtisanalCamGhost(dstCtx, W, H, state.flashBurnGhostType, state.flashBurnApproach, true, false, t);
         dstCtx.restore();
       }
-    }
 
-    // Peripheral psychological flicker
-    if (peripheral && state.camMode === 'rear') {
-      var lookSide = state.camDir === 0 ? -1 : (state.camDir === 2 ? 1 : 0);
-      peripheral.update(dt, camTension, lookSide);
-      peripheral.draw(dstCtx, W, H, t);
-    }
-
-    // Failed autofocus locks beyond the moving face; the square contracts when it comes close.
-    if (state.camMode==='rear' && visibleHere && !flashLit) {
-      var focus=haunt.phase==='active'&&(!haunt.pinned||haunt.still>0)?haunt.focus||0:0;
-      var focusEase=focus*focus*(3-2*focus);
-      var box=(28+haunt.approach*37)*(1-.25*focusEase)+Math.sin(t*7)*4*(1-focus);
-      dstCtx.save();dstCtx.translate(W*.5+Math.sin(t*4)*8*(1-focusEase),H*.47);
-      dstCtx.strokeStyle=haunt.still>0?'#a1dfc0':'rgba(208,201,134,.56)';dstCtx.lineWidth=.75;
-      if(focus>0){
-        var fraction=haunt.still>0?haunt.still/1.35:focus;
-        dstCtx.lineWidth=haunt.still>0?2:1;
-        dstCtx.beginPath();dstCtx.arc(0,0,box*.85,-Math.PI*.5,Math.PI*(2*fraction-.5));dstCtx.stroke();
+      // Light bleeding across the rolling shutter exposes the side of her face.
+      // A bad frame is a clue, never a hit. Turning the lens onto her clears it.
+      if(haunt.missed && !flashLit && state.flashCooldown>0 && state.camMode==='rear' &&
+          state.camDir!==haunt.dir && (haunt.phase==='active'||haunt.phase==='warning')){
+        var trace=ART?.bakePortrait(haunt.ghostType,1);
+        if(trace){
+          var left=haunt.dir<state.camDir;
+          var strength=Math.min(1,state.flashCooldown*2);
+          dstCtx.save();
+          dstCtx.translate(left?0:W,H*.46);
+          if(!left)dstCtx.scale(-1,1);
+          dstCtx.globalCompositeOperation='screen';
+          dstCtx.globalAlpha=strength*(softFlash?.46:.68);
+          dstCtx.drawImage(trace,-40,-59,102,130);
+          dstCtx.fillStyle='#a5d8c3';
+          for(var row=0;row<6;row++){
+            dstCtx.globalAlpha=.32*strength;
+            dstCtx.fillRect(0,row*9-18,34+row%3*8,1);
+          }
+          dstCtx.restore();
+        }
       }
-      for(var corner=0;corner<4;corner++){
-        dstCtx.beginPath();dstCtx.moveTo(-box+10,-box);dstCtx.lineTo(-box,-box);dstCtx.lineTo(-box,-box+10);dstCtx.stroke();dstCtx.rotate(Math.PI/2);
+
+      // Peripheral psychological flicker
+      if (peripheral && state.camMode === 'rear') {
+        var lookSide = state.camDir === 0 ? -1 : (state.camDir === 2 ? 1 : 0);
+        peripheral.update(dt, camTension, lookSide);
+        peripheral.draw(dstCtx, W, H, t);
       }
-      dstCtx.fillStyle='#cfc68c';dstCtx.font='9px monospace';dstCtx.fillText(haunt.still>0?'AF LOCK':haunt.pinned?'AF LOST':'AF ?',-box,-box-4);dstCtx.restore();
+
+      // Failed autofocus locks beyond the moving face; the square contracts when it comes close.
+      if (state.camMode==='rear' && visibleHere && !flashLit) {
+        var focus=haunt.phase==='active'&&(!haunt.pinned||haunt.still>0)?haunt.focus||0:0;
+        var focusEase=focus*focus*(3-2*focus);
+        var box=(28+haunt.approach*37)*(1-.25*focusEase)+Math.sin(t*7)*4*(1-focus);
+        dstCtx.save();dstCtx.translate(W*.5+Math.sin(t*4)*8*(1-focusEase),H*.47);
+        dstCtx.strokeStyle=haunt.still>0?'#a1dfc0':'rgba(208,201,134,.56)';dstCtx.lineWidth=.75;
+        if(focus>0){
+          var fraction=haunt.still>0?haunt.still/1.35:focus;
+          dstCtx.lineWidth=haunt.still>0?2:1;
+          dstCtx.beginPath();dstCtx.arc(0,0,box*.85,-Math.PI*.5,Math.PI*(2*fraction-.5));dstCtx.stroke();
+        }
+        for(var corner=0;corner<4;corner++){
+          dstCtx.beginPath();dstCtx.moveTo(-box+10,-box);dstCtx.lineTo(-box,-box);dstCtx.lineTo(-box,-box+10);dstCtx.stroke();dstCtx.rotate(Math.PI/2);
+        }
+        dstCtx.fillStyle='#cfc68c';dstCtx.font='9px monospace';dstCtx.fillText(haunt.still>0?'AF LOCK':haunt.pinned?'AF LOST':'AF ?',-box,-box-4);dstCtx.restore();
+      }
+
+      // Viewfinder corner brackets & CMOS metadata
+      dstCtx.strokeStyle = state.camMode === 'front' ? 'rgba(218, 120, 126, 0.45)' : 'rgba(148, 212, 174, 0.42)';
+      dstCtx.lineWidth = 1;
+      var b = 14;
+      dstCtx.beginPath();
+      dstCtx.moveTo(12, 12 + b); dstCtx.lineTo(12, 12); dstCtx.lineTo(12 + b, 12);
+      dstCtx.moveTo(W - 12 - b, 12); dstCtx.lineTo(W - 12, 12); dstCtx.lineTo(W - 12, 12 + b);
+      dstCtx.moveTo(12, H - 12 - b); dstCtx.lineTo(12, H - 12); dstCtx.lineTo(12 + b, H - 12);
+      dstCtx.moveTo(W - 12 - b, H - 12); dstCtx.lineTo(W - 12, H - 12); dstCtx.lineTo(W - 12, H - 12 - b);
+      dstCtx.stroke();
+
+      dstCtx.fillStyle = 'rgba(205, 224, 212, 0.72)';
+      dstCtx.font = '8px "Courier New", monospace';
+      dstCtx.fillText((state.camMode === 'front' ? 'FRONT CMOS  ' : 'ISO 3200  F/1.8  ') + localHHMM(), 16, H - 36);
     }
-
-    // Viewfinder corner brackets & CMOS metadata
-    dstCtx.strokeStyle = state.camMode === 'front' ? 'rgba(218, 120, 126, 0.45)' : 'rgba(148, 212, 174, 0.42)';
-    dstCtx.lineWidth = 1;
-    var b = 14;
-    dstCtx.beginPath();
-    dstCtx.moveTo(12, 12 + b); dstCtx.lineTo(12, 12); dstCtx.lineTo(12 + b, 12);
-    dstCtx.moveTo(W - 12 - b, 12); dstCtx.lineTo(W - 12, 12); dstCtx.lineTo(W - 12, 12 + b);
-    dstCtx.moveTo(12, H - 12 - b); dstCtx.lineTo(12, H - 12); dstCtx.lineTo(12 + b, H - 12);
-    dstCtx.moveTo(W - 12 - b, H - 12); dstCtx.lineTo(W - 12, H - 12); dstCtx.lineTo(W - 12, H - 12 - b);
-    dstCtx.stroke();
-
-    dstCtx.fillStyle = 'rgba(205, 224, 212, 0.72)';
-    dstCtx.font = '8px "Courier New", monospace';
-    dstCtx.fillText((state.camMode === 'front' ? 'FRONT CMOS  ' : 'ISO 3200  F/1.8  ') + localHHMM(), 16, H - 36);
   }
 
   // ==================== HAUNTING ENGINE ====================

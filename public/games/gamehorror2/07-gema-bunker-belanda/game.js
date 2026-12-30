@@ -628,7 +628,7 @@
   var hardMode = false;
   var elapsedSec = 0;
   var titleTime = 0;
-  var titlePingTimer = 0.6;
+  var titlePingTimer = 0;
   var lastFrameTime = 0;
   var whisperTimer = 0;
   var metaReturnTimer = 0;
@@ -1176,7 +1176,7 @@
         } else if (muffled) {
           setWhisper('Betonnya meredam suara. Ia masih mencari jalan ke sini.', 'alert', 2.8);
         } else if (predator.state === 'HUNT' && noiseType !== 'mic') {
-          setWhisper('geraman dari lorong sebelah. ia berlari ke titik suaramu — geser atau tahan napas.', 'alert', 3.4);
+          setWhisper('Geraman dari lorong sebelah. Dia lari ke arah suaramu. Geser atau tahan DIAM.', 'alert', 3.4);
           if (window.BunkerAudio) window.BunkerAudio.vibrate([45, 35, 55], 'light');
         }
       }
@@ -1396,7 +1396,7 @@
     if(m.seen)return;
     m.seen=m.active=true;
     if(!musterImages[0]){musterImages=[bakeRanks(false),bakeRanks(true)];}
-    setWhisper('“Dua ratus tujuh puluh. Kurang satu.” Diam dan tahan napas sampai barisan lewat.', 'alert',4.3);
+    setWhisper('“Dua ratus tujuh puluh. Kurang satu.” Berhenti dan tahan DIAM sampai barisan lewat.', 'alert',4.3);
     window.BunkerAudio?.playIronGroan(-.45,.55);
   }
   function disturbRanks(){
@@ -1405,7 +1405,7 @@
     m.turned=true;m.reveal=m.age;
     m.silence=0;
     notifyPredatorNoise(player.x,player.y,475,3,'Kau membuat mereka semua menoleh.','ranks');
-    setWhisper('Mereka menoleh bersama. Jangan bersuara. Tahan napas dan berhenti.', 'alert',3.6);
+    setWhisper('Mereka menoleh serempak. Berhenti. Tahan DIAM.', 'alert',3.6);
   }
   function march(dt){
     var m=player.muster;
@@ -1571,12 +1571,14 @@
   const pipeQueue=new Uint16Array(pipeField.length);
   const pipeSteps=[1,pipeWidth,-1,-pipeWidth];
   const pipeArrows=['→','↘','↓','↙','←','↖','↑','↗'];
-  function listenToPipe(){
+  function listenToPipe(tight){
     const ox=player.x%14,oy=player.y%14,n=pipeWidth;
     const cell=(x,y)=>Math.round((y-oy)/14)*n+Math.round((x-ox)/14);
     const start=cell(player.x,player.y);
     pipeField.fill(0);
-    const pad=player.r+3;
+    // Leave three pixels for thumb drift. At a corner that cushion can
+    // seal all four nearby cells, so retry at the collision radius there.
+    const pad=player.r+(tight?-.0001:3);
     for(const wall of WALLS){
       const l=Math.max(0,Math.ceil((wall.x-pad-ox)/14));
       const r=Math.min(n-1,Math.floor((wall.x+wall.w+pad-ox)/14));
@@ -1622,6 +1624,7 @@
         c=next;
       }
     }
+    if(!reply&&!tight)return listenToPipe(true);
     player.pipe=reply;
   }
   function updatePipe(dt){
@@ -1741,7 +1744,66 @@
     );
   }
 
-  function triggerPebble() {
+  // A held stone belongs to one pointer (or E). The other thumb can
+  // keep a breath held. Nothing is spent until the player lets go.
+  var rockAim = null;
+  var aimKeys = new Set();
+  var rockLabel = btnPebble.getAttribute('aria-label');
+
+  function restoreStoneButton() {
+    delete btnPebble.dataset.pack;
+    btnPebble.setAttribute('aria-label', rockLabel);
+  }
+
+  function dropAim() {
+    rockAim = null;
+    delete btnPebble.dataset.aim;
+  }
+
+  function armStone(id, x, y) {
+    if (rockAim || gameState !== 'playing' || chapter.active) return;
+    if (pack?.t > 0 || !player.pebbles) return triggerPebble();
+    if (player.pebbleCd > 0) return;
+    rockAim = {id:id, x:x, y:y, angle:null, cancel:false};
+    btnPebble.dataset.aim = 'ready';
+  }
+
+  function finishStone(id) {
+    if (rockAim?.id !== id) return;
+    var shot = rockAim;
+    dropAim();
+    if (!shot.cancel && !chapter.active && !(pack?.t > 0)) triggerPebble(shot.angle);
+  }
+
+  function tossAngle(angle) {
+    if (Number.isFinite(angle)) return angle;
+    return player.angle + (gyroSensor?.isEnabled() ? gyroSensor.getNormX() * .45 : 0);
+  }
+
+  function interruptsWalk(e) {
+    if (!e.code.startsWith('Arrow')) return false;
+    if (rockAim?.id !== 'keys') return aimKeys.has(e.code) && e.repeat;
+    if (!e.repeat || !aimKeys.has(e.code)) {
+      aimKeys.add(e.code);
+      keysDown[e.code] = false;
+      var x = Number(aimKeys.has('ArrowRight')) - Number(aimKeys.has('ArrowLeft'));
+      var y = Number(aimKeys.has('ArrowDown')) - Number(aimKeys.has('ArrowUp'));
+      if (x || y) rockAim.angle = Math.atan2(y, x);
+      rockAim.cancel = !x && !y;
+      btnPebble.dataset.aim = rockAim.cancel ? 'cancel' : 'ready';
+    }
+    return true;
+  }
+
+  function stoneBlocked(x, y) {
+    for (var i = 0; i < WALLS.length; i++) {
+      var w = WALLS[i];
+      if (x > w.x - 4 && x < w.x + w.w + 4 && y > w.y - 4 && y < w.y + w.h + 4) return true;
+    }
+    return false;
+  }
+
+  function triggerPebble(angle) {
     if (gameState !== 'playing') return;
     if (pack?.t>0) return releasePack();
     if (player.pebbleCd > 0) return;
@@ -1756,10 +1818,11 @@
       player.pebbleRecharge = hardMode ? 22 : 16;
     }
 
-    var aimAngle = player.angle;
-    if (gyroSensor && gyroSensor.isEnabled()) {
-      aimAngle += gyroSensor.getNormX() * 0.45;
-    }
+    var aimAngle = tossAngle(angle);
+    var dx = Math.cos(aimAngle), dy = Math.sin(aimAngle);
+    // Back the hand off the wall when throwing from a blind corner.
+    var offset = 14;
+    while (offset && stoneBlocked(player.x + dx * offset, player.y + dy * offset)) offset -= 2;
 
     // A low roll can fool the nearest listener twice without broadcasting
     // into a distant gallery. Keep the throw mode at release, not impact.
@@ -1769,10 +1832,10 @@
     if(bracelet)setWhisper('Gelang pasien melilit batu. Tunggu denting kedua untuk menyeberang.', 'good',2.5);
     pebblesFlying.push({
       bracelet:bracelet,
-      x: player.x + Math.cos(aimAngle) * 14,
-      y: player.y + Math.sin(aimAngle) * 14,
-      vx: Math.cos(aimAngle) * speed,
-      vy: Math.sin(aimAngle) * speed,
+      x: player.x + dx * offset,
+      y: player.y + dy * offset,
+      vx: dx * speed,
+      vy: dy * speed,
       roll:roll,life:roll?.86:.56
     });
 
@@ -1809,6 +1872,8 @@
   }
 
   function resetInputState() {
+    dropAim();
+    aimKeys.clear();
     sneakHeldBtn = false;
     sneakPointerId = null;
     sneakHeldKey = false;
@@ -2177,7 +2242,7 @@
     window.Malam?.begin();
     chapter.reset();
     pack=window.Malam?.easy&&!hardMode?{ready:true,t:0,loose:0,run:0,side:1}:null;
-    delete btnPebble.dataset.pack;
+    restoreStoneButton();
     player.dive={air:100,seal:false,phase:0,flood:false,pulse:0,warning:false,vents:0,
       ready:false,lure:false,reach:0,bends:0,rare:Math.random()<.16};
     Object.assign(player,{drained:false,drainStart:null,echoReply:null,tide:Math.floor(Math.random()*2),floor:'',nightmare:!!window.Malam?.nightmare});
@@ -2300,7 +2365,7 @@
     setGameplayHudVisible(true);
 
     document.title = 'GEMA [0/3] — Sektor IV';
-    setWhisper(player.plus?'Uji tiap kunci. Dekati, tekan TEPUK, lalu ambil.':'GEMA KERAS menuntunmu ke kunci. Dua denting? Tekan TEPUK. Mungkin dia meniru.',null,6);
+    setWhisper(player.plus?'Uji tiap kunci. Dekati, tekan TEPUK, lalu ambil.':'Tekan GEMA untuk mencari kunci. Dua denting? Periksa dengan TEPUK. Mungkin dia meniru.',null,6);
 
     // Gentle starting echo so the player immediately sees the damp 1942 concrete around them
     emitWave(player.x, player.y, 188, 215, 86, 'clap', 0.95);
@@ -2547,19 +2612,18 @@
         }
         continue;
       }
-      var nx = p.x + p.vx * dt;
-      var ny = p.y + p.vy * dt;
-
-      var hitX = false;
-      var hitY = false;
-      for (var w = 0; w < WALLS.length; w++) {
-        var wall = WALLS[w];
-        if (nx > wall.x - 4 && nx < wall.x + wall.w + 4 && p.y > wall.y - 4 && p.y < wall.y + wall.h + 4) hitX = true;
-        if (p.x > wall.x - 4 && p.x < wall.x + wall.w + 4 && ny > wall.y - 4 && ny < wall.y + wall.h + 4) hitY = true;
+      // Move at most one stone radius per axis, even at 20 Hz. A
+      // diagonal rebound tests Y from the X we actually reached.
+      var substeps = Math.max(1, Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy)) * dt / 4));
+      var hitX = false, hitY = false;
+      for (var j = 0; j < substeps; j++) {
+        var nx = p.x + p.vx * dt / substeps;
+        if (stoneBlocked(nx, p.y)) { p.vx *= -.48; hitX = true; }
+        else p.x = nx;
+        var ny = p.y + p.vy * dt / substeps;
+        if (stoneBlocked(p.x, ny)) { p.vy *= -.48; hitY = true; }
+        else p.y = ny;
       }
-
-      if (hitX) p.vx *= -0.48; else p.x = nx;
-      if (hitY) p.vy *= -0.48; else p.y = ny;
 
       p.vx *= Math.pow(0.28, dt);
       p.vy *= Math.pow(0.28, dt);
@@ -2719,7 +2783,7 @@
           predator.angle=Math.atan2(player.y-predator.y,player.x-predator.x);
           window.BunkerAudio?.playPredatorSniff(pan,.9,sp.x,sp.z);
           paintPredatorEcho(predator.x,predator.y,predator.angle,.76);
-          setWhisper('Ia mengendus! Diam dan tahan napas.', 'alert',1.45);
+          setWhisper('Dia mengendus! Berhenti dan tahan DIAM.', 'alert',1.45);
           return;
         }
         if(sampled){
@@ -2851,6 +2915,7 @@
   var pack=null;
   function snagPack(){
     if(!pack?.ready || pack.t>0)return false;
+    dropAim();
     pack.ready=false;
     pack.t=strapLimit;
     pack.side=predator.x<player.x?-1:1;
@@ -2864,6 +2929,7 @@
     hudHidden(wirePanel,true);
     hudHidden(stealthBanner,true);
     btnPebble.dataset.pack='snag';
+    btnPebble.setAttribute('aria-label','Lepas tali tas');
     hudText(pebbleTitle,'LEPAS');
     hudText(pebbleCountEl,'tali tas');
     btnPebble.classList.remove('cooldown');
@@ -2877,7 +2943,7 @@
     pack.run=3.6;
     pack.heading=-1;
     pack.turnIn=0;
-    delete btnPebble.dataset.pack;
+    restoreStoneButton();
     window.BunkerAudio?.playBuckle(true,pack.side);
     window.BunkerAudio?.vibrate(18,'light');
     Object.assign(predator,{state:'SEARCH',searchTimer:3.15,graceTimer:pack.run,
@@ -2929,7 +2995,7 @@
     pack.loose=Math.max(0,pack.loose-dt);
     pack.turnIn-=dt;
     if(before>1.1&&pack.run<=1.1){
-      setWhisper('Kainnya putus. Tahan napas sekarang.','alert',2.15);
+      setWhisper('Kainnya putus. Tahan DIAM sekarang.','alert',2.15);
       window.BunkerAudio?.playBuckle(false,Math.sign(predator.x-player.x),true);
     }
   }
@@ -2938,7 +3004,7 @@
     if(!(pack?.t>0))return false;
     pack.t=Math.max(0,pack.t-dt);
     if(pack.t<=0){
-      delete btnPebble.dataset.pack;
+      restoreStoneButton();
       player.lastNoiseType='strap';
       player.lastNoiseReason='cakarnya menarik tali tasmu. gespernya tak sempat lepas.';
       triggerCapture();
@@ -3357,6 +3423,10 @@
     }
 
     var tossLabel=player.sneaking?'GULIR':'BATU';
+    if (rockAim) {
+      var heading = (Math.round(tossAngle(rockAim.angle)*4/Math.PI)%8+8)%8;
+      tossLabel = rockAim.cancel ? 'BATAL' : pipeArrows[heading] + ' ' + tossLabel;
+    }
     hudText(pebbleTitle, tossLabel);
     hudText(pebbleCountEl, player.pebbles + '/' + player.maxPebbles);
     btnPebble.classList.toggle('cooldown', player.pebbles <= 0 || player.pebbleCd > 0);
@@ -3546,8 +3616,9 @@
   function updateTitlePreview(dt) {
     titleTime += dt;
     // Slowly orbit camera around the eerie Ruang Interogasi / Sektor IV intersection
-    var focusX = 495 + Math.cos(titleTime * 0.24) * 58;
-    var focusY = 468 + Math.sin(titleTime * 0.19) * 46;
+    var still = window.NightOptions?.still || window.NightOptions?.gentle;
+    var focusX = still ? 495 : 495 + Math.cos(titleTime * 0.24) * 58;
+    var focusY = still ? 468 : 468 + Math.sin(titleTime * 0.19) * 46;
     var viewW = CANVAS_W / WORLD_SCALE;
     var viewH = CANVAS_H / WORLD_SCALE;
     camX = Math.max(0, Math.min(WORLD_W - viewW, focusX - viewW * 0.5));
@@ -3556,8 +3627,10 @@
     titlePingTimer -= dt;
     if (titlePingTimer <= 0) {
       titlePingTimer = 2.45;
-      var px = focusX + (Math.random() - 0.5) * 44;
-      var py = focusY + (Math.random() - 0.5) * 44;
+      // Keep the source in the aisle. An orbiting source could enter the
+      // pillars at (425,410) or (528,502), swallowing the entire pulse.
+      var px = 495 + (Math.random() - 0.5) * 44;
+      var py = 468 + (Math.random() - 0.5) * 44;
       emitWave(px, py, 210, 175, 76, 'clap', 1.0);
       // Occasional eerie ghost silhouette glimpsed in corridor edge on title screen!
       if (Math.random() < 0.45) {
@@ -3573,6 +3646,17 @@
   function renderScene() {
     var sctx = sceneCtx;
     var HA = window.HorrorArtisanal;
+
+    // Project every acoustic contact through the original collision plane.
+    // Nothing in the stage sees the predator's live coordinates.
+    if(window.GemaStage?.present(canvas,{
+      mode:gameState,t:gameState==='start'?titleTime:elapsedSec,
+      x:camX,y:camY,width:CANVAS_W,height:CANVAS_H,scale:WORLD_SCALE,
+      walls:WALLS,floor:worldBakeCanvas,mask:echoMaskCanvas,drips:WATER_DRIPS,
+      player:player,relays:relays,waves:waves,
+      panic:Math.max(currentTension,predator.echoAlertFlash*.75),darkAdapt:darkAdapt,
+      marks:drawBunkerMarks,stick:drawBunkerStick
+    }))return;
 
     // 1. Start transparent so 'source-in' strictly reveals ONLY echo-lit bunker concrete!
     sctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -3614,6 +3698,13 @@
     sctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     sctx.restore();
 
+    drawBunkerMarks(sctx);
+    finishBunkerFrame(HA);
+    drawBunkerStick(mainCtx);
+  }
+
+  function drawBunkerMarks(sctx,board){
+    var HA=window.HorrorArtisanal;
     if(gameState==='playing')drawMuster(sctx);
     // 3. World-Space Overlays (Waves, Crisp Contour Points, Keys, Notes, Uncanny Echo Apparitions, Player)
     sctx.save();
@@ -3656,7 +3747,7 @@
     for (var pIdx = 0; pIdx < pointCount; pIdx++) {
       var p = points[pIdx];
       if (!p || p.life <= 0) continue;
-      if (p.x < camX - 16 || p.x > camX + viewW + 16 || p.y < camY - 16 || p.y > camY + viewH + 16) continue;
+      if (!board && (p.x < camX - 16 || p.x > camX + viewW + 16 || p.y < camY - 16 || p.y > camY + viewH + 16)) continue;
 
       var a = p.life / p.maxLife;
       var sz = p.size * (0.65 + 0.55 * a);
@@ -3730,6 +3821,7 @@
           headDirection+=delta*Math.min(1,spin*1.85);
           brace=Math.sin(Math.PI*spin)*Math.sign(delta);
         }
+        if(!board || !board.imprint(ap,direction,brace,rake,age,aa)){
         sctx.save(); sctx.translate(ap.x,ap.y); sctx.rotate(direction);
         sctx.globalAlpha=Math.min(1,aa*1.8);
         sctx.lineCap='round';
@@ -3768,6 +3860,7 @@
           sctx.quadraticCurveTo(-24+rib*4,0,-34+rib*4,10);sctx.stroke();
         }
         sctx.restore();
+        }
       }
 
       // Subtle elliptical grounding shadow anchoring apparition onto bunker concrete
@@ -3786,8 +3879,8 @@
       // 2-frame uncanny chiaroscuro portrait in stark white/cyan relief
       sctx.globalAlpha = Math.min(0.96, aa * (ap.phantom ? 0.58 : 1.15));
       var rise=ap.phantom||quietMotion?0:Math.sin(Math.PI*aa);
-      var pw = 48+rise*7;
-      var ph = 62+rise*13;
+      var pw = (board&&!ap.phantom?32:48)+rise*7;
+      var ph = (board&&!ap.phantom?41:62)+rise*13;
       var thrust=rise*8+Math.abs(brace)*5+rake*13+(ap.exhale?7:0);
       sctx.translate(ap.x+Math.cos(headDirection)*thrust,ap.y-rise*3+Math.sin(headDirection)*thrust);
       sctx.rotate(rise*Math.sin(headDirection)*.3+brace*.21);
@@ -3888,7 +3981,7 @@
         var phone=relays[ri];
         if (Math.hypot(phone.x-player.x,phone.y-player.y)>158 || !hasLineOfSight(player.x,player.y,phone.x,phone.y)) continue;
         sctx.save();sctx.translate(phone.x,phone.y);
-        if (ri!==0) {
+        if (ri!==0 && !board) {
           sctx.fillStyle='#192220';sctx.fillRect(-13,-11,26,22);
           sctx.strokeStyle='#bcb59c';sctx.lineWidth=1.5;
           sctx.strokeRect(-13,-11,26,22);sctx.beginPath();sctx.arc(0,2,5,0,6.29);sctx.stroke();
@@ -3930,6 +4023,7 @@
       sctx.lineWidth = 1.3;
       sctx.stroke();
 
+      if (!board) {
       // Overhead surveyor, canvas shoulder straps and a brass headlamp.
       // Torso turns toward the sound while boots stay on the travel axis.
       sctx.save();sctx.translate(player.x,player.y);sctx.rotate(player.angle);
@@ -3958,6 +4052,7 @@
       sctx.fillStyle='#3c524c';sctx.fillRect(1,-4,1.5,8);
       sctx.fillStyle=player.sneaking?'#84e4b4':'#e4f8fa';sctx.fillRect(5,-2,3,4);
       sctx.restore();
+      }
     }
 
     sctx.restore();
@@ -3980,6 +4075,9 @@
       HA.updateAndDrawDust(sctx, dustMotes, 0.016, gameState === 'start' ? titleTime : elapsedSec, CANVAS_W, CANVAS_H, 'rgba(182, 212, 218, 0.34)');
     }
 
+  }
+
+  function finishBunkerFrame(HA){
     // 5. Final Per-Pixel Bayer 4x4 Dither + RGB Chromatic Aberration + Dark Adaptation Pass
     var pScreenX = (gameState === 'playing' || gameState === 'paused') ? (player.x - camX) * WORLD_SCALE : CANVAS_W * 0.5;
     var pScreenY = (gameState === 'playing' || gameState === 'paused') ? (player.y - camY) * WORLD_SCALE : CANVAS_H * 0.46;
@@ -4010,6 +4108,34 @@
       mainCtx.drawImage(sceneCanvas, 0, 0);
     }
 
+  }
+
+  // Show the bearing on the player, never the end of the trajectory.
+  // A wall in the dark stays undiscovered until the impact is heard.
+  function drawStoneAim(g) {
+    g.save();
+    g.translate((player.x-camX)*WORLD_SCALE,(player.y-camY)*WORLD_SCALE);
+    g.rotate(tossAngle(rockAim.angle));
+    g.lineWidth=1.65;
+    g.strokeStyle=g.fillStyle=rockAim.cancel?'#ff8974':'#f7d597';
+    g.shadowColor='#17100b';
+    g.shadowBlur=3;
+    var r = player.sneaking ? 32 : 46;
+    g.beginPath();
+    if (rockAim.cancel) {
+      g.moveTo(15,-4);g.lineTo(23,4);g.moveTo(23,-4);g.lineTo(15,4);
+      g.stroke();
+    } else {
+      g.arc(0,0,17,-.44,.44);
+      g.moveTo(r-6,-4);g.lineTo(r,0);g.lineTo(r-6,4);
+      g.stroke();
+      for (var x=22;x<r-6;x+=5) g.fillRect(x,-1,2,2);
+    }
+    g.restore();
+  }
+
+  function drawBunkerStick(mainCtx){
+    if (rockAim && gameState === 'playing') drawStoneAim(mainCtx);
     // 6. Subtle Floating Virtual Thumb-Stick Overlay (drawn sharp after night pass)
     if (stick.active && stick.movedMax >= 7 && gameState === 'playing') {
       mainCtx.save();
@@ -4031,6 +4157,7 @@
   }
 
   function renderCaptureSequence() {
+    window.GemaStage?.hide();
     var HA = window.HorrorArtisanal;
     if (captureElapsed < 0.35) {
       // 0.35s Dread-Beat: Vacuum Silence freeze-frame with giant predator face emerging in stark relief!
@@ -4187,6 +4314,11 @@
   // ================= INPUT HANDLERS =================
   function canvasToLocal(clientX, clientY) {
     var rect = canvas.getBoundingClientRect();
+    if(window.GemaStage?.live){
+      var logical=Math.max(CANVAS_W/rect.width,CANVAS_H/rect.height);
+      return {x:CANVAS_W/2+(clientX-rect.left-rect.width/2)*logical,
+        y:CANVAS_H/2+(clientY-rect.top-rect.height/2)*logical};
+    }
     return {
       x: ((clientX - rect.left) / rect.width) * CANVAS_W,
       y: ((clientY - rect.top) / rect.height) * CANVAS_H
@@ -4269,7 +4401,39 @@
 
   bindInstantTapButton(btnClap, triggerClapQuiet);
   bindInstantTapButton(btnSonar, triggerEchoLoud);
-  bindInstantTapButton(btnPebble, triggerPebble);
+  function dragStone(e) {
+    if (rockAim?.id !== e.pointerId) return;
+    var x = e.clientX - rockAim.x, y = e.clientY - rockAim.y;
+    var d = Math.hypot(x, y);
+    if (d >= 12) {
+      rockAim.angle = Math.atan2(y, x);
+      rockAim.cancel = false;
+    } else if (d < 8 && rockAim.angle !== null) rockAim.cancel = true;
+    var state = rockAim.cancel ? 'cancel' : 'ready';
+    if (btnPebble.dataset.aim !== state) btnPebble.dataset.aim = state;
+  }
+
+  btnPebble.addEventListener('pointerdown', function(e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    armStone(e.pointerId, e.clientX, e.clientY);
+    if (rockAim?.id === e.pointerId) {
+      try { btnPebble.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+  });
+  btnPebble.addEventListener('pointermove', dragStone);
+  btnPebble.addEventListener('pointerup', function(e) {
+    dragStone(e);
+    finishStone(e.pointerId);
+  });
+  function abortStone(e) {
+    if (rockAim?.id === e.pointerId) dropAim();
+  }
+  btnPebble.addEventListener('pointercancel', abortStone);
+  btnPebble.addEventListener('lostpointercapture', abortStone);
+  btnPebble.addEventListener('click', function(e) {
+    if (e.detail === 0 && !rockAim && !chapter.active) triggerPebble();
+  });
 
   btnSneak.addEventListener('pointerdown', function (e) {
     e.preventDefault();
@@ -4296,6 +4460,7 @@
   });
 
   window.addEventListener('keydown', function (e) {
+    if (interruptsWalk(e)) { e.preventDefault(); return; }
     keysDown[e.code] = true;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') {
       sneakHeldKey = true;
@@ -4310,7 +4475,7 @@
         triggerEchoLoud();
       } else if (e.code === 'KeyE') {
         e.preventDefault();
-        if(!e.repeat)triggerPebble();
+        if (!e.repeat) armStone('keys');
       } else if (e.code === 'Escape' || e.code === 'KeyP') {
         e.preventDefault();
         openPause();
@@ -4324,6 +4489,8 @@
   });
 
   window.addEventListener('keyup', function (e) {
+    if (e.code === 'KeyE') finishStone('keys');
+    aimKeys.delete(e.code);
     keysDown[e.code] = false;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') {
       sneakHeldKey = false;
@@ -4364,7 +4531,7 @@
 
   btnQuit.addEventListener('click', function () {
     pack=null;
-    delete btnPebble.dataset.pack;
+    restoreStoneButton();
     modalPause.hidden = true;
     metaReturnOverlay.hidden = true;
     gameState = 'start';

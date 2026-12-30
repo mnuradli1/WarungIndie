@@ -19,6 +19,7 @@
   var CANDLE_NAMES = ['lilin utara (#1)', 'lilin timur (#2)', 'lilin selatan (#3)'];
   var NIGHT_CLOCKS = ['02:00 WIB', '02:44 WIB', '03:18 WIB', '03:56 WIB', '04:30 SUBUH'];
   var HOLD_DURATION_MS = 450;
+  var SMOKE_THRESHOLD = .72;
   var BASE_TITLE = 'Lingkaran Lilin (2–6 Pemain) — Antologi Malam 02:00';
 
   var VW = 240;
@@ -159,6 +160,7 @@
     draftWarningTag: $('draft-warning-tag'),
     nightCaption: $('night-caption'),
     draftControlWrap: $('draft-control-wrap'),
+    flameMeter: $('flame-meter'),
     flameMeterFill: $('flame-meter-fill'),
     btnHoldFlame: $('btn-hold-flame'),
     flameSub: $('flame-sub'),
@@ -326,7 +328,8 @@
     if (el.holdFill) el.holdFill.style.width = '0%';
 
     state.flameShieldHeld = false;
-    flamePointerId = null;
+    slipLeaf();
+    flameOwner = null;
     if (el.btnHoldFlame) el.btnHoldFlame.classList.remove('held');
 
     if (window.RitualAudio) window.RitualAudio.stopHoldHum();
@@ -373,7 +376,7 @@
     rafId: 0
   };
 
-  var flamePointerId = null;
+  var flameOwner = null;
 
   // --------------------------------------------------------------------------
   // HELPERS
@@ -825,13 +828,17 @@
     g.restore();
   }
 
-  function renderLiveStage(dt) {
+  // Only public effects, seat numbers and chalk go on this transparent
+  // sheet. The private turn, card and choices remain separate DOM views.
+  var ritualMarks=null;
+  function renderLiveStage(dt, fallback) {
     if (!ctx || !sceneCtx) return;
     var t = state.totalTime;
     var HA = window.HorrorArtisanal;
 
     // LOOP 8: 0.35s Dread-Beat + 3-Frame Lunging Jumpscare Choreography
     if (state.phase === 'scare') {
+      window.LingkaranSet?.hide();
       state.scareTimer += dt;
       if (state.scareTimer < 0.35) {
         // Absolute pitch dread-beat: sudden darkness with pinpoint staring eyes
@@ -876,6 +883,17 @@
     var litCount = litCandleIndices().length;
     var cx = VW * 0.5;
     var cy = 200;
+    var room=null;
+    if(!fallback && window.LingkaranSet?.available){
+      if(!ritualMarks)ritualMarks=window.RitualWorks.art(VW,VH,null,2);
+      g=ritualMarks;
+      g.clearRect(0,0,VW,VH);
+      room={t:t,points:[0,1,2].map(getCandlePos),wicks:[],marks:g.canvas,
+        draft:state.draftIntensity,power:state.draftActive?.55+state.flameStability*.5:1,
+        leaf:state.draftActive?(leafFastened?1:Math.min(.97,leafFill)):0,
+        gesture:state.draftActive&&state.flameShieldHeld?leafSide:0,
+        flash:state.flashPower,dark:state.darkBlind,dawn:state.dawnFactor};
+    } else {
 
     // 1. Baked wooden floor + damp plaster rear wall
     if (bakedWood) {
@@ -1043,6 +1061,7 @@
       g.fillStyle='#ed5f19';g.fillRect(cx+stick*12,cy-22,1.5,2);
     }
     g.restore();
+    }
     // Emit gentle curling incense smoke
     if (Math.random() < 0.25) {
       state.incenseParticles.push({
@@ -1193,6 +1212,11 @@
       var drawX = (entityX - sw * 0.5 + jitterX) | 0;
       var drawY = (entityY - sh * 0.36 + bobY) | 0;
 
+      if(room){
+        room.visitor={x:entityX+jitterX,y:entityY+bobY+19,size:sw,alpha:entityAlpha,
+          portrait:sprite,t:t,ward:ward,reach:reachAmt,
+          target:reachAmt>.05&&reachingFor>=0?getCandlePos(reachingFor):null};
+      }else{
       g.save();
       // Soft feathered ambient darkening behind the looming silhouette (no hard oval edge!)
       var shCx = entityX | 0;
@@ -1251,6 +1275,7 @@
         drawCreepingHand(g, tgtPos.x,tgtPos.y-8,reachAmt,entityX<tgtPos.x,
           entityX+sw*((entityX<tgtPos.x?.36:-.36)-pivot*.14),neckY+sw*.19);
       }
+      }
     }
 
     // 5B. Diegetic cold-draft wind streaks & golden flame-shield aura
@@ -1278,7 +1303,18 @@
       g.beginPath();g.ellipse(cx,cy-2,53,35,0,notch-arc,notch+arc);g.stroke();
       g.restore();
     }
-    if (state.draftActive && state.flameShieldHeld) {
+    if(state.draftActive&&leafFill>0){
+      const hand=state.draftDir>0?1:-1;
+      g.save();g.translate(VW*.5-hand*48,204);g.rotate(Math.PI*.25);
+      g.strokeStyle=leafFastened?'#fff8be':'#eac15c';g.lineWidth=1.5;
+      g.beginPath();g.moveTo(-5,-5);g.lineTo(-5+10*clamp(leafFill*4,0,1),-5);
+      if(leafFill>.25)g.lineTo(5,-5+10*clamp(leafFill*4-1,0,1));
+      if(leafFill>.5)g.lineTo(5-10*clamp(leafFill*4-2,0,1),5);
+      if(leafFill>.75)g.lineTo(-5,5-10*clamp(leafFill*4-3,0,1));
+      g.stroke();if(leafFastened){g.fillStyle='#8b251c';g.fillRect(-3,-3,6,6)}
+      g.restore();
+    }
+    if (state.draftActive && (state.flameShieldHeld||leafFastened)) {
       g.save();
       var shieldAlpha = 0.26 + 0.12 * Math.sin(t * 10);
       g.strokeStyle = 'rgba(246, 206, 126, ' + shieldAlpha.toFixed(2) + ')';
@@ -1321,6 +1357,19 @@
         g.restore();
       }
 
+      if(room){
+        // No private input can bend a flame or move the public knot before
+        // both turns have locked and the same gesture is visible in 2D.
+        if(state.oil===ci&&isLit)drawOilBloom(g,cp,t);
+        var tugPublic=state.phase==='night' && state.nightStage>=2 &&
+          state.duel?.tied===ci && state.duel.pulls;
+        var visiblePull=isLit && state.phase==='night' && reachingFor>=0 ?
+          clamp((entityX-cp.x)/42,-1,1)*entityAlpha*(state.flameShieldHeld?1:5.8):0;
+        room.wicks.push({height:waxH,burning:!!isLit,oily:state.oil===ci,
+          tied:state.duel?.tied===ci,tug:tugPublic?clamp((state.nightAnimTime-3.6)*6,0,1):0,
+          pull:visiblePull});
+        continue;
+      }
       // Hammered brass offering trays sit in the weave. A shielding hand
       // blocks the hot reflection on the windward side.
       g.save();g.translate(cp.x,cp.y+6);
@@ -1450,9 +1499,11 @@
 
     // Your hands move inwards when the screen is held to shield the flame.
     state.guardPose = (state.guardPose||0) + ((state.flameShieldHeld ? 1 : 0) - (state.guardPose||0))*Math.min(1,dt*9);
-    for(var side=-1;side<=1;side+=2) {
+    if(room)room.guard=state.guardPose;
+    else for(var side=-1;side<=1;side+=2) {
       var guard=state.guardPose, pull=state.draftIntensity*6;
-      drawGuardianHand(g,side,cx+side*(74-guard*25-pull),cy+66-guard*39-pull,guard,t);
+      var press=state.draftActive&&state.flameShieldHeld?leafSide:0;
+      drawGuardianHand(g,side,cx+press*11+side*(74-guard*25-pull),cy+66-guard*39-pull+side*press*6,guard,t);
     }
 
     // 7. Rising smoke plumes from snuffed candles
@@ -1520,7 +1571,10 @@
 
     var panicVal = clamp(state.tension * 0.72 + state.draftIntensity * 0.42, 0, 1);
 
-    if (HA && HA.renderNightPass) {
+    if(room){
+      room.panic=panicVal;room.gx=gyroShiftX;room.gy=gyroShiftY;room.wind=swayWind;
+      if(!window.LingkaranSet.present(ctx.canvas,room))return renderLiveStage(0,true);
+    } else if (HA && HA.renderNightPass) {
       HA.renderNightPass(sceneCtx, ctx, outImg, {
         mode: mode,
         beamCx: beamCx,
@@ -2026,7 +2080,7 @@
 
   function readDuelSmoke(res) {
     var d=state.duel;
-    state.draftShieldSuccess=d.readNext=state.flameStability>=.72;
+    state.draftShieldSuccess=d.readNext=state.flameStability>=SMOKE_THRESHOLD;
     if(d.readNext)d.steady++;
     var last=d.score[d.winner]===2;
     var hint=state.soloMode&&!last&&!d.spent[1]?
@@ -2105,6 +2159,11 @@
     el.holdFill.style.width = '0%';
     el.holdHint.textContent = 'pegang ponsel stabil saat giliranmu terbuka.';
     el.btnRevealRole.classList.remove('holding');
+    // Browsers can keep the old Start / Pass button focused until paint.
+    // Give the next fresh key press to the closed seal in this same turn.
+    if (document.activeElement?.closest('[hidden]')) {
+      el.btnRevealRole.focus({preventScroll:true});
+    }
   }
 
   function startHoldReveal(ev) {
@@ -2769,6 +2828,10 @@
     var aimed=state.resolution.targetCandle>=0 ? state.resolution.targetCandle : state.resolution.oilOut ?? state.oil;
     state.draftDir = aimed<0 ? (Math.random()<.5?-1:1) : getCandlePos(aimed).x<VW/2 ? 1 : -1;
     state.flameStability = 0.85;
+    leafFastened=false;leafPaint=-1;slipLeaf();
+    el.btnHoldFlame.classList.remove('tied');
+    el.btnHoldFlame.querySelector('.tac-main').textContent='TAHAN API — LINDUNGI LILIN';
+    el.btnHoldFlame.style.setProperty('--palm-fill','0%');
     state.wardPressure = 0;
     state.flameShieldHeld = false;
     state.draftShieldSuccess = false;
@@ -2804,9 +2867,37 @@
     }
   }
 
+  // The long end of the palm strip is public. No role, target, seat
+  // number or player's name is needed to tie it to the windward post.
+  var leafStart=0,leafKey='',leafSide=0,leafFill=0,leafFastened=false,leafPaint=-1;
+  function slipLeaf(){
+    leafSide=0;leafKey='';
+    if(!leafFastened)leafFill=0;
+  }
+  function markLeaf(dt){
+    if(!leafFastened){
+      const against=state.flameShieldHeld&&leafSide===-state.draftDir;
+      leafFill=clamp(leafFill+(against?dt/.54:-dt*3),0,1);
+      if(leafFill===1&&state.flameStability>=SMOKE_THRESHOLD){
+        leafFastened=true;
+        window.RitualAudio?.tieKnot?.(-state.draftDir);
+        window.RitualAudio?.vibrate?.([21,32,12],false);
+        el.btnHoldFlame.classList.add('tied');
+        el.draftWarningTag.textContent='JANUR TERIKAT';
+        el.btnHoldFlame.querySelector('.tac-main').textContent='NYALA TERJAGA';
+        el.nightCaption.textContent=state.duel?'Ketukannya pindah ke bawah kakimu.':'Angin sudah reda. Rambutnya masih berkibar.';
+      }
+    }
+    const fill=Math.floor(100*leafFill);
+    if(leafPaint!==fill){
+      leafPaint=fill;
+      el.btnHoldFlame.style.setProperty('--palm-fill',fill+'%');
+    }
+  }
+
   function showDraftCue(noise,tilt) {
     // Only show a tilt warning while it actually affects the unguarded flame.
-    var stable=state.flameStability>=.72;
+    var stable=state.flameStability>=SMOKE_THRESHOLD;
     if(stable && state.wasSteady===false && !state.recoveryCue){
       window.RitualAudio?.vibrate?.([18,40,18],false);
       window.RitualAudio?.playTap?.(310);
@@ -2814,18 +2905,31 @@
     }
     state.wasSteady=stable;
     var left=Math.max(1,Math.ceil(3.6-state.nightAnimTime));
-    var label=state.chalkLeft>0?'Kapur menahan angin • '+state.chalkLeft.toFixed(1)+' dtk. Tahan lagi!':
+    var label=leafFastened?'Janur kuat. Tangan boleh lepas.':state.chalkLeft>0?'Kapur menahan angin • '+state.chalkLeft.toFixed(1)+' dtk. Tahan lagi!':
       noise?'Pelan! Suaramu menggoyang api.':
       state.flameShieldHeld?(stable?'Asap mulai terbaca. Tahan ':'Api pulih. Tahan ')+left+' dtk':
-      tilt?'Luruskan ponsel dan tahan api!':stable?'Tahan api supaya asapnya terbaca.':'Tahan! Asapnya buyar di bawah 72%.';
+      tilt?'Luruskan ponsel dan tahan api!':stable?'Jaga nyala di atas tanda kapur.':'Tahan! Asapnya buyar di bawah 72%.';
+    if(state.flameShieldHeld&&stable&&!noise&&!leafFastened&&!(state.chalkLeft>0)){
+      const dir=state.draftDir>0?'kiri':'kanan';
+      label=leafSide===-state.draftDir?'Kencangkan ikatan…':'Tahan '+left+' dtk • geser '+dir+' untuk ikat';
+    }
     if(el.flameSub.textContent!==label)el.flameSub.textContent=label;
-    el.flameMeterFill.style.width=Math.floor(state.flameStability*100)+'%';
+    var percent=String(Math.floor(state.flameStability*100));
+    if(el.flameMeter.getAttribute('aria-valuenow')!==percent){
+      el.flameMeter.setAttribute('aria-valuenow',percent);
+      el.flameMeterFill.style.width=percent+'%';
+    }
+    el.flameMeter.classList.toggle('falter',!stable);
   }
   function beginNightDraft() {
     state.wasSteady=true;
     state.chalkLeft=0;
     state.recoveryCue=false;
     state.draftActive = true;
+    el.flameMeter.style.setProperty('--readable',SMOKE_THRESHOLD*100+'%');
+    el.flameMeterFill.style.width=Math.floor(state.flameStability*100)+'%';
+    el.btnHoldFlame.dataset.source=state.draftDir>0?'kiri':'kanan';
+    el.draftWarningTag.textContent=state.draftDir>0?'ANGIN DARI KIRI':'ANGIN DARI KANAN';
     el.draftWarningTag.hidden = false;
     el.draftControlWrap.hidden = false;
     el.draftEdge.classList.add('active');
@@ -2837,7 +2941,7 @@
     updateHUD();
 
     if (window.RitualAudio) {
-      window.RitualAudio.playColdDraft(state.draftDir);
+      window.RitualAudio.playColdDraft(-state.draftDir);
       window.RitualAudio.playWhisper(state.draftDir * 0.8, 0.05, 0.65, 0.82);
     }
   }
@@ -2848,7 +2952,7 @@
 
     state.draftActive = false;
     state.flameShieldHeld = false;
-    flamePointerId = null;
+    flameOwner = null;
     el.btnHoldFlame.classList.remove('held');
     if (window.RitualAudio) window.RitualAudio.stopHoldHum();
     el.draftWarningTag.hidden = true;
@@ -2861,7 +2965,7 @@
       updateHUD();
       if (state.duel.pulls===2) window.RitualAudio?.playKnock(-.36,2);
       else if (state.duel.pulls) window.RitualAudio?.playKnock(.48,1);
-    } else if (state.flameStability >= 0.72) {
+    } else if (state.flameStability >= SMOKE_THRESHOLD) {
       state.draftShieldSuccess = true;
       window.Malam?.reply?.(3,0);
       var evilP = getPossessedPlayer();
@@ -3859,8 +3963,9 @@
         state.draftIntensity = clamp(state.draftIntensity + dt * 1.4, 0, 1);
 
         // Build resistance smoothly, then let the hand spring back on release.
-        var warded=state.chalkLeft>0;
-        if(warded)state.chalkLeft=Math.max(0,state.chalkLeft-dt);
+        markLeaf(dt);
+        var warded=state.chalkLeft>0||leafFastened;
+        if(state.chalkLeft>0)state.chalkLeft=Math.max(0,state.chalkLeft-dt);
         state.wardPressure += ((state.flameShieldHeld||warded?1:0)-state.wardPressure)*
           (1-Math.exp(-dt*(state.flameShieldHeld?9:5)));
         // Drain flame stability during cold draft unless held steady
@@ -3997,13 +4102,17 @@
     el.btnRevealRole.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     // Hold-to-shield candle flame button with setPointerCapture + lostpointercapture
+    function flameInput(ev) {
+      return ev.pointerId !== undefined ? ev.pointerId : ev.code || ev.key;
+    }
     function beginFlameHold(ev) {
       if (ev && ev.preventDefault) ev.preventDefault();
-      if (!state.draftActive || state.flameShieldHeld) return;
+      if (state.paused || !state.draftActive || state.flameShieldHeld) return;
+      flameOwner = flameInput(ev);
+      leafStart=ev.clientX??0;leafKey='';leafSide=0;
       try {
         if (ev && ev.pointerId !== undefined && el.btnHoldFlame.setPointerCapture) {
           el.btnHoldFlame.setPointerCapture(ev.pointerId);
-          flamePointerId = ev.pointerId;
         }
       } catch (e) {}
       state.flameShieldHeld = true;
@@ -4012,25 +4121,38 @@
     }
     function releaseFlameHold(ev) {
       if (!state.flameShieldHeld) return;
-      if (ev && flamePointerId !== null && ev.pointerId !== undefined && ev.pointerId !== flamePointerId) return;
+      if (flameInput(ev) !== flameOwner) return;
       state.flameShieldHeld = false;
       // Only a public, deliberate release can spend chalk. Never use
       // role/action information, pointer cancellation or a lost capture.
-      if (state.draftActive && state.phase==='night' && state.nightAnimTime<3.5 &&
-          (!ev || ev.type==='pointerup') && window.Malam?.carry==='potongan kapur' && window.Malam.useCarry()) {
+      slipLeaf();
+      if (!leafFastened && state.draftActive && state.phase==='night' && state.nightAnimTime<3.5 &&
+          (ev.type==='keyup' || ev.type==='pointerup') && window.Malam?.carry==='potongan kapur' && window.Malam.useCarry()) {
         state.chalkLeft=Math.min(1.15,3.6-state.nightAnimTime);
         window.RitualAudio?.playTap?.(420);
         showDraftCue(false,false);
       }
-      flamePointerId = null;
+      flameOwner = null;
       el.btnHoldFlame.classList.remove('held');
       if (window.RitualAudio) window.RitualAudio.stopHoldHum();
     }
     el.btnHoldFlame.addEventListener('pointerdown', beginFlameHold);
-    el.btnHoldFlame.addEventListener('pointerup', releaseFlameHold);
-    el.btnHoldFlame.addEventListener('pointercancel', releaseFlameHold);
+    window.addEventListener('pointermove',function(ev){
+      if(!state.draftActive||!state.flameShieldHeld||ev.pointerId!==flameOwner||state.paused||leafFastened)return;
+      const delta=ev.clientX-leafStart;
+      leafSide=Math.abs(delta)<18?0:Math.sign(delta);
+    });
+    // Capture also covers engines where the button cannot capture a finger.
+    window.addEventListener('pointerup', releaseFlameHold, true);
+    window.addEventListener('pointercancel', releaseFlameHold, true);
+    window.addEventListener('blur', function () {
+      if (state.flameShieldHeld) resetHoldInputs();
+    });
     el.btnHoldFlame.addEventListener('lostpointercapture', releaseFlameHold);
     el.btnHoldFlame.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.btnHoldFlame.addEventListener('blur', function () {
+      if(state.flameShieldHeld&&typeof flameOwner==='string')resetHoldInputs();
+    });
 
     // Keyboard parity for hold controls & modal escape
     window.addEventListener('keydown', function (ev) {
@@ -4040,6 +4162,12 @@
         return;
       }
       if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+      if(!state.paused&&state.draftActive&&state.flameShieldHeld&&typeof flameOwner==='string'&&
+         !ev.altKey&&!ev.ctrlKey&&!ev.metaKey&&['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(ev.code)){
+        ev.preventDefault();
+        leafKey=ev.code;leafSide=ev.code==='KeyA'||ev.code==='ArrowLeft'?-1:1;
+        return;
+      }
       if (ev.code === 'Space' || ev.key === 'Enter') {
         if (state.phase === 'pass' && !el.passShield.hidden && el.modalHelp.hidden) {
           startHoldReveal(ev);
@@ -4049,9 +4177,10 @@
       }
     });
     window.addEventListener('keyup', function (ev) {
+      if(leafKey&&ev.code===leafKey){leafSide=0;leafKey='';}
       if (ev.code === 'Space' || ev.key === 'Enter') {
         if (holdState.active) cancelHoldReveal();
-        if (state.flameShieldHeld) releaseFlameHold();
+        if (state.flameShieldHeld) releaseFlameHold(ev);
       }
     });
 

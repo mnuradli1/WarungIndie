@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
-<body>
+<body class="night-wide">
   <div id="app" class="phone-shell">
 
     <!-- ==================== FULL-BLEED LIVE CANDLELIT TABLE STAGE ==================== -->
@@ -56,7 +56,7 @@
           <span id="entity-inv-summary" class="entity-inv">seberang: kosong</span>
         </div>
         <p id="entity-speech" class="entity-speech">duduklah... lilinnya baru dinyalakan.</p>
-        <div id="board-spell" class="board-spell" hidden></div>
+        <div id="board-spell" class="board-spell" aria-live="off" hidden></div>
       </div>
 
       <!-- Subtle Deal Announcement Banner (non-blocking translucent filmic strip) -->
@@ -236,6 +236,11 @@
         <div id="victory-badge" class="end-kicker">subuh • meja sunyi</div>
         <h2 id="victory-title" class="end-title">LILIN TETAP MENYALA</h2>
         <p id="victory-desc" class="end-cause"></p>
+        <aside id="victory-receipt" hidden aria-label="Kuitansi Pasar Kliwon">
+          <header>Kuitansi · Pasar Kliwon</header>
+          <strong id="receipt-signatures"></strong>
+          <small id="receipt-trace"></small>
+        </aside>
         <div id="victory-endings-bar" class="endings-row"></div>
         <div id="victory-stats" class="end-stats"></div>
         <button id="btn-replay" class="btn-enter dawn-btn" type="button">DUDUK LAGI</button>
@@ -276,6 +281,10 @@
   <script src="../shared/audio/cast10.js" defer></script>
   <script src="../shared/events.js" data-title="10" defer></script>
   <script src="../shared/investigation.js" defer></script>
+  <script src="../shared/vendor/three.min.js" defer></script>
+  <script src="../shared/night-stage.js" defer></script>
+  <script src="../shared/rituals.js" defer></script>
+  <script src="scene3d.js" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"MEJA JELANGKUNG: TARUHAN LILIN","code":"ARSIP #10","ghostKind":"old_woman","storageKey":"meja_jelangkung_v1"});});</script>
   <dialog id="parley" aria-labelledby="parley-title">

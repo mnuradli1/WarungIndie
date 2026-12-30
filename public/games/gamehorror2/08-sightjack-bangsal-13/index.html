@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
-<body>
+<body class="night-wide">
   <div id="phone-shell" class="phone-shell">
 
     <!-- ==================== FULL-BLEED LIVE HOSPITAL STAGE ==================== -->
@@ -53,6 +53,16 @@
         </div>
       </header>
 
+      <aside id="night-chart" aria-label="Monitor jaga" hidden>
+        <div class="vitals-ward"><span>TAUTAN 13</span><span id="sj-vital">SIAGA</span></div>
+        <canvas id="sj-strip" width="344" height="122" aria-hidden="true"></canvas>
+        <div class="vitals-line"><span>TEKANAN</span><i><b id="sj-meter"></b></i></div>
+      </aside>
+      <figure id="sj-record" hidden>
+        <figcaption>RSUD　·　XI / 98 <span id="sj-record-clock"></span></figcaption>
+        <canvas id="sj-print" width="320" height="198" aria-label="Citra terakhir yang terlihat lewat Sight-Jack"></canvas>
+        <p id="sj-record-place"></p>
+      </figure>
       <!-- Hiding Curtain Slit Overlay -->
       <div id="hide-overlay" class="hide-overlay hidden" aria-hidden="true">
         <div class="hide-tag">di balik tirai — tahan napas</div>
@@ -61,7 +71,7 @@
       <!-- Sight-Jack Crimson CRT Overlay -->
       <div id="sj-overlay" class="sj-overlay hidden" aria-hidden="true">
         <div class="sj-hud-top">
-          <span class="sj-rec"><i class="rec-dot"></i> TAUTAN // CH-13</span>
+          <span class="sj-rec"><i class="rec-dot"></i> <span id="sj-rec-action">TAUTAN // CH-13</span></span>
           <span id="sj-signal" class="sj-signal">SINYAL --%</span>
         </div>
         <div id="sj-crosshair" class="sj-crosshair">
@@ -163,9 +173,12 @@
           <ul class="cn-list">
             <li>Setelah dua sekring pertama, radio memanggilmu untuk triase. Periksa stempel tiga gelang, lalu kirim satu ranjang sesuai prioritas di layar. Gelang palsu memancing Suster.</li>
           <li><strong>sight-jack (tahan / spasi):</strong> lihat koridor langsung dari mata suster ngesot yang merayap. kalau punggungmu tampak di layar merah, dia sudah tepat di belakangmu.</li>
-            <li class="blood">jangan tahan sight-jack terlalu lama. tautan optik membuat dia merasakan arahmu.</li>
+          <li><strong>kalau kukunya berderit,</strong> geser ke samping. dia telanjur mengincar tempatmu berdiri. saat tangannya menghantam lantai, lari.</li>
+          <li><strong>citra terakhir:</strong> lepas saat tulisan “lepas · cetak” muncul. buka denah untuk membaca cetakan. satu film saja, catat ruangnya sebelum kau pakai lagi.</li>
+            <li><strong>Cetak citra.</strong> Lepas saat muncul “Lepas · cetak”. Lihat ulang gambar di Denah. Itu yang terakhir dilihat Suster. Sejak itu dia bisa saja berpindah.</li>
+            <li class="blood">Jangan tahan terlalu lama. Saat tautan memanas, dia bisa merasakan arahmu.</li>
             <li><strong>sembunyi (e / tombol aksi):</strong> gunakan tirai atau troli linen. makin sering dipakai, makin cepat ia memeriksa tempat itu. cari tangga di barat laut untuk rute lain.</li>
-            <li><strong>balik tautan:</strong> saat suster dekat, tahan sight-jack lalu lepas saat muncul “lepas sekarang”. dia buta beberapa detik. isi ulang di sekring. tiap kali dia pulih lebih cepat.</li>
+            <li><strong>balik tautan:</strong> saat suster dekat, tahan sight-jack. begitu tombol berubah hijau, langsung lepas! bunyi klik juga menandai saatnya. dia buta sebentar dan makin cepat pulih setiap kali. isi ulang di sekring. kalau terlambat, geser ke samping buat menghindari tangannya.</li>
             <li><strong>3 sekring listrik:</strong> tahan 2 detik untuk menyambung. setiap berkas memberi satu isolasi peredam percikan. bel lift tetap berbunyi. bawa ketiganya dalam satu giliran untuk membuka ending arsip di mode normal.</li>
           </ul>
           <p id="help-lore-progress" class="cn-sign">rekam medis ditemukan: 0/3</p>
@@ -245,6 +258,10 @@
   <script src="../shared/audio/cast8.js" defer></script>
   <script src="../shared/events.js" data-title="08" defer></script>
   <script src="../shared/investigation.js" defer></script>
+  <script src="../shared/vendor/three.min.js" defer></script>
+  <script src="../shared/night-stage.js" defer></script>
+  <script src="../shared/tunnels.js" defer></script>
+  <script src="scene3d.js" defer></script>
   <script src="game.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"SIGHT-JACK: BANGSAL 13","code":"ARSIP #08","ghostKind":"kuntilanak","storageKey":"sightjack_rs13_v1"});});</script>
   <dialog id="dispatch" aria-labelledby="dispatch-title">

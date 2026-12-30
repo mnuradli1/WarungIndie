@@ -506,7 +506,7 @@ function campaignJournal() {
     Math.floor(time / 60) +
     " min · " +
     run.deaths +
-    " deaths";
+    (run.deaths===1?" death":" deaths");
   msg += reportLosses(q);
   if (["daily", "endless", "random"].includes(q.mode))
     msg +=
@@ -623,7 +623,14 @@ function fuseReply(step) {
       "“Take your time,” she says. “I can wait.” A child clears his throat.",
     ],
   };
-  const reply = replies[run.route.choices[1]]?.[step - 1];
+  const q=run.route;
+  // Bima can recognise a particular visitor before he has a name.
+  if(step===2 && q.pairSteps17===8 && q.choices[1]==="boy"){
+    return "Platform fuse · Light recharged. "+(q.pairUsed17
+      ?"Eight steps crackle down the line. “Did it follow the footsteps? Did you get away?”"
+      :"“You waited for me,” the child says. “Everyone else went two by two.”");
+  }
+  const reply = replies[q.choices[1]]?.[step - 1];
   return (step === 1 ? "West" : "Platform") + " fuse · Light recharged. " + (reply || "");
 }
 function nightEntry(i) {
@@ -1067,8 +1074,8 @@ function reportLosses(q) {
     freq.set(key, 1 + (freq.get(key) || 0));
   }
   return freq.size
-    ? "<br>Causes of death<br>" +
-        Array.from(freq, ([key, n]) => key + " × " + n).join("<br>")
+    ? '<br><span class="loss17">Causes of death · '+
+        Array.from(freq, ([key, n]) => key + " × " + n).join(" · ")+"</span>"
     : "";
 }
 function nightAftermath(id) {
@@ -1113,8 +1120,48 @@ function nightAftermath(id) {
     patient17: "Someone asks you to state your name. You turn down the collar of your shirt to check.",
     lastVisitor: "At the crossing a woman buttons a boy’s school shirt. Ratri mouths his name. This time he has no idea who she is.",
   };
+  if(q.pairSteps17===8 && voice==="boy"){
+    if(id==="true" && call==="home"){
+      coda.true=q.pairUsed17
+        ?"His mother hears eight steps skip past the gate. “He did that on the stairs,” she tells Ratri. “So I’d know it was him.”"
+        :"His mother waits outside with the school shirt. Ratri takes eight steps towards her. The last two sound like four.";
+    }else if(id==="dawn"){
+      coda.dawn="Bima waits at the crossing. His hand finds yours. “You can stop counting now,” he says. You walk the rest of the way in step.";
+    }
+  }
   return "<p>" + witness + stitch + "</p>" +
     ((call || voice || waiting) && coda[id] ? "<p>" + coda[id] + "</p>" : "");
+}
+// The conductor punches the same enclosure numbers as the Night Roster.
+// Keep the order of the pens, even if the player returned the names out of order.
+function exitSlip17(id,rank,score,elapsed,row,gain=0,quicker=0) {
+  const q=run.route,s=run.stats,saved=rollCall17.kept(),n=saved.length;
+  const level=({easy:"Easy",hard:"Hard"})[run.difficulty]||"Normal";
+  const plural=(v,one,many=one+"s")=>(v||0)+" "+(v===1?one:many);
+  const ticket=[...pens.values()].map(b=>{
+    const got=saved.includes(b.id);
+    return '<i'+(got?' class="punched"':'')+'>'+String(b.id+1).padStart(2,"0")+'</i>';
+  }).join("");
+  const invitation=q.mode==="endless"?"":n===0
+    ?"Next visit, answer a keeper’s two knocks before you seal a pen."
+    :n<3?"Bring "+plural(3-n,"more name")+" to the gate to open a different way out."
+    :n===pens.size?(id==="roll17"?"The night roster is full. No one is missing.":"All fifteen names. Read the night roster at the gate to call the bus.")
+    :id==="roll17"?"There’s room on the bus for "+plural(pens.size-n,"more keeper")+"."
+    :"Take your names to the exit and let the keepers clock out.";
+  const tally=[
+    plural(completed,"enclosure"),plural(run.photos.size,"photo"),plural(run.deaths,"death"),
+    plural(s.rewinds,"echo","echoes"),plural(s.slips,"sidestep"),plural(s.closeShots,"close flash","close flashes"),
+    s.uv+" UV",plural(s.scars,"wound"),Math.round(s.meters)+" m"
+  ].map(x=>'<span>'+x+'</span>').join(" ");
+  const record=(gain>0?"New best (+"+gain+")":"Personal best")+" · "+row.best+" points · "+
+    formatRouteTime(row.fast)+(quicker>=1?" · "+formatRouteTime(quicker)+" faster":"");
+  return '<section class="exit17" aria-label="Shift ticket">'+
+    '<div class="exitRoute17"><span>'+modeName(q.mode)+' / '+level+'</span><time>'+formatRouteTime(elapsed)+'</time></div>'+
+    '<div class="audit17"><strong>'+rank+'</strong><div><b>'+score+' / 100</b> · '+plural(n,"name")+
+    '<div class="holes17" aria-label="Returned IDs '+(n?saved.map(k=>k+1).join(", "):"none")+'">'+ticket+'</div></div></div>'+
+    '<div class="tally17">'+tally+'</div>'+reportLosses(q).replace("<br>","")+
+    '<div class="exitRecord17">'+record+'</div></section>'+
+    (invitation?'<p class="next17">'+invitation+'</p>':"");
 }
 function campaignEnd(id, fallen = false) {
   const q = run.route;
@@ -1127,6 +1174,7 @@ function campaignEnd(id, fallen = false) {
       100,
       68 +
         completed +
+        rollCall17.kept().length +
         Math.min(10, run.photos.size) +
         Math.min(8, run.archive.tapes.length) +
         Number(!!run.rescue) * 8 +
@@ -1159,6 +1207,8 @@ function campaignEnd(id, fallen = false) {
     earn("route" + q.mode[0].toUpperCase() + q.mode.slice(1));
   if (!marks[key]) marks[key] = { runs: 0, best: 0 };
   const row = marks[key];
+  const gain=row.runs?scoreValue-row.best:0;
+  const quicker=row.runs?Math.floor(row.fast)-Math.floor(elapsed):0;
   row.runs++;
   row.best = Math.max(row.best, scoreValue);
   row.fast = Math.min(row.fast ?? Infinity, elapsed);
@@ -1188,33 +1238,9 @@ function campaignEnd(id, fallen = false) {
       "</p>" +
       nightAftermath(id) +
       dispatchEpilogue() + counterfoil17.epilogue() +
-      "<p><b>" +
-      modeName(q.mode) +
-      " · " +
-      rank +
-      " · " +
-      scoreValue +
-      "/100</b><br>" +
-      completed +
-      " enclosures · " +
-      run.photos.size +
-      " photos · " +
-      run.deaths +
-      " deaths · " +
-      formatRouteTime(elapsed) +
-      "<br>" +
-      rollCall17.kept().length+" names / "+(run.stats.rewinds||0)+" echoes / "+(run.stats.slips || 0) + " sidesteps / " + (run.stats.closeShots || 0) + " close flashes<br>" +
-      run.stats.uv +
-      " UV · " +
-      run.stats.scars +
-      " wounds · " +
-      Math.round(run.stats.meters) +
-      " m<br>Personal best " +
-      row.best +
-      " points · " +
-      formatRouteTime(row.fast) +
-      reportLosses(q) +
-      "</p>",
+      (run.stats.bara===1?"<p>You hear two taps against the turnstile. A brass tag catches on your shoelace. Bara has been waiting here all night.</p>":
+        run.stats.bara===2?"<p>You whistle once. For a long time there’s only rain. Then a red collar slips under the gate. A cold nose follows.</p>":"") +
+      exitSlip17(id,rank,scoreValue,elapsed,row,gain,quicker),
     [
       ["PLAY AGAIN", () => newShift(q.mode,run.difficulty)],
       ["ACHIEVEMENTS", () => journal(2, true)],

@@ -3130,3 +3130,13 @@ html[data-hp-lite] #phone-frame * {
   .ending-inner .ending-actions { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6px; }
   .ending-inner .ending-actions a { grid-column: 1 / -1; }
 }
+
+/* A saved message must not conceal the direction or the flash command. */
+@media (max-width:1039px) and (min-height:541px) {
+  html body:has(#view-camera.active #cam-threat-hint:not(.hidden)) :is(#malam-note,#malam-dialogue) {
+    top:calc(142px + env(safe-area-inset-top,0px) + max(0px, 3dvh - 18px));
+    max-width:min(89vw,396px);
+    font-size:12px; line-height:1.25;
+  }
+}
+#cam-threat-hint { max-width:calc(100% - 14px); white-space:normal; text-align:center; }

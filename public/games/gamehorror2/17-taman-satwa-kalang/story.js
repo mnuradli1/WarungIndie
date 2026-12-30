@@ -13,6 +13,7 @@ function effect(a) {
   play(a);
 }
 const badges = {
+  atHeel17:["At Heel","Call the Black Dog after it misses you in Story or Expedition"],
   looseLead17:["Off the Lead","Sidestep the Black Dog after it plants its feet"],
   third17:["Third in Line", "Find the visitor left behind at the ticket bell"],
   firstKnock:["Two Knocks", "Secure a habitat before the animal wakes"],

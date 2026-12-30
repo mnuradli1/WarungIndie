@@ -123,7 +123,7 @@
   var sceneCanvas = null;
   var sceneCtx = null;
   var lightCanvas = null;
-  var lightCtx = null;
+  var sceneLightCtx = null;
   var outImg = null;
   var mapCanvas = null;
 
@@ -798,27 +798,47 @@
     return a + diff * Math.min(1, t);
   }
 
-  function moveWithCollision(ent, dx, dy) {
-    var r = ent.radius;
-    var nx = ent.x + dx;
-    if (
-      !isSolidTile(Math.floor((nx - r) / TILE), Math.floor((ent.y - r) / TILE)) &&
-      !isSolidTile(Math.floor((nx + r) / TILE), Math.floor((ent.y - r) / TILE)) &&
-      !isSolidTile(Math.floor((nx - r) / TILE), Math.floor((ent.y + r) / TILE)) &&
-      !isSolidTile(Math.floor((nx + r) / TILE), Math.floor((ent.y + r) / TILE))
-    ) {
-      ent.x = nx;
-    }
+  function fitsWard(x,y,r) {
+    var left=Math.floor((x-r)/TILE),right=Math.floor((x+r)/TILE);
+    var top=Math.floor((y-r)/TILE),bottom=Math.floor((y+r)/TILE);
+    return !isSolidTile(left,top)&&!isSolidTile(right,top)&&
+      !isSolidTile(left,bottom)&&!isSolidTile(right,bottom);
+  }
 
-    var ny = ent.y + dy;
-    if (
-      !isSolidTile(Math.floor((ent.x - r) / TILE), Math.floor((ny - r) / TILE)) &&
-      !isSolidTile(Math.floor((ent.x + r) / TILE), Math.floor((ny - r) / TILE)) &&
-      !isSolidTile(Math.floor((ent.x - r) / TILE), Math.floor((ny + r) / TILE)) &&
-      !isSolidTile(Math.floor((ent.x + r) / TILE), Math.floor((ny + r) / TILE))
-    ) {
-      ent.y = ny;
+  // At a narrow turn the centre can clear a doorway before the shoulder.
+  // Spend this step moving along the jamb. Never jump ahead, round a blind
+  // corner, steer the pursuer or override a deliberate diagonal.
+  function clearShoulder(dx,dy,horizontal) {
+    var r=player.radius,x=player.x,y=player.y;
+    var along=horizontal?dx:dy,across=horizontal?dy:dx;
+    if(!along||Math.abs(across)>.24*Math.abs(along))return false;
+    var edge=along+Math.sign(along)*r;
+    var c=Math.floor((horizontal?x+edge:x)/TILE);
+    var row=Math.floor((horizontal?y:y+edge)/TILE);
+    if(isSolidTile(c,row))return false;
+    var offset=horizontal?(row+.5)*TILE-y:(c+.5)*TILE-x;
+    var slide=Math.sign(offset)*Math.min(Math.abs(offset),Math.hypot(dx,dy));
+    if(horizontal)y+=slide;else x+=slide;
+    if(!slide||!fitsWard(x,y,r))return false;
+    player.x=x;player.y=y;
+    return true;
+  }
+
+  function moveWithCollision(ent, dx, dy) {
+    var r=ent.radius;
+    // Resolve near-vertical stick movement first so slight touch drift
+    // cannot consume the same movement budget twice.
+    if(ent===player&&dy&&Math.abs(dx)<=.24*Math.abs(dy)){
+      if(fitsWard(ent.x,ent.y+dy,r))ent.y+=dy;
+      else if(clearShoulder(dx,dy,false))return;
+      if(dx&&fitsWard(ent.x+dx,ent.y,r))ent.x+=dx;
+      return;
     }
+    if(dx){
+      if(fitsWard(ent.x+dx,ent.y,r))ent.x+=dx;
+      else if(ent===player&&clearShoulder(dx,dy,true))return;
+    }
+    if(dy&&fitsWard(ent.x,ent.y+dy,r))ent.y+=dy;
   }
 
   function hasLineOfSight(x1, y1, x2, y2) {
@@ -1340,6 +1360,7 @@
     document.title = 'SIGHT-JACK: BANGSAL 13';
 
     elapsedTime = 0;
+    resetChart();
     graceTimer = hardMode ? 3.0 : window.Malam?.easy ? 8 : 5.0;
     runFusesDone = 0;
     runLoreCount = 0;
@@ -1348,6 +1369,7 @@
     player.reverseCount = 0;
     player.reverseHold = 0;
     monster.stunnedFor = 0;
+    monster.clutch=null;monster.dodged=0;
     monster.rising=0;
     dom.btnSightjack.classList.remove('reverse-ready');
     monster.trail = [];
@@ -1472,6 +1494,87 @@
     if (dom.gyroToggleText) dom.gyroToggleText.textContent = active ? 'Gyro: On' : 'Gyro';
   }
 
+  // One clinical contact print. No camera access, save data or coordinates:
+  // the frame and the location are exactly what the player saw on release.
+  var lastFilmTime=-1, lastTrace=-1, lastAudibleBeat=-5, tracePhase=0;
+  var wideChart=window.matchMedia('(min-width: 940px) and (min-aspect-ratio: 5/4) and (min-height: 560px)');
+  var sideChart=window.matchMedia('(min-width:500px) and (min-height:280px) and (max-height:540px) and (min-aspect-ratio:4/3)');
+  function resetChart() {
+    lastFilmTime=lastTrace=-1;lastAudibleBeat=-5;tracePhase=0;
+    dom.chart.hidden=true;dom.print.hidden=true;
+    dom.stageWrap.appendChild(dom.print);
+    dom.printFrame.getContext('2d').clearRect(0,0,320,198);
+    dom.printPlace.textContent=dom.printClock.textContent='';
+    dom.btnHelp.classList.remove('has-print');
+    dom.btnHelp.setAttribute('aria-label','Denah, catatan dan jeda');
+  }
+  function mayPrint(){
+    return player.reverseHold>=.32 && sightJackHeat<.70 && !sightJackOverloaded;
+  }
+  function keepFilm(){
+    if(!mayPrint())return;
+    const src=window.NightStage?.publicSurface(canvas)||canvas;
+    const w=src.width,h=src.height;
+    if(w<=1||h<=1)return;
+    const c=dom.printFrame.getContext('2d');
+    c.save();
+    try{
+      c.fillStyle='#130b09';c.fillRect(0,0,320,198);
+      // The plate fits the whole frame, including the edges of the curtain.
+      const z=Math.min(320/w,198/h),x=(320-w*z)*.5,y=(198-h*z)*.5;
+      if('filter' in c)c.filter='saturate(.56) brightness(1.5)';
+      c.drawImage(src,x,y,w*z,h*z);
+      c.filter='none';
+      c.fillStyle='#1003043a';
+      for(let j=0;j<198;j+=4)c.fillRect(0,j,320,1);
+      c.strokeStyle='#ddd6ad99';c.lineWidth=1;
+      c.strokeRect(x+.8,y+.8,w*z-1.6,h*z-1.6);
+    }finally{c.restore()}
+    lastFilmTime=elapsedTime;
+    dom.printPlace.textContent=dom.sjRoomLabel.textContent.replace(/^MATA ENTITAS:\s*/i,'');
+    dom.printClock.textContent=dom.hudClock.textContent;
+    dom.btnHelp.classList.add('has-print');
+    dom.btnHelp.setAttribute('aria-label','Denah dan jeda. Citra terakhir di '+dom.printPlace.textContent);
+  }
+  function monitorWard() {
+    const attached=mode==='playing' && !isSightJackHeld && !player.hiding;
+    const wide=attached&&wideChart.matches;
+    const side=mode==='playing'&&sideChart.matches&&!player.hiding;
+    const show=side||wide;
+    dom.chart.hidden=!show;
+    dom.print.hidden=!(wide&&lastFilmTime>=0&&elapsedTime-lastFilmTime<8);
+    if(!show)return;
+    const ready=side&&(canReverseLink()||canCastRustle());
+    const hot=sightJackHeat>=.70,live=elapsedTime-lastAudibleBeat<1.32;
+    dom.chart.classList.toggle('release-now',ready);
+    hudText(dom.vital,ready?'LEPAS':hot?'PANAS':live?'DETAK':'SIAGA');
+    if(elapsedTime-lastTrace<.066)return;
+    const dt=lastTrace<0?0:Math.min(.125,elapsedTime-lastTrace);
+    lastTrace=elapsedTime;
+    const g=dom.strip.getContext('2d');
+    const steady=!!(window.NightOptions?.gentle||window.NightOptions?.still||quietJack?.matches);
+    const danger=clamp(currentTension,0,1);
+    // Advance the strip from the audible heartbeat. A quiet room leaves
+    // only baseline wander. No new enemy detection range is introduced.
+    if(!steady)tracePhase+=dt;
+    const age=steady?0:elapsedTime-lastAudibleBeat;
+    const interval=Math.max(.42,1.28-danger*.82);
+    g.clearRect(0,0,344,122);
+    g.lineWidth=2;g.strokeStyle=hot?'#e08b6e':live?'#c8d890':'#73c4ac';g.beginPath();
+    for(let i=0;i<344;i+=2){
+      const shift=(344-i)/130;
+      let y=62+Math.sin(tracePhase*2.1-shift*3.7)*3+Math.sin(tracePhase*3.4+i*.21);
+      if(live){
+        const d=((age-shift)%interval+interval)%interval;
+        y+=8*Math.exp(-Math.pow((d-.04)/.02,2))-43*Math.exp(-Math.pow((d-.066)/.018,2))+
+            21*Math.exp(-Math.pow((d-.104)/.024,2))-9*Math.exp(-Math.pow((d-.24)/.046,2));
+      }
+      g.lineTo(i,y);
+    }
+    g.stroke();
+    dom.meter.style.transform='scaleX('+sightJackHeat.toFixed(2)+')';
+  }
+
   // Printed electrician's plan in the duty log. Redraw only on opening the log.
   function showWardPlan(){
     var map=document.getElementById('ward-plan');
@@ -1535,6 +1638,12 @@
     window.HospitalAudio.setPaused(true);
     if (showModal) {
       showWardPlan();
+      if(lastFilmTime>=0){
+        const plan=document.getElementById('ward-plan').parentElement;
+        plan.before(dom.print);
+        dom.print.hidden=false;
+        dom.btnHelp.classList.remove('has-print');
+      }
       dom.modalHelp.classList.remove('hidden');
       dom.modalHelp.querySelector('.modal-sheet').scrollTop=0;
     }
@@ -1544,6 +1653,8 @@
     if (mode !== 'paused') return;
     mode = 'playing';
     dom.modalHelp.classList.add('hidden');
+    dom.print.hidden=true;
+    dom.stageWrap.appendChild(dom.print);
     window.HospitalAudio.setPaused(false);
     lastFrameTime = performance.now();
   }
@@ -1728,6 +1839,9 @@
   }
 
   function releaseHeldInputs() {
+    releaseReach();
+    if(dom.print)dom.print.hidden=true;
+    if(dom.chart)dom.chart.hidden=true;
     isSightJackHeld = false;
     isActionHeld = false;
     keys = {};
@@ -2001,6 +2115,7 @@
     // She loses the trail, but each reversal shortens the next blackout.
     if(monster.feint){monster.evaded++;stopFeign();}
     player.reverseCharge = false;
+    monster.clutch=null;
     monster.stunnedFor = Math.max(1.8, (hardMode ? 3.5 : 4.5) - player.reverseCount*.8);
     var familiarity=chapter.track('reverse');
     if(familiarity>=3||chapter.haunted)monster.stunnedFor=Math.max(1.6,monster.stunnedFor-.55);
@@ -2024,14 +2139,20 @@
     if (active && !isSightJackHeld) {
       isSightJackHeld = true;
       player.reverseHold = 0;
+      player.linkSignal = false;
+      braceReach();
+      hudText(dom.recAction,'TAUTAN // CH-13');
+      hudText(dom.sjRoomLabel,'MATA ENTITAS: ...');
       sightJackSelfShocked = false;
       sightJackOverloaded = false;
       releaseActionPress();
       dom.btnSightjack.classList.add('active');
-      dom.sjOverlay.classList.remove('hidden');
+      dom.sjOverlay.classList.remove('hidden','release-now');
       dom.stageWrap.classList.add('sj-active');
       window.HospitalAudio.haptic(24, 'sm');
     } else if (!active && isSightJackHeld) {
+      releaseReach();
+      if(!cancelled)keepFilm();
       var reversed = !cancelled && canReverseLink();
       if (reversed) reverseLink();
       else if(!cancelled&&canCastRustle())castRustle();
@@ -2208,12 +2329,20 @@
     if (dom.sjLinkFill) dom.sjLinkFill.style.width = heatPct;
     var isHot = sightJackHeat > 0.70;
     if (dom.btnSightjack) dom.btnSightjack.classList.toggle('hot', isHot);
-    var reverseReady = canReverseLink()||canCastRustle();
+    var canTurn=canReverseLink(), reverseReady=canTurn||canCastRustle();
+    if(canTurn&&!player.linkSignal){
+      player.linkSignal=true;
+      window.HospitalAudio.playLinkReady?.();
+      window.HospitalAudio.haptic(18);
+    }
     dom.btnSightjack.classList.toggle('reverse-ready',reverseReady);
     var hint = monster.rising>0?'menjauh sekarang!':canCastRustle()?'lepas • alihkan':player.hiding&&monster.sawPlayerHide?'keluar sekarang!':
       player.hiding&&player.hideSpot?.rustle?(rustleInReach()?'tahan • alihkan':'pindah tempat'):
       reverseReady ? 'lepas • lumpuhkan' : monster.stunnedFor>0 ?
-      'buta '+monster.stunnedFor.toFixed(1)+' dtk' : isHot ? 'lepas! terlalu panas' :
+      'buta '+monster.stunnedFor.toFixed(1)+' dtk' :
+      evadeReach() ? (isSightJackHeld?'lepas • geser!':'geser ke samping!') :
+      isHot ? 'lepas! terlalu panas' :
+      isSightJackHeld&&monster.clutch?.link?.held ? 'tahan sampai hijau' :
       isSightJackHeld ? 'mengintip matanya…' : player.reverseCharge ?
         (monster.state==='CHASE'?'tahan, lepas saat hijau':'tahan • intip') : 'isi di sekring';
     if(dom.sjBtnSub.textContent!==hint)dom.sjBtnSub.textContent=hint;
@@ -2332,6 +2461,7 @@
     if (proximity > 0.2 || monster.state === 'CHASE') {
       heartbeatTimer -= dt;
       if (heartbeatTimer <= 0) {
+        lastAudibleBeat=elapsedTime;
         window.HospitalAudio.playHeartbeat(Math.min(1, 0.24 + danger * 0.76));
         if (danger > 0.68) window.HospitalAudio.haptic(22);
         heartbeatTimer = Math.max(0.42, 1.28 - danger * 0.82);
@@ -2357,8 +2487,95 @@
     }
   }
 
+  // A crawling attacker has to plant one wrist before the other can reach.
+  // The palm commits to a strip of floor. Sidestepping or breaking the
+  // line of sight buys a short recovery, standing still remains lethal.
+  // A charged player can catch the wrist while the nurse is drawing it back.
+  // Hard still requires a head start. Once the wrist passes the commitment
+  // point the only way out is to move, so don't promise a green signal.
+  function linkTimeForReach(a) {
+    if(!a||a.miss||a.link||player.hiding||!player.reverseCharge||monster.stunnedFor)return 0;
+    const held=isSightJackHeld?player.reverseHold:0;
+    const easy=window.Malam?.easy&&!hardMode;
+    if(hardMode?(a.age>0||held<=.28):a.age>(easy?.36:.21))return 0;
+    const rate=hardMode?.25:.17;
+    const untilGreen=Math.max(0,.72-held,(.13-sightJackHeat)/rate);
+    if(sightJackHeat+(untilGreen+.1)*rate>=.36)return 0;
+    return untilGreen+(hardMode?.13:easy?.32:.22);
+  }
+  function braceReach() {
+    const a=monster.clutch;
+    const time=isSightJackHeld&&linkTimeForReach(a);
+    if(time)a.link={held:true,remaining:Math.max(0,time-(a.wind-a.age))};
+  }
+  function releaseReach() {
+    // One attempt per swing. Early releases, pause, cancellation and a
+    // second tap cannot buy more time or automatically stun the nurse.
+    if(monster.clutch?.link)monster.clutch.link.held=false;
+  }
+  function evadeReach() {
+    const a=monster.clutch;
+    return a&&!a.miss&&!player.hiding&&!(a.link?.held&&isSightJackHeld&&sightJackHeat<=.36)&&!linkTimeForReach(a);
+  }
+  function reachForAnkle(angle) {
+    const wind=hardMode?.235:window.Malam?.easy?.52:.375;
+    const side=Math.sin(monster.walkPhase)<0?-1:1;
+    monster.angle=angle;
+    monster.clutch={age:0,wind,side,angle,dx:Math.cos(angle),dy:Math.sin(angle),reach:-5,miss:0};
+    braceReach();
+    window.HospitalAudio.playNails?.(clamp((monster.x-player.x)/47+side*.26,-1,1),false);
+    window.HospitalAudio.haptic([17,24,14]);
+    if(!isSightJackHeld)showToast(player.hiding?'Keluar, cepat!':'Tangannya! Geser ke samping!',true,.88);
+  }
+  function finishReach(dt) {
+    const a=monster.clutch;
+    if(a.miss>0){
+      a.miss=Math.max(0,a.miss-dt);
+      a.reach=10*a.miss/a.recover;
+      if(!a.miss){
+        monster.clutch=null;monster.pathTimer=0;
+      }
+      return;
+    }
+    monster.angle=a.angle;
+    a.age+=dt;
+    // Keep her hand planted at the same point in the wind-up. Stretching
+    // the entire animation here would move a half-raised hand backwards.
+    let tremor=0;
+    if(a.link?.held&&a.link.remaining>0&&isSightJackHeld){
+      const pause=Math.min(a.link.remaining,Math.max(0,a.age-a.wind*.71));
+      a.age-=pause;
+      a.link.remaining-=pause;
+      if(pause)tremor=.95*Math.sin(player.reverseHold*36);
+    }
+    const phase=clamp(a.age/a.wind,0,1);
+    a.reach=phase<.64?-5-5*Math.sin(phase*2.45):-10+20*Math.pow((phase-.64)/.36,1.6)+tremor;
+    if(phase<1)return;
+    const x=player.x-monster.x,y=player.y-monster.y;
+    const along=x*a.dx+y*a.dy,across=Math.abs(y*a.dx-x*a.dy);
+    const trapped=player.hiding&&monster.sawPlayerHide;
+    const hit=(trapped&&Math.hypot(x,y)<30)||(!player.hiding&&
+      ((along>=-6&&along<=28&&across<=12)||Math.hypot(x,y)<=10));
+    if(hit&&hasLineOfSight(monster.x,monster.y,player.x,player.y)){
+      const tip=trapped||sightJackOverloaded?null:a.link?.held?
+        'Saat jari suster membuka dan tombol berubah hijau, langsung lepas Sight-Jack. Kalau ditahan terus, dia bisa mencengkeram lagi.':
+        a.link?'Kamu melepas tautan terlalu cepat. Tunggu tombol hijau, atau geser ke samping saat kukunya menggaruk lantai.':
+        'Waktu kukunya menggaruk lantai, geser ke samping. Kalau mau membalik tautan, tahan Sight-Jack sebelum dia meraih kakimu.';
+      monster.clutch=null;
+      triggerGameOver(trapped
+        ? 'tirai ranjang tersingkap perlahan. dia sudah melihatmu masuk sebelum sempat menahan napas.'
+        : 'kedua tangannya mencengkeram pergelangan kakimu dan menyeretmu mundur ke kamar mayat.',tip);
+    }else{
+      a.miss=a.recover=hardMode?.28:window.Malam?.easy?.56:.41;
+      monster.dodged++;
+      window.HospitalAudio.playNails?.(clamp((monster.x-player.x)/60,-1,1),true);
+      if(monster.dodged===1)showToast('Kukunya menggores lantai. Lari!',false,1.15);
+    }
+  }
+
   function updateMonsterAI(dt) {
     if (monster.stunnedFor > 0) {
+      monster.clutch=null;
       monster.rising=0;
       monster.stunnedFor = Math.max(0,monster.stunnedFor-dt);
       if (!monster.stunnedFor) {
@@ -2383,6 +2600,7 @@
     var angDiff = Math.abs(normalizeAngle(angToPlayer - monster.angle));
 
     checkHiding(dt);
+    if(monster.clutch){finishReach(dt);return;}
     var sightRange = (hardMode ? 205 : 170)*monster.profile.sight*(monster.nightmare?1.15:1);
     var sightHalfFov = hardMode ? 0.98 : 0.82;
     var canSeePlayer = false;
@@ -2423,10 +2641,7 @@
     var catchRadius = player.hiding ? (monster.sawPlayerHide ? 26 : 0) : 20;
     if (graceTimer <= 0 && catchRadius > 0 && dPlayer < catchRadius &&
         hasLineOfSight(monster.x,monster.y,player.x,player.y)) {
-      var deathMsg = monster.sawPlayerHide
-        ? 'tirai ranjang tersingkap perlahan. dia sudah melihatmu masuk sebelum sempat menahan napas.'
-        : 'kedua tangannya mencengkeram pergelangan kakimu dan menyeretmu mundur ke kamar mayat.';
-      triggerGameOver(deathMsg);
+      reachForAnkle(angToPlayer);
       return;
     }
 
@@ -2523,6 +2738,7 @@
   // =========================================================================
   function renderStartBackdrop(dt) {
     bgTime += dt;
+    if(window.BangsalStage?.present(canvas,wardModel('title',bgTime,dt)))return;
     var sc = sceneCtx;
     var W = VIEW_W, H = VIEW_H;
 
@@ -2727,13 +2943,26 @@
       g.fillStyle='#78291e';g.fillRect(-11,4,3,4);g.fillRect(-6,5,5,1);
     }
   }
+  function wardModel(view,t,dt){
+    return {view:view,t:t,dt:dt,rows:MAP_ROWS,tile:TILE,signals:FLUORESCENT_LAMPS,
+      frameWidth:VIEW_W,frameHeight:VIEW_H,player:player,monster:monster,
+      map:mapCanvas,curtains:hidingSpots,fuses:fuses,elevator:elevatorPos,
+      on:elevatorUnlocked,focus:camera,tension:currentTension,flash:flashBoost,blind:darkBlind,
+      heat:sightJackHeat,hard:hardMode,portraits:susterFrames,marks:wardDetails};
+  }
+
   function renderWorld(dt) {
-    var sc = sceneCtx;
-    var now = elapsedTime;
+    if(window.BangsalStage?.present(canvas,wardModel('map',elapsedTime,dt)))return;
+    wardDetails(sceneCtx,elapsedTime,dt);
+  }
+
+  function wardDetails(sc,now,dt,hd) {
     var dMonster = dist(player.x, player.y, monster.x, monster.y);
 
-    sc.fillStyle = '#050807';
-    sc.fillRect(0, 0, VIEW_W, VIEW_H);
+    if(!hd){
+      sc.fillStyle = '#050807';
+      sc.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
 
     var camX = Math.round(camera.x);
     var camY = Math.round(camera.y);
@@ -2741,7 +2970,7 @@
     sc.translate(-camX, -camY);
 
     // 1. Pre-rendered ceramic-tile RSUD Bangsal 13 map (sliced to visible viewport for max FPS)
-    sc.drawImage(mapCanvas, camX, camY, VIEW_W, VIEW_H, camX, camY, VIEW_W, VIEW_H);
+    if(!hd)sc.drawImage(mapCanvas, camX, camY, VIEW_W, VIEW_H, camX, camY, VIEW_W, VIEW_H);
 
     sc.save();
     sc.fillStyle = '#972c24';
@@ -2767,11 +2996,11 @@
     // 2. Hiding Spots (Hospital Privacy Curtains)
     for (var i = 0; i < hidingSpots.length; i++) {
       var h = hidingSpots[i];
-      if(h.x<camX-18||h.x>camX+VIEW_W+18||h.y<camY-18||h.y>camY+VIEW_H+18)continue;
+      if(!hd&&(h.x<camX-18||h.x>camX+VIEW_W+18||h.y<camY-18||h.y>camY+VIEW_H+18))continue;
       var isHere = player.hiding && player.hideSpot === h;
       sc.save();
       sc.translate(h.x, h.y);
-      drawShelter(sc,h,isHere,now);
+      if(!hd||isHere||h.cast)drawShelter(sc,h,isHere,now);
       sc.restore();
     }
 
@@ -2787,7 +3016,7 @@
       }
       sc.restore();
     }
-    drawWard(sc);
+    if(!hd)drawWard(sc);
     // 3. Fuse Boxes (Sekring) + Emissive tracking
     var emissiveBoxes = [];
     for (var fi = 0; fi < fuses.length; fi++) {
@@ -2899,6 +3128,7 @@
     var inFlashCone = Math.abs(normalizeAngle(angToM - player.angle)) < (hardMode ? 0.56 : 0.68) && dMonster < 205;
     var monsterVisible = !player.hiding && (inFlashCone || dMonster < 64) && hasLineOfSight(player.x, player.y, monster.x, monster.y);
 
+    if(hd)hd.monsterVisible=monsterVisible;
     if (monsterVisible) {
       var frameIdx = Math.floor(now * 6) % 2;
       var jx = Math.sin(Math.floor(now * 6) * 19.3) * .65;
@@ -2918,6 +3148,7 @@
         else sc.lineTo(36+4*Math.max(0,1-handCue.time/.5),2);
         sc.stroke();sc.restore();
       }
+      if(!hd){
       // Pooling dark shadow halo on tiles
       var mAura = sc.createRadialGradient(0, 0, 4, 0, 0, 28);
       mAura.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
@@ -2928,6 +3159,7 @@
       sc.arc(0, 0, 28, 0, Math.PI * 2);
       sc.fill();
 
+      }
       sc.save();
       sc.rotate(monster.angle);
       // A dragging soaked uniform. Hips lag behind each alternating palm strike.
@@ -2951,6 +3183,11 @@
         }
         sc.fill();
       }
+      if(hd){
+        hd.pose={stride:stride,lag:lag,brace:brace,frame:frameIdx,
+          tilt:monster.profile===watchers[1]?-.34:monster.profile===watchers[2]?.22:0};
+        sc.restore();
+      }else{
       sc.rotate(lag);
       sc.lineCap='round';
       sc.strokeStyle='#511613'; sc.lineWidth=4;
@@ -2959,6 +3196,7 @@
         var elbow=side*(17+brace*5)+stride*3-lag*4;
         var wrist=18+side*stride*7+side*lag*8-brace*10;
         if(monster.rising>0)wrist+=still?7:9*Math.sin(Math.PI*monster.rising/.48);
+        if(monster.clutch?.side===side)wrist=18+(still?6:monster.clutch.reach);
         if(monster.sweep)wrist+=side*monster.sweep.sign*Math.sin(monster.sweep.t*2.45)*5;
         if(side===1)var cuffX=wrist;
         var palmLoad=monster.waitTimer>0||brace?1:Math.max(0,-side*Math.cos(monster.walkPhase));
@@ -3005,11 +3243,12 @@
         sc.drawImage(sp, -15, -19, 30, 37);
       }
 
+      }
       sc.restore();
     }
 
     // 8. Player Sprite (hidden while behind curtain) with grounded contact shadow
-    if (!player.hiding) {
+    if (!hd&&!player.hiding) {
       sc.save();
       sc.translate(player.x, player.y);
       sc.fillStyle = 'rgba(0, 0, 0, 0.48)';
@@ -3057,7 +3296,7 @@
     sc.restore();
 
     // 9. Wall-Occluded Raycast Shadow Mask onto sceneCtx (blocks sight through solid concrete!)
-    applyWallOccludedLighting(now);
+    applyWallOccludedLighting(now,hd);
 
     // 10. Volumetric dust motes drifting in the beam
     if (window.HorrorArtisanal) {
@@ -3070,6 +3309,10 @@
     var beamCx = player.hiding ? px : clamp(px + Math.cos(player.angle) * 44, 0, VIEW_W);
     var beamCy = player.hiding ? py : clamp(py + Math.sin(player.angle) * 44, 0, VIEW_H);
 
+    if(hd) {
+      finishWard(sc,now,px,py,hd);
+      return;
+    }
     if (window.HorrorArtisanal) {
       window.HorrorArtisanal.renderNightPass(sceneCtx, ctx, outImg, {
         mode: 'flashlight',
@@ -3089,17 +3332,21 @@
       ctx.drawImage(sceneCanvas, 0, 0);
     }
 
+    finishWard(ctx,now,px,py);
+  }
+
+  function finishWard(ctx,now,px,py,hd){
     // Pools of failing fluorescent light leave dim visual anchors beyond the torch.
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     FLUORESCENT_LAMPS.forEach(function(lamp) {
       var x = lamp.x - camera.x, y = lamp.y - camera.y;
-      if(x < -55 || y < -55 || x > VIEW_W+55 || y > VIEW_H+55) return;
+      if(!hd&&(x < -55 || y < -55 || x > VIEW_W+55 || y > VIEW_H+55)) return;
       var fading = dist(lamp.x,lamp.y,monster.x,monster.y)<110;
       var pool = ctx.createRadialGradient(x,y,1,x,y,55);
       pool.addColorStop(0, fading?'rgba(121,34,24,.29)':'rgba(81,142,133,.19)');
       pool.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.globalAlpha = .7 + Math.sin(now*(fading?13:3)+lamp.phase)*.28;
+      ctx.globalAlpha = hd?.still ? .7 : .7 + Math.sin(now*(fading?13:3)+lamp.phase)*.28;
       ctx.fillStyle = pool; ctx.fillRect(x-55,y-55,110,110);
     });
     ctx.restore();
@@ -3147,10 +3394,22 @@
     }
   }
 
-  function applyWallOccludedLighting(now) {
+  function applyWallOccludedLighting(now,hd) {
+    var lightCtx = hd ? hd.mask : sceneLightCtx;
+    if(hd){
+      // A single dim exposure for navigation. Accumulating the translucent
+      // fill would erase the map after a few still frames.
+      lightCtx.save();
+      lightCtx.clearRect(0,0,hd.span,hd.tall);
+      lightCtx.translate(hd.xPad,hd.yPad);
+    }
     lightCtx.globalCompositeOperation = 'source-over';
     lightCtx.fillStyle = hardMode ? 'rgba(2, 4, 4, 0.82)' : 'rgba(2, 5, 4, 0.66)';
-    lightCtx.fillRect(0, 0, VIEW_W, VIEW_H);
+    if(hd){
+      lightCtx.fillStyle=hardMode?'rgba(2,4,4,.91)':'rgba(2,5,4,.78)';
+      lightCtx.fillRect(-hd.xPad,-hd.yPad,hd.span,hd.tall);
+    }
+    else lightCtx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     var px = player.x - camera.x;
     var py = player.y - camera.y;
@@ -3206,10 +3465,10 @@
       var lamp = FLUORESCENT_LAMPS[l];
       var lx = lamp.x - camera.x;
       var ly = lamp.y - camera.y;
-      if (lx < -70 || lx > VIEW_W + 70 || ly < -70 || ly > VIEW_H + 70) continue;
+      if (!hd&&(lx < -70 || lx > VIEW_W + 70 || ly < -70 || ly > VIEW_H + 70)) continue;
 
       var dLM = dist(lamp.x, lamp.y, monster.x, monster.y);
-      var stutter = dLM < 145
+      var stutter = hd?.still ? .49 : dLM < 145
         ? (Math.sin(now * 34 + lamp.phase * 7) > 0.12 ? 0.88 : 0.08)
         : (Math.sin(now * 5.2 + lamp.phase) > -0.78 ? 0.48 : 0.14);
 
@@ -3222,7 +3481,10 @@
       lightCtx.fill();
     }
 
-    sceneCtx.drawImage(lightCanvas, 0, 0);
+    if(hd){
+      lightCtx.restore();
+      hd.g.drawImage(lightCtx.canvas,-hd.xPad,-hd.yPad,hd.span,hd.tall);
+    }else sceneCtx.drawImage(lightCanvas, 0, 0);
   }
 
   // =========================================================================
@@ -3295,6 +3557,12 @@
     jackShape(sc,light,'M21 -57L31 -57L78 0L13 0Z');
     jackOval(sc,'#ffc78a50',47,-1,35,5);
     jackOval(sc,'#ffdfaa72',42,-1,19,2);
+    // The lettering changes with the same decision in the Canvas view.
+    sc.fillStyle=player.reverseCount?'#69221d':'#244237';
+    sc.fillRect(-14,-121,26,9);
+    sc.font='bold 6px monospace';sc.textAlign='center';
+    sc.fillStyle='#f5dab4';
+    sc.fillText(player.reverseCount?'PASIEN':'RSUD',-1,-114,24);
     sc.translate(-4,-145);sc.rotate(-.19-Math.min(.3,heat*.65));
     jackShape(sc,'#171119','M-9 5Q-16 -17 2 -15Q15 -15 10 2L6 8L5 5L2 10L-4 8L-7 12Z');
     jackShape(sc,'#985844','M-11 0L-10 -10Q-2 -21 8 -13L-1 -13L-6 -8Z M10 -8Q15 2 8 8Z');
@@ -3456,6 +3724,18 @@
     var camAngle = monster.angle + swayAngle;
     var horizon = H * 0.44 + crawlHeave;
 
+    var dP=dist(monster.x,monster.y,player.x,player.y);
+    var locked=canReverseLink(),divert=canCastRustle();
+    if(window.BangsalStage?.available){
+      var frame=wardModel('link',now,dt);
+      frame.angle=camAngle;
+      frame.locked=locked;frame.divert=divert;frame.listening=rustleInReach();
+      frame.los=hasLineOfSight(monster.x,monster.y,player.x,player.y);
+      if(window.BangsalStage.present(canvas,frame)){
+        updateLinkReadout(dP,locked,divert,frame.visible,frame.centered,frame.curtain);
+        return;
+      }
+    }
     // 1. Dark crimson hospital ceiling & wet ceramic tile floor
     var ceilGrad = sc.createLinearGradient(0, 0, 0, horizon);
     ceilGrad.addColorStop(0, '#1a0407');
@@ -3547,7 +3827,6 @@
       var rd=dist(monster.x,monster.y,rolling.x,rolling.y);
       if(rd<maxViewDist&&rd>18)sprites.push({type:'bed',x:rolling.x,y:rolling.y,dist:rd});
     }
-    var dP = dist(monster.x, monster.y, player.x, player.y);
     if (dP < maxViewDist && dP > 8) {
       sprites.push({ type: 'player', x: player.x, y: player.y, dist: dP });
     }
@@ -3604,7 +3883,6 @@
     }
 
     // 4. Suster Ngesot's own gaunt crawling forearms & splayed fingers pulling along wet tiles
-    var locked=canReverseLink(), divert=canCastRustle();
     // The nurse tries to tear her own wristband off while the two
     // perspectives overlap. Only a reversible link opens her fingers.
     var seize=locked?1:player.reverseCharge&&!player.hiding&&!monster.stunnedFor&&sightJackHeat<.36&&
@@ -3614,6 +3892,8 @@
       // The other hand cups the sound of a trolley or a curtain.
       var listening=mirror===-1&&rustleInReach();
       var active=mirror===1?seize:listening?(divert?1:still ? .24 : player.reverseHold):0;
+      if(monster.clutch?.side===-mirror&&!locked&&!divert)
+        active=still?.54:.44+monster.clutch.reach*.037;
       var baseY = H + 3 - lift-active*44;
       sc.save();
       sc.translate(cx+mirror*(active*28+lift*.23), baseY);
@@ -3724,7 +4004,12 @@
     ctx.fillStyle = 'rgba(12, 0, 2, 0.30)';
     ctx.fillRect(0, tearY + 5, W, 2);
 
+    updateLinkReadout(dP,locked,divert,playerVisibleInSJ,playerCenteredInSJ,staringAtHidingCurtain);
+  }
+
+  function updateLinkReadout(dP,locked,divert,playerVisibleInSJ,playerCenteredInSJ,staringAtHidingCurtain){
     // 8. Update Sight-Jack HUD Intel (authentic lowercase Indonesian)
+    hudText(dom.recAction, locked||divert?'TAUTAN // CH-13':mayPrint()?'LEPAS · CETAK':sightJackHeat>=.70?'PITA PANAS':'TAUTAN // CH-13');
     hudText(dom.sjRoomLabel, 'MATA ENTITAS: ' + getRoomName(monster.x, monster.y));
     var sigPct = clamp(Math.round((1 - dP / 440) * 100), 12, 99);
     hudText(dom.sjSignal, divert ? 'LEPAS • ALIHKAN' : locked ? 'LEPAS SEKARANG' :
@@ -3732,13 +4017,15 @@
       (sightJackHeat > .36 && player.reverseCharge && dP <= 210 ? 'TERLAMBAT' : 'SINYAL ' + sigPct + '%'));
 
     dom.sjCrosshair.classList.toggle('locked', playerCenteredInSJ || staringAtHidingCurtain);
+    dom.sjOverlay.classList.toggle('release-now',locked||divert);
     dom.sjAlertText.classList.toggle('danger', playerVisibleInSJ || staringAtHidingCurtain || sightJackOverloaded);
 
     var alertText;
     if (playerVisibleInSJ) {
-      alertText = playerCenteredInSJ
-        ? 'itu punggungmu. dia tepat di belakangmu.'
-        : 'bayanganmu tertangkap di sudut matanya.';
+      var facing=Math.cos(player.angle-Math.atan2(monster.y-player.y,monster.x-player.x));
+      alertText = !playerCenteredInSJ?'Bayanganmu tertangkap di sudut matanya.':
+        facing<-.56?'Itu punggungmu. Dia tepat di belakangmu.':
+        facing>.56?'Kau menatap dirimu sendiri. Dia di depanmu.':'Itu kamu. Dia mengintai dari samping.'
       if (!sightJackSelfShocked) {
         sightJackSelfShocked = true;
         window.HospitalAudio.playSightJackSelfShock();
@@ -3772,8 +4059,13 @@
       'Tahan sampai telunjuknya naik.':'Tak bisa dialihkan. Keluar!';
     else if(monster.feint&&!canReverseLink())alertText=monster.feint.lost?'Telunjuknya menekuk. Tetap berlindung.':'Dia pura-pura pergi. Belok sekarang!';
     else if (canReverseLink()) alertText = 'LEPAS SEKARANG untuk membutakan suster';
+    else if(evadeReach())
+      alertText='LEPAS, geser ke samping!';
     else if (player.reverseCharge && !player.hiding && !monster.stunnedFor && sightJackHeat <= .36 && dP <= 210)
       alertText = 'tahan sebentar untuk membalik tautan…';
+    else if(player.reverseCount&&playerCenteredInSJ&&dP<=95&&sightJackHeat<.70&&
+      !monster.clutch&&monster.state!=='CHASE')
+      alertText='Kok di seragammu sekarang tertulis PASIEN?';
     hudText(dom.sjAlertText,alertText);
   }
 
@@ -3781,6 +4073,7 @@
   // RENDERER 3: 0.35s DREAD-BEAT + 3-FRAME LUNGING SUSTER JUMPSCARE
   // =========================================================================
   function updateAndRenderScare(dt) {
+    window.BangsalStage?.hide();
     scareTimer += dt;
     var W = VIEW_W, H = VIEW_H;
 
@@ -3906,6 +4199,7 @@
     } else if (mode === 'playing') {
       update(dt);
       if (mode === 'playing') {
+        monitorWard();
         if (isSightJackHeld) {
           renderSightJack(dt);
         } else {
@@ -4029,8 +4323,9 @@
       e.preventDefault();
       if (stick.active) return;
       var rect = canvas.getBoundingClientRect();
-      var sx = (e.clientX - rect.left) * (VIEW_W / rect.width);
-      var sy = (e.clientY - rect.top) * (VIEW_H / rect.height);
+      var units=window.BangsalStage?.live?Math.max(VIEW_W/rect.width,VIEW_H/rect.height):0;
+      var sx=VIEW_W*.5+(e.clientX-rect.left-rect.width*.5)*(units||VIEW_W/rect.width);
+      var sy=VIEW_H*.5+(e.clientY-rect.top-rect.height*.5)*(units||VIEW_H/rect.height);
       stick.active = true;
       stick.pointerId = e.pointerId;
       stick.originX = sx;
@@ -4044,8 +4339,9 @@
       if (!stick.active || e.pointerId !== stick.pointerId) return;
       e.preventDefault();
       var rect = canvas.getBoundingClientRect();
-      var sx = (e.clientX - rect.left) * (VIEW_W / rect.width);
-      var sy = (e.clientY - rect.top) * (VIEW_H / rect.height);
+      var units=window.BangsalStage?.live?Math.max(VIEW_W/rect.width,VIEW_H/rect.height):0;
+      var sx=VIEW_W*.5+(e.clientX-rect.left-rect.width*.5)*(units||VIEW_W/rect.width);
+      var sy=VIEW_H*.5+(e.clientY-rect.top-rect.height*.5)*(units||VIEW_H/rect.height);
       var vx = sx - stick.originX;
       var vy = sy - stick.originY;
       var maxR = 28;
@@ -4127,6 +4423,15 @@
 
   function cacheDom() {
     dom.stageWrap = document.getElementById('stage-wrap');
+    dom.chart = document.getElementById('night-chart');
+    dom.strip = document.getElementById('sj-strip');
+    dom.vital = document.getElementById('sj-vital');
+    dom.meter = document.getElementById('sj-meter');
+    dom.print = document.getElementById('sj-record');
+    dom.printFrame = document.getElementById('sj-print');
+    dom.printPlace = document.getElementById('sj-record-place');
+    dom.printClock = document.getElementById('sj-record-clock');
+    dom.recAction = document.getElementById('sj-rec-action');
     dom.hudTop = document.getElementById('hud-top');
     dom.hudRoom = document.getElementById('hud-room');
     dom.hudHardBadge = document.getElementById('hud-hard-badge');
@@ -4224,7 +4529,7 @@
     lightCanvas = document.createElement('canvas');
     lightCanvas.width = VIEW_W;
     lightCanvas.height = VIEW_H;
-    lightCtx = lightCanvas.getContext('2d');
+    sceneLightCtx = lightCanvas.getContext('2d');
 
     outImg = ctx.createImageData(VIEW_W, VIEW_H);
     window.HorrorArtisanal?.fitCamera?.(sceneCtx,ctx,outImg);

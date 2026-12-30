@@ -31,10 +31,14 @@
   <script src="../shared/audio/cast7.js" defer></script>
   <script src="../shared/events.js" data-title="07" defer></script>
   <script src="../shared/investigation.js" defer></script>
+  <script src="../shared/vendor/three.min.js" defer></script>
+  <script src="../shared/night-stage.js" defer></script>
+  <script src="../shared/tunnels.js" defer></script>
+  <script src="scene3d.js" defer></script>
   <script src="game.js" defer></script>
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
-<body>
+<body class="night-wide">
   <div id="phone-shell" class="phone-shell">
 
     <!-- ==================== FULL-BLEED LIVE BUNKER CANVAS STAGE ==================== -->
@@ -113,14 +117,14 @@
             <span id="sonar-cd-bar" class="tac-cd"></span>
           </button>
 
-          <button id="btn-pebble" class="tac-btn tac-pebble" type="button" aria-label="Lempar Batu">
+          <button id="btn-pebble" class="tac-btn tac-pebble" type="button" aria-label="Lempar batu" aria-keyshortcuts="E" aria-describedby="stone-instructions">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16l4-8 6 2 3 6-5 4-8-4z"/><line x1="12" y1="3" x2="12" y2="6"/></svg>
             <span class="tac-main">BATU</span>
             <span id="pebble-count" class="tac-sub">3/3</span>
             <span id="pebble-cd-bar" class="tac-cd"></span>
           </button>
 
-          <button id="btn-sneak" class="tac-btn tac-breath" type="button" aria-label="Tahan Napas">
+          <button id="btn-sneak" class="tac-btn tac-breath" type="button" aria-label="DIAM · Tahan Napas">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M5 10c2 0 4 2 4 5s-2 4-4 4"/><path d="M19 10c-2 0-4 2-4 5s2 4 4 4"/></svg>
             <span class="tac-main">DIAM</span>
             <span id="sneak-sub" class="tac-sub"></span>
@@ -188,9 +192,9 @@
           <div><strong>oksigen</strong> — kunci pertama memicu banjir. Saat menyelam, tepuk pelan untuk menemukan gelembung. Tunggu SERAP lalu tepuk lagi. Menahan napas menghemat oksigen. Putar roda pompa untuk menyurutkan air.</div>
           <div><strong>jalur air</strong> — di kisi besi, bunyi langkah lebih jauh. di air, napas lebih cepat habis. cari pompa di tengah untuk membuka jalur sumur. putar dengan F. bawa dua kunci (dan dua arsip di mimpi buruk).</div>
           <div><strong>telepon lapangan</strong> — dekati tanda TEL, lalu sambung dua pesawat untuk melacak pemburu. bunyi sambungan bisa memancingnya memutus kabel.</div>
-          <div><strong>batu</strong> — lempar ke arah hadapmu untuk mengecoh langkahnya.</div>
+          <div id="stone-instructions"><strong>batu</strong> — ketuk untuk melempar ke depan. geser BATU untuk membidik tanpa melangkah, lalu lepas. tarik kembali ke tengah untuk batal. di keyboard, tahan E dan tekan panah. tahan DIAM agar batunya menggelinding.</div>
           <div><strong>tas • mudah</strong> — saat pertama tertangkap, ketuk LEPAS di tempat tombol batu atau tekan E. lari ke arah panah. begitu kainnya putus, tahan napas.</div>
-          <div><strong>tahan napas</strong> — redam ketiga kunci saat memungutnya. untuk lolos tanpa jejak, batasi gema keras hingga dua kali.</div>
+          <div><strong>DIAM</strong> — tahan tombol ini untuk menahan napas. redam ketiga kunci saat memungutnya. untuk lolos tanpa jejak, batasi gema keras hingga dua kali.</div>
         </div>
 
         <button id="btn-quit" class="minimal-btn" type="button">Kembali ke Layar Awal</button>

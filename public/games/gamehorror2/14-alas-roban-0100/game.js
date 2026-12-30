@@ -123,8 +123,8 @@
     btnReplay: $('btn-replay')
   };
 
-  var ctx = window.AlasRoban3D ? null : (dom.canvas ? dom.canvas.getContext('2d', { alpha: false }) : null);
-  if (dom.canvas && !window.AlasRoban3D) {
+  var ctx = dom.canvas ? dom.canvas.getContext('2d', {alpha:false}) : null;
+  if (dom.canvas) {
     dom.canvas.width = VW;
     dom.canvas.height = VH;
   }
@@ -394,7 +394,7 @@
 
   function updateClockUI() {
     var realStr = formatRealClock();
-    if (dom.clockChip) dom.clockChip.textContent = realStr + ' WIB';
+    if (dom.clockChip) dom.clockChip.textContent = 'JAM TANGAN ' + realStr;
     if (dom.liveClockHud) dom.liveClockHud.textContent = realStr;
   }
 
@@ -418,7 +418,7 @@
     } else if (save.wins > 0) {
       msg = 'sudah ' + save.wins + ' kali keluar dari alas roban. kenapa masuk lagi pukul ' + formatRealClock() + '?';
     } else if (h >= 0 && h < 5) {
-      msg = 'pukul ' + formatRealClock() + ' wib. jalur hutan jati paling sunyi di jam seperti ini.';
+      msg = 'Jam di dasbor masih 01.00. Dari tadi, jarum detiknya cuma bergerak mundur.';
     }
     if (msg) {
       dom.returningMsg.textContent = msg;
@@ -479,7 +479,6 @@
     state.hull = 100;
     state.sanity = 100;
     state.highBeam = false;
-    state.mirrorHeld = false;
     state.mirrorZoom = 0;
     state.cabinFlash = 0;
     state.cabinCooldown = 0;
@@ -494,13 +493,10 @@
     state.roadScroll = 0;
     state.shoulderAmt = 0;
     state.wiperPhase = 0;
+    state.axlePhase = 0;state.tirePulse = 0;
     state.lastWiperDir = 1;
 
-    pedal(false);
-    state.steerLeft = false;
-    state.steerRight = false;
-    state.dragActive = false;
-    state.dragPointerId = null;
+    resetDriver();
 
     state.obstacles = [];
     state.nextObstacleTimer = 2.6;
@@ -606,20 +602,14 @@
       Audio.startDriveLoop();
     }
 
-    showCaption('01:00 wib. gerimis turun di jalur hutan jati alas roban.', '', 4.0);
+    showCaption('01.00 WIB. Jarum jam Ayah mundur lagi.', '', 3.6);
     setTicker('geser kaca untuk belok • klakson saat tanda muncul', false);
   }
 
   function pauseGame(showModal) {
     if (state.mode !== 'playing') return;
     state.mode = 'paused';
-    pedal(false);
-    state.steerLeft = false;
-    state.steerRight = false;
-    state.mirrorHeld = false;
-    state.dragActive = false;
-    state.dragPointerId = null;
-    syncSystemButtonsUI();
+    resetDriver();
     if (Audio) {
       Audio.updateDrive(0, 0.2, 0, true, 0);
       Audio.setPaused(true);
@@ -725,6 +715,29 @@
   }
 
   var seatNames = ['kiri','tengah','kanan'];
+  // Hold and drag on the physical glass, or tap it with another finger
+  // while the mirror button or W is down. A plain glance spends no light.
+  var glassGrip=null,glassTap=null;
+  function clearGlass(){
+    glassGrip=glassTap=null;
+    state.glassSeat=-1;
+  }
+  function mirrorArea(){
+    const view=global.AlasRoban3D;
+    if(view?.live)return view.mirrorBounds();
+    const r=dom.canvas.getBoundingClientRect(),z=state.mirrorZoom;
+    const w=lerp(88,192,z)*r.width/VW,h=lerp(24,92,z)*r.height/VH;
+    return {x:r.left+r.width*.5,y:r.top+lerp(38,66,z)*r.height/VH+h*.5,w,h:Math.max(40,h)};
+  }
+  function insideGlass(e,r){
+    return !!r&&r.w>0&&Math.abs(e.clientX-r.x)<=r.w*.5&&Math.abs(e.clientY-r.y)<=r.h*.5;
+  }
+  function glassTarget(e,r){
+    const b=state.backseat;
+    if(!insideGlass(e,r)||state.mode!=='playing'||state.stalled||state.service||
+      !state.mirrorHeld||!b.active||!b.seenInMirror||b.slide>0||state.cabinCooldown>0)return -1;
+    return clamp(1+Math.round((e.clientX-r.x)/(.26*r.w)),0,2);
+  }
 
   function shiftPassenger() {
     var b = state.backseat;
@@ -736,12 +749,13 @@
     b.from = b.seat;
     b.seat = options.sort(function (a,c) {return ranks[a]-ranks[c];})[0];
     b.slide = .48;
+    state.glassSeat=-1;glassTap=null;
     b.focus = 0;
     b.seenInMirror = false;
     b.shiftAfter = 1.15;
     state.memory.shifts++;
     b.moves++;
-    if (Audio) Audio.playBackseatBreath(.7);
+    Audio?.playSeatDrag?.(b.from,b.seat);
   }
 
   // The first glance pins her to the seat only until you look again.
@@ -759,7 +773,7 @@
     }
     if (bank.hidden) bank.hidden = false;
     var label = b.slide > 0 ? 'Dia pindah. Lihat lagi.' : state.cabinCooldown > 0 ?
-      'Lampu mengisi ulang…' : b.seenInMirror ? 'Sorot jok sesuai letak wajah di spion.' : 'Tahan spion untuk mencari wajah.';
+      'Lampu mengisi ulang…' : b.seenInMirror ? 'Ketuk wajah di kaca atau pilih lampu jok.' : 'Tahan spion untuk mencari wajah.';
     if(b.receipt && b.seenInMirror && state.cabinCooldown<=0) label='Bon menahannya di jok '+seatNames[b.seat]+'. Sorot sekarang!';
     if(b.slide>0)label='Dia bergeser. Tunggu wajahnya.';
     else if(state.cabinCooldown>0)label='Lampu siap dalam '+(Math.ceil(state.cabinCooldown*10)/10).toFixed(1)+' dtk';
@@ -769,6 +783,8 @@
     if(b.patience<3)label=Math.ceil(Math.max(0,b.patience))+' dtk • '+
       (b.slide>0?'Dia pindah!':state.cabinCooldown>0?'Isi lampu '+(Math.ceil(state.cabinCooldown*10)/10).toFixed(1)+' dtk':
       b.seenInMirror?'Sorot '+seatNames[b.seat]+'!':'Cari di spion!');
+    if(state.glassSeat>=0&&state.mirrorHeld&&b.seenInMirror&&b.slide<=0)
+      label='Lepas untuk sorot jok '+seatNames[state.glassSeat]+'. Geser keluar untuk batal.';
     if ($('seat-cue').textContent !== label) $('seat-cue').textContent = label;
     var locked = b.slide>0 || state.cabinCooldown>0 || !b.seenInMirror;
     if (b.locked !== locked) {
@@ -778,6 +794,7 @@
   }
 
   function setMirrorHeld(held) {
+    if(!held)clearGlass();
     if (state.mode !== 'playing') {
       state.mirrorHeld = false;
       syncSystemButtonsUI();
@@ -855,6 +872,7 @@
     }
 
     if (b.active && b.seenInMirror) {
+      state.glassSeat=-1;glassTap=null;
       state.backseat.active = false;
       state.backseat.stareTime = 0;
       state.backseat.seenInMirror = false;
@@ -1007,6 +1025,7 @@
 
   function triggerStallByCrosser() {
     state.stalled = true;
+    resetDriver();
     state.stallsCount += 1;
     state.highBeam = false;
     state.stallMaxTime = state.hardMode ? 5.2 : 6.6;
@@ -1055,7 +1074,7 @@
       dom.edgeTop.classList.remove('amber');
       dom.edgeTop.classList.add('pulse');
     }
-    if (Audio) Audio.playBackseatBreath(0.92);
+    if (Audio) Audio.playBackseatBreath(0.92,seat);
     triggerShake(false);
 
     if (forcedReason) {
@@ -1076,9 +1095,7 @@
     state.mode = 'dread';
     state.dreadTimer = 0.35; // 0.35s vacuum-silence dread-beat!
     state.scareTimer = 0;
-    pedal(false);
-    state.steerLeft = false;
-    state.steerRight = false;
+    resetDriver();
     state.pendingOver = {
       causeKey: causeKey,
       title: title,
@@ -1245,6 +1262,8 @@
       ' Di laci dasbor ada karcis tol. Semua mobil di iringan tadi membayar atas nama Ayah.';
     if (dom.victoryNoteBody && state.memory.shifts) dom.victoryNoteBody.textContent += state.memory.errors ?
       ' Ada bekas kuku di jok yang tadi salah kau sorot.' : ' Tiga sabuk pengaman terkunci sendiri.';
+    if(dom.victoryNoteBody && state.vehicle.letter)dom.victoryNoteBody.textContent+=
+      ' Waktu jeriken kubalik, ada foto kecil terselip di alasnya. Ayah di angkringan dekat makam. Jam di dinding menunjuk pukul dua.';
     if (dom.victoryEndingsBar) {
       dom.victoryEndingsBar.innerHTML = ENDINGS_META.map(function (em) {
         var ok = save.endings.indexOf(em.id) !== -1;
@@ -1302,6 +1321,7 @@
       if(p.warning)showCaption('Kampas sudah dingin. Tahan rem lagi sampai rambu lewat.','safe',2);
     }
     var gap=descents[p.step]-state.km;
+    p.distance=gap>0 ? gap*1000 : 0;
     if(!p.warning && gap<.13){
       p.warning=true;
       p.limit=state.plus?[35,32,34][p.step]:38;
@@ -1364,9 +1384,10 @@
   }
 
   function toggleGear() {
-    if (state.mode !== 'playing' || state.stalled) return;
+    if (state.mode !== 'playing' || state.stalled || state.service) return;
     var e = state.engine;
     e.low = !e.low;
+    Audio?.playWorkshop?.('gear',e.low);
     updateGearGauge();
   }
 
@@ -1447,6 +1468,7 @@
     var station = currentStop();
     var next = roadside.find(function (s) { return s.km > state.km; });
     var open = !!station && canPark() && !state.service;
+    state.nextMarker = station||next||null;
     var key = [Math.ceil(v.fuel),v.lamp,v.tire,station?.km,next?.km,open].join('/');
     if (key === v.lastGauge) return;
     v.lastGauge = key;
@@ -1466,8 +1488,7 @@
     var seconds = state.nightmare ? 12 : state.hardMode ? 16 : 21;
     state.service = { station:station, time:seconds, limit:seconds, pumps:0, read:false };
     state.vehicle.stops.push(station.km);
-    state.steerLeft = state.steerRight = state.mirrorHeld = state.dragActive = false;
-    pedal(false);
+    resetDriver();
     state.speedKmh = 0;
     state.speedNorm = 0;
     hideCaption();
@@ -1506,18 +1527,21 @@
     if (job === 'leave') return leaveStop(false);
     if (job === 'pump' && s.pumps < 2 && v.fuel < 100) {
       s.pumps++;
+      Audio?.playWorkshop?.('pump');
       v.fuel = Math.min(100,v.fuel + 20);
       $('garage-note').textContent = s.pumps === 2 ? 'Jeriken kosong. Di dasarnya ada seikat rambut.' : 'Bensin masuk. Masih ada satu jeriken.';
       tickGarage(3);
     } else if (job === 'fix' && (v.lamp || v.tire || state.hull < 100)) {
       v.lamp = v.tire = false;
       v.repairs++;
+      Audio?.playWorkshop?.('fix');
       state.hull = Math.min(100,state.hull + 22);
       $('garage-note').textContent = 'Ban dan lampu beres. Bodi pulih 22%. Ada cincin kawin di kolong mesin.';
       tickGarage(4);
     } else if (job === 'log' && !s.read) {
       s.read = true;
       v.receipts.push(s.station.km);
+      Audio?.playWorkshop?.('log');
       $('garage-note').textContent = s.station.note;
       tickGarage(2);
     }
@@ -1532,14 +1556,14 @@
       line:window.Malam?.haunted?'Bau arang angkringan. Ada nama Pak Slamet di bungkus nasi. ':
         h>1?'“Mereka tahu lajur yang selalu Mas pilih.” ':
         state.convoy.hits?'Pikap yang menabrakmu tadi terjungkal. ':'Nomor pikap di jurang sama dengan mobil Ayah. '};
-    state.steerLeft=state.steerRight=state.dragActive=state.mirrorHeld=false;
-    pedal(false);state.speedNorm=0;state.speedKmh=0;
+    resetDriver();state.speedNorm=0;state.speedKmh=0;
     hideCaption();
     $('garage').hidden=false;$('winch').hidden=false;
     showWinch();tickGarage(0);
   }
 
-  function showWinch() {
+  var cardDigits='714',lockKeys=['1','4','7'];
+  function showWinch(focusIndex) {
     var s=state.service,box=$('winch-actions'),labels;
     if(s.stage==='search') {
       labels=['Bak pikap','Kabin','Tiang pembatas'];
@@ -1547,23 +1571,37 @@
     } else if(s.stage==='pull') {
       labels=['Tarik sekarang','Lepas kabel'];
       $('garage-note').textContent=s.line+' Tarik saat jarum di pita kuning '+s.goal+'–'+(s.goal+24)+'. Kait terkunci '+s.level+'/3.';
+    } else if(s.stage==='lock'){
+      labels=lockKeys.concat('Kembali');
+      $('garage-note').textContent=(s.hint||'Tulisan Ayah. “Ji, baca nomor derek dari kanan ke kiri.”')+
+        '  '+(s.entry||'').padEnd(3,'_').split('').join(' ');
     } else {
-      labels=['Derek • −12% BBM','Baca kartu nama','Tinggalkan pikap'];
-      $('garage-note').textContent=s.line+' “Tarik saya, Mas. Tapi bensinnya cukup buat turun gunung?”';
+      var low=state.vehicle.fuel<=12;
+      labels=[low?'Derek • BBM kurang':'Derek • −12% BBM','Baca kartu nama','Tinggalkan pikap'];
+      if(s.card&&!s.opened)labels.push('Buka boks BBM');
+      $('garage-note').textContent=s.line+(s.opened?'':low?(s.card?' Buka boks untuk mengambil bensin.':' Bensin kurang. Periksa kartu Aji.'):
+        s.card?' Ada jeriken di boks belakang.':' “Tarik saya, Mas. Bensinnya cukup buat turun gunung?”');
     }
+    $('winch').dataset.stage=s.stage;
+    $('tow-card').hidden=!s.card;
+    $('tow-card').classList.toggle('open',!!s.opened);
     $('winch-gauge').hidden=s.stage!=='pull';
     $('winch-gauge').style.setProperty('--notch',(s.goal||0)+'%');
     box.replaceChildren();
     labels.forEach(function(label,i){
       var b=document.createElement('button');b.type='button';b.dataset.hook=i;
       b.textContent=label;
-      b.disabled=s.stage==='search'&&s.found.includes(i);
-      b.onclick=function(){winchAction(s,i);};
+      b.disabled=(s.stage==='search'&&s.found.includes(i))||(s.stage==='choice'&&i===0&&state.vehicle.fuel<=12);
+      b.onclick=function(e){winchAction(s,i,e.detail===0);};
       box.appendChild(b);
     });
+    if(focusIndex!=null){
+      var next=box.children[focusIndex];
+      (next&&!next.disabled?next:box.querySelector('button:enabled'))?.focus({preventScroll:true});
+    }
   }
 
-  function winchAction(s,i) {
+  function winchAction(s,i,keyboard) {
     if(state.service!==s||state.mode!=='playing')return;
     if(s.stage==='search'){
       if(s.found.includes(i))return;
@@ -1572,6 +1610,7 @@
         s.found.push(i);
         s.line=['Kau mengambil pengait dan palu darurat.','Kaca samping pecah. Kau meraih kunci di antara serpihan.','Tali baja melilit tiang pembatas. Ada darah di simpulnya.'][i];
         if(i===1){s.broken=true;if(Audio)Audio.playPotholeHit(false);}
+        else Audio?.playWorkshop?.('hook');
         if(s.found.length===3){
           s.stage='pull';s.goal=22+Math.floor(Math.random()*29);s.age=0;
           s.line='Kabel mulai tegang.';
@@ -1581,17 +1620,48 @@
       if(i===1)return leaveWreck(false);
       if(s.needle<s.goal||s.needle>s.goal+24) {
         s.time-=4;s.miss++;s.line='Baja selip. −4 detik.';
-        if(Audio)Audio.playPotholeHit(false);
+        Audio?.playWorkshop?.('slip');
       }else{
-        if(Audio)Audio.playStarterCrank(1,true);
+        Audio?.playWorkshop?.('pull',s.level);
         s.level++;s.goal=s.goal<36?54:16;
         s.line=s.learned?'Tangan pucat menyentak kabel. Jarum berbalik arah.':'As roda terangkat.';
         if(s.level===3){s.stage='choice';s.line='Mas Aji merangkak ke pintu. ';}
       }
+    }else if(s.stage==='lock'){
+      if(i===3){
+        s.stage='choice';
+        s.line='Kututup lagi gemboknya.';
+      }else{
+        s.entry+=lockKeys[i];
+        Audio?.playWorkshop?.('hook');
+        if(s.entry.length===3){
+          if(s.entry===cardDigits.split('').reverse().join('')){
+            s.stage='choice';s.opened=true;
+            var tank=state.vehicle;
+            var added=Math.min(28,100-tank.fuel);
+            tank.fuel+=added;tank.letter=true;
+            s.line='Di jeriken tertulis nama kecilku. “Buat pulang,” kata Aji.'+
+              (added>=1?' BBM +'+Math.floor(added)+'%.':' Tangki penuh.');
+            Audio?.playWorkshop?.('pump');
+            updateHudUI();
+          }else{
+            s.time-=2;s.entry='';
+            s.hint='Gembok macet. −2 dtk. “Mulai dari 4, Mas. Terus mundur.”';
+            Audio?.playWorkshop?.('slip');triggerShake(false);
+          }
+        }
+      }
+    }else if(i===3 && s.card && !s.opened){
+      s.stage='lock';s.entry='';s.hint='';
     }else if(i===1) {
-      s.line='Kartu bengkel Aji. Di belakangnya tertulis, “Titip anak saya kalau lewat.” Tulisan Ayah.';
-    }else return leaveWreck(i===0);
-    showWinch();
+      s.card=true;
+      Audio?.playWorkshop?.('log');
+      s.line='Di balik kartu Aji ada tulisan Ayah. “Titip anak saya kalau lewat.”';
+    }else{
+      if(i===0&&state.vehicle.fuel<=12)return;
+      return leaveWreck(i===0);
+    }
+    showWinch(keyboard ? i : null);
     tickGarage(0);
   }
 
@@ -1836,7 +1906,25 @@
     state.t += dt;
     state.elapsed += dt;
     state.memory.trace = Math.max(0,state.memory.trace-dt);
-    if (state.service) return tickGarage(dt);
+    if (state.service) {
+      // Tyres stop, the engine settles and the rain stays audible. The same
+      // clock times each sole on the ground and the knock on the cab glass.
+      var visit=state.service;
+      Audio?.updateDrive(0,.42+state.km*.037,.25+.58*(1-visit.time/visit.limit),false,0);
+      if(!visit.wreck){
+        var r=clamp(1-visit.time/visit.limit,0,1);
+        visit.walked=(.36*r+.64*r*r)*5.36;
+        var step=Math.floor(visit.walked/.67+.5);
+        if(step && step!==(visit.step||0)){
+          Audio?.playWorkshop?.('approach',step);
+          visit.step=step;
+        }
+      }else if(!visit.broken && visit.stage!=='pull'){
+        var tap=Math.floor((visit.limit-visit.time+.9)/3.98);
+        if(tap>0&&tap!==visit.tap){visit.tap=tap;Audio?.playWorkshop?.('glass',tap)}
+      }
+      return tickGarage(dt);
+    }
     if(state.convoy.done && state.vehicle.aji===undefined)return inspectWreck();
     var hard = state.hardMode;
     var progress = clamp(state.km / TARGET_KM, 0, 1);
@@ -1909,6 +1997,11 @@
       state.speedNorm += (targetSpeedNorm - state.speedNorm) * Math.min(1, dt * 1.8);
     }
     state.speedKmh = Math.round(state.speedNorm * (hard ? 64 : 59));
+    // A flat hits once per wheel revolution. Share its phase with the
+    // steering column, tyre resonance and chassis. No extra input force.
+    state.axlePhase=(state.axlePhase+dt*state.speedKmh/(3.6*1.94))%1;
+    state.tirePulse=state.vehicle.tire&&!state.stalled?
+      Math.pow(Math.max(0,Math.cos(2*Math.PI*state.axlePhase)),4)*state.speedNorm:0;
 
     var kmPerSec = (hard ? 0.055 : 0.0525) * state.speedNorm;
     var consumption = (state.nightmare ? 10.6 : hard ? 9.5 : 8.7) + (state.vehicle.tire ? 2.5 : 0) + (state.engine.low ? .65 : 0);
@@ -1940,13 +2033,13 @@
       document.title = 'KM ' + wholeKm + '.0 — ALAS ROBAN 01:00';
       if (wholeKm === 3) {
         if (Audio) Audio.playRoadsideGamelan(-1);
-        showCaption('km 03. kabut turun ke aspal. gamelan terdengar tipis dari balik jati.', '', 3.6);
+        showCaption('KM 03. Dari balik jati, suara gamelan makin dekat.', '', 3.6);
       } else if (wholeKm === 6) {
         if (Audio) Audio.playRoadsideGamelan(1);
-        showCaption('km 06. hujan makin deras. wiper hampir tak sanggup menyapu.', '', 3.6);
+        showCaption('KM 06. Air mulai masuk lewat karet kaca.', '', 3.6);
       } else if (wholeKm === 9) {
         if (Audio) Audio.playRoadsideGamelan(-1);
-        showCaption('km 09. cahaya oranye pantura mulai tampak di ujung kabut.', 'safe', 3.8);
+        showCaption('KM 09. Lampu Pantura sudah kelihatan. Tinggal satu kilometer.', 'safe', 3.8);
       }
     }
 
@@ -2057,7 +2150,7 @@
           if (Audio) Audio.playPotholeHit(ob.kind === 'log');
           triggerShake(true);
           showCaption(
-            ob.kind === 'log' ? 'brak. menabrak batang jati tumbang di tengah lajur.' : 'dug. roda menghantam lubang banjir alas roban.',
+            ob.kind === 'log' ? 'Batang jati menghantam lampu kanan. Cari bengkel.' : 'Ada lubang di genangan tadi. Ban bocor, bensin lebih boros.',
             'danger', 2.0
           );
           if (state.hull <= 0) {
@@ -2223,7 +2316,9 @@
       if(dom.mirrorAlert && !dom.mirrorAlert.hidden) dom.mirrorAlert.hidden=true;
     } else {
       var bs = state.backseat;
+      var beforeTick=Math.ceil(bs.patience);
       bs.patience -= dt;
+      if(Math.ceil(bs.patience)!==beforeTick && bs.patience>0)Audio?.clockTick?.(Math.ceil(bs.patience));
       bs.slide = Math.max(0,(bs.slide||0)-dt);
       if (state.mirrorHeld && state.mirrorZoom > .56 && !bs.slide) {
         bs.focus += dt;
@@ -2241,7 +2336,7 @@
       bs.breathTimer -= dt;
       if (bs.breathTimer <= 0) {
         bs.breathTimer = 3.0;
-        if (Audio) Audio.playBackseatBreath(0.84 + (1 - bs.patience / bs.maxPatience) * 0.3);
+        if (Audio) Audio.playBackseatBreath(0.84 + (1 - bs.patience / bs.maxPatience) * 0.3,bs.seat);
       }
 
       if (state.mirrorHeld && state.mirrorZoom > 0.56) {
@@ -2377,7 +2472,8 @@
     var tension = computeTension();
     if (Audio) {
       var rainLvl = 0.45 + progress * 0.45;
-      Audio.updateDrive(state.speedNorm, rainLvl, tension, state.stalled, state.shoulderAmt);
+      Audio.updateDrive(state.speedNorm, rainLvl, tension, state.stalled, state.shoulderAmt,
+        state.engine.low, state.tirePulse, state.pads.down&&!state.pads.burnt, state.pads.heat);
     }
 
     updateHudUI();
@@ -3010,7 +3106,9 @@
   }
 
   function renderScene() {
-    if (window.AlasRoban3D && window.AlasRoban3D.render(state)) return;
+    state.mirrorSlip = aboutToSlip(state.backseat);
+    if (window.AlasRoban3D?.present(dom.canvas, state)) return;
+    if (document.body.classList.contains('hd-full')) document.body.classList.remove('hd-full', 'night-wide');
     if (state.service && state.mode === 'playing') return drawGarage();
     if (!ctx || !sctx) return;
     var t = state.t;
@@ -3645,6 +3743,7 @@
     var cx = VW * 0.5;
     if(!binnacle)binnacle=buildBinnacle();
     gctx.drawImage(binnacle,0,dashY,VW,66);
+    if(global.RobanClock&&!state.service)gctx.drawImage(global.RobanClock(state),VW-45,dashY+5,32,32);
 
     // Mechanical fuel gauge with a reserve band. Slight float movement
     // follows the moving car; the warning lamp uses the actual tank level.
@@ -3924,6 +4023,12 @@
         gctx.restore();
       }
 
+      if(b.active&&b.seenInMirror&&state.glassSeat>=0&&state.mirrorHeld){
+        const targetX=VW*.5+(state.glassSeat-1)*mw*.26;
+        gctx.strokeStyle='#ffda8b';gctx.lineWidth=1.1;
+        gctx.strokeRect(targetX-.123*mw,my+3,.246*mw,mh-9);
+        gctx.fillStyle='#ffda8b';gctx.fillRect(targetX-6,my+3,12,2);
+      }
       // Red stare-limit bar along bottom of zoomed mirror
       if (state.backseat.active && z > 0.5) {
         gctx.fillStyle = 'rgba(245, 44, 58, 0.85)';
@@ -3992,20 +4097,42 @@
   }
 
   // ==================== CONTROLS & EVENT BINDINGS ====================
+  // Keep keyboard, button, gamepad and glass contacts independent. The
+  // last release ends the action, even when two keys steer the same way.
+  const driverHolds = new Map();
+  const driverButtons = new Map();
+  function resetDriver(){
+    driverHolds.clear();
+    clearGlass();pedal(false);
+    state.steerLeft=state.steerRight=state.mirrorHeld=state.dragActive=false;
+    state.dragPointerId=null;
+    syncSystemButtonsUI();
+  }
+  function holdDriver(el,source){
+    if(state.mode!=='playing'||state.stalled||state.service||el.disabled||driverHolds.has(source))return;
+    driverHolds.set(source,el);
+    driverButtons.get(el).onDown();
+  }
+  function releaseDriver(source){
+    const el=driverHolds.get(source);
+    if(!el)return;
+    driverHolds.delete(source);
+    for(const held of driverHolds.values())if(el===held)return;
+    driverButtons.get(el).onUp();
+  }
   function bindHoldButton(el, onDown, onUp) {
     if (!el) return;
+    driverButtons.set(el,{onDown,onUp});
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       try { el.setPointerCapture(e.pointerId); } catch (err) {}
-      onDown();
+      holdDriver(el,e.pointerId);
     });
-    var release = function (e) {
-      if (e) e.preventDefault();
-      onUp();
-    };
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('lostpointercapture', release);
+    const release=e=>{if(driverHolds.get(e.pointerId)===el)releaseDriver(e.pointerId);};
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,release);
+    el.addEventListener('blur',()=>{
+      for(const key of ['enter',' '])if(driverHolds.get(key)===el)releaseDriver(key);
+    });
   }
 
   function syncMuteIcons(isMuted) {
@@ -4107,17 +4234,39 @@
       function () { state.steerRight = false; syncSystemButtonsUI(); }
     );
 
-    // Smooth canvas drag steering
+    // A thumb can hold the real rear-view mirror while another steers.
     if (dom.canvas) {
       dom.canvas.addEventListener('pointerdown', function (e) {
         if (state.mode !== 'playing' || state.stalled || state.service) return;
         e.preventDefault();
+        var glass=mirrorArea();
+        if(insideGlass(e,glass)){
+          if(glassTap!=null)return;
+          if(state.mirrorHeld){
+            const target=glassTarget(e,glass);
+            if(target<0)return;
+            glassTap=e.pointerId;
+            state.glassSeat=target;
+          }else{
+            clearGlass();
+            glassGrip={id:e.pointerId,x:e.clientX,y:e.clientY};
+            holdDriver(dom.btnMirror,e.pointerId);
+          }
+          try{dom.canvas.setPointerCapture(e.pointerId);}catch(err){}
+          return;
+        }
+        if(state.dragActive)return;
         state.dragActive = true;
         state.dragPointerId = e.pointerId;
         state.dragLastX = e.clientX;
         try { dom.canvas.setPointerCapture(e.pointerId); } catch (err) {}
       });
       dom.canvas.addEventListener('pointermove', function (e) {
+        if(e.pointerId===glassTap || (e.pointerId===glassGrip?.id && glassTap==null)){
+          const moved=e.pointerId===glassTap||Math.hypot(e.clientX-glassGrip.x,e.clientY-glassGrip.y)>11;
+          state.glassSeat=moved?glassTarget(e,mirrorArea()):-1;
+          return;
+        }
         if (!state.dragActive || e.pointerId !== state.dragPointerId || state.mode !== 'playing' || state.stalled) return;
         var dx = e.clientX - state.dragLastX;
         state.dragLastX = e.clientX;
@@ -4127,6 +4276,18 @@
         state.steerAngle = clamp(normDelta * 8, -0.75, 0.75);
       });
       var endDrag = function (e) {
+        if(e.pointerId===glassGrip?.id||e.pointerId===glassTap){
+          const grip=e.pointerId===glassGrip?.id;
+          // A moving visitor, lost capture, pause or a finger outside the
+          // mirror cancels the aim. Never light a seat by guessing.
+          const selected=state.glassSeat;
+          const valid=e.type==='pointerup'&&selected>=0&&(!grip||glassTap==null)&&
+            glassTarget(e,mirrorArea())===selected;
+          state.glassSeat=-1;
+          if(grip){clearGlass();releaseDriver(e.pointerId);}
+          else glassTap=null;
+          if(valid)triggerCabinLight(selected);
+        }
         if (state.dragActive && (!e || e.pointerId === state.dragPointerId)) {
           state.dragActive = false;
           state.dragPointerId = null;
@@ -4170,74 +4331,58 @@
     });
     bindTapButton(dom.btnStarter, triggerStarterCrank);
 
-    // Release stuck holds if window loses focus
-    global.addEventListener('blur', function () {
-      pedal(false);
-      state.steerLeft = false;
-      state.steerRight = false;
-      state.mirrorHeld = false;
-      state.dragActive = false;
-      state.dragPointerId = null;
-      syncSystemButtonsUI();
-    });
+    global.addEventListener('blur', resetDriver);
 
-    // Desktop keyboard support
+    const shortcuts=new Map([
+      ['a',dom.btnSteerLeft],['arrowleft',dom.btnSteerLeft],
+      ['d',dom.btnSteerRight],['arrowright',dom.btnSteerRight],
+      ['w',dom.btnMirror],['arrowup',dom.btnMirror],['shift',dom.btnMirror],
+      ['s',$('btn-brake')],['arrowdown',$('btn-brake')]
+    ]);
     global.addEventListener('keydown', function (e) {
       if (state.mode !== 'playing' && state.mode !== 'paused') return;
-      var k = e.key.toLowerCase();
+      if(e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented||e.target?.matches?.('input,select,textarea,[contenteditable]'))return;
+      const k=e.key.toLowerCase();
       if (k === 'escape' || k === '?') {
         e.preventDefault();
+        if(e.repeat)return;
         if (state.mode === 'playing') pauseGame(true);
-        else if (state.mode === 'paused') resumeGame();
+        else resumeGame();
         return;
       }
-      if (state.mode !== 'playing') return;
-      if (['1','2','3'].includes(k) && !e.repeat && !state.stalled && !state.service) {
-        triggerCabinLight(Number(k)-1);
+      if(state.mode!=='playing')return;
+      // Native buttons (including the garage, starter and light switches)
+      // must keep their own Space/Enter action when reached through Tab.
+      if((k===' '||k==='enter')&&e.target?.matches?.('button,a[href]')){
+        if(e.repeat)e.preventDefault();
+        else if(driverButtons.has(e.target)){
+          e.preventDefault();holdDriver(e.target,k);
+        }
         return;
       }
-      if(k==='s'||k==='arrowdown'){e.preventDefault();pedal(true);return;}
-      if (k === 'b' && !e.repeat) {
-        if (state.service) garageJob('leave');
+      if(shortcuts.has(k)){
+        e.preventDefault();
+        if(!e.repeat)holdDriver(shortcuts.get(k),k);
+        return;
+      }
+      if(e.repeat)return;
+      if(k==='b'){
+        if(state.service)garageJob('leave');
         else parkCar();
         return;
       }
-      if (state.service || e.target === $('service-stop') && k === ' ') return;
-      if (k === 'a' || k === 'arrowleft') {
-        state.steerLeft = true; syncSystemButtonsUI();
-      } else if (k === 'd' || k === 'arrowright') {
-        state.steerRight = true; syncSystemButtonsUI();
-      } else if (k === 'g') {
-        if (!e.repeat) toggleGear();
-      } else if (k === 'h') {
-        if (!e.repeat) triggerHorn();
-      } else if (k === 'f') {
-        if (!e.repeat) toggleHighBeam();
-      } else if (k === 'w' || k === 'arrowup' || k === 'shift') {
-        setMirrorHeld(true);
-      } else if (k === ' ' || k === 'e') {
-        if (k === ' ' && e.target === $('btn-gear')) return;
+      if(state.service)return;
+      if(['1','2','3'].includes(k)&&!state.stalled)triggerCabinLight(Number(k)-1);
+      else if(k==='g')toggleGear();
+      else if(k==='h')triggerHorn();
+      else if(k==='f')toggleHighBeam();
+      else if(k===' '||k==='e'){
         e.preventDefault();
-        if (!e.repeat) {
-          if (state.stalled) triggerStarterCrank();
-          else triggerCabinLight();
-        }
-      } else if (k === 'm') {
-        if (!e.repeat && dom.btnMute) dom.btnMute.click();
-      }
+        if(state.stalled)triggerStarterCrank();
+        else triggerCabinLight();
+      }else if(k==='m'&&dom.btnMute)dom.btnMute.click();
     });
-
-    global.addEventListener('keyup', function (e) {
-      var k = e.key.toLowerCase();
-      if(k==='s'||k==='arrowdown')pedal(false);
-      if (k === 'a' || k === 'arrowleft') {
-        state.steerLeft = false; syncSystemButtonsUI();
-      } else if (k === 'd' || k === 'arrowright') {
-        state.steerRight = false; syncSystemButtonsUI();
-      } else if (k === 'w' || k === 'arrowup' || k === 'shift') {
-        setMirrorHeld(false);
-      }
-    });
+    global.addEventListener('keyup',e=>releaseDriver(e.key.toLowerCase()),true);
 
     // Meta-horror visibility reaction
     document.addEventListener('visibilitychange', function () {

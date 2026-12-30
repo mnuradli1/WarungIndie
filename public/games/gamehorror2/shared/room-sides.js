@@ -1125,6 +1125,7 @@ function mount(parts){
    let rig=rigs[i];
    if(!rig){
      const clip=document.createElement('div'),stage=document.createElement('div');
+     clip.dataset.roomRig='';
      clip.style.cssText='pointer-events:none;position:fixed;top:0;z-index:0;height:100dvh;overflow:hidden;contain:strict;'+(left?'left:0':'right:0');
      clip.setAttribute('aria-hidden','true');
      stage.style.cssText='position:absolute;transform-origin:0 0;width:'+W+'px;height:'+H+'px;opacity:.79';

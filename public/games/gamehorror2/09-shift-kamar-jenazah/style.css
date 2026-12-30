@@ -1859,3 +1859,53 @@ html, body {
   #modal-seal .seal-desc {font-size:12px;line-height:1.22}
   #btn-confirm-seal {font-size:11px;padding:6px;min-height:42px}
 }
+
+/* The HD back plate owns the width. Keep the document, input region and
+   centre line in one coordinate system as the viewport rotates. */
+@media (min-height:541px) {
+  html[data-night-stage=live] #phone-shell {max-width:none;border:0}
+  html[data-night-stage=live] :is(.end-inner,.ending-inner) {max-width:460px}
+  html[data-night-stage=live] #stage-wrap::after {opacity:.36}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #malam-dialogue:not([hidden]),
+  html[data-night-stage=live] #malam-note:not([hidden]) {
+    left:50%!important;top:max(63px,env(safe-area-inset-top))!important;
+    transform:translateX(-50%)!important;max-width:min(485px,58vw)!important;
+    text-shadow:0 2px 7px #020203;padding:7px 13px;
+    font-size:clamp(14px,1.84dvh,17px);line-height:1.42;
+  }
+  html[data-night-stage=live] #screen-start .start-bottom {max-width:420px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-center {max-width:520px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-title {font-size:clamp(32px,6.3dvh,58px)}
+  html[data-night-stage=live] #hud-top {padding-inline:clamp(18px,3vw,46px);padding-top:max(16px,env(safe-area-inset-top))}
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  html[data-night-stage=live] #stage-wrap > canvas:first-child {left:0;width:var(--land-scene);object-fit:fill}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #morgue-deck {max-width:600px;margin-inline:auto}
+  html[data-night-stage=live] :is(#room-caption,#inspect-strip,#threat-strip) {max-width:510px;margin-inline:auto;text-wrap:balance}
+}
+
+/* Keep the patient's identity and the locking warning below the steel rim. */
+@media not all and (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  #stage-wrap {--rim-end:calc(56px + env(safe-area-inset-top,0px))}
+  #inspect-strip,#threat-strip {top:var(--rim-end)}
+  #stage-wrap:has(#inspect-strip:not([hidden])) #threat-strip {top:calc(var(--rim-end) + 30px)}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #stage-wrap {--rim-end:calc(65px + env(safe-area-inset-top,0px))}
+  html[data-night-stage=live] body:has(#inspect-strip:not([hidden])) :is(#malam-dialogue,#malam-note):not([hidden]) {
+    top:calc(97px + env(safe-area-inset-top,0px))!important;
+  }
+  html[data-night-stage=live] body:has(#threat-strip:not([hidden])) :is(#malam-dialogue,#malam-note):not([hidden]) {
+    top:calc(150px + env(safe-area-inset-top,0px))!important;
+  }
+}
+@media(min-width:1040px) and (min-height:541px) {
+  html[data-night-stage=live] body:has(#inspect-strip:not([hidden]),#threat-strip:not([hidden])) :is(#malam-dialogue,#malam-note):not([hidden]) {
+    left:auto!important;right:clamp(16px,3vw,42px)!important;top:calc(78px + env(safe-area-inset-top,0px))!important;
+    width:min(360px,21vw)!important;transform:none!important;
+  }
+}

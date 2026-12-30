@@ -319,6 +319,11 @@ const retryClues=[
  'Cabut ganjal, lalu tinggalkan ruangan.'
 ];
 function opening(id,lost){
+ // These titles already stage the encounter in their own live scene.
+ if((id===14||id===15)&&document.body.classList.contains('night-wide'))return;
+ // The portrait is optional. A short viewport needs all its space for
+ // the title and the difficulty selector, including during font loading.
+ if(innerHeight<512)return;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||window.NightOptions?.gentle||window.NightOptions?.still)return;
  const scene=document.createElement('aside');
  scene.setAttribute('aria-hidden','true');
@@ -330,10 +335,12 @@ function opening(id,lost){
  scene.append(who,document.createTextNode(lost?retryClues[id-1]:signs[id-1]));
  document.body.append(scene);
  // Keep the moving strip out of the title and controls on short screens.
- const heading=document.querySelector('.start-center,.splash-center,h1');
+ const headings=Array.from(document.querySelectorAll('.start-center,.splash-center,h1,.start-title,.splash-title'));
+ const titleTop=()=>Math.min(innerHeight,...headings.map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>r.top));
+ if(!headings.length){scene.remove();return}
  const roof=document.querySelector('.start-top-row,.splash-top');
  const top=Math.max(44,Math.ceil(roof?.getBoundingClientRect().bottom||0)+4);
- const space=(heading?.getBoundingClientRect().top||0)-top-6;
+ const space=titleTop()-top-10;
  if(space<54){scene.remove();return}
  scene.style.top=top+'px';
  scene.style.padding='0 0 3px';
@@ -353,7 +360,7 @@ function opening(id,lost){
  function draw(now){
    if(!scene.isConnected)return;
    const p=Math.max(0,(now-start)/(lost?4600:3400));
-   if(p>=1||window.Malam?.active){stop();return}
+   if(p>=1||window.Malam?.active||scene.getBoundingClientRect().bottom+5>titleTop()){stop();return}
    requestAnimationFrame(draw);if(now-last<55)return;last=now;
    scene.style.opacity=Math.min(1,p*8,(1-p)*5);
    const tint=tones[id-1],dir=id%2?1:-1;

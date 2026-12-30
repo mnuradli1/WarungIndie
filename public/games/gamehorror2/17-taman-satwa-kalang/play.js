@@ -59,6 +59,14 @@ const mobile = matchMedia("(pointer:coarse)").matches;
 let reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const count = () => relays.filter((a) => a.done).length;
 const title = desk17.title();
+// Let the OS deliver a tap and show the next screen before starting
+// another slice of background scenery. Holding or dragging can't starve it.
+let ticketUntil17=0;
+function ticketInput17(){
+  if(!playingShift&&(mode==="title"||mode==="book"))ticketUntil17=performance.now()+85;
+}
+$("screen").addEventListener("pointerdown",ticketInput17,{capture:true,passive:true});
+$("screen").addEventListener("pointerup",ticketInput17,{capture:true,passive:true});
 function page(name, html, buttons) {
   endMonitor();
   relayVoice17.interrupt();
@@ -66,8 +74,8 @@ function page(name, html, buttons) {
   if (playingShift && mode === "play" && !death) saveShift(name === "pause");
   mode = name;
   $("card").className = "";
+  // Reset scroll once, after laying out the new ticket and its actions.
   $("card").innerHTML = html;
-  $("card").scrollTop = 0;
   $("screen").className =
     name === "book"
       ? "log"
@@ -84,6 +92,7 @@ function page(name, html, buttons) {
     $("card").append(btn);
   }
   desk17.page(name);
+  if(name==="book")ticketInput17();
   $("hud").hidden = true;
   $("rainGlass").hidden = true;
   document.body.classList.remove("nv");
@@ -1038,10 +1047,12 @@ function update(dt) {
   grid17.tick();
   borrowed17.tick();
   classLine17.tick(dt);
+  blackDog17.callBack(dt);
   senses17.track();
   const chase = !bossActive() && !inRide() && !enclosure && active &&
     !hidden && stun <= 0 && grace <= 0;
   if (stalk17.tick(dt, sprint, chase)) {
+    if(blackDog17.ward())return;
     if (!run.nightmare && run.bag.hp > Math.ceil(60*duty17.damage)) {
       hurt(60, hunterNames[species] + " clawed your shoulder");
       fright([4, 5, 6][species], 0.54);
@@ -1213,8 +1224,11 @@ function update(dt) {
       $("hint").classList.toggle("storyAction17",!!nearbyStory);
       const bite=blackDog17.prompt(),tell=bite||stalk17.prompt();
       if (tell && (bite || !readout17.hint || stalk17.state==="brace")) readout17.hint=tell;
-      $("hint").classList.toggle("counter17",!!tell && readout17.hint===tell);
+      const call=!tell&&!readout17.hint&&blackDog17.reply();
+      if(call)readout17.hint=call;
+      $("hint").classList.toggle("counter17",!!call||!!tell&&readout17.hint===tell);
       $("hint").classList.toggle("hound17",!!bite);
+      $("hud").classList.toggle("recall17",!!call);
       borrowed17.hud();
       classLine17.hud();
       senses17.hud();
@@ -1370,6 +1384,9 @@ function render(yieldForMenu=false) {
   counterfoil17.frame(t,menu);
   const waiting=cinema17.draw(yieldForMenu && menu)===false;
   if(waiting!==$("screen").classList.contains("dusk17"))$("screen").classList.toggle("dusk17",waiting);
+  // On contact the overlaid dog fills the sight. Suppress only the aim
+  // and route clutter. Live radio captions and touch controls stay usable.
+  $("hud").classList.toggle("inBite17",mode==="play" && kind===9 && scare>0);
   if (!menu && scare > 0 && kind !== 3) apparition(t);
 }
 // Backgrounded mobile canvases can be reclaimed. Stop simulation before
@@ -1428,7 +1445,7 @@ function loop(now) {
   // Start the first background task after a painted ticket. Controller
   // polling stays live even when the player goes straight to difficulty.
   if (!playingShift && (mode==="title" || mode==="book") &&
-      (!lastBackdrop || !livingFrame.prime())) {
+      (!lastBackdrop || now<ticketUntil17 || !livingFrame.prime())) {
     lastBackdrop = now;
     requestAnimationFrame(loop);
     return;

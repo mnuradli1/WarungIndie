@@ -2135,12 +2135,18 @@
 
     // Jumpscare 3-frame lunge renderer
     if (state.phase === 'climax_scare') {
+      window.KamarStage?.hide();
       var prog = clamp(state.climaxTimer / state.climaxDuration, 0, 1);
       Art.drawLungingScare(ctx, VW, VH, state.scareArchetype, prog, {
         locker: (state.bang?.lockerIdx ?? state.possessedIdx) + 1, roomTemp: state.roomTemp
       });
       return;
     }
+
+    if(window.KamarStage?.present(canvas,{
+      state:state,rects:LOCKER_RECTS,hatchWear:hatchWear,latchPose:latchPose,
+      morgue:portraitCorpse,shroud:portraitPocong,drawInspect:drawInspectView
+    }))return;
 
     // 1. Draw raw lit scene into offscreen srcCtx (240x360)
     srcCtx.fillStyle = '#091113';
@@ -2319,6 +2325,36 @@
     }
     return f;
   })();
+  // The two renderers share the same pressure, latch and breach windows.
+  function latchPose(i,t,ut6) {
+    var r=LOCKER_RECTS[i];
+    var isSel = i === state.activeLocker && state.phase === 'playing';
+    var isBang = state.bang && state.bang.lockerIdx === i;
+    var breach=state.phase==='climax_dread'&&i===(state.bang?state.bang.lockerIdx:state.possessedIdx);
+    var forcing=breach?Math.pow(state.climaxTimer/state.climaxDuration,2):0;
+
+    var jx = 0, jy = 0;
+    var impact=isBang?state.bang.impact||0:0;
+    var pull=isBang?(state.bang.reach||0)/.72:0;
+    var brace=isBang?state.braceProgress:0;
+    var nextHit=isBang?(state.bang.reach>0?state.bang.reach:
+      state.bang.stage==='scrape'?2.6-state.bang.age:
+      (state.hardMode?1.8:2.3)+state.bang.lastBangAt-state.bang.age):10;
+    var preLoad=clamp(1-nextHit/.55,0,1)*(1-brace);
+    if (isBang && state.bang.stage === 'bang') {
+      jx = Math.sin(t * 67 + i) * (.5+impact*3)*(1-brace);
+      jy = Math.cos(t * 53 + i) * (.4+impact*2)*(1-brace);
+    } else if (isBang && state.bang.stage === 'scrape') {
+      jx = Math.sin(ut6 * 31) * 0.8;
+    }
+
+    if(preLoad>0&&!window.NightOptions?.still)jx+=Math.sin(t*45)*1.75*preLoad;
+    var gap=isBang?(state.bang.stage==='bang'?7:2):0;
+    var ajar=breach?Math.round(forcing*r.w*.84):Math.round((gap+impact*5+pull*5)*(1-.92*brace));
+    return {isSel,isBang,breach,forcing,impact,pull,brace,preLoad,jx,jy,ajar,
+      ready:isBang&&canWedge(state.bang)};
+  }
+
   function drawWallView(c, t, ut6, emissiveBoxes) {
     // Tiled mortuary back wall + damp ceiling plaster
     c.drawImage(texTile, 0, 0);
@@ -2407,27 +2443,7 @@
     for (var i = 0; i < 6; i++) {
       var r = LOCKER_RECTS[i];
       var lk = state.lockers[i];
-      var isSel = i === state.activeLocker && state.phase === 'playing';
-      var isBang = state.bang && state.bang.lockerIdx === i;
-      var breach=state.phase==='climax_dread'&&i===(state.bang?state.bang.lockerIdx:state.possessedIdx);
-      var forcing=breach?Math.pow(state.climaxTimer/state.climaxDuration,2):0;
-
-      var jx = 0, jy = 0;
-      var impact=isBang?state.bang.impact||0:0;
-      var pull=isBang?(state.bang.reach||0)/.72:0;
-      var brace=isBang?state.braceProgress:0;
-      var nextHit=isBang?(state.bang.reach>0?state.bang.reach:
-        state.bang.stage==='scrape'?2.6-state.bang.age:
-        (state.hardMode?1.8:2.3)+state.bang.lastBangAt-state.bang.age):10;
-      var preLoad=clamp(1-nextHit/.55,0,1)*(1-brace);
-      if (isBang && state.bang.stage === 'bang') {
-        jx = Math.sin(t * 67 + i) * (.5+impact*3)*(1-brace);
-        jy = Math.cos(t * 53 + i) * (.4+impact*2)*(1-brace);
-      } else if (isBang && state.bang.stage === 'scrape') {
-        jx = Math.sin(ut6 * 31) * 0.8;
-      }
-
-      if(preLoad>0&&!window.NightOptions?.still)jx+=Math.sin(t*45)*1.75*preLoad;
+      var {isSel,isBang,breach,forcing,impact,pull,brace,preLoad,jx,jy,ajar}=latchPose(i,t,ut6);
       var rx = (r.x + jx) | 0;
       var ry = (r.y + jy) | 0;
 
@@ -2487,8 +2503,6 @@
       }
 
       // Steel panel surface (slightly ajar when banging)
-      var gap=isBang?(state.bang.stage==='bang'?7:2):0;
-      var ajar=breach?Math.round(forcing*r.w*.84):Math.round((gap+impact*5+pull*5)*(1-.92*brace));
       c.drawImage(texSteel, (i % 3) * 20, (i > 2 ? 32 : 0), 62, 68, rx - ajar, ry, r.w, r.h);
 
       c.drawImage(hatchWear[i], rx-ajar, ry);
@@ -3039,11 +3053,12 @@
     sleepingFaces[style]=plate;return plate;
   }
   var quietTray=matchMedia('(prefers-reduced-motion: reduce)');
-  function drawInspectView(c, t, ut6, emissiveBoxes) {
+  function drawInspectView(c, t, ut6, emissiveBoxes, relief) {
     var lk = state.lockers[state.activeLocker];
     var still=quietTray.matches||window.NightOptions?.still||window.NightOptions?.gentle;
     var slideOff = (1 - state.drawerAnim) * 44;
 
+    if(!relief){
     // Dark mortuary room backdrop behind open tray
     c.drawImage(texTile, 0, 0);
     c.fillStyle = 'rgba(4, 9, 10, 0.72)';
@@ -3113,6 +3128,10 @@
       return;
     }
 
+    }else{
+      if(lk.isEmpty)return;
+      c.save();
+    }
     // --- SHROUDED CADAVER ON STAINLESS TRAY ---
     var convulseX = 0;
     var convulseY = 0;
@@ -3130,6 +3149,9 @@
     c.save();
     c.translate(convulseX, convulseY);
 
+    if(relief){
+      relief.breath=breath;relief.cx=convulseX;relief.cy=convulseY;
+    }else{
     // Soft organic elliptical contact shadow on cold steel (no boxy hard rect!)
     var shG = c.createRadialGradient(120, 194, 18, 120, 194, 88);
     shG.addColorStop(0, 'rgba(3, 6, 7, 0.86)');
@@ -3140,6 +3162,7 @@
     c.ellipse(120, 194, 68, 110, 0, 0, Math.PI * 2);
     c.fill();
 
+    }
     // 1. Upper Face / Head Area: Either Covered by White Kafan OR Peeled Back to Reveal 2-Frame Chiaroscuro Portrait!
     if (state.shroudPeel > 0.35) {
       drawKafan(c,lk,breath,still,true);
@@ -3262,6 +3285,9 @@
       var mx=wristX-5*Math.cos(roll)+18*Math.sin(roll);
       var my=wristY-18*Math.cos(roll)-5*Math.sin(roll);
       c.lineCap='round';
+      if(relief){
+        relief.hand={wristX,wristY,roll,mx,my,tension,grip,pull,flex};
+      }else{
       // Advance the entire wrist through an opening on the outer seam.
       c.fillStyle='#202623';c.beginPath();c.ellipse(159,194-breath,11,11,-.5,0,6.29);c.fill();
       var tendon=c.createLinearGradient(147,190,168,186);
@@ -3302,6 +3328,7 @@
         c.fillStyle='#554d42';c.fillRect(x*1.4-1.4,y*.6,2.8,.86);
         c.strokeStyle='#40352e';c.lineWidth=2.3;
         c.beginPath();c.moveTo(x*1.4-bend,y-2);c.lineTo(x*1.4-bend,y);c.stroke();
+      }
       }
       c.restore();
     }
@@ -3370,6 +3397,13 @@
   // ==================== CANVAS POINTER INTERACTION ====================
   function canvasCoords(ev) {
     var rect = canvas.getBoundingClientRect();
+    if(window.KamarStage?.live){
+      var scale=Math.max(VW/rect.width,VH/rect.height);
+      return {
+        x:VW*.5+(ev.clientX-rect.left-rect.width*.5)*scale,
+        y:VH*.5+(ev.clientY-rect.top-rect.height*.5)*scale
+      };
+    }
     return {
       x: ((ev.clientX - rect.left) / rect.width) * VW,
       y: ((ev.clientY - rect.top) / rect.height) * VH

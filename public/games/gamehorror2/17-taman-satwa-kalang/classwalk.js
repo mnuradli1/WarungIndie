@@ -14,17 +14,167 @@ const classLine17=(()=>{
   let walk, soles, pose, paint;
   const count=q=>Math.max(0,Math.min(8,q.pairSteps17|0));
   const free=q=>q?.mode==="campaign" && count(q)===8 && !q.pairUsed17;
-  function reset(){
+  // Sixteen walked out. Seventeen is missing. Stop to listen between the
+  // two satchels to see the second set of shoes catch up. Coming back, the
+  // small toes still point east, like the boy who walks backwards.
+  const register=(()=>{
+    const marks=[{x:180,z:-121.5},{x:199,z:-120.9},{x:218,z:-120.4}];
+    const rows=64;
+    let root,feet,plates,matrix,ink,owner,chapter,here,heard=0,pair=0,beat=-1,age=0;
+    let reversed,lastX=Infinity,lastPair,lastEdge,lastPulse;
+    function numbers(c,back){
+      c.clearRect(0,0,384,144);
+      c.save();
+      c.strokeStyle=c.fillStyle="#fff1c8";
+      c.lineWidth=4;
+      c.strokeRect(6,9,372,126);
+      c.setLineDash([8,9]);c.strokeRect(14,17,356,109);
+      c.textAlign="center";c.font="italic bold 87px Georgia,serif";
+      // Seen from the opposite end the chalk is upright again. The
+      // missing pupil's lane stays on the same side of the asphalt.
+      c.fillText(back?"17":"16",91,101);c.fillText(back?"16":"17",290,101);
+      c.fillRect(188,2,5,142);
+      c.globalCompositeOperation="destination-out";c.globalAlpha=.34;
+      c.fillStyle=c.createPattern(grain.image,"repeat");c.fillRect(0,0,384,144);
+      for(let j=0;j<491;j++)c.fillRect((j*137)%384,(j*j*7+13*j)%143,3+j%7,2);
+      c.restore();
+    }
+    function make(){
+      root=groupIn(scene);
+      root.name="Class A / roll call";
+      matrix=new T.Object3D();
+      matrix.rotation.order="YXZ";matrix.rotation.x=-pi/2;
+      ink=new T.Color();
+      const shoe=texture(96,160,c=>{
+        c.drawImage(printInk.image,0,0);c.globalCompositeOperation="source-in";
+        c.fillStyle="#fff2c6";c.fillRect(0,0,96,160);
+      });
+      const chalk=texture(384,144,()=>{});
+      function batch(map,n){
+        const o=new T.InstancedMesh(plane,new T.MeshBasicMaterial({
+          map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1
+        }),n);
+        o.frustumCulled=false;
+        root.add(o);return o;
+      }
+      feet=batch(shoe,2*rows);plates=batch(chalk,marks.length);
+    }
+    function hide(){
+      if(root)root.visible=false;
+      here=null;beat=-1;pair=0;lastX=Infinity;
+    }
+    function update(q,enabled,dt){
+      const back=q?.chapter===4;
+      const betweenBands=back?!run.labOpen&&!run.labKey:q?.chapter===3&&q.step===1;
+      if(!enabled||!betweenBands||
+         p.x<165||p.x>235||Math.abs(p.z+121)>7||dogTimer>0||ambush>0||
+         (active&&stun<=0&&distance(hunter,p)<26)){
+        if(here)hide();
+        return;
+      }
+      // Give the warning and the UV reticle priority. Crouching breaks
+      // Mother's search, revealing a second route through the same mud.
+      // The flat child reflected by the satchel is the start of this trail,
+      // not a pursuer. A new haunting, however, takes precedence immediately.
+      const near=roadPredators.nearby(),apparition=dreadTarget();
+      if((apparition&&!apparition.puddle)||(near&&(near.alert>.07||near.warning>0))){
+        if(here)hide();
+        return;
+      }
+      if(q!==owner||chapter!==q.chapter){
+        hide();owner=q;chapter=q.chapter;heard=0;
+      }
+      here=q;
+      const together=back||field17.stance||senses17.held||fieldHands.reading||free(q);
+      const target=together?1:0;
+      pair=reduce?target:pair+(target-pair)*(1-Math.exp(-dt*6.8));
+      age+=dt;
+      // A single exchange per crossing, never a new input or target. Each
+      // brass strike has a matching print, so the reply works with sound off.
+      for(let i=0;i<marks.length;i++){
+        if(heard&(1<<i))continue;
+        const at=marks[i],d=distance(p,at);
+        if(d>8||d<1.25||facing(at)<.61)continue;
+        heard|=1<<i;
+        // The walking boy already answers the middle arch on the way back.
+        if(back&&i===1)continue;
+        beat=i;age=0;
+        ambience.strike("knock",.22,0,back?1.12:.84,at);
+        ambience.strike("knock",.29,.39,back?.84:1.12,at);
+      }
+    }
+    function frame(){
+      if(!here)return;
+      if(mode!=="play"||death||here!==run?.route||chapter!==here.chapter){
+        if(root)root.visible=false;
+        return;
+      }
+      if(!root)make();
+      root.visible=true;
+      const back=chapter===4,edge=ease(p.x,165,171)*(1-ease(p.x,228,235))*
+        (1-ease(Math.abs(p.z+121),4,7));
+      const pulse=beat<0||reduce?0:(1-ease(age,.08,.35))+
+        ease(age,.35,.41)*(1-ease(age,.46,1.12));
+      if(reversed!==back){
+        reversed=back;
+        const map=plates.material.map;
+        numbers(map.image.getContext("2d"),back);
+        map.needsUpdate=true;
+      }else if(Math.abs(lastX-p.x)<.04&&Math.abs(lastPair-pair)<.004&&
+        Math.abs(lastEdge-edge)<.004&&lastPulse===pulse)return;
+      lastX=p.x;lastPair=pair;lastEdge=edge;lastPulse=pulse;
+      let used=0;
+      for(let i=0;i<marks.length;i++){
+        const m=marks[i];
+        matrix.position.set(m.x,.048,m.z);
+        matrix.rotation.y=back?pi/2:-pi/2;
+        matrix.scale.set(2.16,1.08,1);matrix.updateMatrix();
+        plates.setMatrixAt(i,matrix.matrix);
+        const brightness=edge*(.67+(beat===i ? .32*pulse : 0));
+        plates.setColorAt(i,ink.setRGB(brightness,brightness*.82,brightness*.4));
+      }
+      for(let i=0;i<rows;i++){
+        const x=172+i*.88;
+        const dx=(x-p.x)*(back?-1:1);
+        if(Math.abs(dx)>16||Math.abs(x-marks[0].x)<.58||
+           Math.abs(x-marks[1].x)<.58||Math.abs(x-marks[2].x)<.58)continue;
+        const side=i%2?1:-1;
+        const near=1-ease(Math.abs(dx),6,16);
+        const glint=beat>=0&&Math.abs(x-marks[beat].x)<2.5?pulse:0;
+        const caughtUp=reduce?pair:ease(pair*21-Math.abs(dx),0,5);
+        for(let j=0;j<2;j++){
+          const strength=near*edge*(j ? .025+.78*caughtUp+.16*glint : .61+.35*glint);
+          const size=j ? .84 : 1;
+          matrix.position.set(x,.045,-121.8+(x-172)/33+side*.109+(j ? .51 : -.51));
+          matrix.scale.set(.228*size,.374*size,1);
+          matrix.rotation.y=(back&&!j?pi/2:-pi/2)+side*.087;
+          matrix.updateMatrix();
+          feet.setMatrixAt(used,matrix.matrix);
+          feet.setColorAt(used++,ink.setRGB(strength,strength*(j ? .93 : .69),strength*(j ? .66 : .25)));
+        }
+      }
+      feet.count=used;
+      feet.instanceColor.needsUpdate=feet.instanceMatrix.needsUpdate=true;
+      plates.instanceColor.needsUpdate=plates.instanceMatrix.needsUpdate=true;
+      feet.material.opacity=.75*edge;plates.material.opacity=.81*edge;
+    }
+    return {update,frame,hide};
+  })();
+  function hideBoy(){
     walk=null;
     if(soles)soles.visible=false;
     negative17.road(null);
   }
-  function approach(q) {
+  function reset(){hideBoy();register.hide()}
+  function available(q) {
     if(!q||q.mode!=="campaign"||mode!=="play"||death||hidden||inRide()||
        enclosure||field17.cam>=0||frontierState.scope||frontierState.slide?.here||
        scare>0||bossActive()||!["main","route"].includes(run.pin))return;
     // Never ask the player to slow down during a hunt.
     if(active&&stun<=0&&grace<=0&&distance(hunter,p)<18)return;
+    return true;
+  }
+  function approach(q) {
     if(q.chapter===3&&!q.step&&count(q)<8){
       if(Math.abs(p.z+60)<5.8&&p.x>=20&&p.x<72)return roads[0];
       if(Math.abs(p.z+117)<6.7&&p.x>111&&p.x<157)return roads[1];
@@ -41,8 +191,12 @@ const classLine17=(()=>{
   }
   function tick(dt){
     const q=run?.route;
-    if(!walk && !(q?.mode==="campaign" && (q.chapter===3||q.chapter===4)))return;
-    const lane=approach(q);
+    if(!walk && !(q?.mode==="campaign" && (q.chapter===3||q.chapter===4))){
+      register.hide();return;
+    }
+    const quiet=available(q);
+    register.update(q,quiet,dt);
+    const lane=quiet&&approach(q);
     if(walk && (walk.q!==q||walk.lane!==lane)){
       if(walk.stop!=null && walk.q===q && q.chapter===3 && time<walk.stop+2.35 &&
           !enclosure&&!inRide()&&!death&&mode==="play"&&distance(p,walk)<15){
@@ -50,7 +204,7 @@ const classLine17=(()=>{
         walk.power=1-ease(time-walk.stop,1.46,2.34);
         return;
       }
-      reset();
+      hideBoy();
     }
     if(!lane)return;
     const back=lane.dir===-1;
@@ -65,7 +219,7 @@ const classLine17=(()=>{
     const range=distance(a,p),looking=facing(a)>.58 && Math.abs(pitch+.09)<.84;
     const dx=p.x-a.prevX,step=gait17.count!==a.step;
     a.prevX=p.x;a.step=gait17.count;a.age+=dt;
-    if(gap<.5 || range>26){reset();return}
+    if(gap<.5 || range>26){hideBoy();return}
     a.power=ease(a.age,0,.49)*ease(range,1.25,2.45)*(1-ease(range,15,23));
     if(!a.ping&&range<16&&looking){
       a.ping=true;
@@ -135,6 +289,7 @@ const classLine17=(()=>{
     scene.add(soles);
   }
   function frame(t){
+    register.frame();
     const a=walk;
     if(!a)return;
     if(mode!=="play" || death || a.q!==run?.route || a.power<.01){

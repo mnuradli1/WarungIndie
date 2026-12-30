@@ -620,9 +620,7 @@ function ai(dt) {
     let dx = g.x - e.x,
       dz = g.z - e.z,
       dir = Math.atan2(dx, dz);
-    const clear =
-      Math.abs(e.floor - g.y) < (boss ? 2.6 : 1.45) &&
-      wallDist(e.x, e.z, dx / d, dz / d, d, 0, e.floor + 0.48) >= d - 0.1;
+    const clear = clawPath(e, d, dx, dz);
     if (d < close) {
       close = d;
       nearest = e;
@@ -1739,15 +1737,7 @@ function hud() {
     "empty",
     blade ? g.stamina < weapons[i].cost : g.ammo[i] < Math.min(4, weapons[i].size),
   );
-  $("aim").classList.toggle("parry", !!g.guard);
-  $("aim").classList.toggle(
-    "danger",
-    enemies.some((e) => {
-      if (e.dead || !e.windup || (!blade && e.windup > .145)) return false;
-      const dir = Math.atan2(g.x - e.x, g.z - e.z);
-      return Math.abs(angleDiff(g.yaw, dir)) < 1.31 && clawContact(e, delta(e.x, e.z), dir);
-    }),
-  );
+  defenceCue(blade);
   $("noise").style.width = (g.quiet ? 0 : g.noise) + "%";
   setText("bait", g.decoyCD ? Math.ceil(g.decoyCD) + " s" : controller.used ? "→ Lure" : mobile ? "Lure" : "T · Lure");
   echoHud();

@@ -358,6 +358,105 @@
     thump(0.18, 52, vol * 0.72);
   }
 
+  // Short material responses share the same limiter, mute and pause graph.
+  // A double rattle marks the usable heat band even when the eye is on the fence.
+  function worktop(action, value, gear, second) {
+    if(muted||paused||!ctx||!masterGain||!noiseBuffer)return;
+    var at=ctx.currentTime;
+    function strike(hz,delay,duration,amp,pan,noise) {
+      var node=noise?ctx.createBufferSource():ctx.createOscillator();
+      var env=ctx.createGain(),start=at+delay;
+      if(noise) {
+        node.buffer=noiseBuffer;
+        var band=ctx.createBiquadFilter();band.type='bandpass';band.Q.value=1.9;
+        band.frequency.setValueAtTime(hz,start);
+        band.frequency.exponentialRampToValueAtTime(hz*.42,start+duration);
+        node.connect(band);band.connect(env);
+      }else {
+        node.type='sine';
+        node.frequency.setValueAtTime(hz,start);
+        node.frequency.exponentialRampToValueAtTime(hz*.85,start+duration);
+        node.connect(env);
+      }
+      env.gain.setValueAtTime(.0001,start);
+      env.gain.exponentialRampToValueAtTime(amp,start+.004);
+      env.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      var p=ctx.createStereoPanner?.();
+      if(p){p.pan.value=pan;env.connect(p);p.connect(masterGain)}else env.connect(masterGain);
+      node.start(start);node.stop(start+duration+.012);
+      node.onended=function(){node.disconnect();env.disconnect();band?.disconnect();p?.disconnect()};
+    }
+    if(action==='simmer'){
+      var ratio=1+Math.min(4,Math.max(0,value||0))*.037;
+      for(var i=0;i<2;i++){
+        strike(1534*ratio,.069*i,.122,.035,-.51);
+        strike(576*ratio,.069*i,.16,.046,-.42);
+        strike(3730,.069*i,.055,.11,-.53,true);
+      }
+    }else if(action==='freewheel'){
+      for(var k=0;k<7;k++)strike(1970-k*34,k*.056+k*k*.004,.083,.055,.76,true);
+      strike(466,.138,.53,.03,.61,true);
+    }else if(action==='bell'){
+      for(var turn=0;turn<value;turn++){
+        var when=turn*.34;
+        strike(3409,when,.078,.072,.73,true);
+        strike(1442,when+.006,.47,.039,.72);
+        strike(1450,when+.007,.38,.035,.7);
+        strike(3643,when+.011,.232,.013,.66);
+      }
+    }else if(action==='truck'){
+      for(var j=0;j<6;j++)strike(179-j*7,.058*j+.008*j*j,.184,.26,-.79,true);
+      strike(202,.21,1,.043,-.62);strike(157,.19,1.53,.045,-.71);
+      strike(719,.79,.219,.079,-.57,true);
+    }else if(action==='whistle'){
+      strike(2630,0,.291,.027,.32);strike(2651,.04,.215,.032,.23);
+      strike(4121,0,.218,.115,.21,true);
+      strike(2617,.63,.41,.02,-.72);strike(3498,.68,.34,.05,-.69,true);
+    }else if(action==='scratch'){
+      for(var j=0;j<4;j++){
+        strike(3125-j*172,.125*j,.168,.137,.75-j*.136,true);
+        strike(419-j*21,.125*j,.108,.035,.72-j*.11);
+      }
+    }else if(action==='slip'){
+      strike(341,0,.12,.074,-.45);strike(1290,.027,.151,.12,-.41,true);
+      strike(876,.096,.128,.024,-.49);
+    }else if(action==='knuckle'){
+      var hand=value===1?.64:-.64;
+      // The board is thinner and more resonant on the kettle side.
+      strike(hand<0?203:158,0,.151,.082,hand);
+      strike(hand<0?509:427,.004,.083,.04,hand);
+      const keys=gear==='helmet'||gear==='broken_helmet'||gear==='cap';
+      const sleeve=gear==='shroud_hood'||gear==='hoodie';
+      strike(second?1525:1651,0,.049,sleeve?.083:.177,hand,true);
+      // A second transient belongs to an object, never to the opposite
+      // side. A copy carries the same keys tucked inside the same jacket.
+      if(keys&&second){
+        strike(2340,.012,.074,.016,hand);
+        strike(3310,.034,.067,.011,hand);
+      }else if(sleeve){
+        strike(534,.018,.102,.052,hand,true);
+      }else if(gear==='tilted_bun'||gear==='long_hair'||gear==='kerudung'){
+        strike(second?1860:2143,.007,.092,.014,hand);
+      }else if(gear==='peci'||gear==='towel'){
+        strike(117,0,.127,.036,hand);
+      }else if(gear==='hijab_neat'&&second){
+        strike(2521,.031,.048,.049,hand,true);
+      }
+    }else if(action==='call'){
+      for(var i=0;i<(value?3:2);i++){
+        var gap=i===2?.49:i*.172;
+        strike(119+18*i,gap,.186,.133,-.65);
+        strike(488,gap,.122,.027,-.72);
+        strike(1465,gap,.087,.19,-.61,true);
+      }
+    }else if(action==='refill'){
+      for(var n=0;n<8;n++){
+        strike(520+n*69,n*.04,.15,.166,-.54,true);
+        strike(148+n*44,n*.042,.091,.034,-.46);
+      }
+    }
+  }
+
   // Physical liquid pouring + ceramic glass/bowl clink
   function playServeSound(menuId) {
     if (!ensure() || muted) return;
@@ -845,6 +944,7 @@
     setTension: setTension,
     updateHeartbeat: updateHeartbeat,
     playServeSound: playServeSound,
+    worktop:worktop,
     playCashSettle: playCashSettle,
     playLastOrders: function(){if(pro&&!muted)pro.playFoley('gelas',.52,-.4,.94);},
     playSaltScatter: playSaltScatter,

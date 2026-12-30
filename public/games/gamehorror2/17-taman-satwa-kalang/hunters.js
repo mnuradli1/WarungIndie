@@ -196,9 +196,23 @@ function visionMonster(t) {
       -1.12 - u * 0.32,
       -(cam.aspect < 0.75 ? 2.72 : 2.18) - u * u * 2.8,
     );
-    snarl.rotation.z = Math.sin(19 * t) * 0.083;
-    snarl.rotation.y = 0.19 * Math.sin(t * 8);
+    snarl.rotation.z = reduce ? 0 : Math.sin(19 * t) * 0.061;
+    snarl.rotation.y = reduce ? 0 : 0.127 * Math.sin(t * 8);
     snarl.position.x = -snarl.rotation.y * 1.25;
+    const bite=T.MathUtils.smoothstep(u,.21,.39);
+    snapJaw17.rotation.x=-.139+.65*bite+(reduce?0:.038*Math.sin(23*t));
+    for(const ear of snarlEars17)ear.rotation.x=-.89+.41*bite;
+    const surge=1-T.MathUtils.smoothstep(u,.1,.77);
+    snapFace17.rotation.x=.22*surge-.113*bite;
+    snapFace17.rotation.z=-snarl.rotation.z*.4;
+    snarl.position.y+=surge*.114;
+    for(let i=0;i<4;i++){
+      const front=i%2;
+      houndPose17.solve(snapLimbs17,snapHocks17,snapPaws17,i,
+        front?.6+.12*surge-.17*(i>1):-.48-.179*surge,
+        front?.41+.18*(i>1):.57-.107*surge,front?-.45:.51+.24*surge);
+      snapLimbs17[i].rotation.z=front?(i===1?-1:1)*(.26+.14*surge):0;
+    }
   }
   phantoms.forEach((o, i) => {
     o.visible = kind === i + 5;
@@ -259,57 +273,156 @@ function haunting(dt, dist) {
 
 // A separate, nonlethal ambush predator. It can cut across an intersection
 // even while the main hunter follows the player through the park.
-function hound() {
-  const body = new T.Group(),
-    head = new T.Group(),
-    legs = [],
-    fur = 0x171518;
-  body.add(head);
-  head.position.set(0, 1.22, 0.96);
-  rock(fur, 0, 0.96, 0, 0.79, 0.9, 2.05, 0, 0, 0, body);
-  rock(fur, 0, 1.13, 0.59, 0.93, 1, 1, 0, 0, 0, body);
-  limb(fur, [0, 0.96, -0.78], [0, 0.58, -1.75], 0.27, body, "tip");
-  predator(head);
-  for (let s of [-1, 1]) {
-    for (let l of [-1, 1]) {
-      let leg = new T.Group();
-      legs.push(leg);
-      body.add(leg);
-      leg.position.set(s * 0.28, 0.98, l * 0.63);
-      limb(fur, [0, 0, 0], [0, -0.5, l * 0.14], 0.28, leg);
-      const knee = new T.Group();
-      leg.add(knee);
-      knee.position.set(0, -0.5, l * 0.14);
-      knee.name = "hock";
-      sinew(
-        knee,
-        mane,
-        [
-          [0, 0, 0],
-          [0, -0.17, -l * 0.085],
-          [0, -0.413, -l * 0.14],
-        ],
-        [0.077, 0.064, 0.031],
-      );
-      mass(knee, mane, 0, -0.42, 0.046 - l * 0.14, 0.078, 0.066, 0.142);
-      compact(knee);
-    }
-    for (let i = 0; i < 9; i++)
-      limb(
-        0x6b5444,
-        [s * 0.29, 1.08, 0.39 - i * 0.1],
-        [s * 0.34, 0.75, 0.54 - i * 0.1],
-        0.06,
-        body,
-      );
+// One small, tileable coat, shared by both sightings. Draw strokes from
+// root to tip into linear colour. Never advance the ticket or scenery RNG.
+function houndCoat17(){
+  const n=128,rgba=new Uint8ClampedArray(n*n*4);
+  let noise=107;
+  const unit=()=>((noise=(Math.imul(noise,1664525)+1013904223)>>>0)>>>16)/65536;
+  for(let i=0;i<rgba.length;i+=4){
+    const g=53+32*unit();
+    rgba[i]=rgba[i+1]=rgba[i+2]=g;rgba[i+3]=255;
   }
-  body.traverse((o) => {
-    if (o.isMesh) o.castShadow = true;
-  });
-  return { body, head, legs };
+  for(let w=0;w<2300;w++){
+    const x=unit()*n,y=unit()*n,l=5+Math.floor(unit()*12);
+    const rake=1.3*Math.cos(x*pi/32)+.72*Math.sin(y*pi/16);
+    const shine=unit(),tone=shine>.92?222:shine>.35?113:21;
+    for(let j=0;j<l;j++){
+      const f=j/l,k=4*((((Math.floor(y)+j)&127)<<7)+(Math.floor(x+rake*f+f*f)&127));
+      const shade=rgba[k]+(tone-rgba[k])*(1-f*.77);
+      rgba[k]=shade;rgba[k+1]=shade*.93;rgba[k+2]=shade*.87;
+    }
+  }
+  const tile=texture(n,n,ctx=>ctx.putImageData(new ImageData(rgba,n,n),0,0));
+  tile.colorSpace=T.NoColorSpace;
+  tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.repeat.set(2,2);
+  const coat=surface(0x251f25,0x111013,.009,tile);
+  coat.bumpMap=tile;coat.shininess=12;
+  return coat;
 }
+function hound() {
+  const body = new T.Group(), head = new T.Group(), legs = [];
+  body.add(head);
+  head.position.set(0,1.22,.96);
+  head.name="bloodhound";
+  // Cross sections from croup to brisket, with a tucked waist. The hide
+  // and the ribs use the same fixed silhouette on the light renderer.
+  const trunk=profile(body,mane,[
+    [-1.03,.015,.02,.1],[-.93,.236,.302,.015],[-.72,.354,.403,-.014],
+    [-.47,.325,.359,-.044],[-.27,.29,.33,-.075],[.02,.37,.432,-.008],
+    [.35,.423,.514,-.009],[.62,.43,.515,-.043],[.81,.36,.407,-.102],
+    [.934,.248,.278,-.152],[1.04,.06,.13,-.202]
+  ],(v,a,i)=>{
+    v[0]*=1-.095*Math.cos(a);
+    if(i>=2&&i<9 && Math.cos(a)<0)v[2]-=.047*Math.cos(a)**8;
+  },compactGPU?16:24);
+  trunk.rotation.x=pi/2;trunk.position.y=1;
+  sinew(body,mane,[[0,1.17,.42],[0,1.27,.76],[0,1.27,.99]],[.34,.401,.272]);
+  const tail=new T.Group();body.add(tail);tail.position.set(0,1.15,-.842);tail.name="brush";
+  sinew(tail,mane,[[0,0,0],[0,-.21,-.39],[0,-.46,-.68],[0,-.392,-.973]],
+    [.106,.137,.093,.009],11,7);
+  const jaw=predator(head),ears=[head.getObjectByName("left ear"),head.getObjectByName("right ear")];
+  const pad=new T.Group();pad.name="paw";
+  mass(pad,mane,0,.01,-.004,.092,.087,.139);
+  for(let j=0;j<4;j++){
+    const x=(j-1.5)*.051,z=.145-Math.abs(x)*.46;
+    mass(pad,mane,x,-.028,z,.035,.055,.08);
+    sinew(pad,horn,[[x,-.03,z+.04],[x,-.042,z+.084],[x,-.068,z+.105]],[.017,.013,.001],3,4);
+  }
+  compact(pad);
+  for(const s of [-1,1]){
+    for(const l of [-1,1]){
+      const leg=new T.Group(),knee=new T.Group(),paw=pad.clone();
+      leg.position.set(s*(l<0?.25:.272),.98,l*.628);
+      body.add(leg);
+      legs.push(leg);
+      // Stifle forward on the hind limb, elbow back on the forelimb.
+      leg.name=l<0?"hindlimb":"forelimb";
+      sinew(leg,mane,[[0,.228,-l*.016],[s*.045,.019,l*.03],[s*.027,-.219,-l*.01],[0,-.494,-l*.155]],
+        [.053,l<0?.19:.167,l<0?.158:.133,.083],8,8);
+      mass(leg,mane,0,.026,-l*.011,.149,.248,.237);
+      compact(leg);
+      leg.add(knee);
+      knee.name="hock";knee.position.set(0,-.494,-l*.155);
+      sinew(knee,mane,[[0,.068,0],[0,-.057,.013*l],[0,-.245,l*.157],[0,-.398,l*.155]],
+        [.064,.091,.052,.055],8,7);
+      mass(knee,mane,0,-.247,l*.146,.065,.082,.084);
+      compact(knee);
+      knee.add(paw);paw.position.set(0,-.399,l*.155);
+    }
+    for(let i=0;i<7;i++){
+      const f=i/6,z=.44-f*.706,w=.418-.128*f*f;
+      sinew(body,i===1||i===5?horn:hideMat,
+        [[s*(w-.071),1.24,z],[s*(w+.009),1.066,z-.051],[s*(w-.012),.92+.052*f,z-.032],[s*(w-.134),.653+.214*f,z+.096]],
+        [.013,.024,.025,.007],6,5);
+    }
+    // Raised guard hairs along the withers. Bend one lock for the whole row.
+    const hackle=taper17([[0,0,0],[s*.058,.064,-.12],[s*.079,.056,-.21]],[.049,.038,.001],4,4);
+    for(let n=0;n<22;n++){
+      const q=n/21;
+      piece(body,n%4?mane:hideMat,hackle).position.set(s*(.076+.035*Math.sin(n*15)),
+        1.56-.188*q+.018*Math.sin(13*n),.702-.99*q);
+    }
+  }
+  // The broken scarlet band is the source of the warning rattle.
+  const band=surface(0x822e19,0x322113,.005);
+  const ring=profile(body,band,[[-.044,.36,.387],[-.042,.406,.421],[.042,.406,.421],
+    [.044,.36,.387],[-.044,.36,.387]],null,22);
+  ring.position.set(0,1.148,.803);ring.rotation.x=pi/2-.36;
+  const token=new T.Group();body.add(token);
+  token.position.set(0,.784,.96);token.name="stray tag";
+  const brass=surface(0xc89348,0x594a2d,.001);
+  mass(token,brass,0,-.085,.009,.065,.087,.014);
+  const clasp=profile(token,brass,[[-.009,.024,.024],[0,.043,.043],[.009,.024,.024],[-.009,.024,.024]],null,10);
+  clasp.rotation.set(pi/2,.51,0);
+  for(const s of [-1,1])mass(token,pitchMat,s*.02,-.111,.022,.011,.011,.005);
+  compact(token);
+  compact(body);
+  const coat=houndCoat17();
+  body.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=true;
+    if(o.material===mane)o.material=coat;
+  });
+  return {body,head,legs,jaw,ears,tail,token,coat};
+}
+// Solve the shoulder and hock from a paw target. In stance the target
+// travels backwards at exactly the body's forward speed, pinning the pad
+// to the path. All angles are measured from the downward vertical.
+const houndPose17=(()=>{
+  const upper=Math.hypot(.494,.155),lower=Math.hypot(.399,.155);
+  const hip=Math.atan2(.155,.494),ankle=Math.atan2(.155,.399);
+  function aim(side,leg,hock,pad,z,height,toe){
+    const d=Math.min(upper+lower-.00001,Math.max(.22,Math.hypot(height,z)));
+    const bearing=Math.atan2(z,height);
+    const a=Math.acos((upper*upper+d*d-lower*lower)/(2*upper*d));
+    const b=Math.acos((lower*lower+d*d-upper*upper)/(2*lower*d));
+    leg.rotation.x=side*(a-hip)-bearing;
+    hock.rotation.x=side*(ankle-b)-bearing-leg.rotation.x;
+    pad.rotation.x=toe-leg.rotation.x-hock.rotation.x;
+  }
+  const solve=(legs,hocks,pads,i,z,h,toe)=>aim(i%2?1:-1,legs[i],hocks[i],pads[i],z,h,toe);
+  function frame(legs,hocks,pads,i,run,travel,y,load,arc){
+    const side=i%2?1:-1;
+    if(!run){
+      solve(legs,hocks,pads,i,side*(arc*.643+.033*load),.893-.163*load-.304*arc,arc*(side>0?-.37:.89));
+      return;
+    }
+    const k=(travel/2.84+(i%2?.5:0)+(i>=2?.084:0))%1;
+    const lift=Math.max(0,(k-.18)/.82),flex=Math.sin(lift*pi);
+    const z=lift===0?.2556-k*2.84:-.2556*Math.cos(lift*pi)-.1*Math.sin(lift*2*pi);
+    solve(legs,hocks,pads,i,z,.893+y-flex*(.23+.046*side),flex*(.56+.41*Math.cos(lift*pi)));
+  }
+  return {frame,solve};
+})();
 const dog = hound(),
-  snarl = dog.body.clone();
+  snarl = dog.body.clone(),
+  snapJaw17=snarl.getObjectByName("lower jaw"),
+  snarlEars17=dog.ears.map(o=>snarl.getObjectByName(o.name)),
+  snapLimbs17=snarl.children.filter(o=>o.name==="forelimb"||o.name==="hindlimb"),
+  snapHocks17=snapLimbs17.map(o=>o.getObjectByName("hock")),
+  snapPaws17=snapHocks17.map(o=>o.getObjectByName("paw")),
+  snapFace17=snarl.getObjectByName("bloodhound");
 scene.add(dog.body);
 visions.add(snarl);
 dog.contact=shadow(0,0,3,4,dog.body);
@@ -318,17 +431,151 @@ let dogTimer=0,dogNext=0;
 // bite use a fixed line. A flash, a corner or one sidestep can save you.
 const blackDog17=(()=>{
   const a=dog.body.position;
-  const hocks=dog.legs.map(leg=>leg.getObjectByName("hock"));
+  const hocks=dog.legs.map(leg=>leg.getObjectByName("hock")),
+    pads=hocks.map(o=>o.getObjectByName("paw"));
   let state="track",age=0,travel=0,paw=0,plant=0,reach=0,speed=0;
   let ux=0,uz=1,tx=0,tz=0,lastX=0,lastZ=0,flight=0;
   let bait=false;
+  // Contact stays on the ground where it happened. Breath and the broken
+  // tag travel with the dog. Heights are relative to the path, never the eye.
+  const throat={x:0,z:0,height:1.14},tag={x:0,z:0,height:.69};
+  function attach(){
+    throat.x=a.x+1.19*ux;throat.z=a.z+1.19*uz;
+    throat.height=state==="set"?.86:state==="leap"?1.38:1.14;
+    tag.x=a.x+.97*ux;tag.z=a.z+.97*uz;tag.height=state==="set"?.5:.7;
+  }
+  function print(at,side){
+    return {x:a.x+at*ux+side*uz,z:a.z+at*uz-side*ux,height:.064};
+  }
   function face(target){
     const d=distance(a,target);
     if(d<.001)return;
     ux=(target.x-a.x)/d;uz=(target.z-a.z)/d;
     dog.body.rotation.y=Math.atan2(ux,uz);
   }
+  // Leave the collar within earshot for a few seconds after a clean
+  // dodge. This is a non-hostile visit. It must not lock UV or prevent
+  // another animal from chasing you. Only the bond survives a load.
+  let visit;
+  const fieldShift=()=>run?.route?.mode==="campaign"||run?.route?.mode==="expedition";
+  function offer(){
+    if(!fieldShift()||run.stats.bara||campaignNight()===0||campaignNight()===-2||distance(a,p)>9||!clear(a,p))return;
+    visit={owner:run,kind:"wait",age:0,listen:0,released:!listening17()};
+  }
+  function ward(){
+    if(!fieldShift()||run.stats.bara!==1||enclosure||inRide()||hidden||bossActive())return false;
+    run.stats.bara=2;
+    dogTimer=0;
+    stalk17.flash();
+    stun=3.8;grace=Math.max(grace,3);cool=0;
+    visit=null;
+    // Come in from the side of the blow. A tight passage can keep him
+    // out of sight, but the tag and the rescue still sound at the attacker.
+    const angle=Math.atan2(hunter.x-p.x,hunter.z-p.z);
+    for(const off of [1.18,-1.18,.55,-.55]){
+      const x=p.x+2*Math.sin(angle+off),z=p.z+2*Math.cos(angle+off);
+      if(blocked(x,z,.36)||tanksSolid(x,z,.36)||!clear({x,z},hunter))continue;
+      a.set(x,0,z);face(hunter);
+      visit={owner:run,kind:"guard",age:0,listen:0};
+      break;
+    }
+    ambience.sound("rattle",.59,hunter,.97);
+    ambience.sound("stalk",.56,hunter,1.28,false,false,{offset:1.24,duration:.49,contact:true});
+    notify("Bara caught the hunter. Run!",3.3);
+    rumble17(147,.42,.23);
+    saveShift(true);
+    return true;
+  }
+  function retreat(){
+    visit.kind="away";visit.age=0;visit.meters=0;
+    const base=Math.atan2(a.x-p.x,a.z-p.z);
+    for(const turn of [0,1.17,-1.17,1.52,-1.52]){
+      const x=a.x+Math.sin(base+turn)*3,z=a.z+Math.cos(base+turn)*3;
+      if(!blocked(x,z,.32)&&clear(a,{x,z})){
+        visit.heading=base+turn;
+        return;
+      }
+    }
+    visit=null;
+  }
+  function callBack(dt){
+    const v=visit;
+    if(!v)return;
+    if(v.owner!==run||hidden||death||inRide()||enclosure||bossActive()||distance(p,a)>14){
+      visit=null;return;
+    }
+    v.age+=dt;
+    if(dogTimer>0)return;
+    const watch=v.kind==="guard";
+    const d=distance(p,a);
+    if(v.kind==="wait"){
+      if(d>9.5||v.age>6.8||!clear(a,p)||(active&&stun<=0&&distance(p,hunter)<7.8)){
+        retreat();return;
+      }
+      if(!listening17())v.released=true;
+      const ready=v.released && senses17.held && facing(a)>.59 && field17.cam<0 && scare<=0;
+      const before=v.listen;
+      v.listen=ready?v.listen+dt:Math.max(0,v.listen-dt*1.65);
+      if(before<.39&&v.listen>=.39){
+        ambience.sound("rattle",.36,tag,1.23,false,false,{offset:.03,duration:.15});
+        rumble17(39,.07,.16);
+      }
+      if(v.listen>=.92){
+        v.kind="friend";v.age=0;
+        run.stats.bara=1;
+        earn("atHeel17");
+        notify("BARA · He’ll stop the next street hunter that catches you.",4.4);
+        ambience.sound("sniff",.55,throat,1.19,false,false,{offset:.06,duration:.54});
+        rumble17(74,.18,.12);
+        saveShift(true);
+      }
+    }else if((watch&&v.age>1.2)||(v.kind==="friend"&&v.age>1.84)){
+      retreat();return;
+    }
+    const target=watch?hunter:p;
+    const away=v.kind==="away";
+    const turn=away?v.heading:Math.atan2(target.x-a.x,target.z-a.z);
+    const diff=turn-dog.body.rotation.y;
+    dog.body.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*12));
+    ux=Math.sin(dog.body.rotation.y);uz=Math.cos(dog.body.rotation.y);
+    if((away&&v.age>.235)||(watch&&distance(a,hunter)>1.55)){
+      const ds=dt*(away?8.25:5.8),x=a.x+ux*ds,z=a.z+uz*ds;
+      if(blocked(x,z,.32)||tanksSolid(x,z,.32)){visit=null;return}
+      a.x=x;a.z=z;
+      v.meters=(v.meters||0)+ds;
+      if(away&&v.age>1.64){visit=null;return}
+    }
+    attach();
+  }
+  function reply(){
+    const v=visit;
+    if(!v||v.owner!==run||v.kind!=="wait"||dogTimer||hidden||death||field17.cam>=0||scare>0||frontierState.scope||frontierState.slide?.here)return "";
+    const cue=bearing(a)+" DOG · ";
+    if(stamina<2)return cue+"CATCH YOUR BREATH";
+    if(facing(a)<=.59)return cue+"TURN TO LISTEN";
+    if(!v.released)return cue+"RELEASE "+control17("KeyC");
+    return cue+(v.listen>0?"CALLING "+Math.floor(v.listen/.92*100)+"%":"HOLD "+control17("KeyC")+" TO CALL");
+  }
+  function settle(t,v){
+    const guard=v.kind==="guard",friend=v.kind==="friend",runOff=v.kind==="away"&&v.age>.235;
+    const k=friend?1:Math.min(1,v.listen);
+    const stride=v.meters||0,move=runOff||guard&&v.age<.58;
+    const bow=move?0:friend?.68:Math.sin(t*2.8)*.074+.14;
+    a.y=move?-.021-.023*Math.cos(stride*4*pi/2.84):-.163*bow;
+    dog.contact.position.y=.018-a.y;dog.contact.material.opacity=.9;
+    dog.head.position.y=guard?1.21:1.305-.044*Math.cos(t*3);
+    dog.head.rotation.x=guard?-.11:-.16+.12*k;
+    dog.head.rotation.z=guard?0:(k*.28+.095)*Math.sin(2.9*v.age);
+    dog.jaw.rotation.x=guard?.33:-.099+.028*Math.sin(t*9);
+    dog.token.rotation.x=move?.41*Math.sin(stride*4):0;
+    dog.token.rotation.z=.12*Math.sin(v.age*7);
+    dog.tail.rotation.x=guard?.125:.2+.43*k;
+    dog.tail.rotation.y=(.12+.6*k)*Math.sin(t*(friend?12:5.5));
+    for(let i=0;i<2;i++)dog.ears[i].rotation.set(guard?-.78:-.105,i?-.11:.11,(i?1:-1)*(.13+.28*k));
+    for(let i=0;i<4;i++)houndPose17.frame(dog.legs,hocks,pads,i,move,stride,a.y,bow,0);
+  }
   function start(at){
+    visit=null;
     a.set(at.x,0,at.z);
     face(p);bait=false;
     state="track";age=travel=paw=flight=0;
@@ -337,24 +584,28 @@ const blackDog17=(()=>{
     dogTimer=3.6;
     dogNext=time+35+Math.random()*20;
     nextEvent=Math.max(nextEvent,time+9);
-    ambience.sound("sniff",.71,a,.74);
+    attach();
+    ambience.sound("sniff",.71,throat,.74);
     cue(5,1.27);
   }
   function step(n){
     const x=a.x+ux*n,z=a.z+uz*n;
     if(blocked(x,z,.29))return false;
     a.x=x;a.z=z;
-    travel+=n;
+    travel+=n;attach();
     return true;
   }
   function land(clean){
     state="land";age=0;
     dogTimer=.54;
-    ambience.sound("hoof",.44,a,1.14);
+    ambience.sound("hoof",.42,print(.74,-.24),1.14);
+    ambience.sound("soil1",.29,print(.67,.24),1.15,false,false,
+      {offset:.02,delay:.047,duration:.16,contact:true});
     if(!clean)return;
     if(bait){
       run.stats.dogLures=(run.stats.dogLures||0)+1;
-      if(time>messageUntil)notify("It took the bait. Move!",1.6);
+      offer();
+      if(time>messageUntil)notify(visit?"The dog looks back. Call him or run.":"It took the bait. Move!",2);
       return;
     }
     const across=Math.abs((p.x-tx)*uz-(p.z-tz)*ux);
@@ -363,8 +614,9 @@ const blackDog17=(()=>{
       if(stamina>23)winded=false;
       run.stats.dogSlips=(run.stats.dogSlips||0)+1;
       earn("looseLead17");
+      offer();
       rumble17(54,.085,.14);
-      if(time>messageUntil)notify("Clear of its teeth. Keep moving.",1.8);
+      if(time>messageUntil)notify(visit?"He’s waiting. Call him or run.":"Clear of its teeth. Keep moving.",2);
     }
   }
   function tick(dt){
@@ -382,8 +634,12 @@ const blackDog17=(()=>{
       const length=Math.min(Math.max(0,d-6.35),dt*8.7);
       if(!step(length)){dogTimer=0;return}
       if(travel>=paw){
-        const near=Math.floor(travel/1.42)%2;
-        ambience.sound(near?"sole1":"sole3",.34,a,near?1.24:1.11,false,false,{offset:.03,duration:.18});
+        const near=Math.round(paw/1.42)%2;
+        const z=(near?.628:-.628)+.256+paw-travel;
+        ambience.sound(near?"sole1":"sole3",.34,print(z,-.26),near?1.24:1.11,false,false,
+          {offset:.03,duration:.139,contact:true});
+        ambience.sound("snap",.075,print(z+.23,.25),near?1.56:1.43,false,false,
+          {offset:.241,duration:.063,delay:.022,contact:true});
         paw+=1.42;
       }
       if(d-length<=6.351){
@@ -391,7 +647,8 @@ const blackDog17=(()=>{
         tx=target.x;tz=target.z;lastX=p.x;lastZ=p.z;
         reach=T.MathUtils.clamp(d-length+2.15,4,8.5);
         dogTimer=Math.max(dogTimer,2.1);
-        ambience.sound("rattle",.62,a,1.28);
+        attach();
+        ambience.sound("rattle",.62,tag,1.28,false,false,{duration:.36,contact:true});
         rumble17(90,.18,.34);
       }
       return;
@@ -401,7 +658,8 @@ const blackDog17=(()=>{
       if(age<plant){lastX=p.x;lastZ=p.z;return}
       left=age-plant;
       state="leap";age=0;
-      ambience.sound("snap",.67,a,.93);
+      attach();
+      ambience.sound("snap",.67,throat,.93,false,false,{duration:.48,contact:true});
     }
     const n=Math.min(reach-flight,speed*left);
     // Sweep the leading edge against the actual player step. Low frame
@@ -431,30 +689,42 @@ const blackDog17=(()=>{
     return angle+" DOG · "+(ahead?"STEP SIDEWAYS":"MOVE FORWARD");
   }
   function render(t,menu){
-    dog.body.visible=!menu && dogTimer>0;
+    const guest=visit&&visit.owner===run&&mode==="play"&&!hidden&&!death;
+    dog.body.visible=!menu && (dogTimer>0||!!guest);
     if(!dog.body.visible)return;
+    if(!dogTimer&&guest){settle(t,visit);return}
     const running=state==="track";
     const jump=state==="leap"?Math.min(1,flight/reach):0;
     const arc=4*jump*(1-jump);
     const load=state==="set"?Math.min(1,age/plant*1.5)
       :state==="land"?1-T.MathUtils.smoothstep(age,.09,.48):state==="leap"?1-arc:0;
-    const cycle=travel*2.21;
-    const y=(running ? .058*Math.abs(Math.sin(cycle)):0)+arc*.39-.163*load;
+    const cycle=travel*2*pi/2.84;
+    const y=(running?-.021-.023*Math.cos(cycle*2):0)+arc*.39-.163*load;
     a.y=y;
     dog.contact.position.y=.018-y;
     dog.contact.material.opacity=.97-.55*arc;
     dog.head.position.y=1.22-load*.127+arc*.04;
     dog.head.rotation.x=load*.24+arc*(jump-.49)*.9;
     dog.head.rotation.z=Math.sin(t*12)*(running ? .108:.018);
-    for(let i=0;i<4;i++){
-      const side=i%2?1:-1;
-      const phase=cycle+(i%2?pi:0)+.57*Math.floor(i/2);
-      const bend=running?side*Math.max(0,Math.cos(phase))*.91:side*(load*.76+arc*.13);
-      dog.legs[i].rotation.x=running ? .51*Math.sin(phase)-bend*.48:-side*(load*.38+arc*.77);
-      hocks[i].rotation.x=bend;
+    const gather=T.MathUtils.smoothstep(age,0,plant);
+    const aim=state==="set"?gather:state==="leap"?1:state==="land"?load:0;
+    dog.jaw.rotation.x=running?-.081+.038*Math.sin(cycle*2):
+      state==="land"?-.125+.135*(1-load):
+      -.086+aim*.51-.55*T.MathUtils.smoothstep(jump,.51,.76);
+    // One ear turns towards a lure first. Both pin back on commitment.
+    for(let i=0;i<2;i++){
+      const ear=dog.ears[i];
+      ear.rotation.x=-.12-.88*aim+(running?.093*Math.cos(cycle+i):0);
+      ear.rotation.z=(i?1:-1)*(-.055-.23*aim);
+      ear.rotation.y=running&&bait?(i?.24:-.47):.09*(i?1:-1);
     }
+    dog.token.rotation.x=running?.54*Math.sin(cycle*2):-.4*aim+.31*arc;
+    dog.token.rotation.z=running?.34*Math.sin(cycle):.22*Math.cos(16*age)*load;
+    dog.tail.rotation.y=(running?.23:.12)*Math.sin(cycle+1.4)-.084*aim;
+    dog.tail.rotation.x=.49*arc-.29*load+(running?.092*Math.sin(cycle):0);
+    for(let i=0;i<4;i++)houndPose17.frame(dog.legs,hocks,pads,i,running,travel,y,load,arc);
   }
-  return {start,tick,render,prompt,get state(){return state},get threat(){return dogTimer>0&&state!=="land"}};
+  return {start,tick,render,prompt,callBack,reply,ward,get state(){return state},get threat(){return dogTimer>0&&state!=="land"}};
 })();
 function dogEvent(dt, dist) {
   if (hidden || !active || dist < 7) {
@@ -465,7 +735,7 @@ function dogEvent(dt, dist) {
     blackDog17.tick(dt);
     return;
   }
-  if (senses17.goal || time < dogNext || scare > 0 || dist < 15 || grace > 0 || ambush > 0)
+  if (run.stats.bara || senses17.goal || time < dogNext || scare > 0 || dist < 15 || grace > 0 || ambush > 0)
     return;
   let side = Math.random() > 0.5 ? 1 : -1;
   for (let offset of [

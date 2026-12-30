@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
-<body>
+<body class="night-wide">
   <div id="phone-shell" class="phone-shell">
 
     <!-- ==================== FULL-BLEED LIVE CARRIAGE STAGE ==================== -->
@@ -74,17 +74,11 @@
       <!-- Gyro recenter micro-button -->
       <button id="btn-gyro-recenter" class="gyro-recenter" type="button" hidden>Pusatkan</button>
 
-      <!-- Subtle reflection focus mode indicator -->
-      <div id="reflect-indicator" class="reflect-pill" hidden>fokus kaca gelap &bull; ketuk anomali</div>
-
       <!-- Subtle blackout dread prompt -->
       <div id="blackout-alert" class="blackout-caption" hidden>
         <span class="bo-main">lampu padam.</span>
         <span class="bo-sub">tahan menunduk... jangan lihat ke lorong.</span>
       </div>
-
-      <!-- Subtle inner monologue / whisper caption -->
-      <div id="stage-banner" class="stage-caption" role="status" aria-live="polite" hidden></div>
 
       <!-- Door / Station transition veil -->
       <div id="door-curtain" class="door-curtain" hidden>
@@ -128,6 +122,7 @@
           </div>
         </section>
         <div class="deck-status">
+          <div id="stage-banner" class="stage-caption" role="status" aria-live="polite" hidden></div>
           <span id="carriage-status-text" class="status-whisper">periksa bayangan di kaca sebelum melangkah...</span>
           <span id="onboarding-hint" class="status-hint" hidden></span>
         </div>
@@ -136,7 +131,7 @@
           <button id="btn-reflect" type="button" class="tac-btn tac-reflect" aria-pressed="false">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
             <span id="btn-reflect-label" class="tac-main">KACA</span>
-            <span class="tac-sub"></span>
+            <span id="reflect-indicator" class="tac-sub" hidden>ketuk anomali</span>
           </button>
 
           <button id="btn-duck" type="button" class="tac-btn tac-duck" aria-pressed="false">
@@ -282,6 +277,10 @@
   <script src="../shared/patrol.js" defer></script>
   <script src="../shared/audio/cast11.js" defer></script>
   <script src="../shared/events.js" data-title="11" defer></script>
+  <script src="../shared/vendor/three.min.js" defer></script>
+  <script src="../shared/night-stage.js" defer></script>
+  <script src="../shared/rituals.js" defer></script>
+  <script src="scene3d.js" defer></script>
   <script src="game.js" defer></script>
   <script src="../shared/horror-share.js" defer></script>
   <script>window.addEventListener('DOMContentLoaded',function(){if(window.HorrorShare)HorrorShare.attachAuto({"title":"KERETA TERAKHIR: GERBONG 06","code":"ARSIP #11","ghostKind":"train_reflection","storageKey":"kereta_06_v1"});});</script>

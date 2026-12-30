@@ -1086,7 +1086,8 @@
     tape.stamp = state.elapsed;
     var slot = tape.head++ % 3;
     var field = tape.bank[slot] || (tape.bank[slot] = createOffscreen(W,tapeHeight));
-    field.getContext('2d').drawImage(dom.ctx.canvas,0,-42,W,H);
+    var live=global.PosRonda?.surface;
+    field.getContext('2d').drawImage(live||dom.ctx.canvas,0,live?0:-42,W,live?tapeHeight:H);
   }
 
   function replayFault(ctx) {
@@ -2038,9 +2039,10 @@
     }
     syncWatch();
   }
-  function drawPlaque(g,index,t){
+  function drawPlaque(g,index,t,xOverride,yOverride){
     var e=state.watch.event, hit=e&&e.cam===index;
     var x=[37,169,44,176,45,179][index],y=[112,131,159,102,124,141][index];
+    x=xOverride??x;y=yOverride??y;
     g.save();
     g.translate(x,y);
     g.rotate(index%2 ? .045 : -.05);
@@ -2092,7 +2094,7 @@
     if(!v.clip){
       if(occupied(cam) || v.source!==cam || v.clean<1 || v.used & (1<<cam)) return;
       var still=createOffscreen(W,H);
-      still.getContext('2d').drawImage(dom.ctx.canvas,0,0,W,H);
+      still.getContext('2d').drawImage(global.PosRonda?.surface||dom.ctx.canvas,0,0,W,H);
       v.clip={source:cam,still:still};
       setTicker('rekaman kosong siap. cari sosok putih di kamera lain lalu tekan putar.', '');
     } else if (st.active && st.cam===cam && v.clip.source!==cam && !occupied(v.clip.source)) {
@@ -2837,6 +2839,7 @@
 
     // 1. 3-Frame Lunging Jumpscare / 0.35s Camera-Snap Dread-Beat Override
     if (state.scare.active) {
+      global.PosRonda?.hide();
       if (state.scare.phase === 'dread') {
         if (!state.scare.snapDrawn) {
           state.scare.snapDrawn = true;
@@ -2872,16 +2875,22 @@
       return;
     }
 
-    if(state.running&&state.spool?.active){drawSpool(t);return;}
-    if(state.running&&state.chair?.phase==='live'){drawChair(t);return;}
+    if(state.running&&(state.spool?.active||state.chair?.phase==='live')){
+      if(!state.spool?.active&&global.PosRonda?.present(dom.canvas,{s:state,dawn:0,seat:backdrops}))return;
+      if(state.spool?.active)drawSpool(t);else drawChair(t);
+      global.PosRonda?.present(dom.canvas,{special:dom.canvas});
+      return;
+    }
     // 2. Jendela Pos Ronda First-Person View
     if (state.running && state.viewMode === 'window') {
+      if(global.PosRonda?.present(dom.canvas,{s:state,dawn:0,stamp:drawWindowCloth}))return;
       renderGuardWindow(t);
       return;
     }
 
     // 3. Monitor Power-Off (Dark CRT tube reflection)
     if (state.running && !state.monitorOn) {
+      if(global.PosRonda?.present(dom.canvas,{s:state,dawn:0,standby:true}))return;
       sceneCtx.fillStyle = '#030504';
       sceneCtx.fillRect(0, 0, W, H);
       Art.renderNightPass(sceneCtx, dom.ctx, outImg, {
@@ -2899,6 +2908,18 @@
     var lFlash = CAMERAS[camIdx].outdoor ? state.lightningAlpha : state.lightningAlpha * 0.2;
     var dawn = state.running ? Math.max(0, (state.elapsed - (TOTAL_SHIFT_SECONDS - 22)) / 22) : 0;
 
+    if(global.PosRonda?.available){
+      sceneCtx.clearRect(0,0,W,H);
+      drawTrackingTrace(sceneCtx,camIdx,t);
+      drawAnalogArtifacts(sceneCtx,t,state.running&&state.anomaly.active&&state.anomaly.cam===camIdx,
+        state.running&&state.gamelan.phase==='active');
+      drawPlayback(sceneCtx);
+      if(global.PosRonda.present(dom.canvas,{s:state,dawn:dawn,plate:drawPlaque,overlay:sceneCanvas})){
+        retainFeed(camIdx);
+        return;
+      }
+    }
+
     sceneCtx.drawImage(backdrops[camIdx], 0, 0);
 
     // Subtle pre-dawn indigo sky lift in final 22s
@@ -2910,6 +2931,8 @@
     // Dynamic per-camera environmental props & anomalies
     drawCameraDynamics(sceneCtx, camIdx, t, lFlash);
     drawPlaque(sceneCtx,camIdx,t);
+    drawTrackingTrace(sceneCtx,camIdx,t);
+    function drawTrackingTrace(sceneCtx,camIdx,t){
     var trace=state.pursuit.trace;
     if(trace&&trace.cam===camIdx&&trace.until>state.elapsed){
       var residual=trace.until-state.elapsed;
@@ -2923,6 +2946,7 @@
         sceneCtx.drawImage(image,0,row*12,96,12,edge+offset,50+row*10,77,10);
       }
       sceneCtx.restore();
+    }
     }
 
     // Draw 2-frame 6 FPS uncanny entities (Sosok Putih & Sosok Gelap)
@@ -2984,15 +3008,19 @@
     // Post-NVG analog tracking tear, anomaly interference bars & camera-switch snow burst
     drawAnalogArtifacts(dom.ctx, t, onAnomaly, gamelanActive);
     retainFeed(camIdx);
-    replayFault(dom.ctx);
+    drawPlayback(dom.ctx);
+  }
+
+  function drawPlayback(ctx){
+    replayFault(ctx);
     var v=state.vhs;
     if(v.recording && state.elapsed<v.playUntil && !state.windowThreat.active && state.gamelan.phase==='idle') {
-      dom.ctx.save();
-      dom.ctx.globalAlpha=Math.min(1,(v.playUntil-state.elapsed)*3);
-      dom.ctx.drawImage(v.recording.still,0,41,W,178,8,116,69,51);
-      dom.ctx.fillStyle='#ded99c';dom.ctx.font='bold 7px monospace';
-      dom.ctx.fillText('PLAY '+CAMERAS[v.recording.source].id,8,113);
-      dom.ctx.restore();
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,(v.playUntil-state.elapsed)*3);
+      ctx.drawImage(v.recording.still,0,41,W,178,8,116,69,51);
+      ctx.fillStyle='#ded99c';ctx.font='bold 7px monospace';
+      ctx.fillText('PLAY '+CAMERAS[v.recording.source].id,8,113);
+      ctx.restore();
     }
   }
 

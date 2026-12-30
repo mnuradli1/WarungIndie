@@ -8,6 +8,7 @@ function retryGate17(reason,advice){
   if(!gate || gate.querySelector("button"))return;
   $("sound").hidden=true;
   gate.querySelector("p").textContent=reason;
+  gate.querySelector("div").className="";
   gate.querySelector("div").textContent=advice;
   const retry=document.createElement("button");
   retry.textContent="RETRY";
@@ -31,26 +32,65 @@ const renderer=(()=>{
     return null;
   }
 })();
-(()=>{
-  const list=$("parkScripts17");
-  if(renderer){
-    // Acquire before thousands of canvas and buffer uploads can queue a
-    // synchronous driver flush. Keep full link diagnostics in the source build.
+(async()=>{
+  const list=$("parkScripts17"),gate=$("intake17");
+  if(!renderer){list.remove();return}
+  const nodes=list.content.querySelectorAll("script, [data-entry]");
+  const local=!list.content.querySelector("script[src]");
+  const phases=list.content.querySelectorAll("[data-entry]").length;
+  let meter,seq=0,failed=false,writing=false;
+  function missing(){
+    failed=true;
+    retryGate17("Part of the park is missing.","Reopen the complete Kalang file.");
+  }
+  // A thrown classic script reports through the document, not append().
+  function interrupted(event){if(writing && event.error)missing()}
+  try{
     renderer.extensions.has("KHR_parallel_shader_compile");
     renderer.capabilities.getMaxAnisotropy();
     if(typeof packedSound!=="undefined")renderer.debug.checkShaderErrors=false;
-    // Ordered classic scripts keep the local development and single-file
-    // editions identical. External scripts may download in parallel.
-    for(const source of list.content.querySelectorAll("script")){
+    if(local){
+      window.addEventListener("error",interrupted);
+      meter=gate.querySelector("div");
+      meter.className="turnstile17";
+      meter.innerHTML='<strong></strong><i aria-hidden="true"></i>';
+    }
+    // Source scripts still download in parallel and execute in order.
+    // In a single-file copy, give the compositor and input queue a turn
+    // between expensive tasks. Do not wait for a frame on a hidden page.
+    let since=-Infinity;
+    for(const source of nodes){
+      if(failed)break;
+      if(source.hasAttribute("data-entry")){
+        if(local){
+          gate.querySelector("p").textContent=source.dataset.entry;
+          meter.firstChild.textContent=String(++seq).padStart(2,"0")+" / "+String(phases).padStart(2,"0");
+          meter.lastChild.style.setProperty("--tickets",seq/phases);
+          // Make the last status observable even on a fast CPU.
+          since=-Infinity;
+        }
+        continue;
+      }
       const script=document.createElement("script");
       if(source.src){
         script.async=false;
         script.src=source.src;
-        script.onerror=()=>retryGate17("Part of the park is missing.","Reopen the complete Kalang file.");
-      }else script.text=source.text;
+        script.onerror=missing;
+      }else{
+        if(!document.hidden && (performance.now()-since>42)){
+          await new Promise(done=>setTimeout(done,0));
+          since=performance.now();
+        }
+        script.text=source.text;
+      }
+      writing=true;
       document.body.append(script);
+      writing=false;
       source.remove();
     }
+  }catch{missing()}
+  finally{
+    window.removeEventListener("error",interrupted);
+    list.remove();
   }
-  list.remove();
 })();

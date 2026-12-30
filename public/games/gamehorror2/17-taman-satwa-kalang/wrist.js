@@ -122,6 +122,77 @@ const routeWatch17 = (() => {
     slip.name = "Keeper route slip";
     slip.castShadow = false;
   }
+  // Short yellow clasps travel with the paper. Each comes from a different
+  // satchel, so neither number appears before the matching pickup. The eight
+  // punched marks are the same steps the boy can lend to the player.
+  const clasps=[];
+  function schoolBand(no) {
+    const map=texture(256,88,()=>{});
+    const cloth=new T.PlaneGeometry(1,1,12,3);
+    const points=cloth.attributes.position,uv=cloth.attributes.uv;
+    for(let i=0;i<points.count;i++){
+      const u=uv.getX(i),v=1-uv.getY(i);
+      // Keep the clamped edge straight. Pull one corner towards the lamp.
+      points.setY(i,-v+.052*v*Math.sin(2*pi*u));
+      points.setZ(i,v*v*(.13+.125*u)+.031*v*Math.sin(3*pi*u));
+    }
+    const tag=piece(hinge,new T.MeshBasicMaterial({map,alphaTest:.5,side:T.DoubleSide}),cloth);
+    tag.name="Field trip / "+no;
+    tag.castShadow=false;
+    return {no,map,tag,stamp:-1};
+  }
+  function punch(band,n,spent) {
+    const id=n+(spent?9:0);
+    if(band.stamp===id)return;
+    band.stamp=id;
+    const c=band.map.image.getContext("2d");
+    c.clearRect(0,0,256,88);
+    c.save();
+    c.beginPath();c.moveTo(1,0);c.lineTo(254,0);
+    c.lineTo(253,65);
+    for(let j=0;j<31;j++)c.lineTo(254-8*j,76+Math.sin(j*22)*4);
+    c.lineTo(2,74);c.closePath();c.clip();
+    const wax=c.createLinearGradient(0,0,0,80);
+    wax.addColorStop(0,"#673316");wax.addColorStop(.14,"#bb651a");
+    wax.addColorStop(.31,"#ffdb68");wax.addColorStop(.81,"#efab29");
+    wax.addColorStop(1,"#f7c961");
+    c.fillStyle=wax;c.fillRect(0,0,256,88);
+    c.globalAlpha=.09;c.fillStyle=paperGrain;c.fillRect(0,0,256,88);c.globalAlpha=1;
+    c.fillStyle="#351716";c.font="bold 61px Georgia,serif";
+    c.fillText(String(band.no),12,64);
+    c.fillRect(87,15,3,54);
+    // Stitch through the retained stub. The second clasp still has its wire.
+    for(let i=0;i<8;i++){
+      const x=111+35*(i%4),y=i>=4?56:29;
+      c.beginPath();c.arc(x,y,9,0,2*pi);
+      c.fillStyle=i<n?"#183532":"#c37b20";c.fill();
+      c.lineWidth=2;c.strokeStyle="#fff1aa";c.stroke();
+      if(i<n){
+        c.fillStyle="#0b1517";c.fillRect(x-5,y-5,10,8);
+      }
+    }
+    if(band.no===17||spent){
+      c.lineWidth=6;c.strokeStyle=spent?"#9f2d17":"#fff6c3";
+      c.beginPath();c.moveTo(97,63);c.lineTo(238,20);c.stroke();
+    }
+    c.restore();
+    band.map.needsUpdate=true;
+  }
+  function carryBands(width,raise) {
+    const q=run?.route;
+    const n=q?.mode!=="campaign"?0:q.chapter===4?2:q.chapter===3&&q.step>0?1:0;
+    while(clasps.length<n)clasps.push(schoolBand(16+clasps.length));
+    for(let i=0;i<clasps.length;i++){
+      const band=clasps[i],tag=band.tag;
+      tag.visible=i<n;
+      if(!tag.visible)continue;
+      punch(band,i?0:Math.min(8,q.pairSteps17|0),i===0&&!!q.pairUsed17);
+      tag.scale.set(width*.312,width*.112,width*.137);
+      tag.position.set(width*(.304+.339*i),-.171*width,.011*width);
+      const flick=reduce?0:(1-raise)*.83+.041*Math.cos(time*4.92+i);
+      tag.rotation.set(-.175-flick,0,i ? .064 : -.07);
+    }
+  }
   function print() {
     const stamp = [heading, action, label, metres, turn].join("|");
     if (cache === stamp) return;
@@ -215,6 +286,7 @@ const routeWatch17 = (() => {
     slip.scale.set(width, (width * 268) / 640, width*flex);
     slip.position.x = width / 2;
     hinge.rotation.set(0.26, -1.36 * (1 - raise) - 0.053, 0.052);
+    carryBands(width,raise);
   }
   function reset() {
     owner = aim = goal = undefined;

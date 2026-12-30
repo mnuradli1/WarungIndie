@@ -3,17 +3,29 @@ import { DurableObject } from 'cloudflare:workers';
 type SeatRole3D = 'host' | 'guest';
 
 interface SeatAttachment3D {
+  kind?: 'room' | 'quickmatch';
   role: SeatRole3D;
   name: string;
   commander: string;
   skin: string;
   ready: boolean;
   rematch: boolean;
+  queuedAt?: number;
+}
+
+interface LeaderboardRow3D {
+  name: string;
+  difficulty: string;
+  mode: 'skirmish' | 'endless';
+  score: number;
+  elapsed_sec: number;
+  wave: number | null;
+  date: string;
 }
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Upgrade, Connection',
 };
 
@@ -47,6 +59,18 @@ export class PvpRoom3D extends DurableObject {
           v TEXT NOT NULL
         )
       `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS leaderboard_entries (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          difficulty TEXT NOT NULL,
+          mode TEXT NOT NULL,
+          score INTEGER NOT NULL,
+          elapsed_sec REAL NOT NULL,
+          wave INTEGER,
+          date TEXT NOT NULL
+        )
+      `);
       const row = this.ctx.storage.sql
         .exec<{ v: string }>(`SELECT v FROM room_meta WHERE k = 'roomCode'`)
         .toArray()[0];
@@ -54,7 +78,134 @@ export class PvpRoom3D extends DurableObject {
     });
   }
 
+  private queryLeaderboard(mode: 'skirmish' | 'endless', difficulty?: string): Array<{
+    name: string;
+    difficulty: string;
+    mode: 'skirmish' | 'endless';
+    score: number;
+    elapsedSec: number;
+    wave?: number;
+    date: string;
+  }> {
+    const diffClean = (difficulty || '').toLowerCase().trim();
+    const orderSql =
+      mode === 'endless'
+        ? 'ORDER BY COALESCE(wave, 0) DESC, score DESC, elapsed_sec DESC LIMIT 25'
+        : 'ORDER BY elapsed_sec ASC, score DESC LIMIT 25';
+    const rows =
+      diffClean && diffClean !== 'all'
+        ? this.ctx.storage.sql
+            .exec<LeaderboardRow3D>(
+              `SELECT name, difficulty, mode, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE mode = ? AND difficulty = ? ${orderSql}`,
+              mode,
+              diffClean
+            )
+            .toArray()
+        : this.ctx.storage.sql
+            .exec<LeaderboardRow3D>(
+              `SELECT name, difficulty, mode, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE mode = ? ${orderSql}`,
+              mode
+            )
+            .toArray();
+    return rows.map((r) => ({
+      name: r.name,
+      difficulty: r.difficulty,
+      mode: r.mode === 'endless' ? 'endless' : 'skirmish',
+      score: Number(r.score) || 0,
+      elapsedSec: Number(r.elapsed_sec) || 0,
+      wave: r.wave !== null && r.wave !== undefined ? Number(r.wave) : undefined,
+      date: r.date,
+    }));
+  }
+
   async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const doKind = url.searchParams.get('doKind');
+
+    if (doKind === 'leaderboard') {
+      if (request.method === 'POST') {
+        try {
+          const body = (await request.json()) as Record<string, unknown>;
+          const mode: 'skirmish' | 'endless' = body.mode === 'endless' ? 'endless' : 'skirmish';
+          const name = String(body.name || 'Commander').trim().slice(0, 20) || 'Commander';
+          const difficulty = String(body.difficulty || 'normal').toLowerCase().slice(0, 16);
+          const score = Math.max(0, Math.round(Number(body.score) || 0));
+          const elapsedSec = Math.max(1, Math.round(Number(body.elapsedSec) || 1));
+          const wave = body.wave !== undefined && body.wave !== null ? Math.max(0, Math.round(Number(body.wave) || 0)) : null;
+          const date = typeof body.date === 'string' && body.date.length >= 8 ? body.date.slice(0, 16) : new Date().toISOString().slice(0, 10);
+
+          this.ctx.storage.sql.exec(
+            `INSERT INTO leaderboard_entries (name, difficulty, mode, score, elapsed_sec, wave, date) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            name,
+            difficulty,
+            mode,
+            score,
+            elapsedSec,
+            wave,
+            date
+          );
+          const entries = this.queryLeaderboard(mode, difficulty);
+          return Response.json({ ok: true, entries }, { headers: CORS_HEADERS });
+        } catch {
+          return Response.json({ ok: false, error: 'INVALID_BODY' }, { status: 400, headers: CORS_HEADERS });
+        }
+      }
+      const mode: 'skirmish' | 'endless' = url.searchParams.get('mode') === 'endless' ? 'endless' : 'skirmish';
+      const difficulty = url.searchParams.get('difficulty') || undefined;
+      const entries = this.queryLeaderboard(mode, difficulty);
+      return Response.json({ ok: true, entries }, { headers: CORS_HEADERS });
+    }
+
+    if (doKind === 'quickmatch') {
+      if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+        const waiting = this.ctx.getWebSockets().length;
+        return Response.json({ ok: true, waiting }, { headers: CORS_HEADERS });
+      }
+      const name = (url.searchParams.get('name') || 'Commander').trim().slice(0, 20) || 'Commander';
+      const commander = (url.searchParams.get('commander') || 'iron_bastion').slice(0, 24);
+      const skin = (url.searchParams.get('skin') || 'royal_sapphire').slice(0, 24);
+
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server);
+      const seat: SeatAttachment3D = {
+        kind: 'quickmatch',
+        role: 'host',
+        name,
+        commander,
+        skin,
+        ready: true,
+        rematch: false,
+        queuedAt: Date.now(),
+      };
+      server.serializeAttachment(seat);
+
+      const waitingPeers = this.ctx.getWebSockets().filter((ws) => ws !== server);
+      if (waitingPeers.length > 0) {
+        const opponent = waitingPeers[0];
+        const matchedCode = makeRoomCode3D();
+        try {
+          opponent.send(JSON.stringify({ type: 'quickmatch_found', roomCode: matchedCode, role: 'host' }));
+          server.send(JSON.stringify({ type: 'quickmatch_found', roomCode: matchedCode, role: 'guest' }));
+        } catch {
+          // ignore
+        }
+        try {
+          opponent.close(1000, 'matched');
+        } catch {
+          // ignore
+        }
+        try {
+          server.close(1000, 'matched');
+        } catch {
+          // ignore
+        }
+      } else {
+        server.send(JSON.stringify({ type: 'quickmatch_waiting', queueSize: 1 }));
+      }
+      return new Response(null, { status: 101, webSocket: client });
+    }
+
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       const sockets = this.ctx.getWebSockets();
       return Response.json(
@@ -69,7 +220,6 @@ export class PvpRoom3D extends DurableObject {
       );
     }
 
-    const url = new URL(request.url);
     const code = sanitizeRoomCode3D(url.searchParams.get('room') || '') || this.roomCode || makeRoomCode3D();
     if (code !== this.roomCode) {
       this.roomCode = code;
@@ -82,6 +232,7 @@ export class PvpRoom3D extends DurableObject {
     const name = (url.searchParams.get('name') || 'Commander').trim().slice(0, 20) || 'Commander';
     const commander = (url.searchParams.get('commander') || 'iron_bastion').slice(0, 24);
     const skin = (url.searchParams.get('skin') || 'royal_sapphire').slice(0, 24);
+    const autoReady = url.searchParams.get('autoReady') === '1';
 
     const existing = this.ctx.getWebSockets();
     const hasHost = existing.some((s) => (s.deserializeAttachment() as SeatAttachment3D | null)?.role === 'host');
@@ -100,11 +251,12 @@ export class PvpRoom3D extends DurableObject {
 
     this.ctx.acceptWebSocket(server);
     const seat: SeatAttachment3D = {
+      kind: 'room',
       role,
       name,
       commander,
       skin,
-      ready: false,
+      ready: autoReady,
       rematch: false,
     };
     server.serializeAttachment(seat);
@@ -118,6 +270,22 @@ export class PvpRoom3D extends DurableObject {
       })
     );
     this.broadcastLobbyState();
+
+    if (autoReady) {
+      const seats = this.getSeats();
+      const hostSeat = seats.find((s) => s.seat.role === 'host')?.seat;
+      const guestSeat = seats.find((s) => s.seat.role === 'guest')?.seat;
+      if (hostSeat && guestSeat && hostSeat.ready && guestSeat.ready && !this.matchStarted) {
+        this.matchStarted = true;
+        this.broadcast({
+          type: 'match_start',
+          roomCode: this.roomCode,
+          host: hostSeat,
+          guest: guestSeat,
+          seed: Date.now() & 0x7fffffff,
+        });
+      }
+    }
 
     await this.ctx.storage.setAlarm(Date.now() + 2 * 60 * 60 * 1000);
 
@@ -176,6 +344,8 @@ export class PvpRoom3D extends DurableObject {
       ws.send(JSON.stringify({ type: 'pong', ts: msg.ts }));
       return;
     }
+
+    if (seat.kind === 'quickmatch') return;
 
     if (type === 'lobby_update') {
       if (typeof msg.name === 'string') seat.name = msg.name.trim().slice(0, 20) || seat.name;
@@ -258,6 +428,7 @@ export class PvpRoom3D extends DurableObject {
 
   async webSocketClose(ws: WebSocket): Promise<void> {
     const leaving = ws.deserializeAttachment() as SeatAttachment3D | null;
+    if (leaving?.kind === 'quickmatch') return;
     this.matchStarted = false;
     console.log(JSON.stringify({ event: 'pvp3d_leave', room: this.roomCode, role: leaving?.role ?? 'unknown' }));
     this.broadcast(

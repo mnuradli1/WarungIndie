@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
-<body>
+<body class="night-wide">
   <div id="phone-shell" class="phone-shell">
 
     <!-- ==================== FULL-BLEED LIVE CANDLE CIRCLE STAGE ==================== -->
@@ -161,8 +161,9 @@
 
           <!-- Interactive Hold-to-Shield Candle during Cold Draft -->
           <div id="draft-control-wrap" class="draft-control" hidden>
-            <div class="flame-meter">
+            <div id="flame-meter" class="flame-meter" role="meter" aria-label="Kestabilan api. Asap terbaca mulai 72 persen." aria-valuemin="0" aria-valuemax="100" aria-valuenow="85">
               <div id="flame-meter-fill" class="flame-meter-fill"></div>
+              <i class="chalk-mark" aria-hidden="true"></i>
             </div>
             <button id="btn-hold-flame" class="tac-flame-btn" type="button">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2 3.5 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5.5 4-9z"/><path d="M5 14c1.5 2.5 4 4 7 4s5.5-1.5 7-4"/></svg>
@@ -323,7 +324,7 @@
             </div>
             <ul class="pantangan-list">
               <li>jangan intip layar saat ponsel di tangan temanmu.</li>
-              <li>saat angin dingin menyapu lingkaran, tahan tombol api dengan tenang.</li>
+              <li>Tahan api sampai angin reda. Saat asap terbaca, geser jari sedikit ke arah datangnya angin untuk mengikat janur. Di papan ketik, tahan spasi sambil menekan ← atau →. Setelah janur terikat, tangan boleh lepas. Simpan kapur untuk malam berikutnya.</li>
               <li>Di buku alibi, desak satu saksi setiap malam. Bandingkan jawabannya dengan jejak lilin dan keterangan teman. Orang yang mengaku di tempat sama belum tentu bersalah. Dalam putaran lanjutan, ikuti arah panah terbalik.</li>
 
               <li>Alibi otomatis menyebut lokasi tangan, bukan peran. Boleh berbohong. Jika kesurupan, pilih alibi untuk menutupi sabotase. Penjagaan atau pembersihan bisa menyelamatkan sumbu sebelum malam berikutnya.</li>
@@ -400,6 +401,10 @@
   <script src="../shared/patrol.js" defer></script>
   <script src="../shared/audio/cast13.js" defer></script>
   <script src="../shared/events.js" data-title="13" defer></script>
+  <script src="../shared/vendor/three.min.js" defer></script>
+  <script src="../shared/night-stage.js" defer></script>
+  <script src="../shared/rituals.js" defer></script>
+  <script src="scene3d.js" defer></script>
   <script src="game.js" defer></script>
   <script defer src="../../warungindie-bridge.js"></script>
 </body>

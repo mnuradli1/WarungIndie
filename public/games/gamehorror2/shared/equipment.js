@@ -34,7 +34,11 @@ if(!hub){
      const el=control(e);
      if(!el)return;
      let duplicate=false;
-     for(const t of touches.values())if(t.held&&t.el===el){duplicate=true;break}
+     // A game can explicitly manage independent regions on a single
+     // canvas. Still block a release retargeted onto a different control.
+     if(!el.matches('canvas[data-multi-contact]')){
+       for(const t of touches.values())if(t.held&&t.el===el){duplicate=true;break}
+     }
      contact={el,duplicate,held:!duplicate};
      touches.set(id,contact);
    }
@@ -60,6 +64,72 @@ if(!hub){
    const p=e.changedTouches[0];
    if(btn.closest('[hidden]')||p&&!btn.contains(document.elementFromPoint(p.clientX,p.clientY)))e.preventDefault();
  },{capture:true,passive:false});
+
+ // Run after an element's own handlers and the parent player's shortcuts,
+ // before the gameplay shortcuts on document/window. Preserve native button
+ // activation, form controls, Tab order and browser/OS key combinations.
+ const title=Number(document.querySelector('script[data-title]')?.dataset.title);
+ const heldButtons=new Set([
+   'btn-eyes','btn-bolt','btn-step','btn-crouch','btn-curtain','btn-walk','btn-hold',
+   'btn-lookback','btn-finger','btn-breath','btn-sneak','btn-action','btn-sightjack',
+   'btn-brace-lock','btn-ritual-hold','btn-duck','btn-advance','btn-spot',
+   'btn-reveal-role','btn-hide'
+ ]);
+ const contacts=new Map(),reserved=new Set();
+ function beginKey(button,key){
+   for(const h of contacts.values())if(h.button===button)return;
+   const rect=button.getBoundingClientRect();
+   const point={pointerId:key===' '?9001:9002,pointerType:'mouse',button:0,buttons:1,
+     clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2,bubbles:true,cancelable:true,isPrimary:true};
+   const h={button,point,click:false};
+   contacts.set(key,h);
+   h.click=button.dispatchEvent(new PointerEvent('pointerdown',point));
+ }
+ function endKey(key,cancel){
+   const h=contacts.get(key);
+   if(!h)return;
+   contacts.delete(key);
+   const {button,point,click}=h;
+   const live=()=>button.isConnected&&!button.disabled&&button.getClientRects().length>0&&button===document.activeElement;
+   const up=!cancel&&live();
+   button.dispatchEvent(new PointerEvent(up?'pointerup':'pointercancel',{...point,buttons:0}));
+   if(up&&click&&live())button.click();
+ }
+ document.addEventListener('keydown',e=>{
+   const key=e.key,node=e.target;
+   if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing||
+      key!=='Escape'&&node.matches?.('input,select,textarea,[contenteditable="true"]')){
+     e.stopImmediatePropagation();
+     return;
+   }
+   if(e.repeat&&key!=='Tab'&&!['ArrowLeft','ArrowRight','a','d','A','D','Backspace'].includes(key)){
+     if(key===' '||key==='Enter')e.preventDefault();
+     e.stopImmediatePropagation();
+     return;
+   }
+   if((key!==' '&&key!=='Enter')||!node.matches?.('button,summary,a[href]'))return;
+   // These controls have their own keyboard ownership rules, e.g. moving
+   // the palm leaf with an arrow while holding the flame.
+   if(title===14||title===15||node.id==='btn-token-hold'||node.id==='btn-hold-flame')return;
+   e.stopImmediatePropagation();
+   reserved.add(key);
+   if(!e.defaultPrevented&&heldButtons.has(node.id)&&!node.disabled){
+     e.preventDefault();
+     beginKey(node,key);
+   }
+ });
+ document.addEventListener('keyup',e=>{
+   if(!reserved.delete(e.key))return;
+   e.stopImmediatePropagation();
+   endKey(e.key,false);
+ });
+ document.addEventListener('focusout',e=>{
+   for(const [key,h] of contacts)if(h.button===e.target)endKey(key,true);
+ });
+ window.addEventListener('blur',()=>{
+   for(const key of contacts.keys())endKey(key,true);
+   reserved.clear();
+ });
 }
 // Keep opt-in tactile feedback short, including older game-specific patterns.
 // Returning a boolean preserves each game's visual fallback on unsupported devices.

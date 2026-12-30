@@ -246,6 +246,9 @@ const keepsakes17=(()=>{
       b(0x9a461b,0,-.11,.055,.075,.024,.013);
       for(let i=0;i<4;i++)r(dark,0,-.272-i*.038,.047,.018,.01,0,true);
     });
+    // The torn yellow stub reappears beside the compass on the next leg.
+    const serial=label(band,first?"16":"17","KALANG",-.159,.055,.119,.067,"#ffe29a","#4a1f18");
+    serial.rotation.z=.058;
     band.position.set(.197,.986,.488);
     return {y:.71,z:.542,angle:-pi/2,move(t,on){
       band.visible=on;

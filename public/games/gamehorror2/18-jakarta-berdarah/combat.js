@@ -93,20 +93,42 @@ function impact() {
     e.stagger = [0.2, 0.34, 0.53][index];
   }
 }
+const guardTime = 0.46;
 function guard() {
   if (g.guardCD || g.slash) return;
-  g.guard = 0.46;
+  g.guard = guardTime;
   g.guardCD = 1.04;
   play("blade", 0.3, 1.34);
 }
 // The claw crosses a short corridor in front of the planted foot. The same
 // envelope drives damage, the parry prompt and the last-frame dodge.
+function clawPath(e, d, dx, dz) {
+  return Math.abs(e.floor - g.y) < (e.type >= 3 ? 2.6 : 1.45) &&
+    wallDist(e.x, e.z, dx / d, dz / d, d, 0, e.floor + 0.48) >= d - 0.1;
+}
 function clawContact(e, d, dir) {
   const angle = angleDiff(dir, e.attackAngle);
   if (e.type >= 3) return d < (e.type === 4 ? 2.02 : 2.7) && Math.abs(angle) < 1.19;
   const width = e.type === 2 ? .78 : e.type === 1 ? .55 : .66;
   const length = e.type === 2 ? 1.55 : 1.45;
   return Math.abs(angle) < .95 && d < length && Math.abs(d * Math.sin(angle)) < width;
+}
+// The foot is planted. Resolve the earliest actual hit, even in a crowd.
+// Test the cheap reach and angle gates before doing a cover trace.
+function incomingClaw(maxAngle, limit = Infinity) {
+  if (state !== "play" || g.shock || g.hiding || g.climbing) return null;
+  let first = null;
+  for (const e of enemies) {
+    if (!(e.windup > 0) || e.windup > limit || e.dead || e.stagger || e.warning > 0 || e.charge > 0)
+      continue;
+    const dx = g.x - e.x, dz = g.z - e.z;
+    const dir = Math.atan2(dx, dz), d = Math.max(.001, delta(e.x, e.z));
+    if (Math.abs(angleDiff(g.yaw, dir)) > maxAngle || !clawContact(e, d, dir) ||
+        !clawPath(e, d, dx, dz)) continue;
+    first = e;
+    limit = e.windup;
+  }
+  return first;
 }
 function interruptClaw(e) {
   if (!e.windup) return;
@@ -118,6 +140,11 @@ function interruptClaw(e) {
 function parry(e, dir) {
   if (!g.guard || Math.abs(angleDiff(g.yaw, dir)) > 1.44 || e.charge > 0) return false;
   const precise = g.guard >= .30;
+  // Keep both hands at contact as the timers reset. The rigs unwind from
+  // this pose independently of the immediate right to counterattack.
+  g.deflection = e.deflection = { at: elapsed, side: e.hand, height: Math.min(1, g.guard * 10) };
+  e.cutPose = 1;
+  e.cutTime = .16;
   g.safe = Math.max(g.safe, 0.36);
   g.guard = g.guardCD = 0;
   g.stamina = Math.min(100, g.stamina + 28);

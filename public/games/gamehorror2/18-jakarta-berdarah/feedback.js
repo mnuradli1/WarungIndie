@@ -396,40 +396,56 @@ function combatCue() {
   const opening = g.counterEnd > elapsed;
   $("aim").classList.toggle("opening", opening);
 }
-function perfectEvade() {
-  if (g.guard || g.counterEnd > elapsed || g.safe > 0.35) return false;
-  for (const e of enemies) {
-    if (
-      e.dead ||
-      e.stagger ||
-      e.windup <= 0 ||
-      e.windup > 0.145 ||
-      e.charge > 0 ||
-      Math.abs(g.y - e.floor) > 1.5
-    )
-      continue;
-    const d = delta(e.x, e.z),
-      angle = Math.atan2(g.x - e.x, g.z - e.z);
-    if (
-      d > (e.type >= 3 ? 2.53 : 1.57) ||
-      Math.abs(angleDiff(g.yaw, angle)) > 1.31 ||
-      !clawContact(e, d, angle) ||
-      wallDist(g.x, g.z, -Math.sin(angle), -Math.cos(angle), d, 0, g.y + 1.13) < d - 0.06
-    )
-      continue;
-    g.counterEnd = elapsed + 1.17;
-    e.openUntil = g.counterEnd;
-    e.windup = 0;
-    e.atk = 1.05;
-    e.swing = 0.39;
-    e.stagger = e.type >= 3 ? 0.28 : 0.57;
-    g.hold = Math.max(g.hold, 0.18);
-    play("blade", 0.54, 0.72, false, 0, Math.sin(g.yaw - angle));
-    pulsePad(0.16, 0.66, 116);
-    note("Perfect dodge  /  Counter now", 1.05);
-    return true;
+const evadeTime = .145;
+function canCounterDodge() {
+  return !g.guard && !(g.counterEnd > elapsed) && !(g.safe > .35);
+}
+// Shoulder motion predicts a direction. The shield only lights when a guard
+// pressed *now* will still be up at impact, allowing for one simulation step.
+function defenceCue(blade) {
+  const aim = $("aim"), dashButton = $("dash");
+  aim.classList.toggle("parry", !!g.guard);
+  const guardReady = blade && !g.guardCD && !g.slash;
+  const dodgeReady = !g.air && !g.dash && g.stamina >= 24;
+  dashButton.classList.toggle("cool", !dodgeReady);
+  const e = !g.guard && incomingClaw(guardReady ? 1.44 : 1.31);
+  if (!e && !aim.dataset.move) return;
+  const block = !!e && guardReady && e.windup <= guardTime - .025;
+  const dodge = !!e && !guardReady && dodgeReady && e.windup <= .32;
+  const perfect = block ? e.windup <= guardTime - .30 - .025 :
+    dodge && e.windup <= evadeTime && canCounterDodge();
+  const move = block ? "guard" : dodge ? "evade" : e ? "watch" : "";
+  if (aim.dataset.move !== move) {
+    if (move) aim.dataset.move = move;
+    else delete aim.dataset.move;
+    aim.classList.toggle("danger", block);
+    $("reload").classList.toggle("tell", block);
+    dashButton.classList.toggle("tell", dodge);
   }
-  return false;
+  aim.classList.toggle("precise", perfect);
+  if (e) {
+    const dir = Math.atan2(g.x - e.x, g.z - e.z);
+    const bearing = Math.round(angleDiff(g.yaw, dir) * 180 / PI) + "deg";
+    const mark = $("clawBearing");
+    if (mark.style.rotate !== bearing) mark.style.rotate = bearing;
+  }
+}
+function perfectEvade() {
+  if (!canCounterDodge()) return false;
+  const e = incomingClaw(1.31, evadeTime);
+  if (!e) return false;
+  const angle = Math.atan2(g.x - e.x, g.z - e.z);
+  g.counterEnd = elapsed + 1.17;
+  e.openUntil = g.counterEnd;
+  e.windup = 0;
+  e.atk = 1.05;
+  e.swing = 0.39;
+  e.stagger = e.type >= 3 ? 0.28 : 0.57;
+  g.hold = Math.max(g.hold, 0.18);
+  play("blade", 0.54, 0.72, false, 0, Math.sin(g.yaw - angle));
+  pulsePad(0.16, 0.66, 116);
+  note("Perfect dodge  /  Counter now", 1.05);
+  return true;
 }
 function counterHit(e, power) {
   if (!(e.openUntil > elapsed && g.counterEnd > elapsed)) return power;

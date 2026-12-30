@@ -313,7 +313,7 @@
   var btnHelp = $('btn-help');
 
   var canvas = $('warung-canvas');
-  var ctx = window.AngkringanHD ? null : canvas.getContext('2d');
+  var ctx = canvas.getContext('2d');
   var elCamBadge = $('cam-mode-badge');
   var elCricketBadge = $('cricket-badge');
   var elPatienceWrap = $('patience-wrap');
@@ -920,14 +920,13 @@
     }
   }
 
+  var sideKey=0, tarpOwner=null;
   function resetHoldStates() {
+    sideKey=0;
+    state.listenTime=0;
     panPointer = null;
     state.lookTargetX = 0;
-    state.tarpHoldActive = false;
-    state.tarpHoldProg = 0;
-    elTarpBar.style.width = '0%';
-    btnBanish.classList.remove('held');
-    elTarpSub.textContent = 'tahan • doa';
+    releaseTarp();
   }
 
   // ==================== PERSISTENCE & CLOCK ====================
@@ -1124,6 +1123,7 @@
     state.rollCallErrors=null;
     state.checkRun={feet:0,money:0};
     state.haunt=!!window.Malam?.haunted;
+    state.truckHeard=false;state.listenTime=0;state.signalTime=-3;sideKey=0;
     if(!continuing)clearShift();
     window.Malam?.begin();
     state.nightmare = !!window.Malam?.nightmare;
@@ -1277,6 +1277,7 @@
       menuBtns[i].disabled = !enabled;
     }
     btnSalt.disabled = !enabled || state.saltLeft <= 0 || !!(state.current && state.current.salted);
+    if(!enabled&&state.tarpHoldActive)releaseTarp();
     btnBanish.disabled = !enabled;
   }
 
@@ -1404,21 +1405,55 @@
     else if(beat.index%3===1)state.bulbFlickerTimer=.35;
     else state.periphVis=.5;
   });
+  // The answers belong to the face at the counter. A returnee can
+  // repeat a regular's words and carry their keys, but gets the hand wrong.
+  const tableTales={
+    h_ojol:'“Dua kali di {s}. Ibu dengar, langsung bungkusin nasi buat saya.”',
+    h_satpam:'“Di {s}, dua kali. Kode saya tiap habis keliling pagar.”',
+    h_mahasiswa:'“Yang {s}, Mas. Dua kali. Dulu biar Ibu tahu saya mau ngutang.”',
+    h_truk:'“Ketuk {s} dua kali, Bang. Aji biasanya nyahut dari pikap.”',
+    h_perawat:'“Dua kali di {s}. Ibu langsung tahu saya baru lepas jaga.”',
+    h_ronda:'“Sebelah {s}, Le. Tak ketuk ping loro. Ibumu apal.”',
+    h_pasar:'“Dua kali di {s}, Nak. Tangan satunya megang bakul.”',
+    g_melati:'“Di {s}. Dua kali. Dulu Ibu selalu sisakan satu kuntum.”',
+    g_kafan:'“Dua kali… di {s}. Dulu saya harus minta tolong Ibu.”',
+    g_ojol_palsu:'“Dua kali di {s}. Kuncinya Ibu titipin di mana, ya?”',
+    g_sinden:'“Sebelah {s}, Mas. Dua ketukan buat ambil napas.”',
+    g_nisan:'Di embun gelas muncul tulisan tanganmu sendiri. “Dua kali di {s}.”',
+    g_gang:'“Dua kali di {s}, Mas. Di rumah juga gitu. Kalau ada yang buka.”',
+    g_nenek:'“Yang {s}, Le. Dua kali. Dulu ibumu yang narik kursi buat Mbah.”'
+  };
+  function tableAnswer(c,heard){
+    const face=c.disguise||c,side=face.tapSide===1?'kanan':'kiri';
+    const answer=(tableTales[face.id]||'“Dua kali di {s}, Mas.”').replace('{s}',side);
+    return c.disguise && heard?answer+' Dua ketukan justru dari '+(side==='kiri'?'kanan':'kiri')+'. Kukunya penuh tanah.':answer;
+  }
   elCustOrderTag.onclick=function(){
     var c=state.current;
-    if(!c||state.phase!=='playing'||state.flow!=='waiting'||state.pot||state.bill||c.asked)return;
-    c.asked=true;elCustOrderTag.disabled=true;
+    if(!c||state.phase!=='playing'||state.flow!=='waiting'||state.pot||state.bill||c.asked||window.Malam?.paused)return;
+    // Looking at a note or under the bench hides both hands and dialogue.
+    // Bring them back before spending the only question for this guest.
+    setCamMode('normal',true);
+    c.asked=true;c.askAt=state.time;c.tableBeats=0;elCustOrderTag.disabled=true;
     if(c.order!=='mie')window.Malam?.reply?.(1,c.tapSide===1?.35:-.35);
     state.patience=Math.max(0,state.patience-.06);
-    var side=(c.disguise||c).tapSide===1?'kanan':'kiri';
-    if(c.disguise){
-      state.exposed++;c.exposed=true;
-      elCustDialogue.textContent='“kan tadi saya ketuk pakai tangan '+side+'.” yang bergerak malah tangan satunya. kukunya penuh tanah.';
-      state.bulbFlickerTimer=.42;
-    }else{
-      elCustDialogue.textContent='“saya biasa ketuk dua kali pakai tangan '+side+', Mas. biar Ibu tahu siapa yang datang.”';
-    }
+    elCustDialogue.textContent=tableAnswer(c);
   };
+  function knockOnTable(c){
+    if(!c || c.askAt==null || c.tableBeats>=2)return;
+    const waited=state.time-c.askAt,face=c.disguise||c;
+    // Count physical contacts, so a missed frame cannot eat a beat. A new
+    // order may change the caption but must never erase the clue already paid for.
+    while(c.tableBeats<2 && waited>=.27*(c.tableBeats+1)){
+      const last=++c.tableBeats===2;
+      window.WarungAudio?.worktop?.('knuckle',c.tapSide,face.headgear,last);
+      if(last && c.disguise && !c.exposed){
+        c.exposed=true;state.exposed++;
+        state.bulbFlickerTimer=.42;
+        if(elCustDialogue.textContent===tableAnswer(c))elCustDialogue.textContent=tableAnswer(c,true);
+      }
+    }
+  }
   function spawnNextCustomer() {
     if (state.custIndex >= state.queue.length) {
       beginDawnSequence();
@@ -1458,6 +1493,7 @@
       if (state.debt) cust.decoyDialogue = 'saya yang bayar bon ' + state.debt.name + '. sekalian ' + MENU_INFO[cust.order].name + ' satu.';
     }
     state.current = cust;
+    state.listenTime=0;
     state.flow = 'entering';
     state.enterProgress = 0;
     state.flowTimer = 0;
@@ -1471,9 +1507,7 @@
     state.servedMenuId = null;
     state.servedWithSalt = false;
     state.tarpDrop = 0;
-    state.tarpHoldActive = false;
-    state.tarpHoldProg = 0;
-    elTarpBar.style.width = '0%';
+    releaseTarp();
 
     var basePatience = state.nightmare ? 23 : state.hardMode ? 28 : window.Malam?.easy ? 49 : 36;
     state.maxPatience = Math.max(19, basePatience - state.custIndex * 0.85);
@@ -1518,6 +1552,31 @@
     updateHUD();
   }
 
+  // Someone who took credit can identify a reliable clue. Looking away
+  // costs counter time. The bell never resolves or labels a guest.
+  function listenOutside(dt){
+    var cust=state.current;
+    if(state.phase!=='playing'||state.flow!=='waiting'||state.camMode!=='normal'||
+       !cust||state.pot||state.bill||state.tarpHoldActive||Math.abs(state.lookX)<.67){
+      state.listenTime=0;return;
+    }
+    var right=state.lookX>0;
+    if(right?(!state.debt||cust.bell):(!(state.haunt||state.gate?.safe===false)||state.truckHeard))return;
+    state.listenTime=(state.listenTime||0)+dt;
+    if(state.listenTime<.49)return;
+    state.listenTime=0;
+    if(right){
+      cust.bell=cust.hideFeetTell?2:cust.hideMoneyTell?1:1+(state.custIndex%2);
+      window.WarungAudio?.worktop?.('bell',cust.bell);
+      showToast(cust.bell===1?'Bel sekali. “Coba intip kakinya, Mas.”':'Bel dua kali. “Lihat uang di lepek, Mas.”','',2300);
+      state.signalTime=state.time;
+    }else{
+      state.truckHeard=true;
+      window.WarungAudio?.worktop?.('truck');
+      showToast('Derek 714. Di balik foto Ayah ada bon pertama. '+MENU_INFO[state.queue[0].order].name+'.','danger',3050);
+    }
+  }
+
   function onCustomerSeated() {
     var cust = state.current;
     if (!cust) return;
@@ -1538,7 +1597,15 @@
     if(cust.disguise)cust.tapSide=-cust.disguise.tapSide;
     elCustOrderTag.hidden = false;
     elCustDialogue.className = 'cust-dialogue' + (cust.isGhost && !cust.useDecoyDialogue ? ' creepy' : '');
-    elCustDialogue.textContent = '"' + line + '"';
+    elCustDialogue.textContent = cust.id==='g_nisan'&&!cust.useDecoyDialogue&&!cust.disguise?
+      'Bibirmu bergerak sendiri. “'+line+'”':'“'+line+'”';
+    if((state.haunt||state.gate?.safe===false)&&!state.truckHeard&&!state.debt&&state.custIndex===4){
+      showToast('Di kiri ada pikap. Geser layar ke kiri dan tahan, atau tahan ←.', '', 2600);
+    }
+    if(state.debt){
+      window.WarungAudio?.worktop?.('freewheel');
+      showToast('Bel becak. Geser layar ke kanan dan tahan, atau tahan →.', '', 2600);
+    }
 
     elPatienceWrap.hidden = false;
     setControlsEnabled(true);
@@ -1654,6 +1721,7 @@
     var ready=pot.value>=pot.low && pot.value<=pot.high && (!state.plus || rising!==!!pot.steeped);
     if(pot.ready!==ready){
       pot.ready=ready;
+      if(ready)window.WarungAudio?.worktop?.('simmer',state.kettle);
       pour.classList.toggle('ready',ready);
       pour.textContent=(state.plus&&!pot.steeped?'Seduh ↑':state.plus?'Angkat ↓':'Angkat')+(ready?'!':'');
     }
@@ -1661,6 +1729,7 @@
       var previousReach=state.fence;
       state.fence += dt;
       if(previousReach<=.45 && state.fence>.45){
+        window.WarungAudio?.worktop?.('scratch');
         window.WarungAudio?.playVocal?.('whisper_close',.82,.1,.35,.46);
       }
       if (state.fence >= 3.4) {
@@ -1696,13 +1765,15 @@
       if(menuId===state.queue[0].order){
         if(!state.gate)window.Malam?.fate?.(!roll.errors);
         roll.done=true;
-        roll.until=roll.time+1.9;
+        roll.until=roll.time+2.65;
         setControlsEnabled(false);
         state.sanity=Math.min(100,state.sanity+10);
         elCustDialogue.textContent='“Masih ingat, toh.” Di bawah gelas ada foto Ibu, diambil dari kursi tempatmu duduk.';
         window.WarungAudio?.playCashSettle();
       } else {
         roll.errors++;
+        roll.again=roll.time;
+        window.WarungAudio?.worktop?.('call',true);
         state.omzet=Math.max(0,state.omzet-1000);
         elCustDialogue.textContent='“Bukan itu, Mas.” Seribu hilang dari laci. Di bon pertama tertulis '+MENU_INFO[state.queue[0].order].name+'.';
         window.WarungAudio?.playBulbFlicker();
@@ -1752,6 +1823,7 @@
     var p=state.pot;
     if(!p || state.phase!=='playing')return;
     if(!state.kettle){
+      window.WarungAudio?.worktop?.('refill');
       state.kettle=state.nightmare?2:window.Malam?.easy?4:3;
       state.patience=Math.max(0,state.patience-.06);
       pour.textContent='Angkat';
@@ -1759,6 +1831,7 @@
       return;
     }
     if(p.value<p.low || p.value>p.high){
+      window.WarungAudio?.worktop?.('slip');
       state.patience=Math.max(0,state.patience-.05);
       showToast(p.value<p.low?'belum siap • sabar −5%':'kelewat panas • sabar −5%','danger',900);
       return;
@@ -1916,6 +1989,7 @@
     }
     state.bill = {id:menuId, paid:paid, used:{1:0,2:0,5:0}, change:0,stack:[]};
     elCartDeck.classList.add('counting');
+    $('receipt').dataset.slip='ANGKRINGAN KAMBOJA  •  BON '+String(state.custIndex+1).padStart(2,'0')+'/'+state.totalCustomers;
     cashbook.hidden = false;
     $('supplies').open=false;
     cashbook.scrollTop=0;
@@ -1950,7 +2024,7 @@
       if (due < 0) {
         if (action === 'reset') {
           state.debt = {name:c.name.split(' •')[0], amount:-due};
-          c.message = 'catat nama saya, mas. kalau nanti ada yang mau bayarin, lihat dulu kakinya.';
+          c.message = 'Saya tunggu di becak, Mas. Sekali bunyi cek kaki, dua kali cek uang.';
         } else {
           state.forgiven++;
           state.saltLeft++;
@@ -2093,10 +2167,7 @@
     if (state.phase !== 'playing' || state.flow !== 'waiting' || !state.current) return;
 
     var cust = state.current;
-    state.tarpHoldActive = false;
-    state.tarpHoldProg = 0;
-    elTarpBar.style.width = '0%';
-    btnBanish.classList.remove('held');
+    releaseTarp();
 
     setCamMode('normal', true);
     setControlsEnabled(false);
@@ -2314,6 +2385,7 @@
         window.WarungAudio?.playLastOrders?.();
         elCustDialogue.textContent='Bohlam tetap terang. Ada peluit satpam di dasar gelasmu. Dari makam terdengar peluit yang sama.';
       }
+      if(!result.safe)window.WarungAudio?.worktop?.('whistle');
       state.flowTimer=3.8;lastFrame=performance.now();saveShift();updateHUD();
     });
   }
@@ -2522,11 +2594,13 @@
     state.time += dt;
     updateParticles(dt);
 
-    // Gyro subtle look sway
-    if (gyroSensor && gyroSensor.isEnabled && gyroSensor.isEnabled()) {
+    // Manual inspection temporarily takes priority over the phone tilt.
+    if(sideKey)state.lookTargetX=sideKey;
+    else if (panPointer===null && gyroSensor && gyroSensor.isEnabled && gyroSensor.isEnabled()) {
       state.lookTargetX = clamp(gyroSensor.getNormX() * 1.1, -1, 1);
     }
     state.lookX += (state.lookTargetX - state.lookX) * Math.min(1, dt * 6);
+    listenOutside(dt);
 
     if (state.darkBlind > 0) state.darkBlind = Math.max(0, state.darkBlind - dt * 0.42);
     if (state.flashBoost > 0) state.flashBoost = Math.max(0, state.flashBoost - dt * 2.8);
@@ -2554,9 +2628,6 @@
         onBanishCustomer();
         return;
       }
-    } else if (state.tarpHoldProg > 0) {
-      state.tarpHoldProg = Math.max(0, state.tarpHoldProg - dt * 3.5);
-      elTarpBar.style.width = (state.tarpHoldProg * 100).toFixed(0) + '%';
     }
 
     // Optional Microphone Sensor: loud sound agitates ghost customers!
@@ -2639,6 +2710,7 @@
       var before=roll.time;
       roll.time+=dt;
       if(before<2 && roll.time>=2){
+        window.WarungAudio?.worktop?.('call',false);
         for(var mb of menuBtns)mb.disabled=false;
         elCustName.textContent='bon pertama • pilih menu';
         elCustDialogue.textContent='Tamu paling kiri mengetuk meja. “Yang tadi lagi, Mas. Ingat pesanan pertama malam ini?”';
@@ -2658,6 +2730,9 @@
         onCustomerSeated();
       }
     } else if (state.flow === 'waiting') {
+      // Let the actual side of the table answer the question. Crossing
+      // times use the simulation clock so neither knock leaks through pause.
+      knockOnTable(state.current);
       heatPot(dt);
       state.patience = clamp(state.patience - dt / state.maxPatience, 0, 1);
       elPatienceFill.style.width = (state.patience * 100).toFixed(1) + '%';
@@ -2773,7 +2848,8 @@
   // ==================== ARTISANAL PER-PIXEL RENDERER (240x380) ====================
   function render() {
     if(state.phase==='gate')return;
-    if (window.AngkringanHD && window.AngkringanHD.render(state)) return;
+    if (window.AngkringanHD?.present(canvas, state)) return;
+    if (document.body.classList.contains('hd-full')) document.body.classList.remove('hd-full', 'night-wide');
     var t = state.time;
 
     // 3-Frame Lunging Jumpscare directly on display canvas!
@@ -3468,8 +3544,21 @@
     // move another joint closer as patience drains, until salt breaks the spell.
     if(state.current && (state.flow==='waiting' || state.flow==='serving')) {
       var guest=state.current;
-      var uncanny=guest.isGhost && !guest.salted && (!guest.useDecoyDialogue || state.patience<.45);
+      var uncanny=guest.isGhost && !guest.salted && (guest.exposed || !guest.useDecoyDialogue || state.patience<.45);
       var reach=uncanny ? (1-state.patience)*12 : 0;
+      if(guest.exposed && state.flow==='waiting'){
+        g.save();g.translate(W*.52-camPan*.55+guest.tapSide*26,topY+1);
+        g.scale(guest.tapSide,1);
+        const drag=lowMotion.matches?1:clamp((state.time-guest.askAt-.54)*3.4,0,1);
+        for(let j=0;j<4;j++){
+          const x=3.8*j-6,y=8+reach+drag*[7,10,9,4][j];
+          g.strokeStyle='#1d0e09';g.lineWidth=2.4;
+          g.beginPath();g.moveTo(x,6);g.lineTo(x+1,y);g.stroke();
+          g.fillStyle='#bd8755';g.fillRect(x+1,y-2,.9,1.2);
+          g.fillStyle='#100807';g.fillRect(x-1.7,y+2+j%2,1.7,1.3);
+        }
+        g.restore();
+      }
       var slide=state.flow==='serving'?clamp(1-state.flowTimer/1.6,0,1):0;
       for(var hand=-1;hand<=1;hand+=2) {
         g.save();
@@ -3509,8 +3598,8 @@
         g.fillStyle=flesh;g.beginPath();g.ellipse(1,0,8,6,-.2,0,6.29);g.fill();
         g.lineCap='round';
         for(var f=0;f<5;f++) {
-          var pair=t%2.6;
-          var tap=!lowMotion.matches && hand===guest.tapSide && pair<.68 ? Math.abs(Math.sin(pair*9.24))*(f===1?6:2) : 0;
+          var pair=guest.askAt!=null?t-guest.askAt:t%2.6;
+          var tap=!lowMotion.matches && hand===guest.tapSide && pair<.54 ? Math.abs(Math.sin(pair*Math.PI/.27))*(f===1?7:3) : 0;
           var x=f*3.7-7;
           var len=[4,9,11,9,6][f]+reach-tap-check*(f===1?1:4);
           g.beginPath();g.moveTo(x*.8,0);g.lineTo(x*1.06,len*.48);g.lineTo(x-1,len);
@@ -4227,37 +4316,47 @@
     btn.addEventListener('pointerup', handleRelease);
     btn.addEventListener('pointercancel', handleRelease);
     btn.addEventListener('lostpointercapture', handleRelease);
+    btn.addEventListener('click', function(e) {
+      if (e.detail === 0 && !btn.disabled && state.phase === 'playing' && state.flow === 'waiting') {
+        setCamMode(state.camMode === mode ? 'normal' : mode, false);
+      }
+    });
   }
 
+  // One uninterrupted pull, measured by the simulation for every device.
+  // A second finger or keyboard auto-repeat cannot complete a cancelled pull.
+  function pullTarp(source){
+    if(tarpOwner!==null||btnBanish.disabled||state.phase!=='playing'||state.flow!=='waiting'||
+       state.pot||state.bill||window.Malam?.paused)return;
+    tarpOwner=source;
+    state.tarpHoldActive=true;
+    btnBanish.classList.add('held');
+    elTarpSub.textContent='menarik...';
+  }
+  function releaseTarp(source,feedback){
+    if(source!==undefined&&source!==tarpOwner)return;
+    const early=state.tarpHoldActive&&state.tarpHoldProg<1;
+    tarpOwner=null;
+    state.tarpHoldActive=false;
+    state.tarpHoldProg=0;
+    elTarpBar.style.width='0%';
+    btnBanish.classList.remove('held');
+    elTarpSub.textContent='tahan • doa';
+    if(early&&feedback&&state.phase==='playing'&&state.flow==='waiting')
+      showToast('Tahan sampai terpal turun. Lepaskan kalau ragu.', '', 1500);
+  }
   function bindTarpHoldButton(btn) {
-    var downAt = 0;
-
-    btn.addEventListener('pointerdown', function (e) {
-      if (btn.disabled || state.flow !== 'waiting') return;
+    btn.addEventListener('pointerdown', e=>{
+      if(btn.disabled||tarpOwner!==null)return;
       e.preventDefault();
-      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
-      downAt = performance.now();
-      state.tarpHoldActive = true;
-      btn.classList.add('held');
-      elTarpSub.textContent = 'menarik...';
+      try {btn.setPointerCapture(e.pointerId)} catch {}
+      pullTarp(e.pointerId);
     });
-
-    function release(e) {
-      if (!downAt) return;
-      try { if (btn.hasPointerCapture && btn.hasPointerCapture(e.pointerId)) btn.releasePointerCapture(e.pointerId); } catch (err) {}
-      var heldMs = performance.now() - downAt;
-      downAt = 0;
-      state.tarpHoldActive = false;
-      btn.classList.remove('held');
-      elTarpSub.textContent = 'tahan • doa';
-      if (state.flow === 'waiting' && heldMs < 320 && e.type === 'pointerup') {
-        showToast('tahan sebentar tombol tutup terpal untuk menurunkan terpal', '', 1500);
-      }
-    }
-
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('lostpointercapture', release);
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])
+      btn.addEventListener(event,e=>releaseTarp(e.pointerId,event==='pointerup'));
+    btn.addEventListener('blur',()=>{
+      if(tarpOwner==='enter'||tarpOwner===' ')releaseTarp();
+    });
   }
 
   // ==================== PAUSE / MUTE / SENSORS / EVENTS ====================
@@ -4293,21 +4392,45 @@
   function wireEvents() {
     // Subtle look drag across stage canvas
     var dragStartX = 0;
+    var worldTap = null;
     canvas.addEventListener('pointerdown', function (e) {
       if (state.phase !== 'playing' || panPointer !== null) return;
       panPointer = e.pointerId;
+      worldTap = state.flow === 'waiting' && window.AngkringanHD?.live ?
+        {x:e.clientX,y:e.clientY,customer:state.current,mode:state.camMode} : null;
       try { canvas.setPointerCapture(panPointer); } catch (err) {}
       dragStartX = e.clientX;
     });
     window.addEventListener('pointermove', function (e) {
       if (e.pointerId !== panPointer) return;
+      if (worldTap && Math.hypot(e.clientX-worldTap.x,e.clientY-worldTap.y)>9) worldTap=null;
       state.lookTargetX = clamp((e.clientX - dragStartX) / 110, -1, 1);
     });
     function endPan(e) {
       if (panPointer === null || (e.type !== 'blur' && e.pointerId !== panPointer)) return;
       panPointer = null;
       state.lookTargetX = 0;
+      var tap=worldTap;
+      worldTap=null;
+      if (!tap || e.type !== 'pointerup' || state.phase !== 'playing' || state.flow !== 'waiting' ||
+          tap.customer!==state.current || tap.mode!==state.camMode || Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>9) return;
+      if (state.camMode!=='normal') return setCamMode('normal',true);
+      var action=window.AngkringanHD?.targetAt(canvas,e.clientX,e.clientY);
+      if(state.pot){
+        if(action==='pour')pour.click();
+        else if(action==='watch-fence')fence.click();
+        return;
+      }
+      if(state.bill)return;
+      if(action==='btn-salt')onUseSalt();
+      else if(action==='btn-check-money')setCamMode('money',false);
+      else if(action==='btn-check-feet')setCamMode('feet',false);
     }
+    canvas.addEventListener('pointermove',function(e){
+      if(e.pointerType!=='mouse' || panPointer!==null)return;
+      var active=state.phase==='playing' && state.flow==='waiting' && window.AngkringanHD?.live;
+      canvas.style.cursor=active && (state.camMode!=='normal'||window.AngkringanHD.targetAt(canvas,e.clientX,e.clientY))?'pointer':'';
+    });
     window.addEventListener('pointerup', endPan);
     window.addEventListener('pointercancel', endPan);
     canvas.addEventListener('lostpointercapture', endPan);
@@ -4396,7 +4519,29 @@
     });
 
     // Desktop keyboard shortcuts
+    document.addEventListener('keyup',function(e){
+      releaseTarp(e.key.toLowerCase(),true);
+      if(sideKey&&e.key===(sideKey>0?'ArrowRight':'ArrowLeft')){
+        sideKey=0;state.lookTargetX=0;
+      }
+    },true);
+    window.addEventListener('blur',resetHoldStates);
     document.addEventListener('keydown', function (e) {
+      if(e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||e.target?.matches?.('input,select,textarea,[contenteditable]'))return;
+      if(e.repeat){
+        if(e.key===' '||e.key==='Enter'||e.key.startsWith('Arrow'))e.preventDefault();
+        return;
+      }
+      // Tab + Space should ask, cook or inspect, never dismiss a guest.
+      const focused=e.target?.matches?.('button,a[href]');
+      if((e.key===' '||e.key==='Enter')&&focused){
+        if(e.target===btnBanish){e.preventDefault();pullTarp(e.key.toLowerCase())}
+        return;
+      }
+      if(state.phase==='playing'&&state.flow==='waiting'&&state.camMode==='normal'&&!state.pot&&!state.bill&&
+         (e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target?.matches?.('input,select,textarea')){
+        e.preventDefault();sideKey=e.key==='ArrowRight'?1:-1;return;
+      }
       if (state.phase === 'paused' && e.key === 'Escape') { setPaused(false); return; }
       if (state.phase !== 'playing') return;
       if (e.key === 'Escape') setPaused(true);
@@ -4415,9 +4560,10 @@
         else if (e.key === 'e' || e.key === 'E') onServeMenu('mie');
         else if (e.key === 'r' || e.key === 'R') onServeMenu('jahe');
         else if (e.key === 'g' || e.key === 'G') onUseSalt();
+        else if (e.key === 't' || e.key === 'T') elCustOrderTag.click();
         else if (e.key === ' ' || e.key === 'b' || e.key === 'B') {
           e.preventDefault();
-          onBanishCustomer();
+          pullTarp(e.key.toLowerCase());
         }
       }
     });

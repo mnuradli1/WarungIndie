@@ -413,6 +413,8 @@
     state.dollSpellTimer = 0;
     state.dollActiveLetter = '';
     dom.boardSpell.hidden = true;
+    dom.boardSpell.classList.remove('sworn');
+    dom.btnAskDoll.removeAttribute('aria-describedby');
   }
 
   function scheduleTask(delaySec, fn) {
@@ -421,6 +423,12 @@
   function clearTasks() { state.tasks.length = 0; }
 
   function getEntityKind() {
+    // The first guest is shuffled. Keep the face at the table, in the
+    // bargain portraits and in a scare consistent with the named visitor.
+    if (state.guest) {
+      var guest=sellers.find(person=>person.name===state.guest.name);
+      if(guest)return guest.art;
+    }
     if (state.hardMode) return state.round % 2 === 1 ? 'old_woman' : 'kuntilanak';
     if (state.round === 1) return 'old_woman';
     if (state.round === 2) return 'kuntilanak';
@@ -1026,7 +1034,7 @@
     // The shadow is suggestive. Incense and counting are stronger proof.
     var tell=(Math.random()<(state.nightmare?.67:.86))===lie?g.tell:(g.tell+1+Math.floor(Math.random()*2))%3;
     var answer=lie?(state.deck[0].type==='suci'?'kutukan':'suci'):state.deck[0].type;
-    state.testimony={lie:lie,tell:tell,answer:answer};
+    state.testimony={lie:lie,tell:tell,answer:answer,flipped:false};
     setSpeech(g.name+' bilang “'+answer+'”. Bayangan '+['di kiri','di kanan','hilang'][tell]+'.');
     startDollSpelling(answer);
     updateUI();
@@ -1039,6 +1047,18 @@
     state.dollSpellTimer = 0.12;
     dom.boardSpell.textContent = '...';
     dom.boardSpell.hidden = false;
+    dom.boardSpell.classList.remove('sworn');
+  }
+
+  // Keep the spoken evidence when the smoke, a witness or an item interrupts.
+  // This is the guest's original claim, never a readout of the deck or of lie.
+  function writeClaim() {
+    var a=state.testimony;
+    if(!a||dom.boardSpell.hidden)return;
+    dom.boardSpell.classList.add('sworn');
+    dom.boardSpell.textContent=state.guest.name+' “'+a.answer+'” · bayangan '+
+      ['kiri','kanan','hilang'][a.tell]+(a.flipped?' · dibalik':'');
+    dom.btnAskDoll.setAttribute('aria-describedby','board-spell');
   }
 
   function getBoardPosForChar(ch) {
@@ -1423,6 +1443,10 @@
       var wasKnown = state.playerPeek !== null || (!state.topInvertedUnknown && isDeckCertain());
       topSlip.type = topSlip.type === 'suci' ? 'kutukan' : 'suci';
       topSlip.inverted = !topSlip.inverted;
+      if(state.testimony){
+        state.testimony.flipped=!state.testimony.flipped;
+        writeClaim();
+      }
       if (wasKnown) state.playerPeek = topSlip.type;
       if (state.entityPeek !== null) state.entityPeek = topSlip.type;
       state.topInvertedUnknown = !wasKnown && topSlip.inverted;
@@ -1431,7 +1455,9 @@
         showToast(state.playerPeek !== null
           ? 'cermin membalik bilah menjadi ' + (state.playerPeek === 'kutukan' ? 'kutukan.' : 'suci.')
           : 'cermin retak membalik sifat bilah teratas.', 2.2);
-        setSpeech(state.testimony?'Bilah sudah dibalik. Nilai jawaban sebelum cermin dipakai.':'cermin tua itu memelintir nasib...');
+        setSpeech(state.testimony
+          ?state.testimony.flipped?'Bilahnya terbalik. Yang kau bantah itu ucapanku tadi.':'Kembali seperti semula. Masih mau membantah?'
+          :'cermin tua itu memelintir nasib...');
       } else {
         showToast('sosok membalik bilah teratas dengan cermin retak.', 2.0);
         setSpeech('yang putih jadi merah... atau sebaliknya.');
@@ -1914,6 +1940,24 @@
     updateUI();
   }
 
+  function printReceipt(signed) {
+    var slip=document.getElementById('victory-receipt');
+    var names=document.getElementById('receipt-signatures');
+    var trace=document.getElementById('receipt-trace');
+    slip.hidden=!signed?.length;
+    names.textContent=trace.textContent='';
+    if(slip.hidden)return;
+    // Keep the order in which each seller first touched the paper.
+    var counts=new Map();
+    signed.forEach(name=>counts.set(name,(counts.get(name)||0)+1));
+    names.textContent=Array.from(counts,([name,n])=>n>1?name+'\u00a0×'+n:name).join(' · ');
+    var twice=signed.find((name,i)=>signed.indexOf(name)<i);
+    if(counts.has('Tanpa nama'))trace.textContent='Kolom namamu sudah dikerik sampai berlubang.';
+    else if(twice)trace.textContent='Cap '+twice+' yang kedua masih basah.';
+    else if(signed.length>1)trace.textContent='Semua cap jempol itu milikmu.';
+    else trace.textContent={Ratri:'Kertasnya masih mengepulkan asap.',Karto:'Ada butir garam di sela lipatannya.',Sari:'Tulisan ini cuma terbaca di cermin.'}[signed[0]];
+  }
+
   function triggerVictory(dismissedClean) {
     window.Malam?.end();
     state.phase = 'victory';
@@ -1950,41 +1994,38 @@
     if(secret){
       dom.victoryBadge.textContent='ending 4/4 • dua kesaksian';
       dom.victoryTitle.textContent='KURSI KOSONG';
-      dom.victoryDesc.textContent=state.exposed.slice(0,2).join(' dan ')+' menunduk saat kau sebut nama mereka. Di bawah kursi ada buku utang bapak. Setiap halaman memakai tanda tangan yang sama. Kau kenal lengkung huruf terakhirnya. Itu tulisan tanganmu.';
+      dom.victoryDesc.textContent=state.exposed.slice(0,2).join(' dan ')+' menunduk. Di bawah kursi ada surat utang Bapak. Kau mengenali tanda tangannya. Itu tulisanmu.';
     }else if (state.hardMode) {
       dom.victoryBadge.textContent = 'ending 3/4 • saksi malam kliwon';
       dom.victoryTitle.textContent = 'PAMIT SEBELUM SUBUH';
-      dom.victoryDesc.textContent =
-        'kamu mengantar jelangkung pulang di tengah malam kliwon. lilin merah di seberang retak menjadi abu, dan embun subuh masuk pelan lewat celah papan jati.';
+      dom.victoryDesc.textContent = 'Kau antar jelangkung pulang. Menjelang subuh, lilin merah di seberang retak. Dari dalamnya keluar suara Bapak.';
     } else if (flawless) {
       dom.victoryBadge.textContent = 'ending 2/4 • pamit sempurna';
       dom.victoryTitle.textContent = 'PULANG TANPA LUKA';
-      dom.victoryDesc.textContent =
-        'tak satu pun lilinmu padam, dan boneka jelangkung berhenti tepat di tulisan pulang. kursi jati di seberang berderit mundur pelan, lalu rumah kembali hening.';
+      dom.victoryDesc.textContent = 'Semua lilinmu masih menyala. Begitu boneka itu selesai mengeja PULANG, kursi di seberang bergeser mundur.';
     } else {
       dom.victoryBadge.textContent = 'ending 1/4 • lilin tetap menyala';
       dom.victoryTitle.textContent = 'SUBUH MENYINGSING';
-      dom.victoryDesc.textContent =
-        'cahaya pagi tipis menyusup dari celah pendopo. nyala lilin terakhirmu bertahan sampai mantra pamit selesai, menyisakan bau kemenyan dingin di atas meja.';
+      dom.victoryDesc.textContent = 'Lilinmu bertahan sampai mantra pamit selesai. Cahaya pagi masuk lewat celah pendopo. Kemenyannya sudah dingin.';
     }
 
-    if (state.wagersWon>state.wagersLost) dom.victoryDesc.textContent += ' serat benang merah tertinggal di kursi kosong. dia masih terikat di sana.';
-    else if (state.wagersLost) dom.victoryDesc.textContent += ' sumbu yang kau pertaruhkan masih menyala di ambang pintu rumahmu.';
+    if (state.wagersWon>state.wagersLost) dom.victoryDesc.textContent += ' Benang merah di kursi itu masih tegang.';
+    else if (state.wagersLost) dom.victoryDesc.textContent += ' Sumbu taruhanmu menyala di ambang pintu rumah.';
     dom.victoryEndingsBar.innerHTML = ENDINGS_META.map(function (em) {
       var ok = save.endings.indexOf(em.id) !== -1;
       return '<span class="ending-pill' + (ok ? ' unlocked' : '') + '">' + (ok ? '✓ ' : '') + em.label + '</span>';
     }).join('');
 
-    if(state.dealings?.signed.length){
-      dom.victoryDesc.textContent+=' Di balik kuitansi tercetak nama '+state.dealings.signed.join(', ')+'.';
-      if(state.dealings.signed.includes('Tanpa nama'))dom.victoryDesc.textContent+=' Kolom namamu kosong.';
-    }
-    dom.victoryDesc.textContent+=chapter.result;
-    if(state.sentHome>=2)dom.victoryDesc.textContent+=' Ada '+state.sentHome+' karcis di sakumu. Bus kosong melintas. Dari balik setiap jendela, bekas telapak tangan kecil melambai.';
-    else if(state.sentHome===1)dom.victoryDesc.textContent+=' Satu karcis terselip di pintu. Di kolom tujuan tertulis alamat rumah bapak.';
-    else if(!state.sentHome)dom.victoryDesc.textContent+=' Kursi samping sudah terisi saat kau pergi. Di sandarannya terukir namamu.';
-    if(state.reading.last==='nekat')dom.victoryDesc.textContent+=' Di buku utang, namamu ditulis di kolom bandar.';
-    if(state.reading.last==='hati-hati')dom.victoryDesc.textContent+=' Pagi itu, semua cermin di rumah tertutup kain.';
+    printReceipt(state.dealings?.signed);
+    var parting;
+    if(state.sentHome>=2){
+      var tickets=['','','Dua','Tiga','Empat','Lima'][state.sentHome]||state.sentHome;
+      parting=tickets+' karcis di sakumu. Dari bus kosong, tangan-tangan kecil melambai.';
+    }else if(state.sentHome===1)parting='Di karcis terakhir tertulis alamat rumah Bapak.';
+    else parting='Di sandaran kursi sebelah terukir namamu.';
+    if(state.reading.last==='nekat')parting+=' Kini namamu tercatat sebagai bandar.';
+    if(state.reading.last==='hati-hati')parting+=' Di rumah, semua cermin sudah tertutup kain.';
+    dom.victoryDesc.textContent+=(chapter.result||'')+'\n'+parting;
     dom.victoryStats.textContent =
       'babak ' + state.roundsCleared + ' • lilin padam ' + state.damageTakenTotal +
       ' • angin dilewati ' + state.draftsSurvived + ' • total selamat ' + save.wins;
@@ -2194,11 +2235,69 @@
   /* ============================================================================
      ARTISANAL 240x360 CANDLELIT JAVANESE SÉANCE TABLE RENDERER
      ============================================================================ */
+  // The deal, wager and emergency timing stay in this module. Hand the
+  // table just the current drawing callbacks, never a second deck or clock.
+  function paperInk(g){
+    var original=srcCtx;
+    try{
+      srcCtx=g;
+      g.translate(-37,-169);
+      drawJelangkungBoard(0,state.time);
+    }finally{srcCtx=original;}
+  }
+  function tableInk(g){
+    var original=srcCtx;
+    try{
+      srcCtx=g;
+      var t=state.time,hand=state.holdEvent;
+      drawVisitor(t);
+      if(state.wager&&!state.wager.result&&state.playerCandles>0)drawWagerThread(0);
+      if(hand?.kind==='draft'&&state.playerCandles>0){
+        var at=getCandlePos('player',state.playerCandles-1,state.playerMaxCandles);
+        pinchFlame(at.x,at.y-28,hand);
+        if(hand.holding){
+          g.save();g.fillStyle='#190d09ca';
+          for(var d of [-1,1]){
+            g.save();g.translate(120,0);g.scale(d,1);
+            g.beginPath();g.moveTo(123,312);g.lineTo(29,314);
+            g.bezierCurveTo(53,301,59,226,81,222);
+            g.quadraticCurveTo(90,225,78,249);
+            g.lineTo(122,266);g.fill();g.restore();
+          }
+          g.restore();
+        }
+      }
+      if(state.entitySkipped||state.playerSkipped||state.saltFx>0){
+        g.save();g.strokeStyle=state.saltFx>0?'#e1ede7c2':'#e1ede78c';g.setLineDash([2,3]);
+        g.beginPath();g.ellipse(120,state.playerSkipped?270:166,74,10,0,0,Math.PI*2);g.stroke();g.restore();
+      }
+      if(state.mirrorFx>0){
+        g.save();g.strokeStyle='#d6caff';g.globalAlpha=clamp(state.mirrorFx,0,.85);g.lineWidth=1.5;
+        g.beginPath();g.moveTo(154,198);g.lineTo(176,236);g.moveTo(178,202);g.lineTo(156,232);g.stroke();g.restore();
+      }
+      if(state.playerPeek||state.mantraActive){
+        var mark=state.playerPeek==='kutukan'?'#ff4436':state.playerPeek?'#8dffe8':'#ff9c54';
+        g.strokeStyle=mark;g.lineWidth=1.4;
+        g.strokeRect(181,224-Math.min(8,state.deck.length)*2.4,26,14);
+      }
+      for(var wisp=0;wisp<3;wisp++){
+        g.strokeStyle=state.incenseFx>0?'#9de8eb94':'#dac7b63e';g.lineWidth=.67;
+        g.beginPath();g.moveTo(29+wisp,212);
+        for(var j=1;j<=7;j++)g.lineTo(29+Math.sin(t*2+wisp*.7+j*.8)*(1+1.35*j)+state.draftStrength*j*3,212-7*j);
+        g.stroke();
+      }
+      if(state.dealPreviewTimer>0)drawDealPreview(0);
+      if(state.slipAnim)drawSlipAnimation(0);
+      drawParticles(0);
+      if(ART&&state.dustMotes.length)ART.updateAndDrawDust(g,state.dustMotes,.016,t,W,H,'rgba(238,206,158,.38)');
+    }finally{srcCtx=original;}
+  }
   function renderScene() {
     var t = state.time;
 
     // Loop 8: Dread-Beat pitch black -> 3-Frame Lunging Jumpscare!
     if (state.phase === 'dread_beat') {
+      global.JelangkungSet?.hide();
       dstCtx.fillStyle = '#020202';
       dstCtx.fillRect(0, 0, W, H);
       // The last ember catches the face moving around the table.
@@ -2217,6 +2316,7 @@
       return;
     }
     if (state.phase === 'jumpscare') {
+      global.JelangkungSet?.hide();
       if (ART && ART.drawLungingScare) {
         ART.drawLungingScare(dstCtx, W, H, getEntityKind(), clamp(state.scareTimer / 0.85, 0, 1));
       } else {
@@ -2231,6 +2331,10 @@
     var draft = state.draftStrength;
     var shieldMul = (state.holdEvent && state.holdEvent.holding && state.holdEvent.kind === 'draft') ? 0.25 : 1.0;
     var effectiveDraft = draft * shieldMul;
+    if(global.JelangkungSet?.present(dom.canvas,{
+      s:state,kind:getEntityKind(),draft:effectiveDraft,candlePos:getCandlePos,
+      paper:paperInk,effects:tableInk
+    }))return;
 
     var flicker = 0.90 + Math.sin(t * 10.7) * 0.045 + Math.sin(t * 21.3) * 0.03 + Math.cos(t * 6.4) * 0.025;
     if (effectiveDraft > 0.1) flicker *= (0.72 + Math.sin(t * 34) * 0.16);
@@ -2685,9 +2789,7 @@
     srcCtx.restore();
   }
 
-  function drawEntityFingers(t, swayX) {
-    var tapY = Math.sin(state.fingerTapAnim * Math.PI) * 4;
-    var baseY = 152;
+  function drawVisitor(t) {
     if(state.visitor){
       var v=state.visitor;
       srcCtx.save();srcCtx.translate(v.side>0?W:0,175+v.row*19);srcCtx.scale(-v.side,1);
@@ -2700,6 +2802,11 @@
       }
       srcCtx.restore();
     }
+  }
+  function drawEntityFingers(t, swayX) {
+    drawVisitor(t);
+    var tapY = Math.sin(state.fingerTapAnim * Math.PI) * 4;
+    var baseY = 152;
     var hands = [54 + swayX * 0.45, 174 + swayX * 0.45];
     var lens = [6, 8, 10, 7];
 
@@ -3507,7 +3614,8 @@
         var ch = state.dollSpellText.charAt(state.dollSpellCharIdx);
         state.dollSpellCharIdx++;
         state.dollSpellRevealed += (ch === ' ' ? '  ' : (ch + ' '));
-        dom.boardSpell.textContent = state.dollSpellRevealed.trim();
+        if(state.testimony&&state.dollSpellCharIdx===state.dollSpellText.length)writeClaim();
+        else if(!dom.boardSpell.classList.contains('sworn'))dom.boardSpell.textContent = state.dollSpellRevealed.trim();
         if (ch !== ' ') {
           var pos = getBoardPosForChar(ch);
           state.dollTargetX = pos.x;
@@ -4015,6 +4123,12 @@
   }
 
   /* ---------------- BOOT ---------------- */
+  if(global.ResizeObserver){
+    var slip=document.getElementById('whisper-strip');
+    new ResizeObserver(function(){
+      if(!slip.hidden)document.body.style.setProperty('--table-speech',Math.ceil(slip.getBoundingClientRect().bottom+4)+'px');
+    }).observe(slip);
+  }
   updateStartMeta();
   updateUI();
   global.requestAnimationFrame(tick);

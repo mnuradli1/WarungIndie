@@ -2577,10 +2577,12 @@
     if (state.mode === 'playing' && state.view === 'hp') return;
 
     if (state.mode === 'scare') {
+      window.Kamar07Stage?.hide();
       renderJumpscare();
       return;
     }
 
+    if (window.Kamar07Stage?.present(canvas,state)) return;
     var sx = Math.round(state.pan * (PAN_W - VW));
     var breathY = Math.sin(state.breathPhase) * 2.2;
     var camY = Math.round(state.tiltY + breathY);
@@ -3366,7 +3368,7 @@
       if (!e.repeat) triggerFlash();
     } else if (e.key === 'e' || e.key === 'E') { if (!e.repeat) setEyesClosed(true); }
     else if (e.key === 'g' || e.key === 'G') { if (!e.repeat) startBoltHold(); }
-    else if (e.key === 'Tab') { e.preventDefault(); if (!e.repeat) setView(state.view === 'room' ? 'hp' : 'room'); }
+    else if (e.key === 'h' || e.key === 'H') { if (!e.repeat) setView(state.view === 'room' ? 'hp' : 'room'); }
   });
   window.addEventListener('keyup', function (e) {
     if (e.key === 'e' || e.key === 'E') setEyesClosed(false);

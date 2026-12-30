@@ -410,6 +410,24 @@
   }
 
   // Cold wind draft sweeping behind the circle in 3D stereo
+  // Dry leaf across itself and the short pull that closes the knot.
+  function tieKnot(side) {
+    if(!ensure()||paused||muted||!noiseBuf)return;
+    const base=ctx.currentTime,sink=ctx.createStereoPanner?.()||masterGain;
+    if(sink!==masterGain){sink.pan.value=side*.76;sink.connect(masterGain)}
+    for(let j=0;j<4;j++){
+      const t=base+[0,.063,.092,.199][j],len=j===3?.1:.077;
+      const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),amp=ctx.createGain();
+      src.buffer=noiseBuf;filter.type='bandpass';filter.Q.value=j===3?3:1.35;
+      filter.frequency.setValueAtTime([4100,1780,2600,1075][j],t);
+      filter.frequency.exponentialRampToValueAtTime(j===3?349:5350,t+len);
+      amp.gain.setValueAtTime(.0001,t);
+      amp.gain.exponentialRampToValueAtTime(j===3?.115:.063,t+.012);
+      amp.gain.exponentialRampToValueAtTime(.0001,t+len);
+      src.connect(filter);filter.connect(amp);amp.connect(sink);src.start(t,j*.088);src.stop(t+len+.024);
+    }
+  }
+
   function playColdDraft(startSide) {
     if (!ensure() || muted) return;
     var now = ctx.currentTime;
@@ -791,6 +809,7 @@
     setLitCandles: setLitCandles,
     triggerVacuum: triggerVacuum,
     playMatchStrike: playMatchStrike,
+    tieKnot: tieKnot,
     playColdDraft: playColdDraft,
     playCirclingSteps: playCirclingSteps,
     playGamelan: playGamelan,

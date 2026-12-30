@@ -419,6 +419,10 @@ html, body {
   border-color: rgba(201, 162, 85, 0.34);
 }
 .tac-pebble svg { color: var(--brass); }
+#btn-pebble[data-aim] { background:#322818;border-color:#e4bc82;color:#ffe3b1 }
+#btn-pebble[data-aim="cancel"] { background:#381916;border-color:#dc8f76;color:#ffb09a }
+#btn-pebble[data-aim] .tac-main { letter-spacing:0 }
+#btn-pebble[data-aim] svg { color:inherit }
 
 .tac-breath {
   border-color: rgba(87, 184, 141, 0.32);
@@ -1002,7 +1006,7 @@ html, body {
     font-size: 9.5px;
   }
   .whisper-box {
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
   }
   #whisper-text {
     font-size: 11.5px;
@@ -1270,11 +1274,16 @@ html, body {
 /* Leave one fixed line for breathing even when a full breath hides it.
    Joining the phone or turning the pump must not move under a held thumb. */
 body {
-  --bunker-head:57px;
+  --bunker-head:59px;
   --bunker-line:calc(max(10%,var(--bunker-head) + 24px) + env(safe-area-inset-top,0px));
 }
-@media (max-height:700px) {body {--bunker-head:49px}}
 #hud-top .hud-bearing {font:700 10.5px/1.14 var(--mono);letter-spacing:.1px}
+@media (max-width:374px) {
+  #hud-top {padding-inline:6px;gap:4px}
+  #hud-top .hud-key-pill {padding-inline:6px}
+  #hud-top .hud-bearing {white-space:normal;line-height:1.1;letter-spacing:0}
+  #hud-top .hud-sector {letter-spacing:1px}
+}
 #hud-top .hud-bearing.danger {color:#ff9395}
 #stealth-banner {
   top:calc(var(--bunker-head) + env(safe-area-inset-top,0px));
@@ -1333,6 +1342,7 @@ body:has(#btn-pebble[data-pack]) :is(#malam-note,#malam-dialogue) {visibility:hi
   #radar-right {right:auto;left:calc(var(--rail) + var(--film));transform:translateX(-100%)}
   #radar-top,#radar-bottom {left:var(--rail);width:var(--film)}
   #controls-deck .tac-btn {min-height:clamp(62px,21dvh,92px)}
+  #controls-deck .tac-clap {width:min(100%,clamp(62px,21dvh,92px));height:clamp(62px,21dvh,92px)}
   #controls-deck .tac-main {font-size:clamp(11px,1.6vw,15px)}
   #controls-deck .tac-sub {font-size:clamp(10px,1.4vw,13px)}
   #btn-sonar .tac-main {letter-spacing:0}
@@ -1369,4 +1379,37 @@ body:has(#btn-pebble[data-pack]) :is(#malam-note,#malam-dialogue) {visibility:hi
   #hud-top .hud-sector {font-size:clamp(11px,1.6vw,15px);letter-spacing:.4px}
   #hud-top .hud-bearing {white-space:normal;line-height:1.08;letter-spacing:.25px}
   #hud-top :is(.hud-bearing,.hud-bpm) {font-size:clamp(10px,1.36vw,13px)}
+}
+
+/* The HD back plate owns the width. Keep the document, input region and
+   centre line in one coordinate system as the viewport rotates. */
+@media (min-height:541px) {
+  html[data-night-stage=live] #phone-shell {max-width:none;border:0}
+  html[data-night-stage=live] :is(.end-inner,.ending-inner) {max-width:460px}
+  html[data-night-stage=live] #stage-wrap::after {opacity:.36}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #malam-dialogue:not([hidden]),
+  html[data-night-stage=live] #malam-note:not([hidden]) {
+    left:clamp(14px,2.3vw,40px)!important;top:calc(75px + env(safe-area-inset-top,0px))!important;
+    transform:none!important;width:min(28vw,342px)!important;max-width:none!important;
+    text-shadow:0 2px 7px #020203;padding:7px 13px;
+    font-size:clamp(14px,1.84dvh,17px);line-height:1.42;
+  }
+  html[data-night-stage=live] #screen-start .start-bottom {max-width:420px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-center {max-width:520px;align-self:center}
+  html[data-night-stage=live] #screen-start .start-title {font-size:clamp(32px,6.3dvh,58px)}
+  html[data-night-stage=live] #hud-top {padding-inline:clamp(18px,3vw,46px);padding-top:max(16px,env(safe-area-inset-top))}
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  html[data-night-stage=live] #stage-wrap > canvas:first-child {left:0;width:var(--land-scene);object-fit:fill}
+}
+@media (min-width:680px) and (min-height:541px) {
+  html[data-night-stage=live] #controls-deck {max-width:660px;margin-inline:auto}
+  html[data-night-stage=live] #whisper-box {max-width:492px;margin-inline:auto}
+  html[data-night-stage=live] #hud-top .hud-sector {font-size:14px}
+  html[data-night-stage=live] #hud-top .hud-bearing {font-size:12px}
+  html[data-night-stage=live] body {--bunker-head:65px}
+  html[data-night-stage=live] #wire-panel{max-width:34vw;top:calc(var(--bunker-head) + 25px + env(safe-area-inset-top,0px));font-size:12px}
+  html[data-night-stage=live] #floor-reading{font-size:11px}
 }

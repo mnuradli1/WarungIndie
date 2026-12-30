@@ -2198,3 +2198,27 @@ html, body {
     top: 9px !important;
   }
 }
+
+/* Kamar 07 opens to the entire wall on a desk. The borrowed phone retains
+   its physical width. The compact sideways controls keep a separate shelf. */
+@media (min-height:541px) {
+  html[data-night-stage=live] #phone-shell { max-width:none; border:0; }
+  html[data-night-stage=live] #notif-pill { max-width:min(380px,100vw - 24px); }
+  html[data-night-stage=live] #room-caption { max-width:580px; margin-inline:auto; }
+  html[data-night-stage=live] .start-bottom { width:min(100%,430px); align-self:center; }
+  html[data-night-stage=live] #view-hp { width:min(100vw,466px); margin-inline:auto; }
+  html[data-night-stage=live] .room-deck { max-width:620px; margin-inline:auto; }
+}
+@media (min-width:760px) and (min-height:541px) {
+  html[data-night-stage=live] .room-caption { font-size:clamp(15px,1.8dvh,19px); }
+  html[data-night-stage=live] #hud-top { padding-inline:2.1vw; }
+  html[data-night-stage=live] #notif-pill { left:2.1vw; max-width:min(32.5vw,386px); }
+  html[data-night-stage=live] #screen-start { background:linear-gradient(90deg,#040508db 0%,#0405088a 33%,#04050822 67%,#02030785); }
+  html[data-night-stage=live] #screen-start :is(.start-center,.start-bottom) {
+    margin-inline:clamp(10px,7vw,180px) auto;
+    width:clamp(290px,35vw,440px);
+  }
+}
+@media (min-width:500px) and (max-height:540px) and (min-aspect-ratio:4/3) {
+  html[data-night-stage=live] #room-canvas { width:var(--land-scene); left:0; }
+}
