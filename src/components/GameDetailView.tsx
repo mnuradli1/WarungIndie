@@ -823,10 +823,11 @@ export const GameDetailView: React.FC = () => {
         </div>
       )}
 
-      <div className={`mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8 ${
+      <div className={`mt-1 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-10 ${
         isTheaterLayout ? '' : '[@media(max-height:500px)]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] [@media(max-height:500px)]:gap-4'
       }`}>
-        <div className={isTheaterLayout ? 'lg:col-span-2' : ''}>
+        <div className={isTheaterLayout ? 'contents' : 'contents lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:gap-10'}>
+        <div className={isTheaterLayout ? 'order-1 lg:col-span-2 lg:order-1' : 'order-1 lg:order-none'}>
           {inlinePlaying && game.playUrl ? (
             <>
             <div className="rounded-2xl border border-garis/60 bg-kayu shadow-2xl">
@@ -1252,11 +1253,64 @@ export const GameDetailView: React.FC = () => {
           )}
         </div>
 
+        <div className={isTheaterLayout ? 'order-3 mt-6 space-y-12 lg:order-3 lg:col-start-1 lg:mt-2' : 'order-3 mt-6 space-y-12 [@media(max-height:500px)]:col-span-2 lg:order-none lg:mt-0'}>
+          <section>
+            {game.taglineQuote && (
+              <blockquote className="text-[20px] leading-snug font-semibold text-krem md:text-[24px]">
+                {game.taglineQuote}
+              </blockquote>
+            )}
+            <div className="mt-6 space-y-6">
+              {game.storySections.map((sec) => (
+                <div key={sec.heading}>
+                  <h2 className="text-[18px] font-bold text-krem">{sec.heading}</h2>
+                  <p className="mt-1.5 max-w-[68ch] text-[16px] leading-relaxed text-teks">{sec.body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {game.rulesOrFeatures.length > 0 && (
+            <section>
+              <h2 className={H2}>{t('Yang perlu diingat', 'Things to remember')}</h2>
+              <ol className="mt-4 space-y-3 text-[16px] leading-relaxed text-teks">
+                {game.rulesOrFeatures.map((rule, i) => (
+                  <li key={rule} className="flex gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cabe text-[14px] font-bold text-white">
+                      {i + 1}
+                    </span>
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {game.keymaps.length > 0 && (
+            <section>
+              <h2 className={H2}>{t('Cara main', 'How to play')}</h2>
+              <p className="mt-2 text-[15px] text-redup">{game.deviceNote}</p>
+              <ControlsList game={game} touch={deviceClass !== 'desktop'} className="mt-4 sm:grid-cols-2" />
+            </section>
+          )}
+
+          <CommentsSection
+            game={game}
+            comments={comments}
+            onChange={(update) => setComments((prev) => update(prev ?? []))}
+            onRetry={() => setCommentsTry((n) => n + 1)}
+            playtimeMinutes={Math.round(seconds / 60)}
+            onPosted={() => showToast(t('Komentar terkirim, terima kasih!', 'Review posted, thank you!'))}
+          />
+        </div>
+        </div>
+
+        <div className={isTheaterLayout ? 'contents' : 'contents lg:col-start-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-6'}>
         <div
           className={
             isTheaterLayout
-              ? 'flex flex-col lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8'
-              : 'flex flex-col'
+              ? 'order-2 flex flex-col lg:order-2 lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8'
+              : 'order-2 flex flex-col lg:order-none'
           }
         >
           <div className={isTheaterLayout ? 'lg:col-start-1' : ''}>
@@ -1582,61 +1636,8 @@ export const GameDetailView: React.FC = () => {
             )}
           </div>
         </div>
-      </div>
 
-      <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-8">
-        <div className="space-y-12">
-          <section>
-            {game.taglineQuote && (
-              <blockquote className="text-[20px] leading-snug font-semibold text-krem md:text-[24px]">
-                {game.taglineQuote}
-              </blockquote>
-            )}
-            <div className="mt-6 space-y-6">
-              {game.storySections.map((sec) => (
-                <div key={sec.heading}>
-                  <h2 className="text-[18px] font-bold text-krem">{sec.heading}</h2>
-                  <p className="mt-1.5 max-w-[68ch] text-[16px] leading-relaxed text-teks">{sec.body}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {game.rulesOrFeatures.length > 0 && (
-            <section>
-              <h2 className={H2}>{t('Yang perlu diingat', 'Things to remember')}</h2>
-              <ol className="mt-4 space-y-3 text-[16px] leading-relaxed text-teks">
-                {game.rulesOrFeatures.map((rule, i) => (
-                  <li key={rule} className="flex gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cabe text-[14px] font-bold text-white">
-                      {i + 1}
-                    </span>
-                    <span>{rule}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-
-          {game.keymaps.length > 0 && (
-            <section>
-              <h2 className={H2}>{t('Cara main', 'How to play')}</h2>
-              <p className="mt-2 text-[15px] text-redup">{game.deviceNote}</p>
-              <ControlsList game={game} touch={deviceClass !== 'desktop'} className="mt-4 sm:grid-cols-2" />
-            </section>
-          )}
-
-          <CommentsSection
-            game={game}
-            comments={comments}
-            onChange={(update) => setComments((prev) => update(prev ?? []))}
-            onRetry={() => setCommentsTry((n) => n + 1)}
-            playtimeMinutes={Math.round(seconds / 60)}
-            onPosted={() => showToast(t('Komentar terkirim, terima kasih!', 'Review posted, thank you!'))}
-          />
-        </div>
-
-        <aside className="space-y-5 self-start lg:sticky lg:top-6">
+        <aside className={isTheaterLayout ? 'order-4 mt-6 w-full space-y-5 self-start lg:order-4 lg:col-start-2 lg:mt-2 lg:sticky lg:top-6' : 'order-4 mt-6 w-full space-y-5 self-start [@media(max-height:500px)]:col-span-2 lg:order-none lg:mt-0 lg:sticky lg:top-6'}>
           <section className="rounded-2xl bg-panel p-5">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-[17px] font-bold text-krem">{t('Pencapaian', 'Achievements')}</h2>
@@ -1797,6 +1798,7 @@ export const GameDetailView: React.FC = () => {
             </button>
           </details>
         </aside>
+        </div>
       </div>
 
       {(seriesNeighbors.prev || seriesNeighbors.next) && (
