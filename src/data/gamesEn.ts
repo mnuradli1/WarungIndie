@@ -4,7 +4,7 @@ import type { UiLang } from '../lib/i18n';
 /** Ringkasan singkat bahasa Inggris untuk seluruh katalog game WarungIndie. */
 export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
   'rantang-goyang':
-    '2D motion-comic balance arcade game! Play as a rainy-night Indonesian warung waiter balancing two towering tiffin stacks across a slippery floor with 120 Hz spring physics, expressive comic reactions, and instant retries.',
+    'V2 Misi Kondangan! A 54-second 2D motion-comic arcade dash across 3 Kampung Apes locations (Warung Bu Sri, Cat Alley, RT Wedding Tent) with 120 Hz spring physics, slow-motion knee-bounce rescues, and 6 collectible comic endings in the Album!',
   'sky-train-nomad':
     '2D side-scrolling action-survival & moving sky-train base builder! Assemble 16 modular train cars, recruit 7 autonomous crew roles, swing your Sky-Grapple onto raiding airships, and conquer 6 altitude biomes & 6 Apex Bosses.',
   'archipelago-wild-gp':

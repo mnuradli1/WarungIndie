@@ -298,7 +298,7 @@ guardEarlyFit(gh1Target);
 const SENJU_STANDALONE_GAMES = [
   {
     id: 'rantang-goyang',
-    sourceDir: 'ComicStyle',
+    sourceDir: 'ComicStyle/rantang-goyang/v2',
     singleHtml: true,
     rewriteRootPaths: false,
   },
