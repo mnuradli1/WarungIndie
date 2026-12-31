@@ -346,7 +346,7 @@ function copyKampungApesRuntime(srcDir, destDir, rel = '') {
       copyKampungApesRuntime(srcPath, path.join(destDir, entry.name), relPath);
       continue;
     }
-    if (relPath === 'index.html' || relPath === 'media-only.html' || relPath === 'cover.webp') {
+    if (relPath === 'index.html' || relPath === 'media-only.html') {
       continue;
     }
     const targetName = relPath === 'web.html' ? 'index.html' : entry.name;
