@@ -41,8 +41,8 @@ export const LatestComments: React.FC = () => {
               <span className="line-clamp-4 text-[16px] leading-relaxed wrap-anywhere text-krem">
                 {/^\s*\[spoiler\]/i.test(c.content)
                   ? t(
-                      '⚠️ Komentar mengandung spoiler — ketuk untuk membacanya di halaman game.',
-                      '⚠️ Spoiler comment — tap to reveal on the game page.'
+                      'Komentar mengandung spoiler. Buka halaman game untuk melihatnya.',
+                      'Spoiler review. Open the game page to read it.'
                     )
                   : c.content}
               </span>

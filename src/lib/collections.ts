@@ -23,6 +23,7 @@ export interface CuratedCollection {
   heading: string;
   description: string;
   shortLabel: string;
+  shortLabelEn?: string;
   lang?: 'id' | 'en';
   customMatch?: (g: Game) => boolean;
 }
@@ -92,11 +93,12 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
   {
     slug: 'kampung-apes',
     filter: 'kampung-apes',
-    title: 'Kampung Apes Universe — Gang Gara-Gara (11 Game Komik Gratis di Browser)',
+    title: 'Kampung Apes Universe: Gang Gara-Gara (11 Game Komik Gratis)',
     heading: 'Kampung Apes Universe · Gang Gara-Gara',
     description:
-      'Satu gang, sebelas perkara! Jelajahi semesta komik Kampung Apes RT 11 karya Senju Studio — mulai dari Rantang Goyang! V3, Satu Detik Sebelum Apes, Cekrek!, Saksi Warung, Silat Sambil Ngantar, hingga Salah Urutan. Semua gratis di browser HP & PC!',
+      'Satu gang, sebelas perkara. Kumpulan 11 game komik Kampung Apes RT 11 buatan Senju Studio, dari Rantang Goyang! V3, Satu Detik Sebelum Apes, Cekrek!, Saksi Warung, Silat Sambil Ngantar, sampai Salah Urutan. Gratis di browser HP dan PC.',
     shortLabel: 'Kampung Apes (11)',
+    shortLabelEn: 'Kampung Apes (11)',
     customMatch: isKampungApesGame,
   },
   {
@@ -105,8 +107,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor HP di Browser Gratis (Tanpa Download)',
     heading: 'Game horor nyaman di HP',
     description:
-      'Kumpulan game horor indie Indonesia yang dirancang nyaman untuk layar sentuh HP Android & iPhone. Langsung main di browser tanpa install.',
+      'Pilihan game horor lokal dengan kontrol layar sentuh yang pas buat Android dan iPhone. Buka di browser, langsung main tanpa install.',
     shortLabel: 'Horor HP',
+    shortLabelEn: 'Mobile Horror',
   },
   {
     slug: 'horor-3d-browser',
@@ -114,8 +117,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor 3D Langsung di Browser Gratis',
     heading: 'Horor 3D & eksplorasi di browser',
     description:
-      'Jelajahi kebun binatang angker, terowongan tua, pabrik gula 1997, hingga Jakarta 02:17 WIB dalam grafis 3D WebGL2 & Three.js langsung dari browser.',
+      'Susuri kebun binatang gelap, terowongan tua, pabrik gula 1997, sampai Jakarta pukul 02:17 WIB dalam 3D WebGL2 dan Three.js, langsung di browser.',
     shortLabel: 'Horor 3D',
+    shortLabelEn: '3D Browser Horror',
   },
   {
     slug: 'horor-indonesia',
@@ -123,8 +127,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor Lokal & Cerita Rakyat Indonesia Gratis di Browser',
     heading: 'Horor lokal & mistis Nusantara',
     description:
-      'Dari pos ronda kampung, wayang kulit, pabrik gula 1997, kebun binatang angker, hingga rumah nenek—game horor asli Indonesia gratis di browser.',
+      'Dari pos ronda kampung, panggung wayang kulit, pabrik gula 1997, kebun binatang terbengkalai, sampai rumah nenek. Semuanya horor lokal Indonesia yang gratis di browser.',
     shortLabel: 'Horor Nusantara',
+    shortLabelEn: 'Indonesian Folklore',
     customMatch: isIndonesianFolkloreGame,
   },
   {
@@ -133,8 +138,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor CCTV, Pos Ronda & Pantau Kamera Gratis',
     heading: 'Horor pantau CCTV & shift malam',
     description:
-      'Jaga pos ronda, pantau 8 kamera CCTV rumah sakit, siaran radio tengah malam, dan tangkap anomali sebelum kehabisan daya. Gratis langsung di browser.',
+      'Jaga pos ronda, pantau 8 kamera CCTV rumah sakit, simak siaran radio tengah malam, dan tandai anomali sebelum baterai habis. Gratis di browser.',
     shortLabel: 'CCTV & Shift Malam',
+    shortLabelEn: 'CCTV & Night Shift',
   },
   {
     slug: 'horor-singkat',
@@ -142,8 +148,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor Singkat di Bawah 20 Menit di Browser',
     heading: 'Horor singkat untuk sekali duduk',
     description:
-      'Pilihan game horor browser berdurasi singkat (10–20 menit) yang cocok dimainkan malam hari atau saat santai tanpa komitmen panjang.',
+      'Game horor 10–20 menit yang selesai dalam sekali duduk. Pas buat selingan malam tanpa perlu main berjam-jam.',
     shortLabel: 'Main Singkat',
+    shortLabelEn: 'Quick Play (<20m)',
   },
   {
     slug: 'horor-pc-dan-hp',
@@ -151,8 +158,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor Lintas Perangkat (HP & PC) Gratis di Browser',
     heading: 'Horor bebas main di HP & PC',
     description:
-      'Game horor pilihan yang mendukung kontrol sentuh layar HP sekaligus mouse, keyboard, dan gamepad di PC—progres bisa disinkronkan lewat Cloud Save.',
+      'Jalan di layar sentuh HP maupun mouse, keyboard, dan gamepad di PC. Progresnya juga bisa disinkronkan lewat Cloud Save.',
     shortLabel: 'HP & PC',
+    shortLabelEn: 'Mobile & PC',
   },
   {
     slug: 'horor-terseram',
@@ -160,8 +168,9 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Horor Paling Seram (Level 5/5) Gratis di Browser',
     heading: 'Pilihan horor paling seram (5/5)',
     description:
-      'Khusus yang bernyali tinggi: daftar game horor indie dengan tingkat ketegangan maksimal (5/5) dan audio spasial 3D. Wajib pakai headphone.',
+      'Daftar horor level seram 5/5 dengan audio spasial 3D dan teror paling rapat. Disarankan pakai headphone.',
     shortLabel: 'Paling Seram',
+    shortLabelEn: 'Scariest (5/5)',
     customMatch: (g) => g.scareLevel >= 5,
   },
   {
@@ -170,18 +179,20 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Game Aksi 2D, Balap & Strategi Gratis di Browser (Senju Studio)',
     heading: 'Aksi, balap & strategi di browser',
     description:
-      'Mainkan game non-horor karya Senju Studio langsung di browser: seimbangkan rantang di Rantang Goyang!, bangun kereta langit HD di Sky-Train Nomad, pacu satwa Nusantara di Archipelago Wild GP, hingga perang lintas 6 zaman di Age of War: Chronicles (3D & 2D HD).',
+      'Deretan game non-horor buatan Senju Studio: jaga keseimbangan rantang di Rantang Goyang!, rakit kereta langit di Sky-Train Nomad, balapan satwa di Archipelago Wild GP, sampai perang 6 zaman di Age of War: Chronicles (versi 3D dan 2D HD).',
     shortLabel: 'Arkade, Balap & Strategi',
+    shortLabelEn: 'Arcade, Racing & Strategy',
     customMatch: (g) => g.genres.some((gn) => /Balap|Strategi|Pertahanan Menara|Arkade/i.test(gn)),
   },
   {
     slug: 'indonesian-browser-horror-games',
     filter: 'all',
-    title: 'Best Free Indonesian Indie Browser Games (No Download)',
+    title: 'Free Indonesian Indie Browser Games (No Download)',
     heading: 'Free Indonesian Indie Games in Your Browser',
     description:
-      'Play 55 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring all 11 Kampung Apes Universe (Gang Gara-Gara) comic games, 2D HD sky-train action-survival, 3D WebGL2 horror & Antologi Malam 02:00 3D, Nusantara animal racing, and 6-era 2D/3D strategy.',
+      'Play 55 free Indonesian indie games in your desktop or mobile browser with no download. Includes all 11 Kampung Apes (Gang Gara-Gara) comic games, Sky-Train Nomad, 3D WebGL2 horror and Antologi Malam 02:00, Nusantara animal racing, and 6-era 2D/3D strategy.',
     shortLabel: 'English Catalog',
+    shortLabelEn: 'English Catalog',
     lang: 'en',
     customMatch: () => true,
   },

@@ -47,10 +47,10 @@ const PUBLIC_ENDPOINTS: Array<{ url: string; label: string }> = [
 ];
 
 const QUICK_LINKS = [
-  { href: '/', label: 'Beranda WarungIndie', desc: 'Tampilan publik toko & katalog game', Icon: Home },
-  { href: '/sitemap.xml', label: 'sitemap.xml', desc: 'Indeks halaman untuk mesin pencari', Icon: Globe },
-  { href: '/rss.xml', label: 'rss.xml', desc: 'Feed rilis & pembaruan terbaru', Icon: Rss },
-  { href: '/manifest.webmanifest', label: 'manifest.webmanifest', desc: 'Konfigurasi instalasi PWA', Icon: FileCode2 },
+  { href: '/', label: 'Beranda WarungIndie', desc: 'Halaman depan & katalog game', Icon: Home },
+  { href: '/sitemap.xml', label: 'sitemap.xml', desc: 'Daftar URL untuk mesin pencari', Icon: Globe },
+  { href: '/rss.xml', label: 'rss.xml', desc: 'Feed rilis game terbaru', Icon: Rss },
+  { href: '/manifest.webmanifest', label: 'manifest.webmanifest', desc: 'Manifest PWA', Icon: FileCode2 },
 ] as const;
 
 const num = (n: number) => n.toLocaleString('id-ID');
@@ -167,7 +167,7 @@ export const AdminSystemPanel: React.FC<AdminSystemPanelProps> = ({ onExpired })
           ? 'sesi kedaluwarsa & log rate-limit'
           : 'heartbeat lama (>14 hari)';
       setMaintenanceNote(
-        `Perawatan selesai: ${num(res.deleted)} baris ${taskLabel} berhasil dihapus.`
+        `Selesai: ${num(res.deleted)} baris ${taskLabel} dihapus.`
       );
       await load(true);
     } catch (err) {
@@ -213,7 +213,7 @@ export const AdminSystemPanel: React.FC<AdminSystemPanelProps> = ({ onExpired })
               </span>
             )
           ) : (
-            <span className="text-[13px] text-redup">Memeriksa kesehatan database D1...</span>
+            <span className="text-[13px] text-redup">Memeriksa koneksi D1...</span>
           )}
 
           {data && (
@@ -255,10 +255,10 @@ export const AdminSystemPanel: React.FC<AdminSystemPanelProps> = ({ onExpired })
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-[15px] font-semibold text-krem">
-                  Status Kesehatan D1 &amp; Endpoint Live
+                  Status D1 &amp; Endpoint
                 </h2>
                 <p className="mt-0.5 text-[13px] text-redup">
-                  Ringkasan retensi log, antrean kebersihan sesi, serta pemeriksaan respons endpoint publik.
+                  Ringkasan log, sisa sesi kedaluwarsa, dan cek respons endpoint publik.
                 </p>
               </div>
               <button
@@ -435,11 +435,11 @@ export const AdminSystemPanel: React.FC<AdminSystemPanelProps> = ({ onExpired })
             <div className="flex items-center gap-2">
               <Wrench className="h-4 w-4 text-lampu" />
               <h2 className="text-[15px] font-semibold text-krem">
-                Perawatan Database (Maintenance)
+                Perawatan Database
               </h2>
             </div>
             <p className="mt-1 text-[13px] text-redup">
-              Bersihkan data kedaluwarsa agar kuota baris D1 tetap hemat dan kueri selalu cepat.
+              Hapus data kedaluwarsa supaya kuota baris D1 tetap ringan.
             </p>
 
             {maintenanceNote && (
@@ -475,8 +475,7 @@ export const AdminSystemPanel: React.FC<AdminSystemPanelProps> = ({ onExpired })
                     </span>
                   </div>
                   <p className="mt-1 text-[12px] text-redup tabular-nums">
-                    Menghapus {num(data.expiredSessions)} sesi pengguna yang sudah lewat masa berlaku
-                    dan log rate-limit lama ({num(data.rateBuckets)} rekaman aktif saat ini).
+                    Hapus {num(data.expiredSessions)} sesi kedaluwarsa dan log rate-limit lama ({num(data.rateBuckets)} baris aktif).
                   </p>
                 </div>
                 <button
@@ -507,8 +506,7 @@ export const AdminSystemPanel: React.FC<AdminSystemPanelProps> = ({ onExpired })
                     </span>
                   </div>
                   <p className="mt-1 text-[12px] text-redup">
-                    Menghapus rekaman sinyal aktif (heartbeat) berumur lebih dari 14 hari tanpa
-                    mengganggu statistik kunjungan atau waktu main.
+                    Hapus log heartbeat lebih dari 14 hari tanpa mengubah statistik kunjungan atau waktu main.
                   </p>
                 </div>
                 <button
@@ -532,7 +530,7 @@ export const AdminSystemPanel: React.FC<AdminSystemPanelProps> = ({ onExpired })
 
           {/* Tautan Cepat Pengelola */}
           <div className="rounded-xl border border-garis/50 bg-panel p-4">
-            <h2 className="text-[15px] font-semibold text-krem">Tautan Cepat Pengelola</h2>
+            <h2 className="text-[15px] font-semibold text-krem">Tautan Cepat</h2>
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {QUICK_LINKS.map(({ href, label, desc, Icon }) => (
                 <a

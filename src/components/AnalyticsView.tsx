@@ -379,16 +379,16 @@ export const AnalyticsView: React.FC<{ onExpired: () => void }> = ({ onExpired }
           </dl>
           <p className="text-[14px] text-teks">
             <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#59bf40]" />
-            {num(s.onlineNow)} orang aktif dalam 5 menit terakhir
+            {num(s.onlineNow)} aktif (5 menit terakhir)
           </p>
 
-          <Panel title={`Kunjungan dan main per hari, ${chartDays} hari terakhir`}>
+          <Panel title={`Kunjungan & main harian (${chartDays} hari terakhir)`}>
             <DailyChart days={fillDays(data, chartDays)} />
           </Panel>
 
           <Panel title="Per game">
             {data.topGames.length === 0 ? (
-              <p className="mt-2 text-[14px] text-redup">Belum ada yang membuka game di rentang ini.</p>
+              <p className="mt-2 text-[14px] text-redup">Belum ada data game di rentang ini.</p>
             ) : (
               <>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">

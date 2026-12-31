@@ -48,7 +48,12 @@ export const NewReleasesNotice: React.FC = () => {
         <Bell className="h-4 w-4 shrink-0 text-lampu" />
         <span className="font-semibold">
           {freshGames.length}{' '}
-          {t('game baru sejak kunjungan terakhirmu:', 'new game(s) since your last visit:')}
+          {t(
+            'game baru sejak terakhir kali kamu mampir:',
+            freshGames.length === 1
+              ? 'new game since your last visit:'
+              : 'new games since your last visit:'
+          )}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {freshGames.slice(0, 3).map((g) => (

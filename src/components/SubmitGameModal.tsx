@@ -158,14 +158,14 @@ export const SubmitGameModal: React.FC = () => {
             <div className="rounded-xl bg-panel p-6 text-center">
               <CheckCircle2 className="mx-auto h-11 w-11 text-[#59bf40]" />
               <h3 className="mt-3 text-[18px] font-semibold text-krem">
-                {t('Game kamu terkirim', 'Your game is submitted')}
+                {t('Game sudah masuk', 'Submission received')}
                 {submittedId > 0 ? ` (#${submittedId})` : ''}
               </h3>
               <p className="mt-2 text-[14px] text-teks">
                 <strong>{title}</strong>{' '}
                 {t(
-                  'sudah tersimpan dan akan kami tinjau. Terima kasih!',
-                  'has been saved and will be reviewed shortly. Thank you!'
+                  'sudah masuk daftar kurasi kami. Kalau cocok tayang di WarungIndie, kami kabari lewat email.',
+                  'is in our review queue. We will email you if it is a fit for WarungIndie.'
                 )}
               </p>
               <button
@@ -180,8 +180,8 @@ export const SubmitGameModal: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-3.5">
               <p className="text-[13px] leading-relaxed text-teks">
                 {t(
-                  'Ceritakan game kamu. Kalau cocok, kami tampilkan di WarungIndie beserta cover, studio, dan tautan dukunganmu.',
-                  'Tell us about your indie game. Approved entries are showcased on WarungIndie with your cover art, studio link, and support URL.'
+                  'Punya game buatan sendiri? Kirim ke sini. Kalau cocok, kami pasang di etalase WarungIndie lengkap dengan cover, profil studio, dan tautan dukunganmu.',
+                  'Made an indie game? Send it our way. If it fits, we will list it on WarungIndie with your cover art, studio page, and support link.'
                 )}
               </p>
 
@@ -213,7 +213,7 @@ export const SubmitGameModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    {t('Nama Studio / Developer', 'Studio / Developer Name')}
+                    {t('Nama Studio / Pembuat', 'Studio or solo dev name')}
                   </label>
                   <input
                     maxLength={100}
@@ -273,7 +273,7 @@ export const SubmitGameModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    {t('Optimalisasi Perangkat', 'Device Optimization')}
+                    {t('Enak dimainkan di', 'Plays best on')}
                   </label>
                   <div className="grid grid-cols-2 gap-1.5 text-[13px]">
                     <button
@@ -342,7 +342,7 @@ export const SubmitGameModal: React.FC = () => {
                   <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
                     <label className="inline-flex items-center gap-1 text-[13px] font-semibold text-redup">
                       <Tag className="h-3.5 w-3.5 text-lampu" />
-                      {t('Label Harga / Dukungan', 'Price / Support Label')}
+                      {t('Harga atau dukungan', 'Price or support')}
                     </label>
                     <div className="flex flex-wrap gap-1">
                       {PRICE_PRESETS.map((preset) => (
@@ -370,7 +370,7 @@ export const SubmitGameModal: React.FC = () => {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    {t('URL Game / Website Studio', 'Game / Studio URL')}
+                    {t('Tautan game / situs studio', 'Game or studio link')}
                   </label>
                   <input
                     type="url"
@@ -383,7 +383,7 @@ export const SubmitGameModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="mb-1 block text-[13px] font-semibold text-redup">
-                    {t('Link Dukungan / Beli (opsional)', 'Support / Buy Link (optional)')}
+                    {t('Tautan dukungan / beli (opsional)', 'Tip or store link (optional)')}
                   </label>
                   <input
                     type="url"
@@ -400,7 +400,7 @@ export const SubmitGameModal: React.FC = () => {
               <div>
                 <label className="mb-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-redup">
                   <ImageIcon className="h-3.5 w-3.5 text-lampu" />
-                  {t('URL Gambar Cover (Opsional, 16:9)', 'Cover Image URL (Optional, 16:9)')}
+                  {t('Tautan gambar cover (opsional, 16:9)', 'Cover image URL (optional, 16:9)')}
                 </label>
                 <input
                   type="url"
@@ -442,8 +442,8 @@ export const SubmitGameModal: React.FC = () => {
                                 'Cover URL must start with https:// or http://.'
                               )
                             : t(
-                                'Pratinjau gambar tidak dapat dimuat — pastikan tautan langsung ke file JPG/PNG/WebP.',
-                                'Image preview could not load — make sure it links directly to a JPG/PNG/WebP image.'
+                                'Gambar tidak bisa dimuat. Pastikan tautannya langsung ke file JPG, PNG, atau WebP.',
+                                'Could not load preview. Use a direct link to a JPG, PNG, or WebP file.'
                               )}
                         </span>
                       </div>
@@ -454,7 +454,7 @@ export const SubmitGameModal: React.FC = () => {
 
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-redup">
-                  {t('Deskripsi Singkat / Pitch', 'Short Pitch / Description')}
+                  {t('Cerita singkat game kamu', 'Short pitch')}
                 </label>
                 <textarea
                   rows={2}
@@ -462,8 +462,8 @@ export const SubmitGameModal: React.FC = () => {
                   value={pitch}
                   onChange={(e) => setPitch(e.target.value)}
                   placeholder={t(
-                    'Ceritakan keunikan game kamu dalam 1–2 kalimat...',
-                    'Describe what makes your game special in 1–2 sentences...'
+                    'Mainnya ngapain aja? Tulis singkat dalam 1–2 kalimat...',
+                    'What do you do in the game? Keep it to 1–2 sentences...'
                   )}
                   className="w-full rounded-lg border border-panel2 bg-kayu px-3 py-2.5 text-[16px] text-krem placeholder-redup focus:border-lampu focus:outline-none sm:text-[14px]"
                 />

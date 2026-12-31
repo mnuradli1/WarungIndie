@@ -18,8 +18,8 @@ interface ShortcutRow {
 const STOREFRONT_SHORTCUTS: ShortcutRow[] = [
   {
     chords: [['Ctrl', 'K'], ['⌘', 'K']],
-    labelId: 'Buka Command Palette / Quick Launcher',
-    labelEn: 'Open Command Palette / Quick Launcher',
+    labelId: 'Buka pencarian cepat',
+    labelEn: 'Open quick search',
   },
   {
     chords: [['/']],
@@ -28,26 +28,26 @@ const STOREFRONT_SHORTCUTS: ShortcutRow[] = [
   },
   {
     chords: [['?']],
-    labelId: 'Tampilkan daftar pintasan ini',
-    labelEn: 'Show this shortcuts list',
+    labelId: 'Buka daftar pintasan ini',
+    labelEn: 'Show this shortcuts panel',
   },
   {
     chords: [['Esc']],
-    labelId: 'Tutup modal / kembali',
-    labelEn: 'Close modal / go back',
+    labelId: 'Tutup jendela / kembali',
+    labelEn: 'Close dialog / go back',
   },
 ];
 
 const PLAYER_SHORTCUTS: ShortcutRow[] = [
   {
     chords: [['Alt', 'G']],
-    labelId: 'Ganti Game Cepat 1-ketuk',
-    labelEn: '1-tap Quick Game Switcher',
+    labelId: 'Ganti game cepat',
+    labelEn: 'Quick switch game',
   },
   {
     chords: [['Alt', 'M']],
-    labelId: 'Bisukan / Nyalakan suara',
-    labelEn: 'Mute / Unmute audio',
+    labelId: 'Bisukan / nyalakan suara',
+    labelEn: 'Mute / unmute audio',
   },
   {
     chords: [['Alt', 'F']],
@@ -56,13 +56,13 @@ const PLAYER_SHORTCUTS: ShortcutRow[] = [
   },
   {
     chords: [['Alt', 'S']],
-    labelId: 'Jepret momen PNG',
-    labelEn: 'Capture PNG snapshot',
+    labelId: 'Jepret layar (PNG)',
+    labelEn: 'Screenshot (PNG)',
   },
   {
     chords: [['Alt', 'H']],
-    labelId: 'Bantuan & Kontrol',
-    labelEn: 'Help & Controls',
+    labelId: 'Bantuan & kontrol',
+    labelEn: 'Help & controls',
   },
   {
     chords: [['Esc']],
@@ -210,8 +210,8 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose })
               </h2>
               <p className="truncate text-[12px] text-redup">
                 {t(
-                  'Navigasi WarungIndie secepat konsol di PC maupun gamepad.',
-                  'Navigate WarungIndie at console speed on desktop or gamepad.'
+                  'Tombol cepat untuk keyboard dan gamepad.',
+                  'Quick keys for keyboard and gamepad.'
                 )}
               </p>
             </div>
@@ -234,7 +234,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose })
             <div className="flex min-w-0 flex-col gap-4">
               <ShortcutSection
                 title={t('Etalase & Navigasi', 'Storefront & Navigation')}
-                subtitle={t('Berlaku di seluruh halaman toko', 'Available across the store')}
+                subtitle={t('Bisa dipakai di semua halaman', 'Works across the site')}
                 icon={Compass}
                 rows={STOREFRONT_SHORTCUTS}
                 t={t}
@@ -243,8 +243,8 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose })
               <ShortcutSection
                 title={t('Kontroler / Gamepad', 'Controller / Gamepad')}
                 subtitle={t(
-                  'Otomatis aktif saat Xbox / DualSense tersambung',
-                  'Activates automatically with Xbox / DualSense'
+                  'Aktif otomatis saat kontroler tersambung',
+                  'Works automatically when a controller is connected'
                 )}
                 icon={Gamepad2}
                 rows={GAMEPAD_SHORTCUTS}
@@ -269,8 +269,8 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose })
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-lampu" />
                 <p className="min-w-0">
                   {t(
-                    'Tips cepat: Di dalam Command Palette, tekan ',
-                    'Pro tip: Inside the Command Palette, press '
+                    'Tips: di pencarian cepat, tekan ',
+                    'Tip: in quick search, press '
                   )}
                   <span className="mx-0.5 inline-flex items-center gap-1 align-middle">
                     <Keycap>Shift</Keycap>
@@ -278,8 +278,8 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ open, onClose })
                     <Keycap>Enter</Keycap>
                   </span>
                   {t(
-                    ' pada game yang disorot untuk langsung meluncurkannya tanpa membuka halaman detail.',
-                    ' on any highlighted game to launch it immediately without opening its detail page.'
+                    ' pada game yang dipilih untuk langsung main tanpa buka halaman detail.',
+                    ' on a selected game to launch it straight away.'
                   )}
                 </p>
               </div>

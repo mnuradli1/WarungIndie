@@ -138,8 +138,8 @@ export const TrendingStrip: React.FC = () => {
           ) : leaders.length === 0 ? (
             <p className="text-[14px] text-redup">
               {t(
-                'Belum ada rekor global tercatat. Main minimal 1 menit lalu catat rekormu di halaman game mana saja!',
-                'No global records yet. Play any game for at least 1 minute and submit your score on its page!'
+                'Belum ada rekor yang masuk. Main minimal 1 menit, lalu simpan rekormu dari halaman game mana saja.',
+                'No records on the board yet. Play any game for at least 1 minute and submit your score from its page.'
               )}
             </p>
           ) : (
@@ -175,7 +175,7 @@ export const TrendingStrip: React.FC = () => {
                 ? t(`${plays}× main`, `${plays} plays`)
                 : tab === 'seram'
                   ? scares > 0
-                    ? t(`${scares} suara seram`, `${scares} scared votes`)
+                    ? t(`${scares} bilang seram`, `${scares} spooked`)
                     : t(`Seram ${game.scareLevel}/5`, `Scare ${game.scareLevel}/5`)
                   : likes > 0
                     ? t(`${likes} suka`, `${likes} likes`)

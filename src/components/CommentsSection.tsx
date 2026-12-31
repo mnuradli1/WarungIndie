@@ -260,7 +260,7 @@ export const CommentsSection: React.FC<Props> = ({
           {playtimeMinutes > 0 && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/35 px-3 py-1.5 text-[12px] font-semibold text-emerald-300 tabular-nums">
               <Clock className="h-3.5 w-3.5 shrink-0" />
-              {t(`Terverifikasi · ${playtimeMinutes} mnt`, `Verified · ${playtimeMinutes} min`)}
+              {t(`Sudah main · ${playtimeMinutes} mnt`, `Played · ${playtimeMinutes} min`)}
             </span>
           )}
         </div>
@@ -279,8 +279,8 @@ export const CommentsSection: React.FC<Props> = ({
               setError('');
             }}
             placeholder={t(
-              `Tulis ulasan atau pengalamanmu main ${game.title}...`,
-              `Write a review or share your experience with ${game.title}...`
+              `Tulis komentarmu soal ${game.title}...`,
+              `What did you think of ${game.title}?`
             )}
             className={`${INPUT} block resize-y`}
           />
@@ -386,7 +386,7 @@ export const CommentsSection: React.FC<Props> = ({
 
       {comments === null && (
         <p className="mt-3 flex flex-wrap items-center gap-1 text-[14px] text-redup">
-          <span>{t('Ulasan gagal dimuat.', 'Failed to load reviews.')}</span>
+          <span>{t('Gagal memuat ulasan.', 'Could not load reviews.')}</span>
           <button
             type="button"
             onClick={onRetry}
@@ -399,7 +399,7 @@ export const CommentsSection: React.FC<Props> = ({
 
       {comments?.length === 0 && (
         <p className="mt-3 text-[14px] text-redup">
-          {t('Belum ada ulasan. Jadi yang pertama berbagi pengalamanmu!', 'No reviews yet. Be the first to share your thoughts!')}
+          {t('Belum ada komentar. Tulis yang pertama di atas.', 'No reviews yet. Be the first to write one.')}
         </p>
       )}
 
@@ -470,7 +470,7 @@ export const CommentsSection: React.FC<Props> = ({
       {comments && comments.length > 0 && visibleComments.length === 0 && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-garis/40 bg-panel p-4 text-[14px] text-redup">
           <span>
-            {t('Belum ada ulasan yang cocok dengan filter ini.', 'No reviews match this filter yet.')}
+            {t('Belum ada ulasan di filter ini.', 'No reviews in this filter.')}
           </span>
           <button
             type="button"
@@ -505,8 +505,8 @@ export const CommentsSection: React.FC<Props> = ({
                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-950/35 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-300 tabular-nums">
                     <Clock className="h-3 w-3 shrink-0" />
                     {t(
-                      `Terverifikasi · main ${c.playtimeMinutes} menit`,
-                      `Verified · played ${c.playtimeMinutes} min`
+                      `Sudah main ${c.playtimeMinutes} menit`,
+                      `Played ${c.playtimeMinutes} min`
                     )}
                   </span>
                 )}
@@ -528,7 +528,7 @@ export const CommentsSection: React.FC<Props> = ({
                       className="inline-flex min-h-10 items-center gap-2 rounded-full border border-cabe/60 bg-panel/95 px-4 py-2 text-[13px] font-bold text-krem shadow-lg transition hover:border-lampu/70 hover:text-lampu"
                     >
                       <Eye className="h-4 w-4 shrink-0 text-lampu" />
-                      <span>{t('Mengandung spoiler — Ketuk untuk melihat', 'Contains spoilers — Tap to reveal')}</span>
+                      <span>{t('Ada spoiler. Ketuk untuk lihat', 'Contains spoilers. Tap to reveal')}</span>
                     </button>
                   </div>
                 </div>

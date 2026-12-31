@@ -155,7 +155,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#59bf40]" />
             </span>
             <span className="tabular-nums">
-              {data ? `${num(data.analytics.onlineNow)} orang sedang aktif` : 'Memeriksa aktivitas...'}
+              {data ? `${num(data.analytics.onlineNow)} aktif` : 'Memuat status...'}
             </span>
             <span className="font-normal text-redup">(5 menit terakhir)</span>
           </span>
@@ -165,7 +165,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
           <span className="inline-flex items-center gap-1.5 text-[13px] text-teks">
             <Gamepad2 className="h-4 w-4 text-lampu" />
             <strong className="font-semibold text-krem tabular-nums">{num(PLAYABLE_GAMES.length)}</strong>
-            game live
+            game aktif
           </span>
 
           {data && (
@@ -224,7 +224,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
               )}
               <div>
                 <p className="text-[14px] font-semibold text-krem">
-                  {hasPendingQueue ? 'Antrean moderasi perlu ditinjau' : 'Semua antrean bersih'}
+                  {hasPendingQueue ? 'Ada antrean perlu dicek' : 'Antrean bersih'}
                 </p>
                 <p className="text-[13px] text-teks">
                   {hasPendingQueue ? (
@@ -239,7 +239,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
                       laporan bug terbuka
                     </>
                   ) : (
-                    'Tidak ada kiriman game menunggu atau laporan bug yang masih terbuka.'
+                    'Tidak ada kiriman baru atau laporan bug terbuka.'
                   )}
                 </p>
               </div>
@@ -284,7 +284,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
             {[
               {
                 tab: 'pengguna',
-                label: 'Total Pengguna Terdaftar',
+                label: 'Pengguna Terdaftar',
                 value: num(data.users.total),
                 note: `+${num(data.users.newToday)} hari ini · +${num(data.users.new7d)} minggu ini`,
                 Icon: Users,
@@ -292,7 +292,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
               },
               {
                 tab: 'statistik',
-                label: 'Pengunjung & Kunjungan Hari Ini',
+                label: 'Pengunjung Hari Ini',
                 value: num(data.analytics.todayVisitors),
                 unit: 'pengunjung',
                 note: `${num(data.analytics.todayViews)} kunjungan hari ini · ${num(data.analytics.totalVisitorsAllTime)} total`,
@@ -301,30 +301,30 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
               },
               {
                 tab: 'statistik',
-                label: 'Kali Main',
+                label: 'Sesi Main',
                 value: num(data.analytics.todayPlays),
                 unit: 'hari ini',
-                note: `Total ${num(data.analytics.totalPlaysAllTime)} semua waktu · ${duration(data.analytics.totalPlaytimeSeconds)}`,
+                note: `Total ${num(data.analytics.totalPlaysAllTime)} · ${duration(data.analytics.totalPlaytimeSeconds)}`,
                 Icon: Play,
                 accent: 'text-[#8ce878]',
               },
               {
                 tab: 'pengguna',
-                label: 'Cloud Save & Sesi Aktif',
+                label: 'Cloud Save',
                 value: num(data.users.withCloudSave),
                 unit: 'cloud save',
-                note: `${num(data.users.activeSessions)} sesi aktif saat ini`,
+                note: `${num(data.users.activeSessions)} sesi aktif`,
                 Icon: Cloud,
                 accent: 'text-[#7cd4e8]',
               },
               {
                 tab: 'katalog',
-                label: 'Interaksi Komunitas',
+                label: 'Komentar & Reaksi',
                 value: num(data.community.totalComments),
                 unit: 'komentar',
                 note: `${num(data.community.totalLikes)} suka · ${num(data.community.totalScares)} seram${
                   data.community.hiddenComments > 0
-                    ? ` · ${num(data.community.hiddenComments)} disembunyikan`
+                    ? ` · ${num(data.community.hiddenComments)} tersembunyi`
                     : ''
                 }`,
                 Icon: MessageSquare,
@@ -382,9 +382,8 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
                       </>
                     ) : (
                       <>
-                        Total{' '}
                         <strong className="text-krem tabular-nums">{num(data.users.new7d)}</strong>{' '}
-                        pendaftaran baru dalam 7 hari terakhir
+                        akun baru dalam 7 hari terakhir
                       </>
                     )}
                   </p>
@@ -502,7 +501,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
 
                 {data.topGames7d.length === 0 ? (
                   <p className="mt-3 text-[13px] text-redup">
-                    Belum ada data permainan dalam 7 hari terakhir.
+                    Belum ada sesi main dalam 7 hari terakhir.
                   </p>
                 ) : (
                   <ul className="mt-3 divide-y divide-white/6">
@@ -571,7 +570,7 @@ export const AdminOverviewPanel: React.FC<AdminOverviewPanelProps> = ({
 
                 {data.topPlayers.length === 0 ? (
                   <p className="mt-3 text-[13px] text-redup">
-                    Belum ada pemain tercatat di papan rekor global.
+                    Belum ada pemain di papan rekor global.
                   </p>
                 ) : (
                   <ul className="mt-3 divide-y divide-white/6">

@@ -217,7 +217,7 @@ interface PlayHistorySummary {
 function formatModeLabel(mode: string, lang: UiLang): string {
   const m = mode.toLowerCase();
   if (m === 'campaign') return lang === 'en' ? 'Campaign' : 'Kampanye';
-  if (m === 'endless') return lang === 'en' ? 'Endless' : 'Tanpa Batas';
+  if (m === 'endless') return lang === 'en' ? 'Endless' : 'Tanpa Akhir';
   if (m === 'daily') return lang === 'en' ? 'Daily Trial' : 'Tantangan Harian';
   if (m === 'boss_raid' || m === 'boss-raid' || m === 'raid') return 'Boss Raid';
   if (m === 'sandbox') return 'Sandbox';
@@ -654,7 +654,7 @@ export const LibraryView: React.FC = () => {
     setCurPw('');
     setNewPw('');
     setEditOpen(false);
-    showToast(t('Profil diperbarui!', 'Profile updated!'));
+    showToast(t('Profil tersimpan.', 'Profile updated.'));
   };
 
   const togglePlaylistSlug = (slug: string) => {
@@ -678,10 +678,10 @@ export const LibraryView: React.FC = () => {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: playlistTitle.trim() || t('Daftar Game Horor Pilihanku', 'My Horror Game Playlist'),
+          title: playlistTitle.trim() || t('Daftar Game Pilihanku', 'My Game Playlist'),
           url,
         });
-        showToast(t('Tautan playlist dibagikan!', 'Playlist link shared!'));
+        showToast(t('Tautan playlist dibagikan.', 'Playlist link shared.'));
         return;
       }
     } catch {
@@ -689,7 +689,7 @@ export const LibraryView: React.FC = () => {
     }
     try {
       await navigator.clipboard.writeText(url);
-      showToast(t('Tautan playlist disalin! Kirim ke temanmu.', 'Playlist link copied! Share it with friends.'));
+      showToast(t('Tautan playlist disalin.', 'Playlist link copied.'));
     } catch {
       showToast(url);
     }
@@ -710,10 +710,10 @@ export const LibraryView: React.FC = () => {
     setProfileCardBusy(false);
     showToast(
       mode === 'shared'
-        ? t('Kartu Profil dibagikan!', 'Profile card shared!')
+        ? t('Kartu profil dibagikan.', 'Profile card shared.')
         : mode === 'downloaded'
-          ? t('Kartu Profil diunduh (PNG)!', 'Profile card downloaded (PNG)!')
-          : t('Gagal membuat Kartu Profil.', 'Failed to create profile card.')
+          ? t('Kartu profil diunduh (PNG).', 'Profile card downloaded (PNG).')
+          : t('Gagal membuat kartu profil.', 'Could not create profile card.')
     );
   };
 
@@ -726,14 +726,14 @@ export const LibraryView: React.FC = () => {
       );
       setTransferMsg(
         t(
-          `Kode progres berhasil disalin ke clipboard (${gameSaveCount} simpanan game). Tempel di perangkat lain.`,
-          `Progress code copied to clipboard (${gameSaveCount} game saves). Paste it on another device.`
+          `Kode disalin (${gameSaveCount} simpanan game). Tempel di perangkat lain.`,
+          `Code copied (${gameSaveCount} game saves). Paste it on another device.`
         )
       );
     } catch {
       setImportText(code);
       setTransferMsg(
-        t('Salin kode yang muncul di kotak di bawah, lalu tempel di perangkat lain.', 'Copy the code below and paste it on another device.')
+        t('Salin kode di bawah, lalu tempel di perangkat lain.', 'Copy the code below and paste it on another device.')
       );
     }
   };
@@ -749,18 +749,18 @@ export const LibraryView: React.FC = () => {
     setImportText('');
     setTransferMsg(
       t(
-        `Progres berhasil dimuat (${res.gameSaveCount} simpanan game ikut dipulihkan).`,
-        `Progress restored (${res.gameSaveCount} game saves recovered).`
+        `Progres dimuat (${res.gameSaveCount} simpanan game dipulihkan).`,
+        `Progress loaded (${res.gameSaveCount} game saves restored).`
       )
     );
-    showToast(t('Progres berhasil dipulihkan!', 'Progress restored!'));
+    showToast(t('Progres dipulihkan.', 'Progress restored.'));
   };
 
   const handlePlayRandomWishlist = () => {
     const playableSaved = saved.filter((g) => Boolean(g.playUrl));
     if (playableSaved.length === 0) return;
     const pick = playableSaved[Math.floor(Math.random() * playableSaved.length)];
-    showToast(t(`Memulai dari Wishlist: ${pick.title}`, `Launching from Wishlist: ${pick.title}`));
+    showToast(t(`Main dari Wishlist: ${pick.title}`, `Playing from Wishlist: ${pick.title}`));
     launchWebGame(pick.id);
   };
 
@@ -1060,7 +1060,7 @@ export const LibraryView: React.FC = () => {
                   </div>
                   <div>
                     <label className="mb-1 block text-[12px] font-semibold text-redup">
-                      {t('Sandi baru (min 8 huruf)', 'New password (min 8 chars)')}
+                      {t('Sandi baru (min 8 karakter)', 'New password (min 8 chars)')}
                     </label>
                     <input
                       type="password"
@@ -1104,12 +1104,12 @@ export const LibraryView: React.FC = () => {
                 {t('Cloud Save WarungIndie', 'WarungIndie Cloud Save')}
               </p>
               <h2 className="mt-1 text-[18px] font-bold text-krem">
-                {t('Simpan progres otomatis antara HP & PC', 'Sync your progress automatically across devices')}
+                {t('Lanjut main dari HP ke PC tanpa ulang', 'Pick up where you left off on any device')}
               </h2>
               <p className="mt-1 text-[14px] text-teks">
                 {t(
-                  'Buat akun gratis agar waktu main, wishlist, favorit disematkan, pencapaian, streak harian, dan simpanan game ikut terbawa di perangkat mana pun.',
-                  'Create a free account so your playtime, wishlist, pinned favorites, achievements, daily streak, and game saves follow you everywhere.'
+                  'Bikin akun gratis supaya simpanan game, trofi, wishlist, dan streak harianmu otomatis ikut terbawa.',
+                  'Create a free account to keep your game saves, trophies, wishlist, and streak synced across devices.'
                 )}
               </p>
             </div>
@@ -1279,7 +1279,7 @@ export const LibraryView: React.FC = () => {
                   </p>
                 ) : (
                   <p className="mt-1 text-[13px] text-lampu">
-                    {t('Gelar tertinggi tercapai!', 'Maximum rank achieved!')}
+                    {t('Gelar tertinggi tercapai.', 'Top rank reached.')}
                   </p>
                 )}
               </div>
@@ -1572,14 +1572,14 @@ export const LibraryView: React.FC = () => {
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[17px] font-bold text-krem [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-2">
                 <ListPlus className="h-5 w-5 text-lampu" />
-                {t('Buat & bagikan playlist horor pilihanmu', 'Create & share a custom horror playlist')}
+                {t('Buat & bagikan daftar game pilihanmu', 'Build & share a custom game list')}
               </span>
               <ChevronDown className="h-5 w-5 text-redup transition group-open:rotate-180" />
             </summary>
             <p className="mt-2.5 text-[14px] text-teks">
               {t(
-                'Pilih sampai 8 game favoritmu, beri judul, lalu bagikan 1 tautan singkat ke teman atau penonton stream-mu.',
-                'Pick up to 8 favorites, give it a title, and share a single link with friends or viewers.'
+                'Pilih sampai 8 game, kasih judul, lalu kirim satu tautan ke teman atau penonton stream.',
+                'Pick up to 8 games, add a title, and share one link with friends or stream viewers.'
               )}
             </p>
             <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
@@ -1588,7 +1588,7 @@ export const LibraryView: React.FC = () => {
                 maxLength={60}
                 value={playlistTitle}
                 onChange={(e) => setPlaylistTitle(e.target.value)}
-                placeholder={t('Judul daftar (mis. Top 5 Horor Terseram)', 'Playlist title (e.g. Top 5 Scariest)')}
+                placeholder={t('Judul daftar (mis. 5 Game Wajib Coba Malam Ini)', 'Playlist title (e.g. 5 Late-Night Picks)')}
                 className={INPUT}
               />
               <input
@@ -1658,12 +1658,12 @@ export const LibraryView: React.FC = () => {
               <p className="mt-1 mb-5 text-[15px] text-teks">
                 {played.length
                   ? t(
-                      `Masih ada ${filteredFresh.length} game yang menunggu. Ketuk ikon pin untuk menyematkan favoritmu.`,
-                      `${filteredFresh.length} games are still waiting for you. Tap the pin icon to save favorites.`
+                      `Masih ada ${filteredFresh.length} game yang belum dicoba. Tekan pin untuk menyematkan favorit.`,
+                      `${filteredFresh.length} games left to try. Tap the pin icon to save favorites.`
                     )
                   : t(
-                      'Pilih satu untuk mulai. Waktu main dan pencapaianmu akan tercatat di sini.',
-                      'Pick one to start. Playtime and achievements are tracked here automatically.'
+                      'Pilih satu untuk mulai. Waktu main dan trofi langsung tercatat di sini.',
+                      'Pick one to start. Playtime and trophies are tracked here automatically.'
                     )}
               </p>
               <div className={GRID}>
@@ -1760,11 +1760,11 @@ export const LibraryView: React.FC = () => {
                 <Heart className="h-6 w-6" aria-hidden="true" />
               </div>
               <p className="mt-4 text-[18px] font-bold text-krem">
-                {t('Wishlist kamu masih kosong', 'Your wishlist is empty')}
+                {t('Wishlist masih kosong', 'Your wishlist is empty')}
               </p>
               <p className="mx-auto mt-1 max-w-md text-[15px] text-teks">
                 {t(
-                  'Buka halaman game mana saja, lalu tekan Wishlist untuk menyimpannya di daftar main nanti.',
+                  'Buka game mana saja, lalu tekan Wishlist untuk disimpan ke daftar ini.',
                   'Open any game page and tap Wishlist to save it to your play-later list.'
                 )}
               </p>
@@ -1874,7 +1874,7 @@ export const LibraryView: React.FC = () => {
               <div className="min-w-0 flex-1 text-center sm:text-left">
                 <p className="inline-flex items-center gap-1.5 text-[12px] font-bold tracking-wide text-lampu uppercase">
                   <Trophy className="h-4 w-4" aria-hidden="true" />
-                  {t('Etalase Pencapaian Global', 'Global Trophy Case')}
+                  {t('Koleksi Trofi', 'Trophy Case')}
                 </p>
                 <h2 className="mt-1 font-papan text-[28px] leading-tight text-krem md:text-[34px]">
                   <span className="tabular-nums">
@@ -1884,8 +1884,8 @@ export const LibraryView: React.FC = () => {
                 </h2>
                 <p className="mt-1 text-[14px] text-redup">
                   {t(
-                    `${perfectGamesCount} dari ${games.length} game tamat 100% pencapaian · Klik kelangkaan di bawah untuk menyaring.`,
-                    `${perfectGamesCount} of ${games.length} games 100% mastered · Tap a rarity below to filter.`
+                    `${perfectGamesCount} dari ${games.length} game sudah 100% trofi · Pilih kelangkaan di bawah untuk menyaring.`,
+                    `${perfectGamesCount} of ${games.length} games at 100% · Tap a rarity below to filter.`
                   )}
                 </p>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-garis">
@@ -2065,12 +2065,12 @@ export const LibraryView: React.FC = () => {
               <p className="mx-auto mt-1 max-w-md text-[14.5px] text-teks">
                 {trophyStatus === 'unlocked' && unlocked === 0
                   ? t(
-                      'Mainkan salah satu game horor WarungIndie untuk mulai membuka trofi Umum hingga Legendaris!',
-                      'Play any WarungIndie horror game to start unlocking Common to Legendary trophies!'
+                      'Coba main salah satu game di katalog untuk mulai membuka trofi.',
+                      'Play any game in the catalog to start unlocking trophies.'
                     )
                   : t(
-                      'Coba ubah filter status, kelangkaan, atau kata kunci pencarianmu.',
-                      'Try adjusting your status filter, rarity, or search query.'
+                      'Coba ubah filter status, kelangkaan, atau kata kuncinya.',
+                      'Try changing the status filter, rarity, or search query.'
                     )}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
@@ -2199,11 +2199,11 @@ export const LibraryView: React.FC = () => {
           {/* Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className={H2}>{t('Statistik & Rekap Bermain', 'Player Stats & Replay')}</h2>
+              <h2 className={H2}>{t('Statistik Main', 'Player Stats')}</h2>
               <p className="mt-0.5 text-[14px] text-redup">
                 {t(
-                  'Ringkasan waktu main, game favorit, dan sub-genre horor yang paling sering kamu jelajahi.',
-                  'Your playtime breakdown, top played games, and favorite horror sub-genres.'
+                  'Rekap waktu main, game yang paling lama kamu mainkan, dan genre favoritmu.',
+                  'Your playtime breakdown, most-played games, and favorite genres.'
                 )}
               </p>
             </div>
@@ -2294,7 +2294,7 @@ export const LibraryView: React.FC = () => {
               <p className="mt-1 truncate text-[12px] text-redup">
                 {nextRankTitle
                   ? t(`${rank.progressPercent}% menuju ${nextRankTitle}`, `${rank.progressPercent}% to ${nextRankTitle}`)
-                  : t('Gelar tertinggi!', 'Max rank achieved!')}
+                  : t('Gelar tertinggi.', 'Top rank reached.')}
               </p>
             </div>
           </section>
@@ -2306,12 +2306,12 @@ export const LibraryView: React.FC = () => {
                 <BarChart3 className="h-8 w-8" aria-hidden="true" />
               </div>
               <h3 className="mt-4 font-papan text-[28px] leading-tight text-krem md:text-[34px]">
-                {t('Mulai main game pertamamu', 'Play your first game')}
+                {t('Belum ada catatan main', 'No play stats yet')}
               </h3>
               <p className="mx-auto mt-2 max-w-lg text-[15px] leading-relaxed text-teks">
                 {t(
-                  'Begitu kamu memainkan game di WarungIndie, grafik game terlama, sub-genre horor favorit, serta progres gelar Penjaga Malam akan terisi otomatis di sini.',
-                  'Once you start playing on WarungIndie, your top played games chart, favorite horror sub-genres, and Night Watch rank progress will automatically appear here.'
+                  'Mainkan satu game dulu. Setelah itu grafik waktu main, genre favorit, dan progres gelarmu akan terisi otomatis di sini.',
+                  'Play a game to get started. Your playtime chart, top genres, and rank progress will fill in automatically.'
                 )}
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -2412,13 +2412,13 @@ export const LibraryView: React.FC = () => {
 
                 {/* Favorite Horror Sub-Genres Breakdown */}
                 <section
-                  aria-label={t('Sub-genre horor favorit', 'Favorite horror sub-genres')}
+                  aria-label={t('Genre yang sering dimainkan', 'Most-played genres')}
                   className="surface-card rounded-2xl p-5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="inline-flex items-center gap-2 text-[17px] font-bold text-krem">
                       <Sparkles className="h-5 w-5 text-lampu" aria-hidden="true" />
-                      {t('Sub-Genre Horor Favoritmu', 'Favorite Horror Sub-Genres')}
+                      {t('Genre yang Sering Dimainkan', 'Most-Played Genres')}
                     </h3>
                     <span className="text-[12px] text-redup">
                       {t('Berdasar waktu main', 'By playtime')}
@@ -2479,7 +2479,7 @@ export const LibraryView: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="inline-flex items-center gap-2 text-[17px] font-bold text-krem">
                     <Layers className="h-5 w-5 text-lampu" aria-hidden="true" />
-                    {t('Penjelajahan Seri WarungIndie', 'WarungIndie Series Completion')}
+                    {t('Progres Seri WarungIndie', 'WarungIndie Series Progress')}
                   </h3>
                   <button
                     type="button"
@@ -2487,7 +2487,7 @@ export const LibraryView: React.FC = () => {
                     className="inline-flex h-10 items-center gap-1.5 rounded-full bg-panel2 px-3.5 text-[13px] font-semibold text-lampu hover:bg-garis"
                   >
                     <Trophy className="h-3.5 w-3.5" />
-                    {t('Buka Etalase Trofi', 'Open Trophy Case')}
+                    {t('Lihat Semua Trofi', 'View All Trophies')}
                   </button>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -2530,12 +2530,12 @@ export const LibraryView: React.FC = () => {
                 <p className="mt-0.5 text-[12.5px] text-redup">
                   {user
                     ? t(
-                        `Catatan pertandingan & progres tersinkronisasi untuk @${user.username}.`,
-                        `Match log & cloud-synced game progress for @${user.username}.`
+                        `Catatan ronde dan progres cloud untuk @${user.username}.`,
+                        `Match log and cloud-synced progress for @${user.username}.`
                       )
                     : t(
-                        'Masuk ke akun WarungIndie untuk menyimpan progres & riwayat pertandingan lintas perangkat.',
-                        'Sign in to your WarungIndie account to sync progress & match history across devices.'
+                        'Masuk ke akun WarungIndie supaya progres dan riwayat mainmu tersimpan lintas perangkat.',
+                        'Sign in to WarungIndie to keep your progress and match history across devices.'
                       )}
                 </p>
               </div>
@@ -2568,8 +2568,8 @@ export const LibraryView: React.FC = () => {
                 ) : playHistorySummary.length === 0 && playHistoryRecent.length === 0 ? (
                   <div className="rounded-xl border border-garis/45 bg-kayu/55 px-4 py-4 text-[13px] text-redup">
                     {t(
-                      'Belum ada pertandingan tercatat di akunmu. Selesaikan satu ronde di game yang mendukung Cloud Save (seperti Age of War Chronicles) dan hasilnya akan otomatis muncul di sini.',
-                      'No matches recorded yet. Finish a match in a cloud-enabled game (such as Age of War Chronicles) and your results will appear here automatically.'
+                      'Belum ada ronde tercatat. Selesaikan satu ronde di game dengan Cloud Save (misalnya Age of War Chronicles), hasilnya langsung masuk ke sini.',
+                      'No matches yet. Finish a round in a cloud-enabled game like Age of War Chronicles and it will show up here.'
                     )}
                   </div>
                 ) : (

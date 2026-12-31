@@ -100,7 +100,7 @@ export const GAMES: Game[] = [
     id: 'rantang-goyang',
     slug: 'rantang-goyang',
     title: 'Rantang Goyang! V3 — Nyaris Viral!',
-    subtitle: 'Arkade Motion-Comic 2D — Perfect Save, Tutup Balik bareng Oyen, 9 Kejadian Acak & Replay!',
+    subtitle: 'Arkade motion-comic 2D. Jaga rantang dua susun, picu Perfect Save, dan tangkap Tutup Balik bareng Oyen.',
     episodeCode: 'KAMPUNG APES 01 • V3 TUTUP BALIK',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -118,49 +118,49 @@ export const GAMES: Game[] = [
     screenshots: [
       {
         src: '/art/rantang-goyang-v3.jpg',
-        caption: 'Key Art V3 Tutup Balik — Sundulan, Lutut Kilat, dan Siku Maut! Tangkap tutup yang memantul atau lihat reaksi si Oyen!',
+        caption: 'Key Art V3 Tutup Balik. Sundulan, Lutut Kilat, dan Siku Maut sebelum tutup rantang jatuh ke kepala Oyen.',
         badge: 'KEY ART V3',
       },
       {
         src: '/screenshots/rantang-goyang-v3-1.jpg',
-        caption: 'Menu V3 Nyaris Viral! — Tersedia mode Mulai, Latihan 5 dtk (L), Cuplikan/Replay dengan ekspor video, Sinematik, dan Album 6 Ending.',
+        caption: 'Menu V3 Nyaris Viral. Ada mode Mulai, Latihan 5 dtk (L), pemutar Replay dengan ekspor video, kamera Sinematik, dan Album 6 Ending.',
         badge: 'MENU V3',
       },
       {
         src: '/screenshots/rantang-goyang-v3-2.jpg',
-        caption: 'Gameplay 3 Lokasi & 9 Kejadian Acak — Hadapi Sirup Lengket, Pasukan Oyen, Gerobak Bakso, hingga Karpet Terbang di Hajatan Pak RT!',
+        caption: 'Gameplay 3 lokasi dan 9 kejadian acak, dari Sirup Lengket dan Pasukan Oyen sampai Gerobak Bakso dan Karpet Terbang di Hajatan Pak RT.',
         badge: 'GAMEPLAY V3',
       },
     ],
-    taglineQuote: '“Begitu rantang selamat, tutupnya memantul — main aman biarkan Oyen menampung, atau kejar satu kerupuk lagi dengan Tutup Balik?”',
+    taglineQuote: '“Rantang selamat, tutupnya malah memantul. Mau main aman biar ditampung Oyen, atau nekat kejar satu kerupuk lagi lewat Tutup Balik?”',
     storySections: [
       {
-        heading: 'V3 Tutup Balik: Perfect Save, Kerupuk & Reaksi Oyen',
-        body: 'Tunggu tombol tengah menyala emas untuk memicu Perfect Save (Lutut Kilat, Siku Maut, atau Sundulan)! Setelah rantang aman, tutupnya melambung — lepaskan arah agar jatuh ke nampan Oyen, tahan sisi panah hijau untuk bonus Tutup Balik + Kerupuk, atau lihat Oyen mendapat topi baru!',
+        heading: 'V3 Tutup Balik: Perfect Save, Kerupuk, dan Reaksi Oyen',
+        body: 'Tunggu tombol tengah menyala emas untuk memicu Perfect Save (Lutut Kilat, Siku Maut, atau Sundulan). Begitu rantang aman, tutupnya melambung ke udara. Lepas arah supaya jatuh ke nampan Oyen, tahan panah hijau untuk bonus Tutup Balik dan Kerupuk, atau biarkan mendarat jadi topi baru si Oyen.',
       },
       {
-        heading: '9 Kejadian Acak Lintas 3 Lokasi (162 Kombinasi Rute)',
-        body: 'Setiap ronde 54 detik mengundi kejadian unik tanpa duplikat di Warung Bu Sri (Sirup Lengket, Kerupuk Kabur, Es Berhamburan), Gang Kucing (Pasukan Oyen, Cipratan Motor, Gerobak Bakso), dan Hajatan Pak RT (Balon Lepas, Bas Hajatan, Karpet Terbang).',
+        heading: '9 Kejadian Acak di 3 Lokasi (162 Kombinasi Rute)',
+        body: 'Setiap ronde 54 detik mengundi kejadian tanpa duplikat di Warung Bu Sri (Sirup Lengket, Kerupuk Kabur, Es Berhamburan), Gang Kucing (Pasukan Oyen, Cipratan Motor, Gerobak Bakso), dan Hajatan Pak RT (Balon Lepas, Bas Hajatan, Karpet Terbang).',
       },
       {
-        heading: 'Latihan 5 Detik, Kamera Sinematik & Simpan Video Replay',
-        body: 'Tekan L untuk latihan cepat 5 detik, nyalakan kamera Sinematik (C) untuk potongan close-up komik penuh, lalu tinjau aksimu per frame (1×, 0,5×, 0,25×) di pemutar Replay dan simpan sebagai video lokal!',
+        heading: 'Latihan 5 Detik, Kamera Sinematik, dan Simpan Video Replay',
+        body: 'Tekan L untuk latihan 5 detik tanpa mengganggu rekor, aktifkan kamera Sinematik (C) untuk close-up panel komik, lalu putar ulang aksimu per frame (1×, 0,5×, 0,25×) di pemutar Replay dan simpan langsung jadi video lokal.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Versi V3 Tutup Balik! Antar dua susun rantang melintasi 3 lokasi Kampung Apes dengan 9 kejadian acak, picu Perfect Save emas, kejar bonus Tutup Balik bareng Oyen, buka 6 ending Album, dan tonton Replay slow-mo!',
+      'Antar rantang dua susun melintasi 3 lokasi Kampung Apes dengan 9 kejadian acak. Picu Perfect Save emas, kejar bonus Tutup Balik bareng Oyen, buka 6 ending Album, dan tonton ulang aksimu di Replay slow-mo.',
     fullDescription: [
-      'Rantang Goyang! V3 — Nyaris Viral! adalah evolusi paling seru dari seri pembuka Kampung Apes Universe (Gang Gara-Gara). Ronde 54 detik kini mengundi 9 kejadian acak dan 3 trik penyelamatan (Lutut Kilat, Siku Maut, Sundulan) dalam 162 kombinasi berbeda.',
-      'Fitur baru Tutup Balik menghadirkan keputusan sepersekian detik setelah Perfect Save: tahan arah panah hijau untuk menangkap tutup yang memantul demi bonus Kerupuk, atau biarkan Oyen menangkapnya di nampan—bahkan membuat Oyen mengenakan topi tutup rantang!',
-      'Dilengkapi mode Latihan 5 detik (L), pemutar Cuplikan/Replay dengan kontrol per-frame dan ekspor video lokal (MP4/WebM via WebCodecs), serta Album 6 ending permanen.',
+      'Rantang Goyang! V3 — Nyaris Viral! memperluas seri pembuka Kampung Apes Universe (Gang Gara-Gara). Setiap ronde 54 detik mengundi 9 kejadian acak dan 3 trik penyelamatan (Lutut Kilat, Siku Maut, Sundulan) dalam 162 kombinasi berbeda.',
+      'Mekanik baru Tutup Balik menguji refleks sepersekian detik tepat setelah Perfect Save. Tahan arah panah hijau untuk menangkap tutup yang memantul demi bonus Kerupuk, atau biarkan Oyen menampungnya di nampan, kalau meleset bisa-bisa jadi topi barunya.',
+      'Tersedia mode Latihan 5 detik (L), pemutar Cuplikan/Replay dengan kontrol per-frame dan ekspor video lokal (MP4/WebM via WebCodecs), serta Album 6 ending permanen.',
     ],
     rulesOrFeatures: [
-      '3 trik Perfect Save (Lutut Kilat, Siku Maut, Sundulan) + mekanik baru Tutup Balik & bonus 3 Kerupuk bersama Oyen.',
-      '9 kejadian acak lintas Warung Bu Sri, Gang Kucing, dan Hajatan Pak RT (162 kombinasi rute & trik).',
+      '3 trik Perfect Save (Lutut Kilat, Siku Maut, Sundulan), ditambah mekanik Tutup Balik dan bonus 3 Kerupuk bareng Oyen.',
+      '9 kejadian acak di Warung Bu Sri, Gang Kucing, dan Hajatan Pak RT (162 kombinasi rute dan trik).',
       'Mode Latihan 5 detik (L), kamera Sinematik (C), pemutar Replay 0,25×–1×, dan ekspor video lokal.',
-      'Single-file 4,4 MB (60 fps mulus tanpa WebGL) + 6 ending komik tersimpan di Album.',
+      'Single-file 4,4 MB (60 fps tanpa WebGL) dengan 6 ending komik yang tersimpan di Album.',
     ],
     contentWarning: 'Ramah semua umur — komedi slapstick ringan khas Kampung Apes RT 11.',
     genres: ['Arkade', 'Aksi', 'Komedi'],
@@ -222,7 +222,7 @@ export const GAMES: Game[] = [
     id: 'sebelum-apes',
     slug: 'sebelum-apes',
     title: 'Satu Detik Sebelum Apes!',
-    subtitle: 'Arkade Refleks Komik — Selamatkan Jaka dari 9 Insiden Kocak Kampung Apes dalam 1 Detik!',
+    subtitle: 'Arkade refleks komik. Selamatkan Jaka dari 9 insiden beruntun di Kampung Apes dalam satu detik terakhir.',
     episodeCode: 'KAMPUNG APES 02 • REFLEKS',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -238,33 +238,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: Spasi (tahan/ketuk), → dan ↑ untuk geser cepat, L untuk Latih Momen. HP: satu jari (tahan, geser, ketuk saat Pas!)',
     coverImage: '/art/sebelum-apes.jpg',
     screenshots: [
-      { src: '/art/sebelum-apes.jpg', caption: 'Key Art — Selang menyembur, tutup panci terbang, koin memantul, dan Oyen di Kampung Apes RT 11!', badge: 'KEY ART' },
-      { src: '/screenshots/sebelum-apes-1.jpg', caption: 'Layar Utama — Pilih Main Resmi (9 insiden beruntun) atau Latih Satu Momen pada tempo pelan 0,65× dan normal!', badge: 'MENU LIVE' },
-      { src: '/screenshots/sebelum-apes-2.jpg', caption: 'Gameplay 3 Babak — Selamatkan Warung, Dapur, hingga Gang (termasuk insiden Ban Lepas & Oyen) dalam satu detik terakhir!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/sebelum-apes.jpg', caption: 'Key Art. Selang menyembur, tutup panci terbang, koin memantul, dan Oyen di tengah Kampung Apes RT 11.', badge: 'KEY ART' },
+      { src: '/screenshots/sebelum-apes-1.jpg', caption: 'Layar Utama. Pilih Main Resmi (9 insiden beruntun) atau Latih Satu Momen pada tempo pelan 0,65× dan normal.', badge: 'MENU LIVE' },
+      { src: '/screenshots/sebelum-apes-2.jpg', caption: 'Gameplay 3 Babak. Bereskan kekacauan di Warung, Dapur, sampai Gang (termasuk Ban Lepas dan Oyen) dalam satu detik terakhir.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Cuma satu detik antara pahlawan RT 11 dan apes seharian — tahan, geser, ketuk tepat saat muncul Pas!”',
+    taglineQuote: '“Bedanya pahlawan RT 11 dan apes seharian cuma satu detik. Tahan, geser, lalu ketuk pas tanda Pas muncul.”',
     storySections: [
       {
-        heading: '9 Insiden Kocak Lintas Warung, Dapur & Gang',
-        body: 'Bantu Jaka menyelamatkan sembilan momen genting beruntun: Selang nyembur, tarik Taplak tanpa menjatuhkan gelas, tangkap Koin memantul, Tutup Panci meluap, Balik & Tangkap Martabak terbang, Payung diterjang angin, Ban lepas, sampai si Oyen!',
+        heading: '9 Insiden Beruntun di Warung, Dapur, dan Gang',
+        body: 'Bantu Jaka menahan sembilan kejadian genting berturut-turut: selang bocor, tarik taplak tanpa menjatuhkan gelas, tangkap koin memantul, tutup panci meluap, balik martabak terbang, payung diterjang angin, ban lepas, sampai ulah si Oyen.',
       },
       {
-        heading: 'Latihan Momen 0,65× & 512 Kombinasi Hasil',
-        body: 'Gagal di satu insiden? Periksa penyebabnya lewat panah hasil, lalu tekan Coba Momen Ini untuk melatihnya pada tempo pelan 0,65× sebelum kembali ke tempo normal. Selamatkan minimal 6 dari 9 insiden, atau sapu bersih 9/9 demi mahkota Legenda RT 11!',
+        heading: 'Latih Momen 0,65× dan 512 Kombinasi Hasil',
+        body: 'Kejebak di satu insiden? Cek salahnya lewat panah hasil, lalu tekan Coba Momen Ini untuk latihan di tempo pelan 0,65× sebelum balik ke kecepatan normal. Selamatkan minimal 6 dari 9 insiden untuk lolos, atau sapu bersih 9/9 demi mahkota Legenda RT 11.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Game refleks komik super cepat di Kampung Apes! Selamatkan Jaka dari 9 insiden kocak (selang bocor, martabak terbang, ban lepas, hingga Oyen) lewat satu jari atau Spasi/Panah — lengkap dengan mode latihan slow-mo!',
+      'Arkade refleks komik di Kampung Apes. Selamatkan Jaka dari 9 insiden beruntun (selang bocor, martabak terbang, ban lepas, sampai Oyen) pakai satu jari atau Spasi/Panah, lengkap dengan latihan slow-mo 0,65×.',
     fullDescription: [
-      'Satu Detik Sebelum Apes! menantang refleks dan ketepatan waktumu melewati 9 insiden kocak di tiga lokasi Kampung Apes: Warung, Dapur, dan Gang. Setiap aksi berhasil memicu kombo rentetan hingga 512 kombinasi hasil visual yang saling memengaruhi.',
-      'Jika salah satu momen terasa sulit—seperti Ban Lepas di babak Gang—buka mode Latih Satu Momen (L) untuk berlatih pada tempo 0,65× lalu tempo normal tanpa memengaruhi skor resmimu.',
+      'Satu Detik Sebelum Apes! menguji ketepatan waktumu melewati 9 insiden beruntun di tiga lokasi Kampung Apes: Warung, Dapur, dan Gang. Setiap insiden yang selamat atau gagal ikut mengubah adegan berikutnya, sampai 512 kombinasi hasil visual.',
+      'Kalau ada satu momen yang sering kepleset, seperti Ban Lepas di babak Gang, buka mode Latih Satu Momen (L) di tempo 0,65× lalu tempo normal tanpa memengaruhi skor resmi.',
     ],
     rulesOrFeatures: [
-      '9 insiden refleks cepat di 3 babak (Warung, Dapur, Gang) dengan 3 gestur inti: Tahan, Geser, dan Ketuk.',
+      '9 insiden refleks di 3 babak (Warung, Dapur, Gang) dengan 3 gestur inti: Tahan, Geser, dan Ketuk.',
       'Mode Latih Satu Momen pada tempo 0,65× dan 1× langsung dari menu atau layar hasil.',
-      '512 kombinasi akibat berantai dan gelar Legenda RT 11 untuk sapu bersih 9/9!',
+      '512 kombinasi akibat berantai dan gelar Legenda RT 11 untuk sapu bersih 9/9.',
     ],
     contentWarning: 'Ramah semua umur — komedi slapstick ringan.',
     genres: ['Arkade', 'Refleks', 'Komedi'],
@@ -298,7 +298,7 @@ export const GAMES: Game[] = [
     achievements: [
       { id: 'sa-selamat', title: 'Lolos Dari Apes', description: 'Selamatkan minimal 6 dari 9 insiden dalam satu ronde resmi.', rarity: 'Umum', icon: '⚡' },
       { id: 'sa-ban-lepas', title: 'Penakluk Ban Lepas', description: 'Berhasil melewati momen kritis Ban Lepas di Gang RT 11.', rarity: 'Langka', icon: '🛞' },
-      { id: 'sa-legenda', title: 'Mahkota Legenda RT 11', description: 'Sapu bersih 9 dari 9 insiden tanpa putus rentetan!', rarity: 'Legendaris', icon: '👑' },
+      { id: 'sa-legenda', title: 'Mahkota Legenda RT 11', description: 'Sapu bersih 9 dari 9 insiden tanpa putus rentetan.', rarity: 'Legendaris', icon: '👑' },
       { id: 'sa-latihan', title: 'Latihan 0,65×', description: 'Pelajari ulang satu insiden lewat mode Latih Satu Momen.', rarity: 'Umum', icon: '🎯' },
     ],
     changelog: [
@@ -312,7 +312,7 @@ export const GAMES: Game[] = [
     id: 'cekrek',
     slug: 'cekrek',
     title: 'Cekrek! — Fotografer Hajatan',
-    subtitle: 'Arkade Fotografi Komik — Jepret 5 Pose Keluarga Pak RT, Rekam Komik Oyen & Unduh PNG!',
+    subtitle: 'Arkade fotografi komik. Jepret 5 pose keluarga Pak RT, tangkap Komik Oyen, dan simpan jadi PNG.',
     episodeCode: 'KAMPUNG APES 03 • FOTOGRAFI',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -328,33 +328,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC & HP: ketuk wajah tamu agar menoleh, tekan tombol rana saat muncul Pas! Simpan foto, komik Oyen, & kolase PNG langsung dari Album',
     coverImage: '/art/cekrek.jpg',
     screenshots: [
-      { src: '/art/cekrek.jpg', caption: 'Key Art — Peci Pak RT terbang disambar Oyen sementara Bimo bergaya dan Bu Tini tertawa di hajatan RT 11!', badge: 'KEY ART' },
-      { src: '/screenshots/cekrek-1.jpg', caption: 'Layar Utama — Pilih Mode Biasa (12 dtk), Mode Kilat (7 dtk beruntun), atau misi spesial Komik Oyen 2 Panel!', badge: 'MENU LIVE' },
-      { src: '/screenshots/cekrek-2.jpg', caption: 'Gameplay Fotografi — Panggil tamu yang meleng, hindari lidah Bimo atau gelas Bu Tini, lalu jepret tepat saat Pas!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/cekrek.jpg', caption: 'Key Art. Peci Pak RT disambar Oyen sementara Bimo bergaya dan Bu Tini tertawa di hajatan RT 11.', badge: 'KEY ART' },
+      { src: '/screenshots/cekrek-1.jpg', caption: 'Layar Utama. Pilih Mode Biasa (12 dtk), Mode Kilat (7 dtk beruntun), atau misi Komik Oyen 2 Panel.', badge: 'MENU LIVE' },
+      { src: '/screenshots/cekrek-2.jpg', caption: 'Gameplay Fotografi. Panggil tamu yang meleng, tunggu lidah Bimo masuk atau gelas Bu Tini turun, lalu tekan rana pas muncul Pas.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Senyum dulu, Pak RT! Tunggu lidah Bimo masuk dan jangan sampai Oyen nyolong sate sebelum tombol rana ditekan!”',
+    taglineQuote: '“Senyum dulu, Pak RT. Tunggu lidah Bimo masuk dan awasi Oyen sebelum tusuk satenya raib.”',
     storySections: [
       {
         heading: 'Baca Gerak Tamu di 5 Lokasi Hajatan Pak RT',
-        body: 'Jadi fotografer resmi hajatan Kampung Apes RT 11 dari Pelaminan sampai Halaman! Ketuk tamu untuk memanggil perhatian mereka, atau diam untuk momen candid—jangan jepret sebelum lidah Bimo masuk atau saat Bu Tini menurunkan gelas!',
+        body: 'Jadi tukang foto resmi hajatan Kampung Apes RT 11 dari Pelaminan sampai Halaman. Ketuk tamu yang meleng supaya menoleh ke kamera, atau biarkan untuk jepretan candid. Jangan tekan rana sebelum lidah Bimo masuk atau pas Bu Tini menurunkan gelas.',
       },
       {
-        heading: 'Komik Oyen 2 Panel, Koleksi Kupu-Kupu & Unduh PNG Asli',
-        body: 'Pancing si Oyen di kedai sate dalam mode Komik Oyen dan jepret 2 panel beruntun, buru bingkai emas Koleksi Kupu-Kupu, lalu unduh foto satuan, komik 2 panel, atau kolase 5 foto Mode Kilat sebagai gambar PNG langsung ke perangkatmu!',
+        heading: 'Komik Oyen 2 Panel, Koleksi Kupu-Kupu, dan Unduh PNG',
+        body: 'Pancing si Oyen di kedai sate dalam mode Komik Oyen lalu jepret 2 panel beruntun, buru bingkai emas Koleksi Kupu-Kupu, dan unduh foto satuan, komik 2 panel, atau kolase 5 foto Mode Kilat langsung sebagai gambar PNG.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Jadi fotografer hajatan paling kocak di Kampung Apes! Ketuk wajah tamu yang meleng, bidik 5 pesanan foto keluarga Pak RT, tangkap 2 panel Komik Oyen nyolong sate, dan simpan foto atau kolase PNG!',
+      'Jadi tukang foto hajatan di Kampung Apes. Ketuk wajah tamu yang meleng, penuhi 5 pesanan foto keluarga Pak RT, tangkap 2 panel Komik Oyen nyolong sate, lalu simpan fotonya ke PNG.',
     fullDescription: [
-      'Cekrek! memadukan pengamatan detail dan ketepatan waktu dalam suasana pesta hajatan Indonesia yang meriah. Setiap tamu punya tanda gerak khas—dari kedipan Bimo, jari Bu Tini, sampai telapak kaki Oyen di dekat tusuk sate.',
-      'Tersedia Mode Biasa (12 detik/foto), Mode Kilat (7 detik beruntun dengan kolase 5 foto PNG), serta mode spesial Komik Oyen 2 panel yang hasilnya bisa langsung kamu simpan sebagai PNG!',
+      'Cekrek! menguji kejelian mata dan ketepatan rana di tengah riuhnya hajatan RT 11. Setiap tamu punya tanda gerak sendiri, dari kedipan Bimo, jari Bu Tini, sampai kaki Oyen yang mulai mengendap ke tusuk sate.',
+      'Ada Mode Biasa (12 detik per foto), Mode Kilat (7 detik beruntun dengan hasil kolase 5 foto PNG), serta mode Komik Oyen 2 panel yang hasilnya bisa langsung diunduh ke perangkatmu.',
     ],
     rulesOrFeatures: [
-      '5 pesanan foto dari Pelaminan hingga Halaman + misi spesial Komik Oyen 2 panel.',
-      'Mode Biasa (12 detik) dan Mode Kilat (7 detik kombo rentetan) + rahasia bingkai emas Kupu-Kupu.',
-      'Ekspor langsung foto satuan, komik 2 panel, dan kolase 5 foto ke PNG tanpa kamera perangkat.',
+      '5 pesanan foto dari Pelaminan sampai Halaman, ditambah misi Komik Oyen 2 panel.',
+      'Mode Biasa (12 detik) dan Mode Kilat (7 detik kombo rentetan), plus bingkai emas Kupu-Kupu.',
+      'Ekspor foto satuan, komik 2 panel, dan kolase 5 foto langsung ke PNG tanpa kamera perangkat.',
     ],
     contentWarning: 'Ramah semua umur — tidak mengakses kamera atau mikrofon perangkat.',
     genres: ['Arkade', 'Fotografi', 'Komedi'],
@@ -388,7 +388,7 @@ export const GAMES: Game[] = [
       { id: 'ck-pelaminan', title: 'Jepretan Pertama', description: 'Penuhi pesanan foto pertama keluarga Pak RT dengan tepat.', rarity: 'Umum', icon: '📸' },
       { id: 'ck-oyen', title: 'Paparazzi Si Oyen', description: 'Selesaikan dua panel Komik Oyen mencuri sate.', rarity: 'Langka', icon: '🍢' },
       { id: 'ck-kilat', title: 'Fotografer Mode Kilat', description: 'Selesaikan rangkaian 5 foto di Mode Kilat dan buka kolase.', rarity: 'Epik', icon: '⚡' },
-      { id: 'ck-kupu', title: 'Bingkai Emas Kupu-Kupu', description: 'Tangkap momen langka kupu-kupu hinggap saat menjepret!', rarity: 'Legendaris', icon: '🦋' },
+      { id: 'ck-kupu', title: 'Bingkai Emas Kupu-Kupu', description: 'Tangkap momen langka kupu-kupu hinggap saat menjepret.', rarity: 'Legendaris', icon: '🦋' },
     ],
     changelog: [
       { version: 'v2.0 (Komik Oyen & Kolase PNG)', date: '31 Des 2026', highlights: ['Tambahan mode Komik Oyen 2 panel, unduh kolase 5 foto PNG, dan petunjuk siku kuning.'] },
@@ -401,7 +401,7 @@ export const GAMES: Game[] = [
     id: 'saksi-warung',
     slug: 'saksi-warung',
     title: 'Saksi Warung',
-    subtitle: 'Detektif Visual CCTV — Putar Ulang 3 Kamera Warung & Pecahkan 2 Kasus Kampung Apes!',
+    subtitle: 'Detektif CCTV warung. Putar ulang 3 kamera dan pecahkan 2 kasus warga Kampung Apes.',
     episodeCode: 'KAMPUNG APES 04 • DETEKTIF',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -417,33 +417,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: 1–3 ganti kamera, Spasi putar/jeda, ←/→ geser waktu, P sematkan, B bandingkan 2 kamera. HP: geser garis waktu & ketuk detail bukti',
     coverImage: '/art/saksi-warung.jpg',
     screenshots: [
-      { src: '/art/saksi-warung.jpg', caption: 'Key Art — Siapa yang menukar rantang sambal di warung RT 11? Tiga sudut CCTV menyimpan jawabannya!', badge: 'KEY ART' },
-      { src: '/screenshots/saksi-warung-1.jpg', caption: 'Pilih Kasus — Selidiki Kasus 01 Rantang Tertukar dan Kasus 02 Karcis yang Basah.', badge: 'MENU LIVE' },
-      { src: '/screenshots/saksi-warung-2.jpg', caption: 'Analisis 2 Kamera — Sematkan waktu A & B, perlambat ke 0,5×, lalu cocokkan tiga bukti visual!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/saksi-warung.jpg', caption: 'Key Art. Siapa yang menukar rantang sambal di warung RT 11? Tiga sudut CCTV menyimpan jawabannya.', badge: 'KEY ART' },
+      { src: '/screenshots/saksi-warung-1.jpg', caption: 'Pilih Kasus. Selidiki Kasus 01 Rantang Tertukar dan Kasus 02 Karcis yang Basah.', badge: 'MENU LIVE' },
+      { src: '/screenshots/saksi-warung-2.jpg', caption: 'Analisis 2 Kamera. Sematkan waktu A dan B, perlambat ke 0,5×, lalu cocokkan tiga bukti visual.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Semua orang bersumpah tidak menyentuh rantang itu—tapi tiga rekaman 18 detik di warung tidak pernah berbohong.”',
+    taglineQuote: '“Semua orang bersumpah tidak menyentuh rantang itu. Tiga rekaman 18 detik di warung berkata lain.”',
     storySections: [
       {
         heading: 'Rekonstruksi 18 Detik dari 3 Sudut Kamera Warung',
-        body: 'Geser garis waktu mundur-maju (0,5×, 1×, 2×), berpindah mulus antara kamera Kasir, Meja, dan Pintu, lalu perbesar detail mencurigakan untuk mencocokkan kesaksian para warga Kampung Apes.',
+        body: 'Geser garis waktu mundur-maju (0,5×, 1×, 2×), pindah antara kamera Kasir, Meja, dan Pintu, lalu perbesar detail mencurigakan untuk memeriksa kesaksian warga Kampung Apes.',
       },
       {
-        heading: '2 Kasus Detektif & Fitur Bandingkan Dua Kamera',
-        body: 'Selesaikan Kasus 01 (Rantang Tertukar) untuk melacak perpindahan benda, dan Kasus 02 (Karcis yang Basah) menggunakan fitur Semat A & Semat B agar kamu bisa melihat dua kamera secara bersamaan di detik yang sama!',
+        heading: '2 Kasus Detektif dan Bandingkan Dua Kamera',
+        body: 'Bereskan Kasus 01 (Rantang Tertukar) untuk melacak perpindahan benda, lalu lanjut ke Kasus 02 (Karcis yang Basah) memakai fitur Semat A dan Semat B untuk menaruh dua kamera berdampingan di detik yang sama.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Game detektif visual seru di warung Kampung Apes! Putar ulang rekaman 18 detik dari kamera Kasir, Meja, & Pintu, bandingkan dua kamera sekaligus, dan pecahkan kasus Rantang Tertukar serta Karcis yang Basah!',
+      'Detektif CCTV di warung Kampung Apes. Putar ulang rekaman 18 detik dari kamera Kasir, Meja, dan Pintu, bandingkan dua kamera sekaligus, lalu pecahkan kasus Rantang Tertukar dan Karcis yang Basah.',
     fullDescription: [
-      'Saksi Warung mengajakmu menjadi detektif CCTV Kampung Apes RT 11. Di balik keramaian warung selama 18 detik, tersembunyi alibi palsu dan pergerakan benda yang hanya bisa terbongkar jika kamu jeli menelusuri ketiga sudut kamera.',
-      'Gunakan fitur Semat A/B untuk membandingkan dua kamera pada waktu yang sama, ketuk detail untuk memeriksa bukti, lalu tentukan pelaku atau urutan kejadian beserta alasannya.',
+      'Di Saksi Warung, kamu membedah keramaian warung RT 11 selama 18 detik lewat tiga kamera CCTV. Alibi palsu dan perpindahan barang baru kelihatan kalau kamu jeli mencocokkan sudut Kasir, Meja, dan Pintu.',
+      'Pakai Semat A/B untuk menyandingkan dua kamera di detik yang sama, perbesar detail bukti, lalu simpulkan pelaku atau urutan kejadian beserta alasannya.',
     ],
     rulesOrFeatures: [
-      '2 kasus penuh: Rantang Tertukar (pelacakan benda) & Karcis yang Basah (urutan peristiwa).',
-      'Kontrol timeline 0,5×/1×/2×, zoom detail, dan mode Bandingkan 2 Kamera (Semat A & B).',
-      'Petunjuk bertahap dan semua teks terbaca penuh bahkan saat suara dimatikan.',
+      '2 kasus penuh: Rantang Tertukar (pelacakan benda) dan Karcis yang Basah (urutan peristiwa).',
+      'Kontrol timeline 0,5×/1×/2×, zoom detail, dan mode Bandingkan 2 Kamera (Semat A dan B).',
+      'Petunjuk bertahap, dengan seluruh teks tetap terbaca penuh saat suara dimatikan.',
     ],
     contentWarning: 'Ramah semua umur — misteri detektif komedi tanpa unsur horor.',
     genres: ['Detektif', 'Teka-teki', 'CCTV'],
@@ -491,7 +491,7 @@ export const GAMES: Game[] = [
     id: 'silat-sambil-ngantar',
     slug: 'silat-sambil-ngantar',
     title: 'Silat Sambil Ngantar',
-    subtitle: 'Ritme Pencak Silat Komik — Baca Kuda-Kuda 3 Lawan & Tangkis 21 Jurus Tanpa Tumpahkan Bakso!',
+    subtitle: 'Ritme pencak silat komik. Baca kuda-kuda 3 lawan dan tangkis 21 jurus tanpa menumpahkan bakso.',
     episodeCode: 'KAMPUNG APES 05 • RITME SILAT',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -507,33 +507,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: A/← Mundur (DUNG), Spasi Tangkis (PAK), D/→ Terobos (TIK). HP: geser kiri, ketuk, geser kanan atau tekan 3 tombol bawah',
     coverImage: '/art/silat-sambil-ngantar.jpg',
     screenshots: [
-      { src: '/art/silat-sambil-ngantar.jpg', caption: 'Key Art — Kurir bakso Kampung Apes menangkis jurus silat sembari menjaga lima butir bakso tetap di mangkuk!', badge: 'KEY ART' },
-      { src: '/screenshots/silat-sambil-ngantar-1.jpg', caption: 'Menu & Latihan Bang Kumis — Coba duel penuh 21 serangan atau latih khusus pola bos Bang Kumis pada tempo 75% & 100%!', badge: 'MENU LIVE' },
-      { src: '/screenshots/silat-sambil-ngantar-2.jpg', caption: 'Duel Ritme 120 BPM — Baca ancang-ancang lutut, tinju, & siku lawan mengikuti ketukan kendang DUNG · PAK · TIK!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/silat-sambil-ngantar.jpg', caption: 'Key Art. Kurir bakso Kampung Apes menangkis jurus silat sambil menjaga lima butir bakso tetap di mangkuk.', badge: 'KEY ART' },
+      { src: '/screenshots/silat-sambil-ngantar-1.jpg', caption: 'Menu dan Latihan Bang Kumis. Coba duel penuh 21 serangan atau latih khusus pola Bang Kumis di tempo 75% dan 100%.', badge: 'MENU LIVE' },
+      { src: '/screenshots/silat-sambil-ngantar-2.jpg', caption: 'Duel Ritme 120 BPM. Baca ancang-ancang lutut, tinju, dan siku lawan mengikuti ketukan kendang DUNG, PAK, TIK.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“DUNG mundur, PAK tangkis, TIK terobos — satu mangkuk bakso tidak boleh jatuh meski harus duel lawan Bang Kumis!”',
+    taglineQuote: '“DUNG mundur, PAK tangkis, TIK terobos. Mangkuk bakso tidak boleh jatuh meski harus lewat Bang Kumis dulu.”',
     storySections: [
       {
         heading: 'Duel Ritme Pencak Silat 120 BPM (21 Jurus Beruntun)',
-        body: 'Bawa minimal satu dari lima butir bakso sampai tujuan dengan melewati Jambul (5 jurus), Ning Tika (7 jurus), dan bos Bang Kumis (9 jurus). Setiap 4 balasan Sempurna memulihkan satu bakso yang sempat hilang!',
+        body: 'Antar minimal satu dari lima butir bakso sampai tujuan dengan melewati Jambul (5 jurus), Ning Tika (7 jurus), dan Bang Kumis (9 jurus). Tiap 4 balasan Sempurna mengembalikan satu bakso yang sempat jatuh.',
       },
       {
-        heading: 'Baca Kuda-Kuda Tanpa Panah & Latihan Pola 75%',
-        body: 'Perhatikan gerak tubuh lawan: lutut naik = DUNG (Mundur), tinju ditarik = PAK (Tangkis), siku tinggi = TIK (Terobos). Gagal pada pola tertentu? Tekan Latih Pola untuk mengulangnya pada tempo 75% lalu 100%!',
+        heading: 'Baca Kuda-Kuda Tanpa Panah dan Latihan Pola 75%',
+        body: 'Perhatikan gerak tubuh lawan: lutut naik berarti DUNG (Mundur), tinju ditarik berarti PAK (Tangkis), siku tinggi berarti TIK (Terobos). Gagal di satu pola? Tekan Latih Pola untuk mengulangnya di tempo 75% lalu 100%.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Game ritme pencak silat kocak di Kampung Apes! Baca kuda-kuda Jambul, Ning Tika, hingga Bang Kumis mengikuti kendang 120 BPM—mundur, tangkis, dan terobos 21 jurus tanpa menumpahkan semangkuk bakso!',
+      'Ritme pencak silat di Kampung Apes. Baca kuda-kuda Jambul, Ning Tika, dan Bang Kumis mengikuti kendang 120 BPM. Mundur, tangkis, lalu terobos 21 jurus tanpa menumpahkan semangkuk bakso.',
     fullDescription: [
-      'Silat Sambil Ngantar memadukan irama kendang 120 BPM dengan animasi jurus silat komik yang tajam. Kamu berperan sebagai kurir bakso Kampung Apes yang harus membalas 21 serangan beruntun dari tiga pendekar gang.',
-      'Dilengkapi mode tantangan "Baca gerak tanpa panah" untuk master silat sejati serta Latihan Pola Bang Kumis pada tempo 75% dan 100% agar pemain bisa meninjau ketepatan waktu tiap jurus.',
+      'Di Silat Sambil Ngantar, kamu jadi kurir bakso Kampung Apes yang harus membalas 21 jurus dari tiga pendekar gang mengikuti ketukan kendang 120 BPM.',
+      'Kalau sudah hafal gerakannya, nyalakan opsi "Baca gerak tanpa panah". Ada juga Latihan Pola Bang Kumis di tempo 75% dan 100% untuk mengulang bagian yang sering meleset.',
     ],
     rulesOrFeatures: [
-      '3 babak duel (Jambul, Ning Tika, Bang Kumis) total 21 jurus berirama kendang 120 BPM.',
+      '3 babak duel (Jambul, Ning Tika, Bang Kumis), total 21 jurus mengikuti ketukan kendang 120 BPM.',
       'Sistem pemulihan: setiap 4 balasan Sempurna mengembalikan 1 bakso ke mangkuk.',
-      'Mode Latihan Pola (75% & 100%) + opsi "Baca gerak tanpa panah" untuk tantangan ekstra.',
+      'Mode Latihan Pola (75% dan 100%) ditambah opsi "Baca gerak tanpa panah".',
     ],
     contentWarning: 'Ramah semua umur — aksi silat kartun komedi tanpa kekerasan realistis.',
     genres: ['Ritme', 'Aksi', 'Arkade'],
@@ -566,8 +566,8 @@ export const GAMES: Game[] = [
     ],
     achievements: [
       { id: 'sn-jambul', title: 'Lewati Jambul & Ning Tika', description: 'Tuntaskan babak pertama dan kedua sambil menjaga bakso tetap utuh.', rarity: 'Umum', icon: '🍜' },
-      { id: 'sn-kumis', title: 'Tangkis Bang Kumis', description: 'Kalahkan bos Bang Kumis dan antarkan pesanan bakso sampai tujuan!', rarity: 'Langka', icon: '🥋' },
-      { id: 'sn-kombo21', title: 'Pendekar Kombo 21×', description: 'Jawab seluruh 21 serangan tanpa putus kombo!', rarity: 'Legendaris', icon: '🔥' },
+      { id: 'sn-kumis', title: 'Tangkis Bang Kumis', description: 'Kalahkan bos Bang Kumis dan antarkan pesanan bakso sampai tujuan.', rarity: 'Langka', icon: '🥋' },
+      { id: 'sn-kombo21', title: 'Pendekar Kombo 21×', description: 'Jawab seluruh 21 serangan tanpa putus kombo.', rarity: 'Legendaris', icon: '🔥' },
       { id: 'sn-tanpa-panah', title: 'Mata Batin Silat', description: 'Coba bertarung dengan opsi "Baca gerak tanpa panah" aktif.', rarity: 'Epik', icon: '👁️' },
     ],
     changelog: [
@@ -581,7 +581,7 @@ export const GAMES: Game[] = [
     id: 'warung-jam-dua-belas',
     slug: 'warung-jam-dua-belas',
     title: 'Warung Jam Dua Belas',
-    subtitle: 'Horor Observasi Komik — Jaga Warung Emak 2 Malam, Cek Uap & Pantulan Sendok Sebelum Sajikan Teh!',
+    subtitle: 'Horor observasi komik. Jaga warung Emak 2 malam, cek uap dan pantulan sendok sebelum menuang teh.',
     episodeCode: 'KAMPUNG APES 06 • HOROR OBSERVASI',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -597,33 +597,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: 1–4 perbesar area, R bekukan gerak, N/Shift+N geser pose, A/← sajikan teh, D/→ balik cangkir, B Catatan Emak. HP: ketuk bayangan/wajah/cermin/meja',
     coverImage: '/art/warung-jam-dua-belas.jpg',
     screenshots: [
-      { src: '/art/warung-jam-dua-belas.jpg', caption: 'Key Art — Saat tengah malam di warung Emak Kampung Apes, tidak semua tamu yang memesan teh adalah warga biasa…', badge: 'KEY ART' },
-      { src: '/screenshots/warung-jam-dua-belas-1.jpg', caption: 'Pengenalan Siang & Malam Kedua — Hafalkan kebiasaan 4 warga di siang hari sebelum shift tengah malam dimulai!', badge: 'MENU LIVE' },
-      { src: '/screenshots/warung-jam-dua-belas-2.jpg', caption: 'Observasi Anomali — Perbesar bayangan, wajah, cermin, hingga arah uap & pantulan sendok di meja!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/warung-jam-dua-belas.jpg', caption: 'Key Art. Tengah malam di warung Emak Kampung Apes, tidak semua yang memesan teh adalah warga biasa.', badge: 'KEY ART' },
+      { src: '/screenshots/warung-jam-dua-belas-1.jpg', caption: 'Pengenalan Siang dan Malam Kedua. Hafalkan kebiasaan 4 warga di siang hari sebelum shift tengah malam dimulai.', badge: 'MENU LIVE' },
+      { src: '/screenshots/warung-jam-dua-belas-2.jpg', caption: 'Observasi Anomali. Perbesar bayangan, wajah, cermin, sampai arah uap dan pantulan sendok di meja.', badge: 'GAMEPLAY LIVE' },
     ],
     taglineQuote: '“Sajikan teh jika gerak-geriknya wajar. Balik cangkir bila ada satu saja kejanggalan di bayangan, cermin, atau sendoknya.”',
     storySections: [
       {
-        heading: 'Hafalkan Warga Siang Hari, Uji Nyali Sampai 05.20',
-        body: 'Kenali empat warga asli Kampung Apes dan benda yang biasa mereka sentuh pada siang hari. Saat warung buka tengah malam, layani delapan tamu per malam tanpa batas waktu—kesalahan ketiga memadamkan lampu terakhir!',
+        heading: 'Hafalkan Warga Siang Hari, Bertahan Sampai 05.20',
+        body: 'Kenali empat warga asli Kampung Apes dan benda yang biasa mereka sentuh pada siang hari. Saat warung buka tengah malam, layani delapan tamu per malam tanpa batas waktu. Kesalahan ketiga memadamkan lampu terakhir.',
       },
       {
-        heading: 'Malam Kedua: Bekukan Pose, Cek Uap & Pantulan Sendok',
-        body: 'Pada Malam Kedua, kejanggalan semakin halus! Ketuk area meja, bekukan gerak (R), lalu maju-mundurkan 8 pose (N / Shift+N) untuk memeriksa arah angin, rumbai, uap panas, dan urutan sentuhan sendok di pantulan!',
+        heading: 'Malam Kedua: Bekukan Pose, Cek Uap dan Pantulan Sendok',
+        body: 'Di Malam Kedua, kejanggalannya makin tipis. Ketuk area meja, bekukan gerak (R), lalu maju-mundurkan 8 pose (N / Shift+N) untuk memeriksa arah angin, rumbai, uap panas, dan urutan sentuhan sendok di pantulan.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
-      'Horor observasi bergaya komik di warung Emak Kampung Apes! Kenali 4 warga di siang hari, amati 8 tamu per malam lintas 2 malam, bekukan pose untuk cek bayangan, cermin, uap, & pantulan sendok!',
+      'Horor observasi bergaya komik di warung Emak Kampung Apes. Kenali 4 warga di siang hari, amati 8 tamu per malam selama 2 malam, lalu bekukan pose untuk cek bayangan, cermin, uap, dan pantulan sendok.',
     fullDescription: [
-      'Warung Jam Dua Belas membawa nuansa horor observasi khas Kampung Apes RT 11 dalam gaya ilustrasi komik mencekam. Tanpa tekanan timer terburu-buru, ketelitian matamu adalah satu-satunya penyelamat hingga pukul 05.20.',
-      'Periksa 4 titik (Bayangan kiri, Wajah, Cermin kanan, dan Meja di Malam Kedua), buka Catatan Emak kapan saja, lalu putuskan: Sajikan Teh untuk tamu wajar atau Balik Cangkir jika menemukan salah satu dari 9 anomali!',
+      'Di Warung Jam Dua Belas, tidak ada timer yang memburu. Cuma matamu yang menentukan apakah lampu warung Emak tetap menyala sampai pukul 05.20.',
+      'Periksa 4 titik (Bayangan kiri, Wajah, Cermin kanan, dan Meja di Malam Kedua), buka Catatan Emak kapan saja, lalu putuskan: Sajikan Teh untuk tamu wajar atau Balik Cangkir jika menemukan salah satu dari 9 anomali.',
     ],
     rulesOrFeatures: [
-      '2 malam penuh (Malam Pertama & Malam Kedua), 8 tamu per malam, dan 9 jenis anomali detail.',
-      'Fitur zoom 4 titik + Bekukan Gerak (R) & langkah per-pose (N / Shift+N) untuk investigasi teliti.',
-      'Tayangan ulang bukti berlingkar setelah tiap putusan + opsi Ulang Pola atau Acak Lagi.',
+      '2 malam penuh (Malam Pertama dan Malam Kedua), 8 tamu per malam, dan 9 jenis anomali detail.',
+      'Zoom 4 titik, Bekukan Gerak (R), dan langkah per-pose (N / Shift+N) untuk memeriksa bukti pelan-pelan.',
+      'Tayangan ulang bukti berlingkar setelah tiap putusan, plus opsi Ulang Pola atau Acak Lagi.',
     ],
     contentWarning: 'Horor observasi ringan bergaya komik (suasana mencekam, tanpa jumpscare ekstrem).',
     genres: ['Horor', 'Teka-teki', 'Misteri'],
@@ -657,7 +657,7 @@ export const GAMES: Game[] = [
     achievements: [
       { id: 'w12-malam1', title: 'Tutup Warung 05.20', description: 'Selesaikan Malam Pertama di warung Emak dengan lampu masih menyala.', rarity: 'Umum', icon: '🍵' },
       { id: 'w12-malam2', title: 'Saksi Pantulan Sendok', description: 'Taklukkan Malam Kedua dan kenali anomali uap serta pantulan sendok.', rarity: 'Epik', icon: '🥄' },
-      { id: 'w12-sempurna', title: 'Tiga Lampu Utuh', description: 'Layani 8 tamu berturut-turut dalam satu malam tanpa satu pun salah putusan!', rarity: 'Legendaris', icon: '💡' },
+      { id: 'w12-sempurna', title: 'Tiga Lampu Utuh', description: 'Layani 8 tamu berturut-turut dalam satu malam tanpa satu pun salah putusan.', rarity: 'Legendaris', icon: '💡' },
       { id: 'w12-catatan', title: 'Murid Teliti Emak', description: 'Buka Catatan Emak dan bekukan pose untuk memeriksa kejanggalan tamu.', rarity: 'Umum', icon: '📖' },
     ],
     changelog: [
@@ -671,7 +671,7 @@ export const GAMES: Game[] = [
     id: 'pulang-duluan',
     slug: 'pulang-duluan',
     title: 'Pulang Duluan!',
-    subtitle: 'Komedi Stealth Kondangan — Kabur dari Tatapan Para Tante, Sembunyi di Balik Troli & Raih 12 Bintang!',
+    subtitle: 'Komedi stealth kondangan. Kabur dari tatapan para tante, berlindung di balik troli, dan kumpulkan 12 bintang.',
     episodeCode: 'KAMPUNG APES 07 • STEALTH KOMEDI',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -687,33 +687,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: WASD/Panah gerak, E ikut troli, R rencanakan rute 4 titik, Spasi jebakan Foto. HP: ketuk lantai/tas, seret stik, tombol Ikut/Rute/Foto',
     coverImage: '/art/pulang-duluan.jpg',
     screenshots: [
-      { src: '/art/pulang-duluan.jpg', caption: 'Key Art — Misi paling menegangkan di kondangan RT 11: kabur membawa goodie bag sebelum Tante bertanya “Kapan nyusul?”!', badge: 'KEY ART' },
-      { src: '/screenshots/pulang-duluan-1.jpg', caption: '4 Babak & Bonus Di Balik Troli — Susun jalur pelarian, ambil tas bingkisan, dan hindari sorot pandang para tante!', badge: 'MENU LIVE' },
-      { src: '/screenshots/pulang-duluan-2.jpg', caption: 'Stealth Kondangan — Berlindung di balik troli katering, menyamar di lingkaran hijau, atau alihkan tante dengan pose Foto!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/pulang-duluan.jpg', caption: 'Key Art. Misi di kondangan RT 11: kabur membawa tas bingkisan sebelum Tante sempat bertanya "Kapan nyusul?"', badge: 'KEY ART' },
+      { src: '/screenshots/pulang-duluan-1.jpg', caption: '4 Babak dan bonus Di Balik Troli. Susun jalur kabur, ambil tas bingkisan, dan hindari sorot pandang para tante.', badge: 'MENU LIVE' },
+      { src: '/screenshots/pulang-duluan-2.jpg', caption: 'Stealth kondangan. Berlindung di balik troli katering, menyamar di lingkaran hijau, atau alihkan tante lewat aba-aba Foto.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Cuma mau ambil tas bingkisan terus pulang—jangan sampai ketemu Tante Nining dan kena pertanyaan ‘Kapan nyusul?’!”',
+    taglineQuote: '“Cuma mau ambil tas bingkisan terus pulang. Jangan sampai ketemu Tante Nining dan kena pertanyaan ‘Kapan nyusul?’”',
     storySections: [
       {
         heading: 'Stealth Taktis di Tenda Kondangan Kampung Apes',
-        body: 'Bawa pulang tamu berbaju batik hijau melewati 4 babak (12 bintang)! Hindari sorot pandang jingga para tante, menyamar di lingkaran hijau, atau tekan Rute (R) untuk menghentikan waktu dan menggambar hingga 4 titik jalur pelarian.',
+        body: 'Antarkan tamu berbaju batik hijau keluar dari tenda melewati 4 babak (12 bintang). Hindari sorot pandang jingga para tante, menyamar di lingkaran hijau, atau tekan Rute (R) untuk membekukan waktu dan menggambar hingga 4 titik jalur kabur.',
       },
       {
-        heading: 'Sembunyi di Balik Troli & Jurus Pengalih "Foto!"',
-        body: 'Terdesak di tengah ruangan? Tekan Foto (Spasi) untuk membuat para tante otomatis berpose selama 2,85 detik! Ikuti pelayan katering lewat mode Di Balik Troli (E) untuk menembus sorot pandang tanpa harus salaman tiga kali!',
+        heading: 'Berlindung di Balik Troli dan Umpan "Foto!"',
+        body: 'Kejepit di tengah ruangan? Tekan Foto (Spasi) supaya para tante berhenti dan berpose selama 2,85 detik. Kamu juga bisa menempel pada pelayan katering lewat mode Di Balik Troli (E) untuk menembus sorot pandang tanpa harus salaman tiga kali.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Game komedi stealth paling relate! Kabur dari kondangan Kampung Apes sebelum para tante bertanya kapan nyusul—sembunyi di balik troli katering, susun rute 4 titik, pakai umpan Foto, dan kumpulkan 12 bintang!',
+      'Komedi stealth di kondangan Kampung Apes. Kabur membawa tas bingkisan sebelum para tante menanyakan kapan nyusul, berlindung di balik troli katering, susun rute 4 titik, dan kumpulkan 12 bintang.',
     fullDescription: [
-      'Pulang Duluan! mengubah situasi klasik kondangan Indonesia menjadi permainan taktis mengendap-endap yang penuh tawa. Kamu harus menyelinap di antara meja prasmanan, rombongan tamu, dan troli katering untuk mengambil tas bingkisan lalu kabur lewat gerbang.',
-      'Jika tertangkap pandangan tante sampai bar merah penuh, kamu wajib salaman tiga kali dulu! Gunakan fitur Rute (R) untuk merancang lintasan mulus, berlindung di balik troli, atau lempar aba-aba "Foto!" untuk membekukan tatapan mereka.',
+      'Pulang Duluan! menjadikan pulang cepat dari kondangan sebagai misi mengendap-endap. Menyelinaplah di antara meja prasmanan, rombongan tamu, dan troli katering untuk menyambar tas bingkisan lalu keluar lewat gerbang.',
+      'Kalau ketahuan tante sampai bar merah penuh, kamu terpaksa salaman tiga kali dulu. Pakai fitur Rute (R) untuk menyusun jalur, ikut meluncur di balik troli, atau lempar aba-aba "Foto!" untuk membekukan pandangan mereka selama 2,85 detik.',
     ],
     rulesOrFeatures: [
-      '4 babak utama (12 bintang) + 2 tantangan bonus rute (Di Balik Troli & jalur alternatif tas merah).',
+      '4 babak utama (12 bintang), ditambah 2 tantangan bonus rute (Di Balik Troli dan jalur alternatif tas merah).',
       'Mode Rute Taktis (R): hentikan waktu dan tandai hingga 4 titik jalan sebelum berlari.',
-      'Skill Foto (Spasi) membuat tante berpose 2,85 detik + mekanik menyamar di lingkaran hijau & troli.',
+      'Aba-aba Foto (Spasi) membuat tante berpose 2,85 detik, ditambah menyamar di lingkaran hijau dan troli.',
     ],
     contentWarning: 'Ramah semua umur — komedi stealth santai bertema kondangan.',
     genres: ['Stealth', 'Komedi', 'Aksi'],
@@ -746,7 +746,7 @@ export const GAMES: Game[] = [
     ],
     achievements: [
       { id: 'pd-lolos', title: 'Kabur Tanpa Ditanya', description: 'Lolos ke gerbang keluar pada babak pertama.', rarity: 'Umum', icon: '🏃' },
-      { id: 'pd-troli', title: 'Siluman Di Balik Troli', description: 'Selesaikan tantangan bonus Di Balik Troli sampai gerbang!', rarity: 'Langka', icon: '🛒' },
+      { id: 'pd-troli', title: 'Siluman Di Balik Troli', description: 'Selesaikan tantangan bonus Di Balik Troli sampai gerbang.', rarity: 'Langka', icon: '🛒' },
       { id: 'pd-12bintang', title: 'Ninja Kondangan 12★', description: 'Kumpulkan seluruh 12 bintang lintas 4 babak tanpa salaman.', rarity: 'Legendaris', icon: '⭐' },
       { id: 'pd-foto', title: 'Jurus “Foto Dulu, Tante!”', description: 'Gunakan aba-aba Foto tepat waktu saat nyaris tertangkap.', rarity: 'Umum', icon: '📷' },
     ],
@@ -761,7 +761,7 @@ export const GAMES: Game[] = [
     id: 'masih-muat',
     slug: 'masih-muat',
     title: 'Masih Muat, Bang!',
-    subtitle: 'Puzzle Spasial Angkot — Tata Penumpang, Galon & Ayam di 12 Rute + 3 Rit Sambungan!',
+    subtitle: 'Puzzle spasial angkot. Tata penumpang, galon, dan ayam di 12 rute plus 3 Rit Sambungan.',
     episodeCode: 'KAMPUNG APES 08 • PUZZLE ANGKOT',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -777,33 +777,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: 1–6 pilih rombongan, Panah/Enter taruh, R putar, C Cek Jalur, Z urung. HP: seret penumpang ke angkot, ketuk Putar & Cek Jalur',
     coverImage: '/art/masih-muat.jpg',
     screenshots: [
-      { src: '/art/masih-muat.jpg', caption: 'Key Art — Bu Tini, Ucup bawa galon, sampai Si Jago naik satu angkot Kampung Apes — masih muat, Bang?!', badge: 'KEY ART' },
-      { src: '/screenshots/masih-muat-1.jpg', caption: '12 Rute + 3 Rit Sambungan — Tata semua penumpang dari Pasar Pagi hingga Terminal Apes dan buka Rit Sambungan!', badge: 'MENU LIVE' },
-      { src: '/screenshots/masih-muat-2.jpg', caption: 'Cek Jalur Sebelum Berangkat — Pastikan penumpang bernomor kecil bisa turun ke pintu tanpa terhalang koper atau galon!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/masih-muat.jpg', caption: 'Key Art. Bu Tini, Ucup bawa galon, sampai Si Jago naik satu angkot Kampung Apes.', badge: 'KEY ART' },
+      { src: '/screenshots/masih-muat-1.jpg', caption: '12 Rute dan 3 Rit Sambungan. Tata penumpang dari Pasar Pagi sampai Terminal Apes.', badge: 'MENU LIVE' },
+      { src: '/screenshots/masih-muat-2.jpg', caption: 'Cek Jalur sebelum berangkat. Pastikan penumpang bernomor kecil bisa turun tanpa terhalang koper atau galon.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Kiri, Bang! Jangan cuma muat naik—pastikan yang turun duluan tidak kejepit galon dan Si Jago di depan pintu!”',
+    taglineQuote: '“Kiri, Bang! Muat naik saja belum cukup. Pastikan yang turun duluan tidak kejepit galon dan Si Jago di dekat pintu.”',
     storySections: [
       {
-        heading: 'Puzzle Tetris Angkot dengan Aturan Urutan Turun',
-        body: 'Setiap penumpang membawa barang unik (galon, koper, keranjang, ayam) berbentuk polomino yang bisa diputar. Tantangannya: mereka turun berurutan dari nomor terkecil menuju pintu kanan, jadi jalur keluar tidak boleh terblokir!',
+        heading: 'Puzzle Tetris Angkot dengan Urutan Turun',
+        body: 'Setiap penumpang naik membawa barang berbeda (galon, koper, keranjang, ayam) berbentuk polomino yang bisa diputar. Syaratnya ketat: mereka turun berurutan dari nomor terkecil menuju pintu kanan, jadi jalur keluar tidak boleh tertutup.',
       },
       {
-        heading: '12 Rute Utama, 3 Rit Sambungan & Dialog Suara Kirana',
-        body: 'Gunakan fitur gratis Cek Jalur (C) untuk mensimulasikan halte demi halte sebelum berangkat! Tuntaskan 12 rute utama untuk membuka 3 Rit Sambungan (Titip Kursi, Koper Susulan, Galon Terakhir) yang menyisipkan penumpang baru di tengah jalan!',
+        heading: '12 Rute Utama, 3 Rit Sambungan, dan Dialog Suara Kirana',
+        body: 'Pakai Cek Jalur gratis (C) untuk mengecek urutan turun halte demi halte sebelum tancap gas. Selesaikan 12 rute utama untuk membuka 3 Rit Sambungan (Titip Kursi, Koper Susulan, Galon Terakhir) yang menaikkan penumpang baru di tengah jalan.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Puzzle logika spasial khas angkot Indonesia! Susun penumpang beserta galon, koper, & ayam di 12 rute utama + 3 Rit Sambungan, cek jalur turun lewat Cek Jalur, dan berangkat tanpa bikin pintu macet!',
+      'Puzzle spasial naik angkot di Kampung Apes. Tata penumpang bersama galon, koper, dan ayam di 12 rute utama plus 3 Rit Sambungan, lalu cek urutan turun lewat Cek Jalur sebelum berangkat.',
     fullDescription: [
-      'Masih Muat, Bang! mengemas kekacauan naik angkot di Kampung Apes menjadi puzzle spasial yang cerdas sekaligus lucu. Bukan sekadar menjejalkan semua penumpang ke dalam kursi, kamu juga harus memikirkan siapa yang turun duluan di halte 1, 2, 3, dan seterusnya.',
-      'Dilengkapi fitur Cek Jalur gratis per halte, tombol klakson sopir, tiga dialog suara penumpang berbahasa Indonesia, serta 3 level bonus Rit Sambungan (Titip Kursi, Koper Susulan, Galon Terakhir).',
+      'Di Masih Muat, Bang!, semua penumpang memang harus muat di dalam angkot, tetapi posisi duduknya juga menentukan siapa yang bisa keluar duluan di halte 1, 2, 3, dan seterusnya.',
+      'Ada fitur Cek Jalur gratis per halte, klakson sopir, tiga dialog suara penumpang berbahasa Indonesia, serta 3 level bonus Rit Sambungan (Titip Kursi, Koper Susulan, Galon Terakhir).',
     ],
     rulesOrFeatures: [
-      '12 rute utama + 3 level bonus Rit Sambungan dengan penumpang naik di tengah rute.',
-      'Fitur Cek Jalur gratis (C) untuk memantau apakah pintu angkot terhalang di tiap halte.',
-      'Kontrol seret sentuh/mouse halus, Putar (R), Urung (Z), Bocoran, dan efek klakson + dialog suara.',
+      '12 rute utama ditambah 3 level bonus Rit Sambungan dengan penumpang naik di tengah jalan.',
+      'Fitur Cek Jalur gratis (C) untuk mengecek apakah pintu angkot terhalang di tiap halte.',
+      'Kontrol seret sentuh/mouse, Putar (R), Urung (Z), Bocoran, serta klakson dan dialog suara.',
     ],
     contentWarning: 'Ramah semua umur — puzzle logika santai dan kocak.',
     genres: ['Teka-teki', 'Strategi', 'Komedi'],
@@ -837,7 +837,7 @@ export const GAMES: Game[] = [
     achievements: [
       { id: 'mm-pasar', title: 'Tarikan Pasar Pagi', description: 'Selesaikan rute pertama Pasar Pagi tanpa macet di pintu.', rarity: 'Umum', icon: '🚐' },
       { id: 'mm-cekjalur', title: 'Kenek Teliti', description: 'Gunakan Cek Jalur untuk memperbaiki susunan penumpang sebelum berangkat.', rarity: 'Langka', icon: '🗺️' },
-      { id: 'mm-terminal', title: 'Raja 12 Rute RT 11', description: 'Tuntaskan seluruh 12 rute utama hingga Terminal Apes!', rarity: 'Epik', icon: '⭐' },
+      { id: 'mm-terminal', title: 'Raja 12 Rute RT 11', description: 'Tuntaskan seluruh 12 rute utama hingga Terminal Apes.', rarity: 'Epik', icon: '⭐' },
       { id: 'mm-sambungan', title: 'Master Rit Sambungan', description: 'Taklukkan tantangan bonus Titip Kursi, Koper Susulan, dan Galon Terakhir.', rarity: 'Legendaris', icon: '🏆' },
     ],
     changelog: [
@@ -851,7 +851,7 @@ export const GAMES: Game[] = [
     id: 'pak-rt-tolong',
     slug: 'pak-rt-tolong',
     title: 'Pak RT, Tolong!',
-    subtitle: 'Komik Interaktif Bercabang — Sahkan 14 Putusan Warga, Kelola Buku Janji & Buka 7 Akhir RT 11!',
+    subtitle: 'Komik interaktif bercabang. Sahkan 14 putusan warga, catat Buku Janji, dan buka 7 akhir RT 11.',
     episodeCode: 'KAMPUNG APES 09 • KOMIK CERITA',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -867,33 +867,33 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: 1 / 2 / 3 pilih putusan, Enter/Spasi lanjut, B buka Buku Janji RT, P/Esc jeda. HP: ketuk langsung pilihan komik & ikon Buku RT',
     coverImage: '/art/pak-rt-tolong.jpg',
     screenshots: [
-      { src: '/art/pak-rt-tolong.jpg', caption: 'Key Art — Satu minggu penuh drama warga RT 11: dari kursi Emak, gerobak Mang Darto, buku kas, sampai band Bimo!', badge: 'KEY ART' },
-      { src: '/screenshots/pak-rt-tolong-1.jpg', caption: 'Komik Interaktif — Jaga Rukun, Kas RT, dan hati warga lewat 14 putusan selama 7 hari penuh kejutan!', badge: 'MENU LIVE' },
-      { src: '/screenshots/pak-rt-tolong-2.jpg', caption: 'Buku Janji & Konflik Kamis — Semua janji tercatat di Buku RT dan akan ditagih saat hujan turun di hari Kamis!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/pak-rt-tolong.jpg', caption: 'Key Art. Seminggu urusan warga RT 11, dari kursi Emak, gerobak Mang Darto, buku kas, sampai band Bimo.', badge: 'KEY ART' },
+      { src: '/screenshots/pak-rt-tolong-1.jpg', caption: 'Komik interaktif. Jaga Rukun, Kas RT, dan hati warga lewat 14 putusan selama 7 hari.', badge: 'MENU LIVE' },
+      { src: '/screenshots/pak-rt-tolong-2.jpg', caption: 'Buku Janji dan Konflik Kamis. Semua janji dicatat di Buku RT dan ditagih waktu hujan turun di hari Kamis.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Semua warga butuh tanda tangan Pak RT hari ini—tapi hati-hati, setiap janji dicatat di Buku RT dan ditagih pas hujan Kamis!”',
+    taglineQuote: '“Semua warga butuh tanda tangan Pak RT hari ini. Hati-hati, tiap janji masuk Buku RT dan ditagih pas hujan Kamis.”',
     storySections: [
       {
-        heading: '7 Hari, 14 Putusan & Lebih dari 1 Juta Jalur Cerita',
-        body: 'Pimpin Kampung Apes RT 11 dari Senin sampai pesta Minggu! Jaga Rukun minimal 4, atur kas warga, dan kumpulkan dua panitia sementara Bu Euis, Mang Darto, Mbak Nisa, dan Bimo membawa permintaan yang saling bertabrakan.',
+        heading: '7 Hari, 14 Putusan, dan 1 Juta Lebih Jalur Cerita',
+        body: 'Pimpin Kampung Apes RT 11 dari Senin sampai pesta Minggu. Jaga Rukun minimal 4, atur kas warga, dan kumpulkan dua panitia saat Bu Euis, Mang Darto, Mbak Nisa, dan Bimo membawa usulan yang saling bertabrakan.',
       },
       {
-        heading: 'Buku Janji RT, Konflik Kamis & 7 Akhir Berbeda',
-        body: 'Buka Buku RT (B) kapan saja untuk melacak janji yang belum ditepati. Pilihanmu di awal minggu memicu konflik nyata pada Kamis sore dan balasan pribadi di hari Sabtu—kumpulkan seluruh 7 akhir cerita dan baca ulang riwayat minggu lalu!',
+        heading: 'Buku Janji RT, Konflik Kamis, dan 7 Akhir Cerita',
+        body: 'Buka Buku RT (B) kapan saja untuk memeriksa janji yang belum ditepati. Putusanmu di awal minggu memicu konflik di Kamis sore dan balasan pribadi pada hari Sabtu. Kumpulkan ketujuh akhir cerita dan baca ulang riwayat minggu lalu.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Komik interaktif bercabang penuh humor warga! Pimpin Kampung Apes RT 11 selama 7 hari (14 putusan), kelola Rukun & Buku Janji, hadapi konflik hujan hari Kamis, dan kumpulkan 7 akhir cerita berbeda!',
+      'Komik interaktif bercabang soal urusan warga RT 11. Pimpin Kampung Apes selama 7 hari (14 putusan), kelola Rukun dan Buku Janji, hadapi konflik hujan Kamis, lalu kumpulkan 7 akhir cerita.',
     fullDescription: [
-      'Pak RT, Tolong! menempatkanmu di kursi paling panas se-Kampung Apes: menjadi Pak RT menjelang pesta Minggu. Setiap keputusan tertulis lengkap dengan biaya kas, hati warga, dan catatan janji yang kelak ditagih.',
-      'Dengan 1.013.561 kombinasi jalur cerita, fitur Buku Janji RT, riwayat "Baca minggu lalu", serta 7 ending unik, setiap minggu permainan selalu memunculkan drama baru yang bikin senyum-senyum sendiri.',
+      'Di Pak RT, Tolong!, kamu duduk di kursi paling repot se-Kampung Apes menjelang pesta Minggu. Setiap putusan langsung mencantumkan biaya kas, hati warga, dan janji yang bakal ditagih beberapa hari kemudian.',
+      'Dengan 1.013.561 kombinasi jalur cerita, Buku Janji RT, arsip "Baca minggu lalu", serta 7 akhir berbeda, tiap putaran seminggu selalu memunculkan masalah warga yang lain.',
     ],
     rulesOrFeatures: [
-      '7 hari kepemimpinan (14 putusan) dengan lebih dari 1 juta kombinasi jalur & 7 akhir cerita.',
-      'Fitur Buku RT (B): lacak Buku Janji, kedekatan Warga, dan catatan Putusan secara real-time.',
-      'Konsekuensi lintas hari (Konflik Kamis & balasan Sabtu) + arsip Koleksi Akhir permanen.',
+      '7 hari kepemimpinan (14 putusan) dengan 1.013.561 kombinasi jalur dan 7 akhir cerita.',
+      'Buku RT (B): lacak Buku Janji, kedekatan Warga, dan catatan Putusan kapan saja.',
+      'Konsekuensi lintas hari (Konflik Kamis dan balasan Sabtu), plus arsip Koleksi Akhir permanen.',
     ],
     contentWarning: 'Ramah semua umur — komedi sosial warga Kampung Apes RT 11.',
     genres: ['Cerita', 'Komedi', 'Strategi'],
@@ -941,7 +941,7 @@ export const GAMES: Game[] = [
     id: 'pindahan-kos',
     slug: 'pindahan-kos',
     title: 'Pindahan Kos',
-    subtitle: 'Komedi Fisika 1–2 Pemain — Gotong Sofa Lewat 7 Gang Sempit, 10 Jemuran & Pintu Terakhir!',
+    subtitle: 'Komedi fisika 1–2 pemain. Gotong sofa melewati 7 ruas gang sempit, 10 jemuran, dan Pintu Terakhir.',
     episodeCode: 'KAMPUNG APES 10 • CO-OP SOFA',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -957,33 +957,33 @@ export const GAMES: Game[] = [
     deviceNote: 'Solo: WASD/Panah + Q/E putar (HP: 1 stik + putar). Berdua 1 Layar: WASD untuk Udi & Panah untuk Bimo (HP: 2 stik kuning & toska)!',
     coverImage: '/art/pindahan-kos.jpg',
     screenshots: [
-      { src: '/art/pindahan-kos.jpg', caption: 'Key Art — Udi dan Bimo menggotong sofa melewati gang sempit Kampung Apes, jemuran warga, plus si Oyen yang ikut naik!', badge: 'KEY ART' },
-      { src: '/screenshots/pindahan-kos-1.jpg', caption: 'Solo, Berdua 1 Layar & Latihan Pintu — Pilih main sendiri dibantu Bimo, co-op berdua lokal, atau langsung tes Pintu Terakhir!', badge: 'MENU LIVE' },
-      { src: '/screenshots/pindahan-kos-2.jpg', caption: 'Fisika Poros Sofa — Jadikan satu ujung sofa sebagai poros, ikuti panah hijau saat terjepit, dan jaga keseimbangan!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/pindahan-kos.jpg', caption: 'Key Art. Udi dan Bimo menggotong sofa melewati gang sempit Kampung Apes, jemuran warga, dan Oyen yang ikut naik.', badge: 'KEY ART' },
+      { src: '/screenshots/pindahan-kos-1.jpg', caption: 'Solo, Berdua 1 Layar, dan Latihan Pintu. Main sendiri dibantu Bimo, co-op lokal berdua, atau langsung coba Pintu Terakhir.', badge: 'MENU LIVE' },
+      { src: '/screenshots/pindahan-kos-2.jpg', caption: 'Fisika poros sofa. Jadikan satu ujung sebagai poros, ikuti panah hijau saat terjepit, dan jaga keseimbangan.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Maju dikit, miring dikit—eh jangan dorong barengan, nyangkut jemuran! Lah itu Oyen malah ikut naik sofa!”',
+    taglineQuote: '“Maju dikit, miring dikit. Eh, jangan dorong barengan, nyangkut jemuran! Lah, itu Oyen malah ikut naik sofa.”',
     storySections: [
       {
-        heading: '7 Ruas Gang Sempit, 10 Jemuran & Penumpang Gelap Oyen',
-        body: 'Bantu Udi dan Bimo mengantar sofa menuju Kos No. 11 melewati tujuh ruas gang berliku dan dua pos istirahat. Di Pos 1, si Oyen ikut melompat ke atas sofa—perhatikan ujung tujuannya dan lawan oleng dengan putaran kecil!',
+        heading: '7 Ruas Gang Sempit, 10 Jemuran, dan Penumpang Gelap Oyen',
+        body: 'Bantu Udi dan Bimo memindahkan sofa ke Kos No. 11 melewati tujuh ruas gang berliku dan dua pos istirahat. Di Pos 1, si Oyen melompat naik ke atas sofa. Perhatikan ujung yang berat dan tahan oleng dengan putaran kecil.',
       },
       {
-        heading: 'Main Solo atau Berdua di Satu Layar + Bonus Pintu Terakhir',
-        body: 'Main santai di mode Solo (Bimo memberi aba-aba saat membantu) atau ajak teman main Berdua di satu keyboard (WASD & Panah) maupun satu layar HP (dua stik sentuh)! Kuasai teknik POROS di tantangan Bonus Pintu Terakhir!',
+        heading: 'Main Solo atau Berdua di Satu Layar, plus Bonus Pintu Terakhir',
+        body: 'Main santai di mode Solo (Bimo ikut memberi aba-aba) atau ajak teman main Berdua di satu keyboard (WASD dan Panah) maupun satu layar HP (dua stik sentuh). Kuasai teknik POROS untuk menembus Bonus Pintu Terakhir.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Game komedi fisika gotong sofa untuk 1 atau 2 pemain di satu layar! Arahkan Udi & Bimo melewati 7 ruas gang sempit, 10 jemuran, si Oyen yang ikut naik, dan tantangan poros Pintu Terakhir!',
+      'Komedi fisika gotong sofa untuk 1 atau 2 pemain di satu layar. Arahkan Udi dan Bimo melewati 7 ruas gang sempit, 10 jemuran, si Oyen yang ikut naik, dan tantangan poros Pintu Terakhir.',
     fullDescription: [
-      'Pindahan Kos menghadirkan kekacauan klasik memindahkan sofa besar lewat gang kos Indonesia yang super sempit. Jalan searah untuk maju, dorong berlawanan untuk memutar, dan pakai titik POROS agar bisa lolos dari tikungan tajam!',
-      'Bisa dimainkan Solo (satu stik + Q/E) atau Berdua Lokal di satu perangkat (WASD + Panah di PC, atau dua stik sentuh di HP/Tablet), lengkap dengan mode Latihan Pintu Terakhir.',
+      'Pindahan Kos adalah soal repotnya menggotong sofa besar melewati gang kos yang pas-pasan. Jalan searah untuk maju, dorong berlawanan untuk memutar, dan pakai satu ujung sebagai POROS saat menghadapi tikungan tajam.',
+      'Bisa dimainkan Solo (satu stik plus Q/E) atau Berdua Lokal di satu perangkat (WASD dan Panah di PC, atau dua stik sentuh di HP dan tablet), lengkap dengan mode Latihan Pintu Terakhir.',
     ],
     rulesOrFeatures: [
-      'Bisa dimainkan Solo (dengan asisten Bimo) maupun Berdua Lokal di satu PC atau satu layar HP!',
+      'Bisa main Solo (dibantu Bimo) atau Berdua Lokal di satu PC maupun satu layar HP.',
       '7 ruas gang Kampung Apes, 10 jemuran, 2 pos, dan si Oyen yang ikut naik di Pos 1.',
-      'Tantangan Bonus & Latihan Pintu Terakhir dengan mekanik POROS dan rekor waktu terpisah.',
+      'Tantangan Bonus dan Latihan Pintu Terakhir dengan mekanik POROS serta rekor waktu terpisah.',
     ],
     contentWarning: 'Ramah semua umur — komedi fisika co-op.',
     genres: ['Co-op', 'Arkade', 'Komedi'],
@@ -1017,7 +1017,7 @@ export const GAMES: Game[] = [
     achievements: [
       { id: 'pk-pos1', title: 'Oyen Ikut Numpang!', description: 'Bawa sofa sampai Pos 1 dan jaga keseimbangan saat Oyen melompat naik.', rarity: 'Umum', icon: '🛋️' },
       { id: 'pk-kos11', title: 'Sampai Kos No. 11', description: 'Tuntaskan ketujuh ruas gang dan antarkan sofa sampai tujuan.', rarity: 'Langka', icon: '🏠' },
-      { id: 'pk-pintu', title: 'Ahli Poros Pintu Terakhir', description: 'Berhasil memasukkan sofa melewati Bonus Pintu Terakhir!', rarity: 'Epik', icon: '🚪' },
+      { id: 'pk-pintu', title: 'Ahli Poros Pintu Terakhir', description: 'Masukkan sofa melewati Bonus Pintu Terakhir.', rarity: 'Epik', icon: '🚪' },
       { id: 'pk-berdua', title: 'Kompak Gotong Berdua', description: 'Selesaikan rute pindahan bersama teman dalam mode Berdua Lokal.', rarity: 'Legendaris', icon: '🤝' },
     ],
     changelog: [
@@ -1031,7 +1031,7 @@ export const GAMES: Game[] = [
     id: 'salah-urutan',
     slug: 'salah-urutan',
     title: 'Salah Urutan!',
-    subtitle: 'Puzzle Komik Sebab-Akibat — Tukar Panel di 6 Cerita & Temukan 30 Akhir Kocak Kampung Apes!',
+    subtitle: 'Puzzle komik sebab-akibat. Tukar panel di 6 cerita dan temukan 30 akhir warga Kampung Apes.',
     episodeCode: 'KAMPUNG APES 11 • PUZZLE KOMIK',
     anthology: 'Kampung Apes Universe · Gang Gara-Gara',
     sessionSource: 'Senju Studio',
@@ -1047,31 +1047,31 @@ export const GAMES: Game[] = [
     deviceNote: 'PC: 1–6 pilih panel, Panah+Enter tukar, Spasi putar adegan, Ctrl+Z urung, R reset. HP: ketuk atau seret dua panel lalu tekan Putar Adegan',
     coverImage: '/art/salah-urutan.jpg',
     screenshots: [
-      { src: '/art/salah-urutan.jpg', caption: 'Key Art — Satu panel tertukar saja bisa bikin nota terbang, kipas meledakkan sambal, atau Oyen mencap meja Pak RT!', badge: 'KEY ART' },
-      { src: '/screenshots/salah-urutan-1.jpg', caption: '6 Cerita & 30 Akhir — Susun urutan panel komik Jali dan Oyen termasuk episode baru 06 Stempel Oyen!', badge: 'MENU LIVE' },
-      { src: '/screenshots/salah-urutan-2.jpg', caption: 'Animasi Komik & Bandingkan — Putar adegan beranimasi penuh dan bandingkan dua susunan berbeda secara berdampingan!', badge: 'GAMEPLAY LIVE' },
+      { src: '/art/salah-urutan.jpg', caption: 'Key Art. Satu panel tertukar saja bisa bikin nota terbang, kipas meniup sambal, atau Oyen mencap berkas Pak RT.', badge: 'KEY ART' },
+      { src: '/screenshots/salah-urutan-1.jpg', caption: '6 Cerita dan 30 Akhir. Susun urutan panel komik Jali dan Oyen termasuk episode 06 Stempel Oyen.', badge: 'MENU LIVE' },
+      { src: '/screenshots/salah-urutan-2.jpg', caption: 'Animasi komik dan Bandingkan. Putar adegan beranimasi penuh lalu bandingkan dua susunan berdampingan.', badge: 'GAMEPLAY LIVE' },
     ],
-    taglineQuote: '“Coba tukar panel 4 dan 5 — kadang bukan salah orangnya, cuma salah urutannya!”',
+    taglineQuote: '“Coba tukar panel 4 dan 5. Kadang bukan salah orangnya, cuma salah urutannya.”',
     storySections: [
       {
-        heading: '6 Episode Komik, 30 Akhir Kocak & 1.128 Kemungkinan Susunan',
-        body: 'Bantu Jali dan si Oyen menyusun panel komik di warung Kampung Apes! Menukar dua aksi sederhana bisa menyelamatkan nota, menerbangkan Oyen, atau bikin cap telapak kaki kucing mengesahkan berkas Pak RT di episode Stempel Oyen.',
+        heading: '6 Episode Komik, 30 Akhir, dan 1.128 Kemungkinan Susunan',
+        body: 'Susun ulang panel komik Jali dan si Oyen di warung Kampung Apes. Menukar dua aksi sederhana bisa menyelamatkan nota, menerbangkan Oyen, atau bikin cap telapak kaki kucing mengesahkan berkas Pak RT di episode Stempel Oyen.',
       },
       {
-        heading: 'Mode Bandingkan A vs B & Album 30 Akhir',
-        body: 'Setelah mencoba dua susunan berbeda di episode yang sama, klik Bandingkan untuk melihat langsung panel mana yang pertama kali mengubah efek benda—lengkap dengan tombol Sebelum, Gerak, Sesudah, dan Album koleksi 30 akhir!',
+        heading: 'Mode Bandingkan A vs B dan Album 30 Akhir',
+        body: 'Sudah mencoba dua susunan berbeda di episode yang sama? Klik Bandingkan untuk melihat panel mana yang pertama kali mengubah arah kejadian, lengkap dengan tombol Sebelum, Gerak, Sesudah, dan Album koleksi 30 akhir.',
       },
     ],
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Puzzle komik sebab-akibat yang kreatif banget! Tukar urutan panel di 6 cerita Jali & Oyen (termasuk Stempel Oyen), saksikan animasinya hidup dalam 30 akhir berbeda, lalu bandingkan hasil A vs B!',
+      'Puzzle komik sebab-akibat di Kampung Apes. Tukar urutan panel di 6 cerita Jali dan Oyen (termasuk Stempel Oyen), putar animasinya untuk membuka 30 akhir berbeda, lalu bandingkan hasil A vs B.',
     fullDescription: [
-      'Salah Urutan! mengajakmu bereksperimen dengan logika sebab-akibat dalam format strip komik animasi. Setiap episode punya beberapa panel yang bisa kamu tukar-tukar—lalu tekan Putar Adegan untuk melihat kekacauan atau solusi brilian yang terjadi.',
-      'Kumpulkan seluruh 30 akhir cerita lintas 6 episode (termasuk episode ke-6 Stempel Oyen), gunakan fitur Bandingkan untuk membedah perubahan antar-susunan, dan simpan progres di Album Cerita.',
+      'Di Salah Urutan!, setiap episode adalah strip komik animasi yang panelnya bisa kamu tukar sesuka hati. Tekan Putar Adegan untuk melihat apakah susunanmu berujung beres atau malah bikin kacau warung.',
+      'Kumpulkan seluruh 30 akhir lintas 6 episode (termasuk episode ke-6 Stempel Oyen), pakai fitur Bandingkan untuk membedah titik perubahan antar-susunan, dan simpan progres di Album Cerita.',
     ],
     rulesOrFeatures: [
-      '6 cerita penuh (termasuk episode baru 06 · Stempel Oyen) dengan 30 akhir animasi berbeda.',
+      '6 cerita penuh (termasuk episode 06 · Stempel Oyen) dengan 30 akhir animasi berbeda.',
       'Fitur Bandingkan (A vs B) yang menyorot efek benda pertama yang berubah akibat pertukaran panel.',
       'Petunjuk 3 tahap, Undo (Ctrl+Z), Lihat Momen per panel, dan Album koleksi 30 akhir.',
     ],
@@ -1108,7 +1108,7 @@ export const GAMES: Game[] = [
       { id: 'su-kipas', title: 'Nyalakan Kipas!', description: 'Tuntaskan cerita pertama dengan urutan panel yang benar.', rarity: 'Umum', icon: '🌀' },
       { id: 'su-stempel', title: 'Cap Gaib Stempel Oyen', description: 'Mainkan episode 06 Stempel Oyen dan bandingkan panel 4 & 5.', rarity: 'Langka', icon: '🐾' },
       { id: 'su-6cerita', title: 'Sutradara Kampung Apes', description: 'Selesaikan seluruh 6 cerita utama Salah Urutan!.', rarity: 'Epik', icon: '🎬' },
-      { id: 'su-30akhir', title: 'Kolektor 30 Akhir Komik', description: 'Eksplorasi semua kekacauan dan lengkapi album 30 akhir!', rarity: 'Legendaris', icon: '📚' },
+      { id: 'su-30akhir', title: 'Kolektor 30 Akhir Komik', description: 'Buka semua kemungkinan susunan dan lengkapi album 30 akhir.', rarity: 'Legendaris', icon: '📚' },
     ],
     changelog: [
       { version: 'v2.0 (Stempel Oyen & Bandingkan)', date: '31 Des 2026', highlights: ['Tambahan cerita ke-6 Stempel Oyen (total 30 akhir) dan fitur Bandingkan dua susunan.'] },
@@ -1142,49 +1142,49 @@ export const GAMES: Game[] = [
     screenshots: [
       {
         src: '/art/sky-train-nomad.jpg',
-        caption: 'Key Art — Lokomotif uap berlapis kuningan melaju melintasi jembatan rel langit sementara sang kapten menembakkan Sky-Grapple ke kapal bajak udara.',
+        caption: 'Key Art. Lokomotif uap berlapis kuningan melaju melintasi jembatan rel langit sementara kapten menembakkan Sky-Grapple ke kapal bajak udara.',
         badge: 'KEY ART',
       },
       {
         src: '/screenshots/sky-train-nomad-hd-1.jpg',
-        caption: 'Layar Utama — Pilih mode Campaign (4 Babak & 6 Akhir Faksi), Endless Frontier, Ironman, atau Sandbox langsung di browser.',
+        caption: 'Layar Utama. Pilih mode Campaign (4 Babak dan 6 Akhir Faksi), Endless Frontier, Ironman, atau Sandbox langsung di browser.',
         badge: 'MENU LIVE',
       },
       {
         src: '/screenshots/sky-train-nomad-hd-2.jpg',
-        caption: 'Gameplay 2D HD — Susun 16 gerbong modular dengan 27 aset lukisan tangan HD, jelajahi interior cutaway 16×6, naik ke atap, dan hadapi serangan perompak udara & 6 Apex Boss!',
+        caption: 'Gameplay 2D HD. Susun 16 gerbong modular dengan 27 aset lukisan tangan HD, masuki interior cutaway 16×6, naik ke atap, dan hadapi perompak udara serta 6 Apex Boss.',
         badge: 'GAMEPLAY HD',
       },
     ],
-    taglineQuote: '“Bangun markasmu di atas rel awan — panjat atap gerbong, ayunkan Sky-Grapple, dan taklukkan langit 12.000 meter!”',
+    taglineQuote: '“Bangun markas di atas rel awan. Panjat atap gerbong, ayunkan Sky-Grapple, dan tempuh langit sampai 12.000 meter.”',
     storySections: [
       {
         heading: 'Markas Berjalan di Atas Rel Langit 60 Hz',
-        body: 'Berjalan bebas di dalam gerbong yang melaju kencang dengan transisi cutaway mulus antara interior dan eksterior, panjat tangga ke atap, lompati sambungan antar-gerbong, atau tembakkan Sky-Grapple bertali fisika untuk menyerbu kapal perompak udara dan menyabotase mesinnya.',
+        body: 'Berjalan di dalam gerbong yang melaju kencang dengan transisi cutaway antara interior dan eksterior, panjat tangga ke atap, lompati sambungan antar-gerbong, atau tembakkan Sky-Grapple bertali fisika untuk menyerbu kapal perompak udara dan merusak mesinnya.',
       },
       {
-        heading: '16 Gerbong Modular, 7 Peran Kru & 6 Bioma Ketinggian',
-        body: 'Rancang rangkaianmu dari Lokomotif, Dek Turret, Kapasitor Perisai, Peleburan Bijih, Rumah Kaca, Lab Alkimia, hingga Hanggar Drone Langit. Rekrut 7 peran kru AI otonom dan lintasi 6 bioma langit dari Sun-Spire Canopy (500 m) hingga Abyssal Void-Rails (12.000 m).',
+        heading: '16 Gerbong Modular, 7 Peran Kru, dan 6 Bioma Ketinggian',
+        body: 'Rancang rangkaianmu dari Lokomotif, Dek Turret, Kapasitor Perisai, Peleburan Bijih, Rumah Kaca, Lab Alkimia, sampai Hanggar Drone Langit. Rekrut 7 peran kru AI otonom dan lintasi 6 bioma langit dari Sun-Spire Canopy (500 m) hingga Abyssal Void-Rails (12.000 m).',
       },
       {
-        heading: '6 Apex Boss, Atlas 60 Node & Pulau Melayang Prosedural',
-        body: 'Hadapi 12 jenis musuh dan 6 bos puncak multi-fase (Aurelia Crown-Manta, Gale-Breaker Vex, Tempest Weaver, Ignis Vorm, Aethel Seraph, hingga Ouroboros-0 Kraken), singgah di pulau tambang prosedural, kelola reputasi 5 faksi langit, dan temukan 6 akhir cerita berbeda.',
+        heading: '6 Apex Boss, Atlas 60 Node, dan Pulau Melayang Prosedural',
+        body: 'Hadapi 12 jenis musuh dan 6 bos puncak multi-fase (Aurelia Crown-Manta, Gale-Breaker Vex, Tempest Weaver, Ignis Vorm, Aethel Seraph, sampai Ouroboros-0 Kraken), singgah di pulau tambang prosedural, kelola reputasi 5 faksi langit, dan buka 6 akhir cerita.',
       },
     ],
     languages: ID_EN_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Game aksi-bertahan hidup 2D & bangun markas kereta langit modular! Susun 16 gerbong, rekrut kru AI, ayunkan Sky-Grapple ke kapal perompak udara, dan taklukkan 6 bioma langit serta 6 Apex Boss.',
+      'Aksi-bertahan hidup 2D dan bangun markas kereta langit modular. Susun 16 gerbong, rekrut kru AI, ayunkan Sky-Grapple ke kapal perompak udara, dan taklukkan 6 bioma langit serta 6 Apex Boss.',
     fullDescription: [
-      'Sky-Train Nomad — Iron & Aether memadukan aksi side-scrolling 2D cepat dengan simulasi markas berjalan yang dalam di atas rel langit. Setiap gerbong bukan sekadar hiasan—kamu bisa masuk ke dalamnya, menata 13 perabot utilitas pada grid 16×6, memadamkan kebakaran, dan mengatur daya serta perisai kereta.',
-      'Di luar gerbong, aksi langsung meledak: pilih 6 senjata kapten, pasang 4 turret atap otomatis, ayunkan Sky-Grapple (lengkap dengan Emergency Auto-Belay), dan lompat langsung ke kapal udara musuh untuk menghancurkan mesin mereka.',
-      'Dibangun dengan PixiJS v8, 27 aset lukisan tangan HD WebP (lokomotif, interior cutaway, jembatan rel langit, 6 bos puncak, kapal musuh & pulau melayang), musik adaptif 5-fase, autosave lokal + kode ekspor Base64, serta kontrol lengkap Keyboard+Mouse, Gamepad, dan layar sentuh HP/Tablet.',
+      'Di Sky-Train Nomad — Iron & Aether, kereta langitmu adalah markas sekaligus medan tempur. Kamu bisa masuk ke tiap gerbong, menata 13 perabot utilitas pada grid 16×6, memadamkan api, dan membagi daya mesin serta perisai saat diserang.',
+      'Saat perompak datang, naik ke atap gerbong dengan 6 senjata kapten dan 4 turret otomatis, ayunkan Sky-Grapple (dengan Emergency Auto-Belay), lalu lompat ke kapal udara musuh untuk menghancurkan mesinnya dari dekat.',
+      'Dibangun di atas PixiJS v8 dengan 27 aset lukisan tangan HD WebP (lokomotif, interior cutaway, jembatan rel langit, 6 bos puncak, kapal musuh, dan pulau melayang), musik adaptif 5-fase, autosave lokal plus kode ekspor Base64, serta kontrol Keyboard+Mouse, Gamepad, dan layar sentuh HP/Tablet.',
     ],
     rulesOrFeatures: [
-      '16 gerbong modular + editor interior 16×6 dengan transisi cutaway mulus dan fisika moving-frame 60 Hz.',
-      '6 bioma ketinggian (500 m – 12.000 m), peta Atlas 60 node, pulau tambang prosedural, & 14 event naratif.',
-      '6 senjata, 4 turret atap, Sky-Grapple & counter-boarding, 12 musuh, 6 Apex Boss multi-fase, & 7 peran kru AI.',
-      '4 mode main (Campaign 6 Ending, Endless, Ironman, Sandbox), musik adaptif prosedural, & kontrol penuh PC/Gamepad/HP.',
+      '16 gerbong modular dan editor interior 16×6 dengan transisi cutaway serta fisika moving-frame 60 Hz.',
+      '6 bioma ketinggian (500 m – 12.000 m), peta Atlas 60 node, pulau tambang prosedural, dan 14 event naratif.',
+      '6 senjata, 4 turret atap, Sky-Grapple dan counter-boarding, 12 musuh, 6 Apex Boss multi-fase, serta 7 peran kru AI.',
+      '4 mode main (Campaign 6 Ending, Endless, Ironman, Sandbox), musik adaptif prosedural, dan kontrol PC/Gamepad/HP.',
     ],
     genres: ['Aksi', 'Strategi', 'Bertahan Hidup'],
     tags: ['2D', 'PixiJS', 'Sky-Train', 'Base Builder', 'Action Survival', 'Boss Rush', 'Gamepad', 'HP & PC'],
@@ -1263,7 +1263,7 @@ export const GAMES: Game[] = [
     id: 'archipelago-wild-gp',
     slug: 'archipelago-wild-gp',
     title: 'Archipelago Wild: Nusantara Animal GP',
-    subtitle: 'Balapan 3D Satwa Nusantara — Tunggangi Harimau Sumatra, Kuda Sumbawa hingga Kereta Anjing Kintamani',
+    subtitle: 'Balapan 3D satwa Nusantara. Tunggangi Harimau Sumatra, Kuda Sumbawa, sampai kereta Anjing Kintamani.',
     episodeCode: '3D RACING • SENJU STUDIO',
     anthology: 'Koleksi Senju Studio 3D',
     sessionSource: 'Senju Studio',
@@ -1281,49 +1281,49 @@ export const GAMES: Game[] = [
     screenshots: [
       {
         src: '/art/archipelago-wild-gp.jpg',
-        caption: 'Key Art — Harimau Sumatra, Kuda Sumbawa, dan kereta Anjing Kintamani melesat melintasi Candi Bentar Bali.',
+        caption: 'Key Art. Harimau Sumatra, Kuda Sumbawa, dan kereta Anjing Kintamani melesat melintasi Candi Bentar Bali.',
         badge: 'KEY ART',
       },
       {
         src: '/screenshots/archipelago-wild-gp-1.jpg',
-        caption: 'Layar Utama & Garasi — Pilih 8 satwa Nusantara (5 tunggangan + 3 kereta) beserta joki dan kemampuan uniknya.',
+        caption: 'Layar Utama dan Garasi. Pilih 8 satwa Nusantara (5 tunggangan dan 3 kereta) beserta joki serta kemampuan khasnya.',
         badge: 'MENU LIVE',
       },
       {
         src: '/screenshots/archipelago-wild-gp-2.jpg',
-        caption: 'Gameplay 3D — Adu drift, nitro, dan item di 5 lintasan ikonik Indonesia mulai Bali hingga Raja Ampat.',
+        caption: 'Gameplay 3D. Adu drift, nitro, dan item di 5 sirkuit Indonesia mulai dari Bali sampai Raja Ampat.',
         badge: 'GAMEPLAY LIVE',
       },
     ],
-    taglineQuote: '“Dari sawah berundak Bali hingga kaldera Bromo — pacu satwa kebanggaan Nusantara menuju garis finis!”',
+    taglineQuote: '“Dari sawah berundak Bali sampai kaldera Bromo. Pacu satwa Nusantara melewati tiap tikungan menuju garis finis.”',
     storySections: [
       {
-        heading: '8 Satwa & Kereta Balap Nusantara',
-        body: 'Pilih 5 satwa tunggangan (Kuda Sumbawa, Kerbau Toraja, Harimau Sumatra, Komodo, Gajah Sumatra) atau 3 tim kereta tarik (3 Anjing Kintamani, 2 Kasuari Sulky, hingga kuartet 4 Ayam Pelung) yang masing-masing punya statistik kecepatan, akselerasi, drift, dan jurus unik.',
+        heading: '8 Satwa dan Kereta Balap Nusantara',
+        body: 'Pilih 5 satwa tunggangan (Kuda Sumbawa, Kerbau Toraja, Harimau Sumatra, Komodo, Gajah Sumatra) atau 3 tim kereta tarik (3 Anjing Kintamani, 2 Kasuari Sulky, sampai kuartet 4 Ayam Pelung). Tiap pembalap punya statistik kecepatan, akselerasi, drift, dan jurus sendiri.',
       },
       {
-        heading: '5 Lintasan Ikonik Indonesia',
-        body: 'Taklukkan Bali Rice Terrace Circuit, Mount Bromo Caldera Run, Borobudur Temple Rush, Komodo Pink Coast, dan Raja Ampat Lagoon GP. Kejar medali Perunggu, Perak, Emas, hingga rekor Developer pada mode Grand Prix, Story, maupun Time Trial.',
+        heading: '5 Sirkuit Lintas Nusantara',
+        body: 'Balapan di Bali Rice Terrace Circuit, Mount Bromo Caldera Run, Borobudur Temple Rush, Komodo Pink Coast, dan Raja Ampat Lagoon GP. Kejar medali Perunggu, Perak, Emas, hingga rekor Developer di mode Grand Prix, Story, dan Time Trial.',
       },
       {
-        heading: 'Grafis 3D Three.js & Musik Orkestra Nusantara',
-        body: 'Seluruh satwa dibangun secara prosedural dengan Web Worker agar ringan di browser, ditemani soundtrack orkestra gamelan & suling dinamis plus kontrol lengkap Keyboard, Gamepad, dan layar sentuh HP.',
+        heading: 'Grafis 3D Three.js dan Musik Orkestra Nusantara',
+        body: 'Model satwa dibangun lewat Web Worker agar tetap ringan di browser, ditemani soundtrack orkestra gamelan dan suling plus dukungan Keyboard, Gamepad, dan layar sentuh HP.',
       },
     ],
     languages: ID_EN_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Balapan 3D Three.js bertema satwa Nusantara! Pilih 8 tunggangan & kereta unik (Harimau Sumatra, Kuda Sumbawa, Anjing Kintamani, Komodo) dan adu drift di 5 sirkuit ikonik Indonesia.',
+      'Balapan 3D Three.js bertema satwa Nusantara. Pilih 8 tunggangan dan kereta tarik (Harimau Sumatra, Kuda Sumbawa, Anjing Kintamani, Komodo), lalu adu drift di 5 sirkuit Indonesia.',
     fullDescription: [
-      'Archipelago Wild: Nusantara Animal GP menghadirkan keseruan balap kart/arcade 3D berlatar keindahan alam Indonesia langsung di browser tanpa download.',
-      'Setiap satwa dan tim kereta memiliki karakter kendali berbeda, jurus khusus, serta sistem drift-boost dan item lintasan yang menegangkan di setiap tikungan.',
-      'Cocok dimainkan sendiri dalam mode Story & Time Trial, ataupun menantang catatan waktu terbaikmu dengan dukungan penuh keyboard, gamepad konsol, dan kontrol sentuh HP.',
+      'Archipelago Wild: Nusantara Animal GP adalah balap arcade 3D di browser berlatar 5 sirkuit Nusantara, dari terasering Bali sampai laguna Raja Ampat.',
+      'Setiap satwa dan tim kereta punya bobot kendali, jurus khusus, serta drift-boost dan item lintasan yang bisa membalikkan posisi di tikungan terakhir.',
+      'Mainkan Story, Grand Prix, atau kejar rekor Time Trial memakai keyboard, gamepad konsol, atau tombol sentuh HP.',
     ],
     rulesOrFeatures: [
-      '8 pembalap satwa unik: 5 satwa tunggangan & 3 tim kereta tarik khas Indonesia.',
-      '5 lintasan 3D spektakuler: Bali, Gunung Bromo, Borobudur, Pantai Pink Komodo, & Raja Ampat.',
+      '8 pembalap satwa: 5 satwa tunggangan dan 3 tim kereta tarik khas Indonesia.',
+      '5 lintasan 3D: Bali, Gunung Bromo, Borobudur, Pantai Pink Komodo, dan Raja Ampat.',
       'Sistem Drift-Boost, Item Power-Up, Mode Story, Grand Prix, dan Time Trial dengan 4 tier medali.',
-      'Audio orkestra Nusantara dinamis, 60 FPS WebGL Three.js, plus dukungan Keyboard, Gamepad & HP.',
+      'Audio orkestra Nusantara, 60 FPS WebGL Three.js, serta dukungan Keyboard, Gamepad, dan HP.',
     ],
     genres: ['Balap', 'Arkade 3D', 'Aksi'],
     tags: ['3D', 'Three.js', 'Balap Satwa', 'Nusantara', 'Gamepad', 'HP & PC'],
@@ -1402,7 +1402,7 @@ export const GAMES: Game[] = [
     id: 'age-of-war-chronicles',
     slug: 'age-of-war-chronicles',
     title: 'Age of War: Chronicles — 3D Edition',
-    subtitle: 'Strategi Perang 3D WebGL2 Lintas 7 Zaman (Termasuk Cosmic Age VII!) + 4 Hero Commander & 1v1 PvP',
+    subtitle: 'Strategi perang 3D WebGL2 lintas 7 zaman sampai Cosmic Age VII, dengan 4 Hero Commander dan 1v1 PvP.',
     episodeCode: '3D STRATEGY • SENJU STUDIO',
     anthology: 'Koleksi Senju Studio',
     sessionSource: 'Senju Studio',
@@ -1420,55 +1420,55 @@ export const GAMES: Game[] = [
     screenshots: [
       {
         src: '/art/age-of-war-chronicles.jpg',
-        caption: 'Hero 3D V37 — Duel sinematik Paladin Colossus & Ksatria Berkuda di lembah Zaman Kastil dengan pencahayaan HDR ACES, sungai reflektif, dan akuaduk berkabut.',
+        caption: 'Hero 3D V37. Duel Paladin Colossus dan Ksatria Berkuda di lembah Zaman Kastil dengan pencahayaan HDR ACES, sungai reflektif, dan akuaduk berkabut.',
         badge: 'KEY ART 3D',
       },
       {
         src: '/screenshots/age-of-war-chronicles-1.jpg',
-        caption: 'Gameplay 3D Zaman Batu — Pimpin Alpha War-Rex & Dino Rider dengan Sinergi Pasukan aktif, jalan adaptif per era, dan HUD Forged-Bronze.',
+        caption: 'Gameplay 3D Zaman Batu. Pimpin Alpha War-Rex dan Dino Rider dengan Sinergi Pasukan aktif, jalan adaptif per era, dan HUD Forged-Bronze.',
         badge: 'STONE AGE 3D',
       },
       {
         src: '/screenshots/age-of-war-chronicles-2.jpg',
-        caption: 'Gameplay 3D Zaman Masa Depan — Bentrokan Titan Omega Super Soldier & Goliath Mech di dek maglev obsidian dengan Kuil Fresnel & Boss Bar!',
+        caption: 'Gameplay 3D Zaman Masa Depan. Bentrokan Titan Omega Super Soldier dan Goliath Mech di dek maglev obsidian bersama Kuil Fresnel dan Boss Bar.',
         badge: 'FUTURE AGE 3D',
       },
       {
         src: '/art/age-of-war-chronicles-s3.jpg',
-        caption: 'Zaman Rahasia VII: Cosmic Age — Bentrokan 5 Unit Astral, Hero Commander 3D beraura emas, & jurus Lubang Hitam Singularity Collapse di jalur Star-Glass!',
+        caption: 'Zaman Rahasia VII: Cosmic Age. Bentrokan 5 Unit Astral, Hero Commander 3D beraura emas, dan jurus Lubang Hitam Singularity Collapse di jalur Star-Glass.',
         badge: 'COSMIC AGE VII',
       },
     ],
-    taglineQuote: '“Berevolusi melampaui 7 zaman hingga Cosmic Age VII — pimpin 35 unit 3D animasi penuh & 4 Hero Commander legendaris untuk menguasai Global Ranks!”',
+    taglineQuote: '“Berevolusi lewat 7 zaman sampai Cosmic Age VII. Pimpin 35 unit 3D dan 4 Hero Commander menuju puncak Global Ranks.”',
     storySections: [
       {
-        heading: '35 Unit 3D Animasi 6-Clip & 7 Zaman Hidup (Termasuk Cosmic Age VII!)',
-        body: 'Mulai dari Zaman Batu (Penunggang Dino & Alpha War-Rex), Zaman Kastil, Renaisans, Industri, Modern, Masa Depan, hingga Zaman Rahasia VII: Cosmic Age (Astral Singularity) dengan Celestial Sovereign, benteng obsidian-emas, jalan Star-Glass, serta langit nebula berkilau HDR ACES.',
+        heading: '35 Unit 3D Animasi 6-Clip dan 7 Zaman (Sampai Cosmic Age VII)',
+        body: 'Mulai dari Zaman Batu (Penunggang Dino dan Alpha War-Rex), Zaman Kastil, Renaisans, Industri, Modern, Masa Depan, hingga Zaman Rahasia VII: Cosmic Age (Astral Singularity) dengan Celestial Sovereign, benteng obsidian-emas, jalan Star-Glass, dan langit nebula HDR ACES.',
       },
       {
-        heading: '4 Playable 3D Hero Commander, Sinergi Pasukan & 7 Jurus Spesial 3D',
-        body: 'Panggil 1 dari 4 Hero Commander 3D legendaris langsung ke medan tempur (Lord Bulwark, Marshal Tempest, Grand Aurelius, Archon Solarius) lengkap dengan aura pasukan aktif! Padukan Sinergi Pasukan, lepaskan 7 Jurus Spesial 3D hingga Lubang Hitam Singularity Collapse, dan inspeksi seluruh 35 unit di Barak 3D & Mode Foto 360°.',
+        heading: '4 Playable 3D Hero Commander, Sinergi Pasukan, dan 7 Jurus Spesial 3D',
+        body: 'Turunkan 1 dari 4 Hero Commander 3D langsung ke medan tempur (Lord Bulwark, Marshal Tempest, Grand Aurelius, Archon Solarius) bersama aura pasukannya. Susun Sinergi Pasukan, lepaskan 7 Jurus Spesial 3D hingga Lubang Hitam Singularity Collapse, lalu periksa seluruh 35 unit di Barak 3D dan Mode Foto 360°.',
       },
       {
-        heading: 'Campaign 3-Bintang, Endless Mutator, Global Ranks & 1v1 PvP Quick-Match',
-        body: 'Raih penguasaan 3-Bintang di 6 panggung Campaign, bertahan melawan 5 Mutator Gelombang Endless setiap 5 ronde, kejar puncak papan skor Global Ranks online, atau langsung bertanding 1v1 PvP Quick-Match real-time dengan indikator Ping langsung!',
+        heading: 'Campaign 3-Bintang, Endless Mutator, Global Ranks, dan 1v1 PvP Quick-Match',
+        body: 'Raih 3-Bintang di 6 panggung Campaign, tahan 5 Mutator Gelombang Endless setiap 5 ronde, kejar papan skor Global Ranks online, atau adu taktik lewat 1v1 PvP Quick-Match real-time dengan indikator Ping langsung.',
       },
     ],
     languages: ID_EN_LANG,
     accentColor: 'cyan',
     shortDescription:
-      'Edisi 3D WebGL2 Studio! Pimpin 35 unit 3D animasi 6-clip lintas 7 zaman (hingga Cosmic Age VII!) bersama 4 Playable 3D Hero Commander, 7 Jurus Spesial 3D, Sinergi Pasukan, Mode Foto 360°, Global Ranks & 1v1 PvP Quick-Match!',
+      'Strategi perang 3D WebGL2 lintas 7 zaman sampai Cosmic Age VII. Kerahkan 35 unit 3D animasi 6-clip, 4 Playable Hero Commander, 7 Jurus Spesial 3D, Mode Foto 360°, Global Ranks, dan 1v1 PvP Quick-Match.',
     fullDescription: [
-      'Age of War: Chronicles — 3D Studio Edition (V37 Cosmic Update) menghidupkan perang tarik-tambang lintas 7 zaman hingga Cosmic Age VII: Astral Singularity dengan 35 model unit 3D animasi 6-clip, 4 Playable 3D Hero Commander, pencahayaan HDR ACES Filmic, dan audio teater 7 era yang mulus di PC maupun HP.',
-      'Kelola emas dan XP secara taktis: panggil Hero Commander beraura aktif ke jalur pertempuran, bangun 4 slot menara turret benteng, aktifkan Sinergi Pasukan, lepaskan 7 Jurus Spesial 3D hingga Lubang Hitam Singularity Collapse, lalu abadikan momen perang lewat Mode Foto 360°.',
-      'Siap adu taktik melawan pemain lain? Masuk ke 1v1 PvP Quick-Match real-time atau Room Code dengan Live Ping, dan ukir namamu di papan peringkat Global Ranks!',
+      'Age of War: Chronicles — 3D Edition (V37 Cosmic Update) adalah perang tarik-tambang lintas 7 zaman hingga Cosmic Age VII: Astral Singularity, dengan 35 unit 3D animasi 6-clip, 4 Playable 3D Hero Commander, pencahayaan HDR ACES Filmic, dan audio 7 era untuk PC maupun HP.',
+      'Kelola emas dan XP di tiap fase: panggil Hero Commander ke jalur tempur, bangun 4 slot turret benteng, aktifkan Sinergi Pasukan, lepaskan 7 Jurus Spesial 3D sampai Lubang Hitam Singularity Collapse, lalu tangkap momen tempur lewat Mode Foto 360°.',
+      'Mau lawan pemain sungguhan? Masuk ke 1v1 PvP Quick-Match real-time atau Room Code dengan Live Ping, dan kejar posisi teratas di Global Ranks.',
     ],
     rulesOrFeatures: [
-      '7 Zaman Hidup termasuk Zaman Rahasia VII: Cosmic Age (Astral Singularity) — 35 unit 3D animasi 6-clip, benteng & turret Cosmic Obelisk, jalan Star-Glass, serta jurus Lubang Hitam 3D Singularity Collapse!',
-      '4 Playable 3D Hero Commander (Lord Bulwark, Marshal Tempest, Grand Aurelius, Archon Solarius) — panggil langsung ke medan tempur (tombol 👑 HERO / H) dengan aura taktis aktif!',
-      '1v1 PvP Quick-Match & Room Code Real-Time — cari lawan otomatis 1-klik, indikator Live Ping, pilih Commander, Quick Emotes, & Instant Rematch!',
-      'Barak 3D (35 Unit Codex) interaktif, Mode Foto 360° bebas-HUD, Sinergi Pasukan, 3-Star Campaign Mastery, 5 Endless Wave Mutators, & papan skor Global Ranks online.',
-      'Grafis Three.js WebGL2 HDR ACES + Bloom selektif, audio teater mastering konsol 7 era, kamera 2.5D/3D/Wide, dan optimal 60 FPS di HP & PC.',
+      '7 Zaman termasuk Zaman Rahasia VII: Cosmic Age (Astral Singularity), 35 unit 3D animasi 6-clip, benteng Cosmic Obelisk, jalan Star-Glass, dan jurus Lubang Hitam 3D Singularity Collapse.',
+      '4 Playable 3D Hero Commander (Lord Bulwark, Marshal Tempest, Grand Aurelius, Archon Solarius) yang bisa dipanggil langsung ke medan tempur (tombol HERO / H) dengan aura taktis.',
+      '1v1 PvP Quick-Match dan Room Code Real-Time: cari lawan otomatis 1-klik, Live Ping, pilihan Commander, Quick Emotes, dan Instant Rematch.',
+      'Barak 3D (35 Unit Codex), Mode Foto 360° tanpa HUD, Sinergi Pasukan, 3-Star Campaign Mastery, 5 Endless Wave Mutators, dan papan skor Global Ranks online.',
+      'Grafis Three.js WebGL2 HDR ACES dan Bloom selektif, audio 7 era, kamera 2.5D/3D/Wide, berjalan 60 FPS di HP dan PC.',
     ],
     genres: ['Strategi', 'Pertahanan Menara', 'Aksi'],
     tags: ['PvP 1v1 Online', '3D', 'Three.js', 'Tug-of-War', 'Evolusi Zaman', 'Tower Defense', 'HP & PC'],
@@ -1556,7 +1556,7 @@ export const GAMES: Game[] = [
     id: 'age-of-war-chronicles-2d',
     slug: 'age-of-war-chronicles-2d',
     title: 'Age of War: Chronicles — 2D HD',
-    subtitle: 'Edisi 2D Hand-Painted HD + Mode 1v1 Duel PvP Online Real-Time — Super Ringan di HP/PC',
+    subtitle: 'Edisi 2D lukisan tangan HD dengan 1v1 Duel PvP Online Real-Time. Ringan di HP dan PC tanpa WebGL.',
     episodeCode: '2D HD STRATEGY • SENJU STUDIO',
     anthology: 'Koleksi Senju Studio',
     sessionSource: 'Senju Studio',
@@ -1574,50 +1574,50 @@ export const GAMES: Game[] = [
     screenshots: [
       {
         src: '/art/age-of-war-chronicles-2d.jpg',
-        caption: 'Key Art 2D HD — Gaya ilustrasi lukisan tangan dari Zaman Batu & Kastil hingga Mech Masa Depan.',
+        caption: 'Key Art 2D HD. Ilustrasi lukisan tangan dari Zaman Batu dan Kastil sampai Mech Masa Depan.',
         badge: 'KEY ART',
       },
       {
         src: '/screenshots/age-of-war-chronicles-2d-1.jpg',
-        caption: 'Layar Utama 2D HD — Diorama pertempuran 2D live di latar belakang dengan pilihan Normal hingga Insane & Sandbox.',
+        caption: 'Layar Utama 2D HD. Diorama pertempuran 2D berjalan di latar belakang, dari tingkat Normal sampai Insane dan Sandbox.',
         badge: 'MENU LIVE',
       },
       {
         src: '/screenshots/age-of-war-chronicles-2d-2.jpg',
-        caption: 'Pertempuran 2D Hand-Painted — 106 sprite pasukan, benteng, turret, dan jurus spesial di Canvas2D super mulus.',
+        caption: 'Pertempuran 2D lukisan tangan. 106 sprite pasukan, benteng, turret, dan jurus spesial di Canvas2D.',
         badge: 'GAMEPLAY LIVE',
       },
     ],
-    taglineQuote: '“Klasik Age of War dalam lukisan tangan 2D HD — super ringan tanpa WebGL, tajam di semua HP & PC!”',
+    taglineQuote: '“Age of War dalam ilustrasi 2D lukisan tangan. Ringan tanpa WebGL, tajam di HP maupun PC.”',
     storySections: [
       {
-        heading: '106 Sprite & Latar 2D Hand-Painted HD',
-        body: 'Dirancang khusus dengan gaya ilustrasi 2D lukisan tangan penuh warna: mulai dari pasukan Zaman Batu, penunggang dinosaurus, ksatria kastil, meriam Renaisans, tank Industri & Modern, hingga Goliath Mech & Paladin Titan.',
+        heading: '106 Sprite dan Latar 2D Lukisan Tangan HD',
+        body: 'Digambar dengan gaya ilustrasi 2D lukisan tangan: mulai dari pasukan Zaman Batu, penunggang dinosaurus, ksatria kastil, meriam Renaisans, tank Industri dan Modern, sampai Goliath Mech serta Paladin Titan.',
       },
       {
-        heading: 'Canvas2D Ultra-Cepat Tanpa Beban WebGL',
-        body: 'Tetap membawa simulasi strategi penuh 6 zaman, 30 tipe unit, 24 menara turret, 6 jurus pamungkas, dan 4 mode kesulitan (Normal, Hard, Insane, Sandbox), namun berjalan sangat ringan dan dingin bahkan di HP spesifikasi hemat.',
+        heading: 'Canvas2D Ringan Tanpa Beban WebGL',
+        body: 'Tetap membawa strategi penuh 6 zaman, 30 tipe unit, 24 menara turret, 6 jurus pamungkas, dan 4 mode kesulitan (Normal, Hard, Insane, Sandbox), tapi berjalan ringan dan dingin di HP spesifikasi hemat.',
       },
       {
-        heading: 'Kontrol Taktis Lengkap di Sentuh & Keyboard',
-        body: 'Geser medan tempur langsung dengan jari atau tombol A/D, lompat cepat lewat minimap, percepat tempo perang, dan pantau ensiklopedia Era Codex kapan saja.',
+        heading: 'Kontrol Taktis di Sentuh dan Keyboard',
+        body: 'Geser medan tempur langsung dengan jari atau tombol A/D, lompat cepat lewat minimap, percepat tempo perang, dan cek ensiklopedia Era Codex kapan saja.',
       },
     ],
     languages: ID_EN_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Edisi 2D Hand-Painted HD dari Age of War: Chronicles! Nikmati 106 sprite ilustrasi lukisan tangan lintas 6 zaman di mesin Canvas2D super cepat—ramah HP & PC tanpa butuh WebGL.',
+      'Edisi 2D lukisan tangan HD dari Age of War: Chronicles. 106 sprite pasukan lintas 6 zaman di mesin Canvas2D yang ringan untuk HP dan PC tanpa WebGL, lengkap dengan 1v1 Duel PvP Online.',
     fullDescription: [
-      'Age of War: Chronicles — 2D Hand-Painted HD Edition menghadirkan seluruh kedalaman taktik perang 6 zaman dengan visual sprite 2D lukisan tangan yang tajam dan penuh karakter.',
-      'Karena menggunakan mesin Canvas2D khusus tanpa overhead 3D WebGL, game ini memuat seketika dan menjaga framerate stabil tinggi saat puluhan unit, proyektil, turret, dan hujan meteor memenuhi layar.',
-      'Ingin mencoba versi 3D sinematik dengan efek pencahayaan PBR & kamera bebas? Mainkan juga Age of War: Chronicles — 3D Edition di WarungIndie!',
+      'Age of War: Chronicles — 2D HD membawa seluruh strategi perang 6 zaman dalam 106 sprite ilustrasi lukisan tangan.',
+      'Tanpa beban WebGL 3D, mesin Canvas2D memuat cepat dan menjaga framerate tetap stabil ketika puluhan unit, proyektil, turret, dan hujan meteor memenuhi layar.',
+      'Mau versi 3D dengan pencahayaan PBR dan kamera bebas? Coba juga Age of War: Chronicles — 3D Edition di WarungIndie.',
     ],
     rulesOrFeatures: [
-      'BARU: Mode 1v1 Duel PvP Online Real-Time — buat Room Code 4 huruf (Standard / Blitz 1.5×), kirim 1-klik Invite Link (?join=), Mirrored View Player 2, Quick Emote, & Rematch!',
-      '106+ aset ilustrasi 2D Hand-Painted HD termasuk frame animasi serangan unit baru, benteng era, turret, dan jurus spesial.',
-      'Mesin Canvas2D ultra-ringan: tanpa syarat WebGL, lancar di HP kentang, tablet, maupun laptop.',
+      'Mode 1v1 Duel PvP Online Real-Time: buat Room Code 4 huruf (Standard atau Blitz 1.5×), kirim 1-klik Invite Link (?join=), Mirrored View Player 2, Quick Emote, dan Rematch.',
+      '106+ aset ilustrasi 2D HD termasuk frame animasi serangan unit, benteng era, turret, dan jurus spesial.',
+      'Mesin Canvas2D ringan tanpa syarat WebGL, lancar di HP spesifikasi hemat, tablet, maupun laptop.',
       'Simulasi taktik lengkap: 6 zaman evolusi, 4 slot turret markas, upgrade Armory, dan Era Codex.',
-      '4 tingkat kesulitan (Normal, Hard, Insane, Sandbox 3x Gold & XP) + minimap interaktif.',
+      '4 tingkat kesulitan (Normal, Hard, Insane, Sandbox 3x Gold dan XP) plus minimap interaktif.',
     ],
     genres: ['Strategi', 'Pertahanan Menara', 'Aksi'],
     tags: ['PvP 1v1 Online', '2D HD', 'Hand-Painted', 'Tug-of-War', 'Evolusi Zaman', 'Tower Defense', 'HP & PC'],
@@ -2660,7 +2660,7 @@ export const GAMES: Game[] = [
     storySections: [
       {
         heading: 'Permainan yang Tak Pernah Diselesaikan',
-        body: 'Dua dekade silam, tujuh anak kampung bermain petak umpet menjelang magrib di sekitar pohon beringin. Kamu mendapat giliran berjaga, namun rasa takut membuatmu lari pulang tanpa pernah meneriakkan “sudah”. Malam ini, kamu kembali ke kampung yang telah lama ditinggalkan penduduknya—dan ketujuh anak itu masih menunggu ditemukan.',
+        body: 'Dua dekade silam, tujuh anak kampung bermain petak umpet menjelang magrib di sekitar pohon beringin. Kamu mendapat giliran berjaga, namun rasa takut membuatmu lari pulang tanpa pernah meneriakkan “sudah”. Malam ini, kamu kembali ke kampung yang telah lama ditinggalkan penduduknya. Ketujuh anak itu masih menunggu ditemukan.',
       },
       {
         heading: 'Dua Pemburu dengan Aturan Bertolak Belakang',
@@ -2668,7 +2668,7 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'Pejamkan Mata, Dengar Tawa Mereka',
-        body: 'Tahan Spasi untuk memejamkan mata dan mendengarkan arah tawa anak-anak lewat audio spasial HRTF 3D—namun waspada, jangan pernah biarkan hitungan mencapai sepuluh. Gunakan cermin (Q) untuk mengintip ke belakang dan nyalakan pelita sebagai titik simpan.',
+        body: 'Tahan Spasi untuk memejamkan mata dan mendengarkan arah tawa anak-anak lewat audio spasial HRTF 3D, tapi jangan pernah biarkan hitungan mencapai sepuluh. Gunakan cermin (Q) untuk mengintip ke belakang dan nyalakan pelita sebagai titik simpan.',
       },
     ],
     contentWarning:
@@ -2684,7 +2684,7 @@ export const GAMES: Game[] = [
     rulesOrFeatures: [
       'Temukan 7 benda milik 7 anak di seluruh kampung lalu selesaikan hitungan di pohon beringin.',
       'JERAMI hanya bergerak saat TIDAK kamu lihat; EMAK hanya bergerak saat KAMU lihat.',
-      'Tahan SPASI untuk memejamkan mata dan melacak arah tawa mereka—jangan sampai hitungan ke-10!',
+      'Tahan SPASI untuk memejamkan mata dan melacak arah tawa mereka. Jangan sampai hitungan ke-10.',
       'Dapatkan cermin (tahan Q untuk melihat ke belakang) dan baca Catatan Aturan & Peta (J).',
     ],
     genres: ['Horor', 'First-Person', 'Eksplorasi', 'Survival'],
@@ -2808,15 +2808,15 @@ export const GAMES: Game[] = [
     storySections: [
       {
         heading: 'Terowongan Karanglayung, 1948',
-        body: 'Sebuah terowongan kereta kolonial ditutup rapat pada tahun 1948 setelah sebuah rangkaian berisi 43 penumpang berhenti di tengah jalur. Anehnya, setiap kali diukur ulang, panjang terowongan ini selalu bertambah. Regu pertama yang melihat keluar jendela turun dari lori dan berjalan masuk ke kegelapan—sejak itu, seluruh jendela lori L-7 dilas mati dengan pelat baja.',
+        body: 'Sebuah terowongan kereta kolonial ditutup rapat pada tahun 1948 setelah rangkaian berisi 43 penumpang berhenti di tengah jalur. Anehnya, tiap kali diukur ulang, panjang terowongan ini selalu bertambah. Regu pertama yang melihat keluar jendela turun dari lori dan berjalan masuk ke kegelapan. Sejak itu, seluruh jendela lori L-7 dilas mati dengan pelat baja.',
       },
       {
         heading: 'Navigasi Buta dengan Sonar Palu & Kertas Karbon',
-        body: 'Kamu tidak bisa melihat keluar. Satu-satunya matamu adalah palu baja (R) yang memukul dinding lori untuk membaca pantulan sonar: KERAS (dinding/besi), LUNAK (sesuatu yang hidup), atau KOSONG (jurang tak berdasar). Apa pun yang merayap atau menempel di dinding luar akan meninggalkan jejak jari dan wajah pada lembaran kertas karbon di dalam kabin.',
+        body: 'Kamu tidak bisa melihat keluar. Satu-satunya matamu adalah palu baja (R) yang memukul dinding lori untuk membaca pantulan sonar: KERAS (dinding/besi), LUNAK (sesuatu yang hidup), atau KOSONG (jurang tak berdasar). Apa pun yang merayap atau menempel di dinding luar meninggalkan jejak jari dan wajah pada lembaran kertas karbon di dalam kabin.',
       },
       {
         heading: 'Sandi Telepon, Ketukan Ganjil-Genap & Yang Panjang',
-        body: 'Petugas Pos Mulut (Pak Wira) selalu membuka percakapan telepon dengan sandi malam ini—jika penelepon menyebut sandi yang salah, jangan pernah ikuti arahannya. Balas ketukan ganjil sama banyak dengan palu, abaikan ketukan genap, tutup katup pipa udara yang bocor, dan matikan lampu (F) serta mesin saat "Yang Panjang" merayap di atas atap lori.',
+        body: 'Petugas Pos Mulut (Pak Wira) selalu membuka percakapan telepon dengan sandi malam ini. Jika penelepon menyebut sandi yang salah, jangan ikuti arahannya. Balas ketukan ganjil sama banyak dengan palu, abaikan ketukan genap, tutup katup pipa udara yang bocor, dan matikan lampu (F) serta mesin saat "Yang Panjang" merayap di atas atap lori.',
       },
     ],
     contentWarning:
@@ -2826,14 +2826,14 @@ export const GAMES: Game[] = [
     shortDescription:
       'Terjebak di dalam lori baja tanpa jendela di Terowongan Karanglayung (1948). Navigasi memakai sonar gema palu, sandi telepon, pompa udara, dan bertahan dari Yang Panjang.',
     fullDescription: [
-      'Terinspirasi ketegangan klaustrofobik Iron Lung namun berakar pada misteri rel kereta tua Nusantara, Langsir menempatkanmu di kabin sempit 3D interaktif penuh tuas mekanik.',
-      'Dilengkapi 4 akhir cerita berbeda (Rangkaian Lengkap, Sampai di Nol, Gema Kosong, dan Peti Besi) berdasarkan keputusanmu di kilometer terakhir.',
+      'Langsir menempatkanmu di dalam kabin besi sempit 3D penuh tuas mekanik, menyusuri terowongan kereta tua tanpa sepotong pun jendela yang terbuka.',
+      'Ada 4 akhir cerita berbeda (Rangkaian Lengkap, Sampai di Nol, Gema Kosong, dan Peti Besi) bergantung pada keputusanmu di kilometer terakhir.',
     ],
     rulesOrFeatures: [
       'Rekam 6 patok di sepanjang Terowongan Karanglayung lalu kembali dengan selamat (4 Ending).',
       'Pukul palu (R) untuk membaca gema: Keras = dinding, Lunak = entitas, Kosong = jurang/pintu keluar.',
-      'Ketukan ganjil balas sama banyak dengan palu; ketukan genap JANGAN dibalas.',
-      'Verifikasi sandi telepon Pak Wira sebelum mengikuti instruksi wesel rel 0.640!',
+      'Ketukan ganjil balas sama banyak dengan palu; ketukan genap jangan dibalas.',
+      'Verifikasi sandi telepon Pak Wira sebelum mengikuti instruksi wesel rel 0.640.',
     ],
     genres: ['Horor', 'First-Person', 'Simulasi', 'Survival'],
     tags: ['Main di Web', '3D First-Person', 'Iron Lung-like', '4 Ending', 'Games Horror'],
@@ -2960,7 +2960,7 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'Anomali yang Menetap vs Penampakan Sekilas',
-        body: 'Setiap malam berikutnya, periksa apakah ada yang berubah. Jika semua wajar, keluarlah lewat pintu dapur di ujung lorong. Jika ada kejanggalan, segera berbalik ke pintu depan! Hati-hati: sosok yang muncul lalu menghilang BUKAN kejanggalan—yang dihitung hanya perubahan yang menetap saat kamu lihat kembali.',
+        body: 'Setiap malam berikutnya, periksa apakah ada yang berubah. Jika semua wajar, keluarlah lewat pintu dapur di ujung lorong. Jika ada kejanggalan, segera berbalik ke pintu depan. Hati-hati: sosok yang muncul lalu menghilang bukan kejanggalan. Yang dihitung hanya perubahan yang menetap saat kamu lihat kembali.',
       },
       {
         heading: 'Rumah yang Mengingat Kesalahanmu',
@@ -2974,7 +2974,7 @@ export const GAMES: Game[] = [
     shortDescription:
       'Hafalkan rumah peninggalan nenek pada malam pertama, bedakan kejanggalan sejati dari halusinasi, patuhi kertas pamali, dan bertahan sampai Malam Ketujuh.',
     fullDescription: [
-      'Malam Ketujuh memadukan formula deteksi anomali 3D dengan atmosfer rumah tradisional Indonesia, lengkap dengan tiga tingkat kesulitan (Santai, Biasa, Kelam) dan katalog Catatan Kejanggalan.',
+      'Malam Ketujuh adalah horor deteksi anomali 3D di rumah kayu tua Indonesia, lengkap dengan tiga tingkat kesulitan (Santai, Biasa, Kelam) dan katalog Catatan Kejanggalan.',
     ],
     rulesOrFeatures: [
       'Hafalkan kondisi normal rumah Nenek pada Malam 1.',
@@ -3103,15 +3103,15 @@ export const GAMES: Game[] = [
     storySections: [
       {
         heading: 'Penjaga Portal Kampung',
-        body: 'Setiap malam, portal bambu di pintu masuk kampung harus dijaga. Warga yang pulang lembur akan berhenti dan meminta dibukakan jalan. Tugasmu memeriksa identitas mereka lewat 5 pilihan interogasi (1–5) dan mencocokkan wajah, nomor rumah, serta pekerjaan mereka di dalam BUKU WARGA (B).',
+        body: 'Setiap malam, portal bambu di pintu masuk kampung harus dijaga. Warga yang pulang lembur akan berhenti dan meminta dibukakan jalan. Tugasmu memeriksa identitas mereka lewat 5 pilihan interogasi (1–5) dan mencocokkan wajah, nomor rumah, serta pekerjaan mereka di BUKU WARGA (B).',
       },
       {
         heading: 'Satu Kesalahan, Satu Rumah Padam',
-        body: 'Di dalam Buku Warga, sebagian foto sudah dicoret merah—mereka sudah meninggal dunia. Jika kamu membiarkan penyamar masuk, satu rumah warga akan padam malam itu. Lima rumah padam, kampung habis. Dan ingat: saat membuka Buku Warga, waktu malam tetap terus berjalan!',
+        body: 'Di dalam Buku Warga, sebagian foto sudah dicoret merah karena pemiliknya telah meninggal dunia. Jika kamu membiarkan penyamar masuk, satu rumah warga akan padam malam itu. Lima rumah padam, kampung habis. Ingat, saat kamu membuka Buku Warga, waktu malam tetap berjalan.',
       },
       {
         heading: 'Jaga Petromaks & Waspadai Kebun Bambu',
-        body: 'Bukan hanya yang berdiri di depan portal yang berbahaya. Sesuatu mendekat pelan dari kebun bambu, kuburan di belakang, atau merayap di atas atap pos setiap kali kamu lengah. Dengarkan arah suaranya, sorot dengan senter (F) sampai mundur, dan jangan lupa memompa lampu petromaks (tahan E) sebelum pos menjadi gelap gulita.',
+        body: 'Ancaman tidak cuma berdiri di depan portal. Sesuatu mendekat pelan dari kebun bambu, kuburan di belakang, atau merayap di atas atap pos tiap kali kamu lengah. Dengarkan arah suaranya, sorot dengan senter (F) sampai mundur, dan pompa lampu petromaks (tahan E) sebelum pos gelap gulita.',
       },
     ],
     contentWarning:
@@ -3119,16 +3119,16 @@ export const GAMES: Game[] = [
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Jaga portal kampung 3D di malam hari! Verifikasi setiap warga lewat Buku Warga (waspadai nama yang sudah dicoret!), pompa lampu petromaks, dan halau sosok dari kebun bambu.',
+      'Jaga portal kampung 3D di malam hari. Verifikasi tiap warga lewat Buku Warga (waspadai nama yang sudah dicoret), pompa lampu petromaks, dan halau sosok dari kebun bambu.',
     fullDescription: [
-      'Pos Ronda memadukan ketegangan verifikasi identitas bergaya Papers, Please / That’s Not My Neighbor dengan horor 3D first-person khas ronda malam Indonesia.',
-      'Dilengkapi potret warga prosedural di Buku Warga, sistem dialog cepat 1–5, lampu petromaks yang harus dipompa, kentongan, serta ancaman 360° dari kebun bambu dan kuburan belakang.',
+      'Di Pos Ronda, kamu memeriksa wajah dan data setiap warga yang pulang larut di depan portal bambu, sambil mengawasi sisi gelap di sekitar pos jaga.',
+      'Dilengkapi potret warga prosedural di Buku Warga, dialog cepat 1–5, lampu petromaks yang harus dipompa, kentongan, serta ancaman dari arah kebun bambu dan kuburan belakang.',
     ],
     rulesOrFeatures: [
-      'Cocokkan setiap pengunjung portal dengan BUKU WARGA (B)—bukakan yang hidup, usir yang bukan!',
+      'Cocokkan setiap pengunjung portal dengan BUKU WARGA (B). Bukakan yang hidup, usir yang bukan.',
       'Gunakan tombol 1–5 untuk bertanya (nama/rumah, pekerjaan, tatap senter) lalu Buka Portal atau Suruh Pergi.',
       'Tahan E untuk memompa lampu petromaks sebelum padam; tekan E untuk memukul kentongan.',
-      'Dengarkan arah suara dari kebun bambu/kuburan lalu sorot dengan senter (F) hingga mundur.',
+      'Dengarkan arah suara dari kebun bambu atau kuburan, lalu sorot dengan senter (F) hingga mundur.',
     ],
     genres: ['Horor', 'First-Person', 'Strategi', 'Simulasi'],
     tags: ['Main di Web', '3D First-Person', 'Verifikasi Warga', 'Horor Lokal', 'Games Horror'],
@@ -3247,19 +3247,19 @@ export const GAMES: Game[] = [
       },
     ],
     taglineQuote:
-      '“Penonton di balik kelir tidak pulang sebelum lakon selesai. Jangan sampai minyak blencong padam—dan jangan ikuti wayang yang tidak ada di kotakmu.”',
+      '“Penonton di balik kelir tidak pulang sebelum lakon selesai. Jangan sampai minyak blencong habis, dan jangan ikuti wayang yang tidak ada di kotakmu.”',
     storySections: [
       {
         heading: 'Pentas Semalam Suntuk Tanpa Penonton yang Bernapas',
-        body: 'Kamu mewarisi kotak wayang kulit tua milik eyangmu dengan satu pantangan: lakon terakhir tidak boleh diputus di tengah malam. Di balik kain kelir putih yang disinari lampu blencong, puluhan bayangan duduk diam—bukan warga desa, melainkan mereka yang datang menagih janji pentas.',
+        body: 'Kamu mewarisi kotak wayang kulit tua milik eyangmu dengan satu pantangan: lakon terakhir tidak boleh diputus di tengah malam. Di balik kain kelir putih yang disinari lampu blencong, puluhan bayangan duduk diam. Mereka bukan warga desa, melainkan yang datang menagih janji pentas.',
       },
       {
         heading: 'Ritme 8 Ketukan Saron & Pukulan Cempala',
-        body: 'Setiap babak memadukan ketepatan ritme gamelan dengan teror psikologis. Ikuti pola 8 ketukan saron menggunakan tombol panah, hantam kotak wayang dengan Spasi (dhog) pada aksen keras, dan isi ulang minyak blencong (E) sebelum nyala lampu melemah dan membiarkan bayangan melompati kelir.',
+        body: 'Ikuti pola 8 ketukan saron menggunakan tombol panah, hantam kotak wayang dengan Spasi (dhog) pada aksen keras, dan isi ulang minyak blencong (E) sebelum nyala lampu melemah dan bayangan di balik kelir mulai melangkah keluar.',
       },
       {
         heading: 'Pilih Wayang, Tentukan Akhir Lakon',
-        body: 'Di sela jeda kayon, kamu harus memilih tokoh wayang (tombol 1–4) untuk menjawab tuntutan dari balik kain. Salah memilih bukan hanya mengubah jalur cerita, melainkan memanggil bayangan asing yang bergerak sendiri di luar kendali tanganmu.',
+        body: 'Di sela jeda kayon, kamu harus memilih tokoh wayang (tombol 1–4) untuk menjawab tuntutan dari balik kain. Salah memilih mengubah arah cerita dan memanggil bayangan asing yang bergerak sendiri di luar kendali tanganmu.',
       },
     ],
     contentWarning:
@@ -3269,8 +3269,8 @@ export const GAMES: Game[] = [
     shortDescription:
       'Horor ritme wayang kulit berlatar pentas malam Jawa. Jaga ketukan 8-beat saron, pukul cempala, isi minyak blencong, dan tuntaskan lakon sebelum bayangan di kelir menoleh balik.',
     fullDescription: [
-      'Dalang Terakhir menghadirkan perpaduan unik antara game ritme gamelan 8-ketuk dan folk-horror Nusantara dalam rasio sinematik 2.4:1 yang memukau.',
-      'Dilengkapi narasi suluk puitis, pilihan tokoh wayang yang memengaruhi akhir lakon, serta sistem minyak blencong yang memaksa fokusmu tetap tajam sepanjang malam.',
+      'Dalang Terakhir adalah horor ritme gamelan 8 ketukan dalam rasio layar 2.4:1. Kamu mendalang semalam suntuk sambil mengawasi bayangan penonton di balik kelir.',
+      'Dilengkapi narasi suluk, pilihan tokoh wayang yang mengubah akhir lakon, serta minyak blencong yang terus menyusut sepanjang malam.',
     ],
     rulesOrFeatures: [
       'Ikuti pola 8-beat saron dengan tombol Panah dan pukul dhog (Spasi) tepat pada ketukan aksen.',
@@ -3371,15 +3371,15 @@ export const GAMES: Game[] = [
       },
     ],
     taglineQuote:
-      '“Mata telanjang hanya melihat lorong kosong. Angkat lensa kamera antik—dan lihat siapa yang berdiri satu langkah di depanmu.”',
+      '“Mata telanjang hanya melihat lorong kosong. Angkat lensa kamera antik, dan lihat siapa yang berdiri satu langkah di depanmu.”',
     storySections: [
       {
         heading: 'Studio Foto Kolonial yang Ditutup Paksa',
-        body: 'Sebuah studio potret tua menyimpan lima gulungan klise film negatif yang dipercaya mengikat arwah para pelanggan terakhirnya. Untuk memutus kutukan, kamu harus masuk ke dalam gedung gelap itu, menemukan kelima klise, dan memotret kebenaran yang tersembunyi di setiap ruangan.',
+        body: 'Sebuah studio potret tua menyimpan lima gulungan klise film negatif yang dipercaya mengikat arwah para pelanggan terakhirnya. Untuk memutus kutukan, kamu masuk ke gedung gelap itu, mencari kelima klise, dan memotret apa yang tersembunyi di setiap ruangan.',
       },
       {
         heading: 'Lensa Bidik Fatal-Frame & Momen Kritis',
-        body: 'Sosok penghuni studio hampir tak terlihat oleh mata biasa. Tahan Klik Kanan atau Q untuk mengangkat kamera ke mata: jarum pengukur resonansi akan bergetar keras saat arwah mendekat. Tunggu lingkaran fokus menyala tepat di wajahnya lalu tekan Klik Kiri atau Spasi untuk melepaskan kilat lampu blitz!',
+        body: 'Sosok penghuni studio hampir tak terlihat oleh mata biasa. Tahan Klik Kanan atau Q untuk mengangkat kamera ke mata: jarum pengukur resonansi akan bergetar keras saat arwah mendekat. Tunggu lingkaran fokus menyala tepat di wajahnya lalu tekan Klik Kiri atau Spasi untuk melepaskan kilat lampu blitz.',
       },
       {
         heading: 'Hemat Gulungan Film di Kamar Gelap',
@@ -3391,10 +3391,10 @@ export const GAMES: Game[] = [
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Horor 3D First-Person bergaya Fatal Frame di studio foto kolonial Indonesia. Kumpulkan 5 klise film dan usir arwah menggunakan jendela bidik kamera antik.',
+      'Horor 3D First-Person di studio foto kolonial Indonesia. Kumpulkan 5 klise film dan usir arwah menggunakan jendela bidik kamera antik.',
     fullDescription: [
-      'Foto Arwah membawa mekanik kamera pengusir arwah ke dalam engine 3D Web instan yang ringan. Pemain harus menyeimbangkan eksplorasi ruangan gelap dengan ketegangan menatap langsung arwah melalui lensa viewfinder.',
-      'Semakin dekat arwah saat kamu menjepret, semakin besar dampak kilatan perak nitrat untuk memaksanya mundur.',
+      'Di Foto Arwah, kamera antik adalah satu-satunya cara melihat dan menahan sosok di dalam studio gelap. Kamu harus menelusuri kamar gelap sambil menatap langsung ke arah ancaman lewat viewfinder.',
+      'Semakin dekat arwah saat kamu menjepret, semakin kuat kilatan perak nitrat untuk memaksanya mundur.',
     ],
     rulesOrFeatures: [
       'Temukan 5 klise film negatif yang tersebar di dalam studio foto terbengkalai.',
@@ -3498,7 +3498,7 @@ export const GAMES: Game[] = [
     storySections: [
       {
         heading: 'Pesan Tengah Malam di Grup "Keluarga Suryanata"',
-        body: 'Hujan deras mengguyur rumah tepat pada malam keempat puluh wafatnya Ibu. Grup chat keluarga yang biasanya sepi tiba-tiba ramai oleh kepanikan kakak dan adikmu—nomor ponsel Ibu yang sudah dikubur bersama jasadnya kembali online dan mengirim pesan satu per satu.',
+        body: 'Hujan deras mengguyur rumah tepat pada malam keempat puluh wafatnya Ibu. Grup chat keluarga yang biasanya sepi tiba-tiba ramai oleh kepanikan kakak dan adikmu. Nomor ponsel Ibu yang sudah dikubur bersama jasadnya kembali online dan mengirim pesan satu per satu.',
       },
       {
         heading: 'Grup Chat, Kontak, Peta Lokasi & Kamera Pintu',
@@ -3516,14 +3516,14 @@ export const GAMES: Game[] = [
     shortDescription:
       'Horor found-phone Indonesia tentang grup chat "Keluarga Suryanata" pada malam ke-40 kepergian Ibu. Pantau chat, peta lokasi, kamera pintu, dan matikan layar HP saat ia tiba.',
     fullDescription: [
-      'Masih Mengetik dirancang khusus dalam rasio layar ponsel portrait sehingga sangat nyaman dimainkan di HP maupun dalam mode bingkai HP di Web Arcade desktop.',
-      'Setiap pilihan balasan chat, siapa yang kamu telepon, dan kapan kamu mematikan layar atau membuka pintu akan mengarahkan cerita menuju beberapa ending yang mengguncang.',
+      'Masih Mengetik dirancang dalam rasio layar ponsel portrait sehingga nyaman dimainkan di HP maupun dalam bingkai ponsel di desktop.',
+      'Balasan chat yang kamu pilih, siapa yang kamu hubungi, serta kapan kamu mematikan layar atau membuka pintu akan mengarahkan malam ini ke beberapa akhir cerita berbeda.',
     ],
     rulesOrFeatures: [
-      'Baca dan balas pesan di Grup Keluarga Suryanata—hati-hati dengan siapa yang benar-benar mengetik.',
+      'Baca dan balas pesan di Grup Keluarga Suryanata. Perhatikan baik-baik siapa yang sebenarnya mengetik.',
       'Pindah tab antara Grup Chat, Kontak/Telepon, Peta GPS, dan Kamera Pintu rumah.',
-      'Pantau baterai HP dan nyalakan lampu/kunci pintu pada saat genting.',
-      'Tekan tombol Power untuk mematikan layar saat sesuatu mengintip ke dalam kamar!',
+      'Pantau baterai HP dan nyalakan lampu atau kunci pintu pada saat genting.',
+      'Tekan tombol Power untuk mematikan layar saat sesuatu mengintip ke dalam kamar.',
     ],
     genres: ['Horor', 'Misteri', 'Psikologis', 'Simulasi'],
     tags: ['Main di Web', 'Mobile Optimized', 'Found Phone', 'Chat Horor', 'Games Horror'],
@@ -3626,7 +3626,7 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'AI Mandor Adaptif yang Belajar dari Kebiasaanmu',
-        body: 'Terinspirasi ketegangan Alien: Isolation, sang Mandor tidak berjalan di jalur statis. Ia bereaksi terhadap suara langkah, sorotan senter, dan secara aktif mengingat tempat persembunyian favoritmu—jika kamu terlalu sering masuk loker yang sama, ia akan langsung merobek pintunya.',
+        body: 'Sang Mandor tidak berjalan di jalur statis. Ia bereaksi terhadap suara langkah, sorotan senter, dan mencatat tempat persembunyian yang sering kamu pakai. Jika kamu terlalu sering masuk loker yang sama, ia langsung menarik pintunya.',
       },
       {
         heading: 'Jongkok, Lempar Baut & Tahan Napas di Balik Celah',
@@ -3640,14 +3640,14 @@ export const GAMES: Game[] = [
     shortDescription:
       'Stealth horor 3D First-Person di pabrik gula terbengkalai 1997. Hadapi AI Mandor adaptif yang belajar memeriksa tempat persembunyian favoritmu.',
     fullDescription: [
-      'Musim Giling membawa genre stealth-survival 3D ala Alien: Isolation & Outlast ke latar pabrik gula Nusantara dengan ukuran file super ringan langsung di browser.',
-      'Dilengkapi indikator keterlihatan, tingkat kebisingan, stamina napas, peta pabrik (J), serta distraksi lempar baut yang membuat setiap pelarian terasa menegangkan.',
+      'Musim Giling adalah stealth-survival 3D di pabrik gula terbengkalai yang langsung berjalan di browser dengan ukuran file di bawah 190 KB.',
+      'Ada meter keterlihatan, kebisingan, stamina napas, peta pabrik (J), dan baut besi untuk mengalihkan arah patroli Mandor.',
     ],
     rulesOrFeatures: [
       'Hindari Mandor dengan berjongkok (C), mematikan senter (F), dan memanfaatkan uap mesin.',
       'Sembunyi di dalam loker atau kolong (E) lalu tahan SPASI untuk menahan napas saat ia lewat.',
       'Lempar baut besi (G) untuk mengalihkan perhatian Mandor ke arah berlawanan.',
-      'Jangan pakai persembunyian yang sama berulang kali—Mandor belajar dan mengingat polamu!',
+      'Jangan pakai persembunyian yang sama berulang kali. Mandor mengingat polamu.',
     ],
     genres: ['Horor', 'First-Person', 'Stealth', 'Survival'],
     tags: ['Main di Web', '3D First-Person', 'Stealth AI', 'Pabrik Gula', 'Games Horror'],
@@ -3750,7 +3750,7 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'Bandingkan Arsip Foto, Laporkan Anomali & Jaga Panel Sekring',
-        body: 'Gunakan tombol 1–8 untuk berganti kamera, tekan R untuk mencocokkan rekaman live dengan foto arsip ruangan normal, lalu tekan L untuk melaporkan jenis anomali. Jangan biarkan beban listrik anjlok—menolehlah ke panel sekring (A/D) untuk mereset pemutus daya sebelum seluruh ruang pantau gelap gulita.',
+        body: 'Gunakan tombol 1–8 untuk berganti kamera, tekan R untuk mencocokkan rekaman live dengan foto arsip ruangan normal, lalu tekan L untuk melaporkan jenis anomali. Jangan biarkan beban listrik anjlok. Menolehlah ke panel sekring (A/D) untuk mereset pemutus daya sebelum seluruh ruang pantau gelap gulita.',
       },
       {
         heading: 'Telepon Meja, Buku Jaga & Pintu di Belakangmu',
@@ -3764,8 +3764,8 @@ export const GAMES: Game[] = [
     shortDescription:
       'Horor observasi 8-kamera CCTV & manajemen sekring selama 4 malam di rumah sakit terbengkalai. Bandingkan foto arsip, laporkan anomali, dan jaga pintu ruang pantau.',
     fullDescription: [
-      'Ruang Pantau menggabungkan observasi anomali bergaya I’m on Observation Duty dengan manajemen ruangan & sekring listrik ala FNAF dalam balutan suasana rumah sakit tua Indonesia.',
-      'Dilengkapi 8 feed CCTV dinamis, foto pembanding arsip, buku jaga lengkap, dan 4 malam dengan eskalasi ancaman yang terus berubah.',
+      'Ruang Pantau menuntutmu mengawasi 8 kamera CCTV rumah sakit tua sekaligus menjaga sekring listrik dan dua pintu ruang sekuriti selama 4 malam.',
+      'Tiap ruangan punya foto pembanding arsip dan catatan buku jaga, dengan pola anomali yang berubah makin rapat menjelang malam keempat.',
     ],
     rulesOrFeatures: [
       'Awasi 8 kamera CCTV rumah sakit (1–8) selama 4 malam berturut-turut.',
@@ -3866,19 +3866,19 @@ export const GAMES: Game[] = [
       },
     ],
     taglineQuote:
-      '“Di dasar sumur, cahaya menjaga kewarasanmu—tapi kegelapan adalah satu-satunya tempat berlindung dari apa yang berenang di bawah.”',
+      '“Di dasar sumur, cahaya menjaga kewarasanmu. Tapi gelap adalah satu-satunya tempat berlindung dari apa yang berenang di bawah.”',
     storySections: [
       {
         heading: 'Warisan Tali & Buku Catatan Bapak',
-        body: 'Bapakmu menghilang setelah bertahun-tahun menggali dan memetakan lorong bawah tanah di dasar sumur tua belakang rumah. Berbekal lentera minyak tanah, seutas tali tambang, dan buku catatan Bapak (J), kamu memutuskan turun menyusuri dinding batu licin untuk mencari tahu apa yang sebenarnya terkubur di bawah sana.',
+        body: 'Bapakmu menghilang setelah bertahun-tahun menggali dan memetakan lorong bawah tanah di dasar sumur tua belakang rumah. Berbekal lentera minyak tanah, seutas tali tambang, dan buku catatan Bapak (J), kamu turun menyusuri dinding batu licin untuk mencari tahu apa yang terkubur di bawah sana.',
       },
       {
         heading: 'Dilema Abadi: Cahaya vs Kegelapan',
-        body: 'Terinspirasi ketegangan psikologis Amnesia: The Dark Descent, kamu terus dihadapkan pada dilema mematikan. Membiarkan lentera (F) padam terlalu lama akan menggerogoti kewarasan dan memicu halusinasi pekat—namun menyalakan cahaya di saat penghuni air melintas justru menuntunnya langsung ke posisimu.',
+        body: 'Membiarkan lentera (F) padam terlalu lama akan menggerogoti kewarasan dan memicu halusinasi pekat. Sebaliknya, menyalakan cahaya saat penghuni air melintas justru menuntunnya langsung ke posisimu.',
       },
       {
         heading: 'Pegang Tali, Nyalakan Obor Dinding & Jaga Pijakan',
-        body: 'Gunakan Q untuk berpegangan pada tali tambang saat menuruni atau memanjat dinding vertikal, nyalakan obor dinding (E) sebagai titik aman kewarasan di lorong tergenang, dan dengarkan riak air melalui audio spasial untuk memprediksi pergerakan makhluk di dasar sumur.',
+        body: 'Gunakan Q untuk berpegangan pada tali tambang saat menuruni atau memanjat dinding vertikal, nyalakan obor dinding (E) sebagai titik aman kewarasan di lorong tergenang, dan dengarkan riak air melalui audio spasial untuk menebak arah makhluk di dasar sumur.',
       },
     ],
     contentWarning:
@@ -3888,14 +3888,14 @@ export const GAMES: Game[] = [
     shortDescription:
       'Horor 3D First-Person menuruni sumur tua & gua bawah tanah. Seimbangkan nyala lentera demi kewarasan melawan kebutuhan bersembunyi dalam gelap dari penghuni air.',
     fullDescription: [
-      'Sumur Tua menghadirkan pengalaman survival-horror psikologis ala Amnesia langsung di browser, dengan sistem tali tambang vertikal, manajemen minyak lentera, obor dinding, serta narasi mendalam dari buku catatan Bapak.',
-      'Setiap lapisan kedalaman menyuguhkan perubahan akustik gua, genangan air yang memantulkan cahaya lentera, dan rahasia keluarga yang kelam.',
+      'Sumur Tua adalah horor psikologis bawah tanah di browser dengan tali tambang vertikal, manajemen minyak lentera, obor dinding, dan buku catatan Bapak.',
+      'Makin dalam kamu turun, gema gua berubah dan genangan air memantulkan cahaya lenteramu ke arah yang tak selalu kosong.',
     ],
     rulesOrFeatures: [
       'Turuni sumur & jelajahi gua bawah tanah dengan berpegangan pada tali tambang (Q).',
       'Kelola lentera minyak (F) & nyalakan obor dinding (E): cahaya menjaga kewarasan, gelap menyembunyikanmu.',
       'Baca Buku Catatan Bapak (J) untuk memecahkan misteri dan petunjuk jalur bawah tanah.',
-      'Waspadai riak air—berdiri di tempat tinggi atau matikan lentera saat sesuatu mendekat!',
+      'Waspadai riak air. Berdiri di tempat tinggi atau matikan lentera saat sesuatu mendekat.',
     ],
     genres: ['Horor', 'First-Person', 'Psikologis', 'Survival'],
     tags: ['Main di Web', '3D First-Person', 'Amnesia-like', 'Kewarasan', 'Games Horror'],
@@ -3989,11 +3989,11 @@ export const GAMES: Game[] = [
     storySections: [
       {
         heading: 'Undangan Siang Bolong di Meja Empat Puluh Kursi',
-        body: 'Tidak ada gelap gulita di sini—hanya cahaya matahari siang yang menyilaukan dan denting gelas porselen. Kamu duduk di satu-satunya kursi kosong demi mencari tahu apa yang terjadi pada Nara. Empat puluh tamu lainnya bergerak serempak bagai gelombang mekanis tanpa sepatah kata pun.',
+        body: 'Tidak ada gelap gulita di sini, hanya matahari siang yang menyilaukan dan denting gelas porselen. Kamu duduk di satu-satunya kursi kosong demi mencari tahu apa yang terjadi pada Nara. Empat puluh tamu lainnya bergerak serempak tanpa sepatah kata pun.',
       },
       {
         heading: 'Tiru Gelombang Gerakan & Waspadai Nyonya Rumah',
-        body: 'Setiap kali gelas berdenting, para tamu melakukan satu gerakan—menunduk, menyuap, minum, bertepuk, tertawa, atau berdiri—yang menjalar kursi demi kursi sampai ke tempatmu. Lakukan gerakan yang sama tepat waktu! Salah satu langkah saja membuat kepala-kepala mulai menoleh, dan terlalu banyak tatapan akan memanggil Nyonya Rumah untuk menyuapimu.',
+        body: 'Setiap kali gelas berdenting, para tamu melakukan satu gerakan (menunduk, menyuap, minum, bertepuk, tertawa, atau berdiri) yang menjalar kursi demi kursi sampai ke tempatmu. Tirukan tepat pada giliranmu. Salah satu langkah saja membuat kepala-kepala mulai menoleh, dan terlalu banyak tatapan akan memanggil Nyonya Rumah untuk menyuapimu.',
       },
       {
         heading: 'Pengorbanan di Setiap Suapan + Mode Tanpa Akhir',
@@ -4005,16 +4005,16 @@ export const GAMES: Game[] = [
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Horor 3D siang bolong ala Midsommar. Duduk di antara 40 tamu bisu, tirukan gelombang gerakan mereka tepat waktu, dan jangan sampai Nyonya Rumah tahu kamu masih hidup.',
+      'Horor 3D siang bolong. Duduk di antara 40 tamu bisu, tirukan gelombang gerakan mereka tepat waktu, dan jangan sampai Nyonya Rumah tahu kamu masih hidup.',
     fullDescription: [
-      'Jamuan dibangun di atas Three.js dengan nuansa siang hari yang unik, hangat namun mencekam—membuktikan bahwa horor tidak butuh kegelapan untuk membuatmu panik.',
+      'Jamuan dibangun di atas Three.js berlatar ruang makan siang yang terang benderang. Di meja ini, ketakutan datang dari tatapan empat puluh tamu yang tidak pernah berkedip.',
       'Mendukung keyboard, gamepad, maupun tombol sentuh landscape secara otomatis.',
     ],
     rulesOrFeatures: [
       'Perhatikan gelombang gerakan tamu dari kursi ke kursi lalu tiru tepat saat giliranmu tiba.',
-      'Salah gerakan menarik tatapan tamu—jika penuh, Nyonya Rumah datang menyuapimu!',
+      'Salah gerakan menarik tatapan tamu. Jika penuh, Nyonya Rumah datang menyuapimu.',
       'Menelan makanan mengusir 4 tatapan sekaligus, tapi mengubah akhir ceritamu.',
-      'Tersedia 3 tingkat kesulitan, banyak ending tersembunyi, & Mode Tanpa Akhir.',
+      'Tersedia 3 tingkat kesulitan, beberapa ending tersembunyi, dan Mode Tanpa Akhir.',
     ],
     genres: ['Horor', 'First-Person', 'Ritme', 'Psikologis'],
     tags: ['Main di Web', '3D Three.js', 'Horor Siang', 'Multi-Ending', 'Games Horror'],
@@ -4112,15 +4112,15 @@ export const GAMES: Game[] = [
     storySections: [
       {
         heading: 'Musuh yang Memiliki Seluruh Ingatanmu',
-        body: 'Setiap kali kamu terlelap, tubuhmu bangun dan berkeliaran di dalam rumah dengan kesadaran lain. Masalahnya: ia tahu semua yang kamu lihat! Benda apa pun yang kamu sembunyikan sambil membuka mata akan langsung ia temukan dalam hitungan menit.',
+        body: 'Setiap kali kamu terlelap, tubuhmu bangun dan berkeliaran di dalam rumah dengan kesadaran lain. Masalahnya: ia tahu semua yang kamu lihat. Benda apa pun yang kamu sembunyikan sambil membuka mata akan langsung ia temukan dalam hitungan menit.',
       },
       {
         heading: 'Tiga Fase: Persiapan Sore, Dengar Malam, Deduksi Pagi',
-        body: 'Di sore hari, atur rumah dengan tenaga terbatas—acak dan simpan benda-benda penting sambil memejamkan mata (Spasi) agar ia terpaksa mencari satu per satu. Saat malam tiba, kamu terjebak hanya mendengar suara langkah tubuhmu sendiri (mengintip sekejap dengan Spasi berisiko tinggi!). Pagi harinya, telusuri bekas yang tertinggal dan tarik kesimpulan di Jurnal (J).',
+        body: 'Di sore hari, atur rumah dengan tenaga terbatas. Acak dan simpan benda penting sambil memejamkan mata (Spasi) agar ia terpaksa mencari satu per satu. Saat malam tiba, kamu hanya mendengar suara langkah tubuhmu sendiri (mengintip sekejap dengan Spasi berisiko tinggi). Pagi harinya, telusuri bekas yang tertinggal dan tarik kesimpulan di Jurnal (J).',
       },
       {
-        heading: 'Lima Malam Penuh Teka-Teki & Rekaman Pita',
-        body: 'Bandingkan denah rumah, analisis rekaman pita malam, dan susun kebenaran sebelum malam kelima berakhir dan kamu kehilangan kendali atas ragamu selamanya.',
+        heading: 'Lima Malam dan Rekaman Pita',
+        body: 'Bandingkan denah rumah, putar rekaman pita malam, dan susun kebenaran sebelum malam kelima berakhir dan kamu kehilangan kendali atas ragamu sendiri.',
       },
     ],
     contentWarning:
@@ -4130,10 +4130,10 @@ export const GAMES: Game[] = [
     shortDescription:
       'Horor psikologis 3D selama 5 malam tentang tubuhmu sendiri yang bangun tidur dan tahu segala yang kamu lihat. Acak benda sambil merem di sore hari, lalu deduksi bekasnya di pagi hari.',
     fullDescription: [
-      'Raga menyajikan mekanik horor psikologis yang brilian: melawan versi dirimu sendiri yang berbagi memori visualmu. Setiap keputusan penataan sore hari secara langsung mengubah apa yang terjadi pada malam harinya.',
+      'Di Raga, lawanmu berbagi memori visualmu sendiri. Apa yang kamu tata dengan mata terbuka di sore hari akan langsung ia ketahui begitu kamu terlelap.',
     ],
     rulesOrFeatures: [
-      'Sore hari: tata rumah dengan tenaga terbatas; sembunyikan benda sambil merem agar ragamu tak tahu lokasinya!',
+      'Sore hari: tata rumah dengan tenaga terbatas; sembunyikan benda sambil merem agar ragamu tak tahu lokasinya.',
       'Malam hari: dengarkan aktivitas ragamu lewat audio spasial dan tekan SPASI untuk mengintip sekejap.',
       'Pagi hari: periksa jejak & rekaman lalu jawab pertanyaan deduksi di Jurnal (J).',
       'Mendukung Keyboard+Mouse, Gamepad, dan layar sentuh.',
@@ -4221,7 +4221,7 @@ export const GAMES: Game[] = [
       },
       {
         src: '/screenshots/sketsa-1.jpg',
-        caption: 'Layar Utama — Mode Cerita penuh serta Mode "Satu Malam" dengan Wajah Hari Ini & Kode Teman!',
+        caption: 'Layar Utama. Mode Cerita penuh serta Mode "Satu Malam" dengan Wajah Hari Ini dan Kode Teman.',
         badge: 'MENU 3D LIVE',
       },
       {
@@ -4239,11 +4239,11 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'Malam: Ia Hanya Punya Indra yang Kamu Gambar Benar',
-        body: 'Begitu malam turun, wajah dari kertas itu melangkah keluar! Setiap bagian yang tergambar akurat memberinya indra mematikan: Mata (matikan senter F), Telinga (jongkok C agar senyap), Hidung (cuci tangan), Mulut (jangan bergerak saat dipanggil). Hapus semua goresan di dinding (tahan E), gunakan pensil malam (T), lalu paku kembali kertasnya di papan.',
+        body: 'Begitu malam turun, wajah dari kertas itu melangkah keluar. Setiap bagian yang tergambar akurat memberinya indra baru: Mata (matikan senter F), Telinga (jongkok C agar senyap), Hidung (cuci tangan), Mulut (jangan bergerak saat dipanggil). Hapus semua goresan di dinding (tahan E), gunakan pensil malam (T), lalu paku kembali kertasnya di papan.',
       },
       {
         heading: 'Mode Satu Malam & Tantangan Kode Wajah Teman',
-        body: 'Selain kampanye utama, Sketsa juga memiliki Mode "Satu Malam" harian (Wajah Hari Ini), generator wajah acak, dan fitur salin kode wajah 7-digit agar temanmu bisa menghadapi monster yang sama persis, plus simpan poster hasil gambar!',
+        body: 'Selain kampanye utama, Sketsa juga punya Mode "Satu Malam" harian (Wajah Hari Ini), generator wajah acak, dan kode wajah 7-digit untuk dibagikan ke teman agar mereka menghadapi sosok yang sama persis, plus simpan poster hasil gambarmu.',
       },
     ],
     contentWarning:
@@ -4251,16 +4251,16 @@ export const GAMES: Game[] = [
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Horor 3D super orisinal: siang hari menggambar sketsa wajah dari keterangan saksi, malam harinya wajah itu hidup dan hanya memiliki indra (mata/telinga/hidung/mulut) yang kamu gambar tepat!',
+      'Siang hari menggambar sketsa wajah dari keterangan saksi; malam harinya wajah itu keluar dari kertas dengan indra (mata, telinga, hidung, mulut) yang hanya bekerja jika kamu menggambarnya tepat.',
     fullDescription: [
-      'Sketsa memadukan interogasi saksi & meja gambar interaktif di siang hari dengan stealth survival 3D penuh strategi di malam hari.',
-      'Dilengkapi Mode Satu Malam (Wajah Hari Ini & Kode Teman) serta fitur ekspor poster sketsa.',
+      'Di Sketsa, ketepatan gambarmu di siang hari menentukan cara monster berburu di malam hari. Dengarkan saksi di meja gambar, lalu bertahan di lorong kantor setelah gelap turun.',
+      'Dilengkapi Mode Satu Malam (Wajah Hari Ini dan Kode Teman) serta ekspor poster sketsa.',
     ],
     rulesOrFeatures: [
       'Siang: dengarkan saksi, pilih bagian wajah & arsir di meja gambar lalu tanda tangani.',
       'Malam: hapus semua goresan di dinding (tahan E) lalu paku kembali kertas ke papan.',
       'Indra monster bergantung pada gambarmu: Mata (matikan F), Telinga (jongkok C), Hidung (cuci tangan), Mulut (diam saat dipanggil).',
-      'Ada Mode "Satu Malam" dengan Wajah Hari Ini & bagikan Kode Wajah ke teman!',
+      'Ada Mode "Satu Malam" dengan Wajah Hari Ini dan Kode Wajah 7-digit untuk dibagikan ke teman.',
     ],
     genres: ['Horor', 'First-Person', 'Stealth', 'Misteri'],
     tags: ['Main di Web', '3D First-Person', 'Sketsa Wajah', 'Kode Teman', 'Games Horror'],
@@ -4355,11 +4355,11 @@ export const GAMES: Game[] = [
       },
     ],
     taglineQuote:
-      '“Siang hari kamu menggambar wajah menurut cerita saksi. Malamnya, wajah itu keluar dari kertas — kini dalam edisi klasik Canvas2D yang ringan di semua HP.”',
+      '“Siang hari kamu menggambar wajah menurut cerita saksi. Malamnya, wajah itu keluar dari kertas. Edisi klasik Canvas2D untuk HP lama.”',
     storySections: [
       {
         heading: 'Dibuat Khusus untuk HP Lama & Browser Ringan',
-        body: 'Sketsa — Edisi Klasik menghadirkan seluruh cerita 6 akhir dan paket suara lengkap Sketsa di atas renderer Canvas2D murni tanpa membutuhkan WebGL, dengan slot simpanan terpisah (sk1_) sehingga tidak menimpa progres Sketsa versi WebGL2.',
+        body: 'Sketsa — Edisi Klasik memuat seluruh cerita 6 akhir dan paket suara lengkap Sketsa di atas renderer Canvas2D murni tanpa WebGL, dengan slot simpanan terpisah (sk1_) supaya tidak menimpa progres Sketsa versi WebGL2.',
       },
       {
         heading: 'Siang Menggambar, Malam Bertahan dari Indranya',
@@ -4367,7 +4367,7 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'Kontrol Sentuh, Keyboard & Gamepad Lengkap',
-        body: 'Mendukung joystick layar sentuh di HP, mouse & keyboard di PC, serta controller/gamepad — lengkap dengan Arsip & Riwayat, opsi pelembut kejutan, dan ekspor poster hasil sketsa.',
+        body: 'Mendukung joystick layar sentuh di HP, mouse dan keyboard di PC, serta controller atau gamepad, lengkap dengan Arsip & Riwayat, opsi pelembut kejutan, dan ekspor poster hasil sketsa.',
       },
     ],
     contentWarning:
@@ -4375,13 +4375,13 @@ export const GAMES: Game[] = [
     languages: ID_LANG,
     accentColor: 'amber',
     shortDescription:
-      'Edisi klasik Sketsa berbasis Canvas2D murni tanpa WebGL untuk HP lama & browser ringan — tetap lengkap dengan paket suara penuh, 6 akhir, kontrol sentuh, dan simpanan terpisah.',
+      'Edisi klasik Sketsa berbasis Canvas2D murni tanpa WebGL untuk HP lama dan browser ringan. Lengkap dengan paket suara penuh, 6 akhir cerita, kontrol sentuh, dan simpanan terpisah.',
     fullDescription: [
-      'Sketsa — Edisi Klasik dirancang agar pemain di ponsel lawas atau laptop hemat daya tetap bisa merasakan teror meja sketsa wajah secara mulus tanpa butuh WebGL.',
-      'Dilengkapi seluruh paket suara penuh, 6 akhir cerita, kontrol sentuh responsif, dukungan gamepad, dan slot simpanan terpisah (sk1_).',
+      'Sketsa — Edisi Klasik berjalan di atas Canvas2D murni tanpa WebGL, dibuat agar ponsel lawas dan laptop hemat daya tetap bisa memainkannya lancar.',
+      'Tetap memuat paket suara penuh, 6 akhir cerita, kontrol sentuh, dukungan gamepad, dan slot simpanan terpisah (sk1_).',
     ],
     rulesOrFeatures: [
-      'Renderer Canvas2D murni tanpa WebGL — ringan di ponsel lama dan browser berdaya rendah.',
+      'Renderer Canvas2D murni tanpa WebGL, ringan di ponsel lama dan browser berdaya rendah.',
       'Paket suara penuh & 6 akhir cerita dengan penyimpanan terpisah (sk1_) dari Sketsa WebGL2.',
       'Siang: dengarkan saksi & arsir sketsa wajah. Malam: hapus goresan dinding (tahan E) lalu paku kembali kertasnya.',
       'Sosok malam hanya memiliki indra yang kamu gambar tepat (Mata, Telinga, Hidung, Mulut).',
@@ -4621,7 +4621,7 @@ export const GAMES: Game[] = [
     achievements: [
       { id: 'kosan-first-step', title: 'Senter Menyala', description: 'Keluar ke lorong kos untuk pertama kalinya.', rarity: 'Umum', icon: '⚡' },
       { id: 'kosan-token-keeper', title: 'Penjaga Token PLN', description: 'Lewati pukul 03.00 tanpa sekali pun kehabisan listrik.', rarity: 'Langka', icon: '🔋' },
-      { id: 'kosan-met-shadow', title: 'Tersorot di Lorong', description: 'Rasakan teror sosok lorong kosan untuk pertama kalinya.', rarity: 'Umum', icon: '👁️' },
+      { id: 'kosan-met-shadow', title: 'Tersorot di Lorong', description: 'Berpapasan dengan sosok lorong kosan untuk pertama kalinya.', rarity: 'Umum', icon: '👁️' },
       { id: 'kosan-dawn', title: 'Listrik Aman Sampai Pagi', description: 'Jaga kos sampai pukul 04.30.', rarity: 'Legendaris', icon: '☀️' },
     ],
     changelog: [
@@ -5213,7 +5213,7 @@ export const GAMES: Game[] = [
     ],
     achievements: [
       { id: 'sj-enter', title: 'Pasien Bangsal 13', description: 'Mulai misi mencari 3 sekring di lantai 13 RSUD.', rarity: 'Umum', icon: '🏥' },
-      { id: 'sj-spotted', title: 'Tertangkap Tatapannya', description: 'Rasakan kejaran Suster Tanpa Wajah untuk pertama kalinya.', rarity: 'Umum', icon: '👁️' },
+      { id: 'sj-spotted', title: 'Tertangkap Tatapannya', description: 'Dikejar Suster Tanpa Wajah untuk pertama kalinya.', rarity: 'Umum', icon: '👁️' },
       { id: 'sj-escape', title: 'Lift Darurat Terbuka', description: 'Pasang 3 sekring dan lolos dari Bangsal 13.', rarity: 'Langka', icon: '🛗' },
       { id: 'sj-hard', title: 'Malam Tanpa Napas', description: 'Tamatkan Bangsal 13 pada Mode Sulit.', rarity: 'Legendaris', icon: '🏅' },
     ],
@@ -5408,7 +5408,7 @@ export const GAMES: Game[] = [
     ],
     achievements: [
       { id: 'mj-sit', title: 'Duduk di Meja Gelap', description: 'Nyalakan lilin dan mulai ritual taruhan melawan entitas.', rarity: 'Umum', icon: '🕯️' },
-      { id: 'mj-extinguished', title: 'Lilin Padam', description: 'Rasakan kekalahan saat seluruh lilinmu ditiup padam.', rarity: 'Umum', icon: '💨' },
+      { id: 'mj-extinguished', title: 'Lilin Padam', description: 'Kalah saat seluruh lilinmu ditiup padam.', rarity: 'Umum', icon: '💨' },
       { id: 'mj-win', title: 'Menaklukkan 3 Babak', description: 'Menangkan seluruh 3 babak Meja Jelangkung.', rarity: 'Langka', icon: '🔮' },
       { id: 'mj-kliwon', title: 'Juara Malam Kliwon', description: 'Tumbangkan entitas dalam Mode Kliwon.', rarity: 'Legendaris', icon: '👑' },
     ],
@@ -6037,11 +6037,11 @@ export const GAMES: Game[] = [
       },
     ],
     taglineQuote:
-      '“Divisi Penjaga / 17. Semua kandang seharusnya terkunci sebelum pukul dua. Potret apa yang berubah—dan tembak UV saat matanya memutih.”',
+      '“Divisi Penjaga / 17. Semua kandang seharusnya terkunci sebelum pukul dua. Potret apa yang berubah, dan tembak UV saat matanya memutih.”',
     storySections: [
       {
         heading: 'Shift Malam di Taman Satwa yang Mengingat Segalanya',
-        body: 'Kamu bertugas di Divisi Penjaga 17 di Taman Satwa Kalang—sebuah kebun binatang luas dengan sektor utara, kandang lama, dan laboratorium tertutup. Hujan deras turun saat suara-suara ganjil mulai keluar dari balik teralis yang bengkok.',
+        body: 'Kamu bertugas di Divisi Penjaga 17 di Taman Satwa Kalang, kebun binatang luas dengan sektor utara, kandang lama, dan laboratorium tertutup. Hujan deras turun saat suara-suara ganjil mulai keluar dari balik teralis yang bengkok.',
       },
       {
         heading: 'Kamera Lapangan, Kilat UV & 15 Satwa Mutan',
@@ -6059,7 +6059,7 @@ export const GAMES: Game[] = [
     shortDescription:
       'Horor 3D kebun binatang malam dengan Three.js. Jelajahi kandang-kandang Taman Satwa Kalang, potret 15 satwa mutan, tembak kilat UV, dan kumpulkan 30 kaset arsip rahasia.',
     fullDescription: [
-      'Taman Satwa Kalang adalah salah satu game 3D paling ambisius di WarungIndie—menghadirkan peta kebun binatang luas dengan sistem cuaca hujan, akustik realistis, kamera dokumentasi, senter UV, tas peralatan, dan narasi bercabang.',
+      'Taman Satwa Kalang menempatkanmu di kebun binatang 3D luas di bawah hujan malam, lengkap dengan kamera dokumentasi, senter UV, tas peralatan, peta sektor, dan akhir cerita bercabang.',
     ],
     rulesOrFeatures: [
       'Jelajahi kebun binatang 3D luas lengkap dengan Peta (M), Buku Arsip (J), dan Tas (B).',
@@ -6172,7 +6172,7 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'Pertarungan Bos: Si Penjerit, Si Jagal & Induk Wabah',
-        body: 'Setiap distrik menyimpan misi, jejak investigasi, transmisi radio darurat, dan pertarungan bos mengerikan mulai dari Si Penjerit, Si Jagal, hingga puncak pertempuran melawan Induk Wabah di Monas.',
+        body: 'Tiap distrik punya misi, jejak investigasi, transmisi radio darurat, dan duel bos: Si Penjerit, Si Jagal, sampai Induk Wabah di kawasan Monas.',
       },
     ],
     contentWarning:
@@ -6180,15 +6180,15 @@ export const GAMES: Game[] = [
     languages: ID_LANG,
     accentColor: 'crimson',
     shortDescription:
-      'Action survival horror 3D FPS berlatar Jakarta pukul 02:17 WIB. Jelajahi distrik kota, selamatkan penyintas, kelola amunisi & umpan, lalu hadapi bos Induk Wabah di Monas!',
+      'Action survival horror 3D FPS berlatar Jakarta pukul 02:17 WIB. Susuri distrik kota, selamatkan penyintas, kelola amunisi dan umpan, lalu hadapi Induk Wabah di Monas.',
     fullDescription: [
-      'Jakarta Berdarah (V.4.1.0) menghadirkan pengalaman 3D First-Person Action Horror bergaya Resident Evil / Left 4 Dead langsung di browser—lengkap dengan cutscene sinematik, radar mini, sistem kebisingan, serta dukungan kontrol desktop maupun tombol sentuh mobile.',
+      'Jakarta Berdarah (V.4.1.0) adalah FPS horor 3D langsung di browser dengan cutscene, radar mini, meter kebisingan, serta dukungan mouse+keyboard dan tombol sentuh HP.',
     ],
     rulesOrFeatures: [
-      'Kampanye 3D FPS lintas distrik Jakarta lengkap dengan radio, peta misi (M), & cutscene sinematik.',
-      'Sistem kombat penuh: Tembak, Isi Ulang (R), Ganti Senjata (Q), Tebas, Hindar, Obati & Lempar Umpan (T).',
+      'Kampanye 3D FPS lintas distrik Jakarta lengkap dengan radio, peta misi (M), dan cutscene.',
+      'Sistem kombat penuh: Tembak, Isi Ulang (R), Ganti Senjata (Q), Tebas, Hindar, Obati, dan Lempar Umpan (T).',
       'Pantau Mini-Radar, meter kebisingan, stamina, dan jejak sampel serum.',
-      'Hadapi 3 bos mematikan: Si Penjerit, Si Jagal, dan Induk Wabah di Monas!',
+      'Hadapi 3 bos utama: Si Penjerit, Si Jagal, dan Induk Wabah di Monas.',
     ],
     genres: ['Horor', 'Aksi', 'First-Person', 'Survival'],
     tags: ['Main di Web', '3D FPS', 'Jakarta', 'Action Survival', '@GameHorror2'],
@@ -6277,7 +6277,7 @@ export const GAMES: Game[] = [
       },
       {
         heading: 'Racik Minuman, Ubah Arah Cerita',
-        body: 'Bukan sekadar dialog—suhu air, takaran gula aren, hingga pilihan wedang jahe atau kopi joss memengaruhi suasana hati pelanggan dan membuka 6 cabang akhir cerita yang menyentuh.',
+        body: 'Suhu air, takaran gula aren, sampai pilihan wedang jahe atau kopi joss ikut mengubah suasana hati pelanggan dan mengarahkan malam menuju 6 akhir cerita berbeda.',
       },
     ],
     languages: ID_EN_LANG,
@@ -6352,24 +6352,24 @@ export const GAMES: Game[] = [
     storySections: [
       {
         heading: 'Lima Penjuru Candi Melayang',
-        body: 'Jelajahi 8 bioma Nusantara yang saling terhubung—mulai dari hutan berkabut, reruntuhan candi batu andesit, hingga puncak awan keemasan—dengan pergerakan platforming 60 FPS yang tajam dan responsif.',
+        body: 'Jelajahi 8 bioma Nusantara yang saling terhubung, dari hutan berkabut, reruntuhan candi batu andesit, sampai puncak awan keemasan dengan pergerakan platforming 60 FPS yang tajam.',
       },
       {
         heading: 'Parry Keris & Dash Selendang Batik',
-        body: 'Hadapi 14 bos epik terinspirasi wayang dan legenda kuno. Tangkis serangan tepat waktu untuk memulihkan energi pusaka, lalu luncurkan kombo dash selendang bercahaya.',
+        body: 'Hadapi 14 bos terinspirasi wayang dan legenda kuno. Tangkis serangan tepat waktu untuk mengisi energi pusaka, lalu sambung dengan dash selendang bercahaya.',
       },
     ],
     languages: ID_EN_LANG,
     accentColor: 'emerald',
     shortDescription:
-      'Jelajahi pulau-pulau melayang dan reruntuhan candi purba bersenjatakan keris pusaka dan selendang batik bercahaya dalam petualangan aksi 2D yang responsif.',
+      'Jelajahi pulau-pulau melayang dan reruntuhan candi purba bersenjatakan keris pusaka dan selendang batik bercahaya dalam platformer aksi 2D yang responsif.',
     fullDescription: [
-      'Sakti: Gema Nusantara memadukan pertarungan jarak dekat yang presisi, eksplorasi non-linear ala Metroidvania, dan visual lukisan tangan bernuansa mitologi Nusantara.',
+      'Sakti: Gema Nusantara adalah platformer Metroidvania 2D lukisan tangan dengan pertarungan keris jarak dekat dan eksplorasi non-linear berlatar mitologi Nusantara.',
     ],
     rulesOrFeatures: [
-      'Sistem pertarungan keris + dash selendang batik 60 FPS yang tajam.',
-      '8 area bioma Nusantara yang saling terhubung dengan rahasia & relik tersembunyi.',
-      '14 pertarungan bos epik terinspirasi wayang dan legenda lokal.',
+      'Sistem pertarungan keris dan dash selendang batik 60 FPS yang responsif.',
+      '8 area bioma Nusantara yang saling terhubung dengan rahasia dan relik tersembunyi.',
+      '14 pertarungan bos terinspirasi wayang dan legenda lokal.',
       'Mendukung kontroler Xbox, PlayStation, dan Keyboard.',
     ],
     genres: ['Aksi', 'Petualangan', 'Platformer'],

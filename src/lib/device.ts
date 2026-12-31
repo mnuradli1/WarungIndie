@@ -84,7 +84,7 @@ export function orientationLabel(game: Game, device: DeviceClass, lang: UiLang):
   }
   if (orient === 'portrait') return lang === 'en' ? 'Portrait' : 'HP Tegak';
   if (orient === 'landscape') return lang === 'en' ? 'Landscape' : 'Layar Miring';
-  return lang === 'en' ? 'Touch Ready' : 'Siap Sentuh';
+  return lang === 'en' ? 'Touch Controls' : 'Kontrol Sentuh';
 }
 
 const NIGHT_EN: Record<string, string> = {
@@ -113,12 +113,12 @@ export function quickControlsHint(game: Game, device: DeviceClass, lang: UiLang)
   if (device === 'mobile' || device === 'tablet') {
     if (orient === 'portrait') {
       return lang === 'en'
-        ? 'Tap screen directly to interact · Headphones recommended'
-        : 'Ketuk langsung layar untuk interaksi · Disarankan pakai earphone';
+        ? 'Tap the screen to play · Headphones recommended'
+        : 'Ketuk layar langsung untuk main · Sebaiknya pakai earphone';
     }
     return lang === 'en'
       ? 'Left thumb to move · Drag right to look · Tap right buttons to act'
-      : 'Jempol kiri bergerak · Geser kanan menoleh · Ketuk tombol kanan untuk aksi';
+      : 'Jempol kiri jalan · Geser kanan menoleh · Tombol kanan untuk aksi';
   }
   if (game.keymaps.length > 0) {
     return game.keymaps

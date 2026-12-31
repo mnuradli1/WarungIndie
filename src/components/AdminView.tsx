@@ -169,7 +169,7 @@ const CommentsPanel: React.FC<{ onExpired: () => void }> = ({ onExpired }) => {
       setItems((prev) => prev?.map((x) => (x.dbId === c.dbId ? { ...x, hidden: !c.hidden } : x)) ?? null);
     });
   const remove = (c: AdminComment) => {
-    if (!window.confirm(`Hapus komentar dari ${c.author} selamanya?`)) return;
+    if (!window.confirm(`Hapus permanen komentar dari ${c.author}?`)) return;
     run(async () => {
       await deleteComment(c.dbId);
       setItems((prev) => prev?.filter((x) => x.dbId !== c.dbId) ?? null);
@@ -193,8 +193,8 @@ const CommentsPanel: React.FC<{ onExpired: () => void }> = ({ onExpired }) => {
           {(
             [
               ['all', 'Semua'],
-              ['visible', 'Terlihat'],
-              ['hidden', 'Disembunyikan'],
+              ['visible', 'Tampil'],
+              ['hidden', 'Tersembunyi'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -215,7 +215,7 @@ const CommentsPanel: React.FC<{ onExpired: () => void }> = ({ onExpired }) => {
       {!items && !error && <p className="text-[14px] text-redup">Memuat komentar...</p>}
       {items && filtered.length === 0 && (
         <p className="rounded-xl bg-panel p-6 text-center text-[14px] text-redup">
-          {items.length === 0 ? 'Belum ada komentar dari pemain.' : 'Tidak ada komentar yang cocok dengan filter.'}
+          {items.length === 0 ? 'Belum ada komentar.' : 'Tidak ada komentar yang cocok.'}
         </p>
       )}
       <ul className="space-y-2.5">
@@ -288,7 +288,7 @@ const SubmissionsPanel: React.FC<{ onExpired: () => void; onChanged: () => void 
           [
             ['all', 'Semua'],
             ['pending', 'Baru'],
-            ['reviewed', 'Sudah dilihat'],
+            ['reviewed', 'Ditinjau'],
             ['approved', 'Disetujui'],
           ] as const
         ).map(([id, label]) => (
@@ -310,7 +310,7 @@ const SubmissionsPanel: React.FC<{ onExpired: () => void; onChanged: () => void 
       {items && filtered.length === 0 && (
         <p className="rounded-xl bg-panel p-6 text-center text-[14px] text-redup">
           {items.length === 0
-            ? 'Belum ada game yang dikirim lewat tautan "Kirim game kamu".'
+            ? 'Belum ada game yang dikirim.'
             : 'Tidak ada kiriman dengan status ini.'}
         </p>
       )}
@@ -353,7 +353,7 @@ const SubmissionsPanel: React.FC<{ onExpired: () => void; onChanged: () => void 
                   <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-garis/50 bg-kayu px-3 py-2 text-[12px] text-redup">
                     <span className="inline-flex items-center gap-1.5">
                       <ImageOff className="h-3.5 w-3.5 text-lampu" />
-                      Pratinjau cover gagal dimuat
+                      Cover gagal dimuat
                     </span>
                     <a
                       href={s.coverUrl}
@@ -381,7 +381,7 @@ const SubmissionsPanel: React.FC<{ onExpired: () => void; onChanged: () => void 
                     className="h-10 shrink-0 rounded-lg border border-garis bg-kayu px-2 text-[13px] text-krem"
                   >
                     <option value="pending">Baru</option>
-                    <option value="reviewed">Sudah dilihat</option>
+                    <option value="reviewed">Ditinjau</option>
                     <option value="approved">Disetujui</option>
                   </select>
                 </div>
@@ -500,7 +500,7 @@ const RetentionAnalyticsSection: React.FC<{
               Distribusi Perangkat (30 Hari)
             </h2>
             <p className="mt-0.5 text-[12.5px] text-redup">
-              Komposisi pengunjung &amp; sesi main lintas HP, Tablet, dan PC dalam 30 hari terakhir.
+              Sebaran pengunjung &amp; sesi main di HP, Tablet, dan PC selama 30 hari terakhir.
             </p>
           </div>
 
@@ -508,7 +508,7 @@ const RetentionAnalyticsSection: React.FC<{
             <button
               type="button"
               onClick={() => onNavigateTab('kiriman')}
-              title="Total klik outbound ke game partner (30 hari terakhir)"
+              title="Klik keluar ke game partner (30 hari terakhir)"
               className="inline-flex h-10 items-center gap-1.5 rounded-full border border-lampu/40 bg-lampu/12 px-3 text-[12.5px] font-semibold text-lampu transition hover:bg-lampu/20"
             >
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -566,7 +566,7 @@ const RetentionAnalyticsSection: React.FC<{
           </div>
           {activeTotal === 0 && (
             <p className="mt-2 text-[12.5px] text-redup">
-              Belum ada data {deviceMetric === 'visitors' ? 'pengunjung' : 'kali main'} dalam 30 hari terakhir.
+              Belum ada data {deviceMetric === 'visitors' ? 'pengunjung' : 'sesi main'} dalam 30 hari terakhir.
             </p>
           )}
         </div>
@@ -623,7 +623,7 @@ const RetentionAnalyticsSection: React.FC<{
               Funnel Retensi per Game (30 Hari)
             </h2>
             <p className="mt-0.5 text-[12.5px] text-redup">
-              Top 12 game: konversi View → Main, pemain bertahan &gt;1 menit &amp; &gt;5 menit, rata-rata sesi, serta rasio HP vs PC.
+              12 game teratas: konversi dilihat ke main, pemain &gt;1 mnt &amp; &gt;5 mnt, rata-rata sesi, dan rasio HP/PC.
             </p>
           </div>
           <span className="text-[12px] text-redup tabular-nums">
@@ -633,7 +633,7 @@ const RetentionAnalyticsSection: React.FC<{
 
         {funnelRows.length === 0 ? (
           <p className="mt-4 rounded-xl bg-kayu/60 p-5 text-center text-[13.5px] text-redup">
-            Belum ada data retensi game dalam 30 hari terakhir.
+            Belum ada data retensi dalam 30 hari terakhir.
           </p>
         ) : (
           <div className="mt-4 -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -641,7 +641,7 @@ const RetentionAnalyticsSection: React.FC<{
               <thead>
                 <tr className="border-b border-garis/60 text-[11.5px] font-semibold tracking-wide text-redup uppercase">
                   <th className="py-2.5 pr-3">Game</th>
-                  <th className="px-2.5 py-2.5">View → Main</th>
+                  <th className="px-2.5 py-2.5">Dilihat → Main</th>
                   <th className="px-2.5 py-2.5 text-right">Pemain &gt; 1 Mnt</th>
                   <th className="px-2.5 py-2.5 text-right">Pemain &gt; 5 Mnt</th>
                   <th className="px-2.5 py-2.5 text-right">Rata-rata Sesi</th>
@@ -728,7 +728,7 @@ const RetentionAnalyticsSection: React.FC<{
                         </span>
                         {row.engagedVisitors1m > 0 && (
                           <span className="block text-[11px] text-redup">
-                            {Math.round((row.deepVisitors5m / row.engagedVisitors1m) * 100)}% dr &gt;1m
+                            {Math.round((row.deepVisitors5m / row.engagedVisitors1m) * 100)}% dari &gt;1 mnt
                           </span>
                         )}
                       </td>
@@ -838,7 +838,7 @@ const BugReportsPanel: React.FC<{ onExpired: () => void; onChanged: () => void }
       {!items && !error && <p className="text-[14px] text-redup">Memuat laporan…</p>}
       {items && filtered.length === 0 && (
         <p className="rounded-xl bg-panel p-6 text-center text-[14px] text-redup">
-          {items.length === 0 ? 'Belum ada laporan masalah game. Mantap!' : 'Tidak ada laporan di kategori ini.'}
+          {items.length === 0 ? 'Belum ada laporan bug.' : 'Tidak ada laporan dengan status ini.'}
         </p>
       )}
       <ul className="space-y-2.5">
@@ -904,7 +904,7 @@ const LoginForm: React.FC<{ configured: boolean; onDone: () => void }> = ({ conf
         </span>
         <div>
           <h1 className="text-[20px] font-bold text-krem">Dasbor Pengelola</h1>
-          <p className="text-[12px] text-redup">WarungIndie Backend Command Center</p>
+          <p className="text-[12px] text-redup">Panel pengelola WarungIndie</p>
         </div>
       </div>
       {configured ? (
@@ -935,7 +935,7 @@ const LoginForm: React.FC<{ configured: boolean; onDone: () => void }> = ({ conf
             disabled={busy}
             className="btn-main h-11 w-full rounded-full text-[15px] font-bold disabled:opacity-50"
           >
-            {busy ? 'Memeriksa...' : 'Masuk ke Dasbor'}
+            {busy ? 'Memeriksa...' : 'Masuk'}
           </button>
         </>
       ) : (
@@ -1001,7 +1001,7 @@ const AdminView: React.FC = () => {
             Dasbor <span className="text-lampu">Pengelola</span>
           </h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-redup">
-            <span>Backend WarungIndie · {PLAYABLE_GAMES.length} game aktif</span>
+            <span>Panel WarungIndie · {PLAYABLE_GAMES.length} game aktif</span>
             {overview && (
               <span className="inline-flex items-center gap-1.5 text-teks">
                 <span className="h-2 w-2 rounded-full bg-[#6fe35e] animate-pulse" />

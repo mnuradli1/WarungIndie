@@ -93,15 +93,15 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
 
   const reasonText = () => {
     const parts: string[] = [];
-    if (device === 'mobile') parts.push(t('nyaman di HP', 'mobile-friendly'));
-    else if (device === 'desktop') parts.push(t('optimal di PC', 'great on PC'));
-    if (duration === 'short') parts.push(t('durasi ringkas', 'quick session'));
-    else if (duration === 'long') parts.push(t('sesi lebih dalam', 'deep session'));
+    if (device === 'mobile') parts.push(t('enak di HP', 'plays well on phone'));
+    else if (device === 'desktop') parts.push(t('enak di PC', 'plays well on PC'));
+    if (duration === 'short') parts.push(t('main singkat', 'quick session'));
+    else if (duration === 'long') parts.push(t('sesi lebih panjang', 'longer session'));
     if (vibe === 'racing') parts.push(t('balapan & aksi 3D', '3D racing & action'));
-    else if (vibe === 'strategy') parts.push(t('strategi & evolusi zaman', 'strategy & cross-era war'));
-    else if (vibe === '3d') parts.push(t('horor 3D & bertahan hidup', '3D horror & survival'));
-    else if (vibe === 'cctv') parts.push(t('ketegangan pantau CCTV', 'CCTV tension'));
-    else if (vibe === 'story') parts.push(t('cerita & audio kuat', 'strong story & audio'));
+    else if (vibe === 'strategy') parts.push(t('strategi perang', 'strategy'));
+    else if (vibe === '3d') parts.push(t('horor 3D & bertahan hidup', '3D survival horror'));
+    else if (vibe === 'cctv') parts.push(t('pantau CCTV & anomali', 'CCTV & anomalies'));
+    else if (vibe === 'story') parts.push(t('fokus cerita & audio', 'story & audio'));
     else parts.push(t('tingkat seram tinggi', 'high scare level'));
     return parts.join(' · ');
   };
@@ -125,7 +125,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
         <div className="flex shrink-0 items-center justify-between bg-kayu px-5 py-3.5">
           <span className="inline-flex items-center gap-2 text-[15px] font-bold text-krem">
             <Sparkles className="h-4 w-4 text-lampu" />
-            {t('Pilihkan game sesuai mood', 'Pick an indie game by mood')}
+            {t('Cari game sesuai mood', 'Pick a game by mood')}
           </span>
           <button
             type="button"
@@ -155,7 +155,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Smartphone className="h-5 w-5 text-lampu" />
-                    {t('HP / Layar sentuh', 'Phone / Touch screen')}
+                    {t('HP / layar sentuh', 'Phone / touchscreen')}
                   </span>
                 </button>
                 <button
@@ -179,7 +179,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('Bebas apa saja', 'Any device')}
+                  {t('Apa saja', 'Any device')}
                 </button>
               </div>
             </div>
@@ -200,7 +200,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('Singkat saja (≤ 20 menit)', 'Quick session (≤ 20 min)')}
+                  {t('Sebentar saja (≤ 20 menit)', 'Quick play (≤ 20 min)')}
                 </button>
                 <button
                   type="button"
@@ -210,7 +210,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('Santai / petualangan panjang', 'Longer deep adventure')}
+                  {t('Santai, bisa main lebih lama', 'Longer session (> 20 min)')}
                 </button>
                 <button
                   type="button"
@@ -220,7 +220,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   }}
                   className={optionBtn}
                 >
-                  {t('Bebas, yang penting seru', 'Any length, just make it good')}
+                  {t('Bebas, durasi tidak masalah', 'Any length')}
                 </button>
               </div>
             </div>
@@ -230,12 +230,12 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
             <div className="space-y-3">
               <p className="text-[13px] font-bold text-lampu uppercase">{t('Langkah 3 dari 3', 'Step 3 of 3')}</p>
               <h3 className="font-papan text-[26px] leading-tight text-krem">
-                {t('Lagi pengen genre atau gaya apa?', 'What genre or vibe are you in the mood for?')}
+                {t('Lagi pengen main gaya apa?', 'What kind of game sounds good?')}
               </h3>
               <p className="text-[13px] leading-snug text-redup">
                 {t(
-                  'Pilih dari balapan satwa, strategi lintas zaman, hingga horor khas Indonesia.',
-                  'Pick from animal racing and cross-era strategy to Indonesian horror.'
+                  'Ada balap 3D, strategi perang, sampai horor lokal.',
+                  'From 3D racing and strategy to local horror.'
                 )}
               </p>
               <div className="space-y-2 pt-0.5">
@@ -249,7 +249,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Flag className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
-                    {t('Balapan & Aksi 3D', '3D Racing & Action')}
+                    {t('Balapan & aksi 3D', '3D racing & action')}
                   </span>
                 </button>
                 <button
@@ -262,7 +262,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Swords className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
-                    {t('Strategi & Evolusi Zaman', 'Strategy & Cross-Era War')}
+                    {t('Strategi & perang antar zaman', 'Strategy & era warfare')}
                   </span>
                 </button>
                 <button
@@ -275,7 +275,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Compass className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
-                    {t('Horor 3D Eksplorasi & Bertahan Hidup', '3D Horror Exploration & Survival')}
+                    {t('Horor 3D, jalan & bertahan hidup', '3D survival horror')}
                   </span>
                 </button>
                 <button
@@ -288,7 +288,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Camera className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
-                    {t('CCTV, Pos Ronda & Tangkap Anomali', 'CCTV, Night Watch & Anomalies')}
+                    {t('Pantau CCTV, pos ronda & anomali', 'CCTV, night watch & anomalies')}
                   </span>
                 </button>
                 <button
@@ -301,7 +301,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Headphones className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
-                    {t('Cerita, Chat HP & Teror Audio', 'Story, Phone Chat & Audio Terror')}
+                    {t('Cerita, chat HP & horor audio', 'Story, phone chat & audio horror')}
                   </span>
                 </button>
                 <button
@@ -314,7 +314,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Flame className="h-4 w-4 shrink-0 text-[#f0715b]" aria-hidden="true" />
-                    {t('Horor paling bikin merinding!', 'Give me the scariest horror!')}
+                    {t('Yang paling seram di katalog', 'The scariest ones you have')}
                   </span>
                 </button>
               </div>
@@ -325,7 +325,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
             <div className="space-y-4">
               <div>
                 <p className="text-[12px] font-bold tracking-wide text-lampu uppercase">
-                  {t('Rekomendasi paling pas di WarungIndie', 'Best arcade match for you')}
+                  {t('Pilihan yang cocok', 'Good match for you')}
                 </p>
                 <p className="mt-0.5 text-[13px] text-redup">{reasonText()}</p>
               </div>
@@ -348,7 +348,7 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   className="btn-main inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[15px] font-bold"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  {t('Buka halaman game', 'Open game page')}
+                  {t('Lihat game ini', 'Open game page')}
                 </button>
               </div>
               <div className="flex items-center justify-between pt-1 text-[13px]">
@@ -358,14 +358,14 @@ export const MoodPickerModal: React.FC<Props> = ({ open, onClose }) => {
                   className="inline-flex h-10 items-center gap-1.5 font-semibold text-lampu hover:underline"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  {t('Coba pilihan lain', 'Try another match')}
+                  {t('Ganti pilihan lain', 'Try another pick')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(0)}
                   className="inline-flex h-10 items-center text-redup hover:text-krem"
                 >
-                  {t('Ulangi kuis', 'Start over')}
+                  {t('Pilih ulang', 'Start over')}
                 </button>
               </div>
             </div>

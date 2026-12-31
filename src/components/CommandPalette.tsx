@@ -118,8 +118,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'random-game',
         labelId: 'Main Game Acak',
         labelEn: 'Play Random Game',
-        descId: 'Langsung luncurkan horor yang cocok dengan perangkatmu',
-        descEn: 'Instantly launch a horror game suited for your device',
+        descId: 'Langsung buka satu game yang cocok di perangkatmu',
+        descEn: 'Launch a random game that runs well on your device',
         keywords: 'main game acak random shuffle kejutan surprise cepat play',
         icon: Dices,
         run: () => {
@@ -131,8 +131,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'library',
         labelId: 'Buka Pustaka & Pencapaian',
         labelEn: 'Open Library & Achievements',
-        descId: 'Lihat riwayat main, progres trofi, dan simpanan lokal',
-        descEn: 'View play history, trophy progress, and local saves',
+        descId: 'Lihat riwayat main, pencapaian, dan save lokal',
+        descEn: 'View play history, achievements, and local saves',
         keywords: 'pustaka library pencapaian achievement trofi riwayat koleksi saya',
         icon: Library,
         run: () => {
@@ -144,8 +144,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'wishlist',
         labelId: 'Buka Wishlist',
         labelEn: 'Open Wishlist',
-        descId: 'Daftar game horor yang kamu simpan untuk nanti',
-        descEn: 'Horror games you bookmarked to play later',
+        descId: 'Daftar game yang kamu simpan untuk dimainkan nanti',
+        descEn: 'Games you saved to play later',
         keywords: 'wishlist simpan favorit bookmark daftar ingin',
         icon: Heart,
         run: () => {
@@ -157,8 +157,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'toggle-lang',
         labelId: 'Ganti Bahasa ID/EN',
         labelEn: 'Switch Language ID/EN',
-        descId: lang === 'en' ? 'Beralih ke Bahasa Indonesia' : 'Beralih ke tampilan Bahasa Inggris',
-        descEn: lang === 'en' ? 'Switch interface to Bahasa Indonesia' : 'Switch interface to English',
+        descId: lang === 'en' ? 'Ganti ke Bahasa Indonesia' : 'Ganti ke Bahasa Inggris',
+        descEn: lang === 'en' ? 'Switch to Indonesian' : 'Switch to English',
         keywords: 'ganti bahasa language english indonesia id en translate terjemah',
         badge: lang === 'en' ? 'EN → ID' : 'ID → EN',
         icon: Globe,
@@ -171,8 +171,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'shortcuts',
         labelId: 'Pintasan Keyboard',
         labelEn: 'Keyboard Shortcuts',
-        descId: 'Lihat daftar lengkap tombol cepat etalase, player, & gamepad',
-        descEn: 'View full shortcut list for storefront, player, & gamepad',
+        descId: 'Daftar tombol cepat untuk situs, pemutar, dan gamepad',
+        descEn: 'Keyboard and gamepad shortcuts for site and player',
         keywords: 'pintasan keyboard shortcut hotkey bantuan help tombol kontrol gamepad',
         badge: '?',
         icon: Keyboard,
@@ -185,8 +185,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: 'submit-game',
         labelId: 'Kirim Game Kamu',
         labelEn: 'Submit Your Game',
-        descId: 'Daftarkan karya game indie buatanmu ke etalase WarungIndie',
-        descEn: 'Submit your indie game to the WarungIndie catalog',
+        descId: 'Kirim game buatanmu untuk tayang di WarungIndie',
+        descEn: 'Send your indie game to be listed on WarungIndie',
         keywords: 'kirim submit upload daftar developer dev studio partner indie',
         icon: UploadCloud,
         run: () => {
@@ -428,7 +428,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t('Peluncur Cepat WarungIndie', 'WarungIndie Quick Launcher')}
+      aria-label={t('Pencarian Cepat WarungIndie', 'WarungIndie Quick Search')}
       onClick={onClose}
       className="fixed inset-0 z-[75] flex items-start justify-center overflow-y-auto bg-black/75 px-3 pt-[max(1rem,7vh)] pb-4 backdrop-blur-md sm:px-4 sm:pt-[11vh]"
     >
@@ -505,8 +505,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               </p>
               <p className="mt-1 max-w-sm text-[13px] text-redup">
                 {t(
-                  'Coba kata kunci lain seperti "3D", "CCTV", "pos ronda", "koleksi", atau luncurkan game acak.',
-                  'Try another keyword like "3D", "CCTV", "folklore", "collection", or launch a random game.'
+                  'Coba kata lain seperti "balap", "3D", "CCTV", atau langsung main game acak.',
+                  'Try another term like "racing", "3D", "CCTV", or launch a random game.'
                 )}
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -730,11 +730,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
               {/* SECTION 3: CURATED COLLECTIONS */}
               {collectionItems.length > 0 && (
-                <section aria-label={t('Koleksi Kurasi', 'Curated Collections')}>
+                <section aria-label={t('Koleksi Pilihan', 'Curated Collections')}>
                   <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.12em] text-redup uppercase">
                       <Sparkles className="h-3 w-3 text-lampu" />
-                      {t('Koleksi Kurasi', 'Curated Collections')}
+                      {t('Koleksi Pilihan', 'Curated Collections')}
                     </span>
                   </div>
                   <div className="space-y-1">

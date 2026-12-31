@@ -13,7 +13,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   static getDerivedStateFromError(error: Error): State {
     return {
       hasError: true,
-      message: error?.message || 'Terjadi gangguan tak terduga pada tampilan.',
+      message: error?.message || 'Halaman gagal dimuat.',
     };
   }
 
@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
           </div>
           <h1 className="mt-4 font-papan text-[28px] leading-tight text-krem">Lampu warung berkedip</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-teks">
-            Ada gangguan ringan saat memuat halaman ini. Progres dan simpanan game kamu tetap aman.
+            Halaman ini sempat bermasalah. Progres dan save game kamu tetap aman.
           </p>
           {this.state.message && (
             <p className="mt-3 rounded-xl bg-kayu/80 px-3 py-2 font-mono text-[12px] break-words text-redup">

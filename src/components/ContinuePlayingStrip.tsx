@@ -16,9 +16,9 @@ export const ContinuePlayingStrip: React.FC = () => {
   if (recent.length === 0) return null;
 
   return (
-    <section aria-label={t('Lanjutkan bermain', 'Continue playing')} className="max-w-full overflow-x-hidden">
+    <section aria-label={t('Lanjut main', 'Continue playing')} className="max-w-full overflow-x-hidden">
       <h2 className="mb-3 font-papan text-[26px] leading-tight text-krem md:text-[32px]">
-        {t('Lanjutkan bermain', 'Continue playing')}
+        {t('Lanjut main', 'Continue playing')}
       </h2>
       <div className="tanpa-gulir flex max-w-full gap-3 overflow-x-auto pb-1 lg:grid lg:grid-cols-4 lg:pb-0">
         {recent.map(({ game: g, playtimeSeconds }) => {

@@ -629,8 +629,8 @@ export const WebArcadePlayer: React.FC = () => {
     });
     showToast(
       mode === 'shared'
-        ? t('Berhasil dibagikan', 'Shared successfully')
-        : t(`Tautan ${game.title} sudah disalin`, `Link to ${game.title} copied`)
+        ? t('Tautan dibagikan.', 'Link shared.')
+        : t(`Tautan ${game.title} disalin.`, `Link to ${game.title} copied.`)
     );
   };
 
@@ -646,13 +646,13 @@ export const WebArcadePlayer: React.FC = () => {
         ? kind === 'scare'
           ? horrorGame
             ? t('Tanda seram dibatalkan.', 'Scary rating removed.')
-            : t('Tanda seru dibatalkan.', 'Awesome rating removed.')
+            : t('Tanda seru dibatalkan.', 'Fun rating removed.')
           : t('Tanda suka dibatalkan.', 'Like removed.')
         : kind === 'scare'
           ? horrorGame
-            ? t('Ditandai seram!', 'Marked as scary!')
-            : t('Ditandai seru!', 'Marked as awesome!')
-          : t('Terima kasih rekomendasinya!', 'Thanks for the like!')
+            ? t('Ditandai seram.', 'Marked as scary.')
+            : t('Ditandai seru.', 'Marked as fun.')
+          : t('Suka tersimpan.', 'Liked.')
     );
   };
 
@@ -685,7 +685,7 @@ export const WebArcadePlayer: React.FC = () => {
     }
     setReportMsg('');
     setReportOpen(false);
-    showToast(t('Laporan terkirim, terima kasih!', 'Report sent, thank you!'));
+    showToast(t('Laporan terkirim. Makasih sudah bantu cek.', 'Report sent. Thanks for letting us know.'));
   };
 
   const cycleGamma = () => setGamma((g) => (g === 1 ? 1.18 : g === 1.18 ? 1.35 : 1));
@@ -782,8 +782,8 @@ export const WebArcadePlayer: React.FC = () => {
               type="button"
               onClick={handleSnapshot}
               disabled={snapBusy}
-              title={t('Jepret momen layar (Alt+S)', 'Capture gameplay moment (Alt+S)')}
-              aria-label={t('Jepret momen layar', 'Capture gameplay moment')}
+              title={t('Jepret layar (Alt+S)', 'Screenshot (Alt+S)')}
+              aria-label={t('Jepret layar', 'Screenshot')}
               className={`${BAR_BUTTON} btn-2 disabled:opacity-50`}
             >
               <Camera className="h-4 w-4" />
@@ -860,8 +860,8 @@ export const WebArcadePlayer: React.FC = () => {
         >
           <span>
             {t(
-              `${game.title} dibuat untuk PC, dengan mouse dan keyboard. Kamu tetap bisa mencobanya di sini.`,
-              `${game.title} is built for PC with mouse and keyboard. You can still try it here.`
+              `${game.title} dibuat untuk PC (mouse & keyboard), tapi tetap bisa dicoba di HP.`,
+              `${game.title} was built for PC (mouse & keyboard), though you can still try it here.`
             )}
           </span>
           <button
@@ -1205,7 +1205,7 @@ export const WebArcadePlayer: React.FC = () => {
                   className={`${SHEET_ACTION} btn-2 disabled:opacity-50`}
                 >
                   <Camera className="h-4 w-4 shrink-0 text-lampu" />
-                  <span>{t('Jepret Momen', 'Snapshot')}</span>
+                  <span>{t('Jepret Layar', 'Screenshot')}</span>
                 </button>
 
                 <button
@@ -1276,7 +1276,7 @@ export const WebArcadePlayer: React.FC = () => {
                     {t('Ganti Game Cepat', 'Quick Switch Game')}
                   </h3>
                   <p className="text-[13px] text-redup">
-                    {t('Pindah game 1 ketuk tanpa keluar layar', 'Switch games in 1 tap without leaving')}
+                    {t('Pindah ke game lain tanpa keluar layar', 'Jump to another game without leaving')}
                   </p>
                 </div>
                 <button
@@ -1350,7 +1350,7 @@ export const WebArcadePlayer: React.FC = () => {
                   className="btn-main inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-4 text-[15px] font-bold"
                 >
                   <Dices className="h-5 w-5 shrink-0" />
-                  <span>{t('Pilihkan Game Acak', 'Pick a Random Game')}</span>
+                  <span>{t('Main Game Acak', 'Play a Random Game')}</span>
                 </button>
               </div>
             </div>
@@ -1390,8 +1390,8 @@ export const WebArcadePlayer: React.FC = () => {
                 {deviceClass === 'desktop' && (
                   <p className="mt-3 rounded-lg bg-kayu/60 px-3 py-2 text-[12px] text-redup">
                     {t(
-                      'Pintasan cepat WarungIndie: Alt+G ganti game · Alt+M bisukan · Alt+F layar penuh · Alt+S jepret · Alt+P FPS · Alt+H bantuan · Esc keluar',
-                      'Quick shortcuts: Alt+G switch · Alt+M mute · Alt+F fullscreen · Alt+S snapshot · Alt+P FPS · Alt+H help · Esc exit'
+                      'Pintasan cepat: Alt+G ganti game · Alt+M bisukan · Alt+F layar penuh · Alt+S jepret · Alt+P FPS · Alt+H bantuan · Esc keluar',
+                      'Shortcuts: Alt+G switch · Alt+M mute · Alt+F fullscreen · Alt+S screenshot · Alt+P FPS · Alt+H help · Esc exit'
                     )}
                   </p>
                 )}
@@ -1450,7 +1450,7 @@ export const WebArcadePlayer: React.FC = () => {
                       ) : (
                         <Flame className="h-4 w-4 shrink-0" />
                       )}
-                      <span>{horrorGame ? t('Seram!', 'Scary!') : t('Seru!', 'Awesome!')}</span>
+                      <span>{horrorGame ? t('Seram', 'Scary') : t('Seru', 'Fun')}</span>
                       {(liveReactions[game.id]?.scares ?? 0) > 0 && (
                         <span
                           className={`text-[11px] tabular-nums ${
@@ -1528,7 +1528,7 @@ export const WebArcadePlayer: React.FC = () => {
                   className="btn-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold disabled:opacity-50"
                 >
                   <Camera className="h-4 w-4 shrink-0 text-lampu" />
-                  {t('Jepret momen (PNG)', 'Capture moment (PNG)')}
+                  {t('Jepret layar (PNG)', 'Screenshot (PNG)')}
                 </button>
                 <a
                   href={game.playUrl}

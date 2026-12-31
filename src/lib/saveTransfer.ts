@@ -253,7 +253,7 @@ export function importProgressCode(
 ): { ok: true; gameSaveCount: number } | { ok: false; error: string } {
   const trimmed = raw.trim();
   if (!trimmed.startsWith(PREFIX)) {
-    return { ok: false, error: 'Kode tidak valid. Pastikan diawali "WI1:".' };
+    return { ok: false, error: 'Kode tidak valid. Harus diawali "WI1:".' };
   }
   try {
     const decoded = JSON.parse(fromBase64Utf8(trimmed.slice(PREFIX.length))) as Partial<SaveBundle>;
@@ -281,6 +281,6 @@ export function importProgressCode(
     }
     return { ok: true, gameSaveCount: count };
   } catch {
-    return { ok: false, error: 'Kode rusak atau terpotong. Coba salin ulang seluruh kodenya.' };
+    return { ok: false, error: 'Kode rusak atau terpotong. Salin ulang seluruh kodenya lalu coba lagi.' };
   }
 }

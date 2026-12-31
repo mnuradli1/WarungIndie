@@ -295,7 +295,9 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           </nav>
           <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[13px] font-bold tracking-wide text-lampu uppercase">Profil Studio</p>
+              <p className="text-[13px] font-bold tracking-wide text-lampu uppercase">
+                {t('Profil Studio', 'Studio Profile')}
+              </p>
               <h1 className="mt-0.5 font-papan text-[30px] leading-tight text-krem md:text-[42px]">
                 {studio.name}
               </h1>
@@ -311,7 +313,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                 className="btn-main inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-5 text-[14px] font-bold"
               >
                 <Coffee className="h-4 w-4" />
-                {studio.supportLabel || 'Dukung studio'}
+                {studio.supportLabel || t('Dukung studio', 'Support studio')}
               </a>
             )}
           </div>
@@ -554,10 +556,13 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
           <p>
             {onlyWishlisted && wishlistedCount === 0
               ? t(
-                  'Belum ada game di Wishlist. Ketuk ikon hati pada kartu game untuk menyimpannya.',
-                  'No games in your Wishlist yet. Tap the heart icon on any game card to save it.'
+                  'Wishlist masih kosong. Ketuk ikon hati di kartu game untuk menyimpannya.',
+                  'Your wishlist is empty. Tap the heart on any game card to save it.'
                 )
-              : t('Coba ubah filter atau kata kunci lain, atau lihat semua game.', 'Try adjusting filters or keywords, or browse all games.')}
+              : t(
+                  'Tidak ada game yang cocok. Coba ganti filter atau kata kunci lain.',
+                  'No games match that filter. Try another keyword or reset your filters.'
+                )}
           </p>
           <button
             type="button"

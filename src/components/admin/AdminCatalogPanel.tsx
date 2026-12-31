@@ -219,7 +219,7 @@ export const AdminCatalogPanel: React.FC<{ onExpired: () => void }> = ({ onExpir
     if (row.likes + row.scares === 0 || resettingId) return;
     if (
       !window.confirm(
-        `Reset reaksi untuk "${row.game.title}" (${num(row.likes)} suka, ${num(row.scares)} seram) menjadi 0?`
+        `Reset reaksi "${row.game.title}" (${num(row.likes)} suka, ${num(row.scares)} seram) ke 0?`
       )
     ) {
       return;
@@ -244,7 +244,7 @@ export const AdminCatalogPanel: React.FC<{ onExpired: () => void }> = ({ onExpir
           rows: nextRows,
         };
       });
-      setNotice(`Reaksi untuk "${row.game.title}" berhasil direset ke 0.`);
+      setNotice(`Reaksi "${row.game.title}" sudah direset.`);
     } catch (err) {
       if (err instanceof NeedLogin) onExpired();
       else setError((err as Error).message);
@@ -260,12 +260,12 @@ export const AdminCatalogPanel: React.FC<{ onExpired: () => void }> = ({ onExpir
         <div className="rounded-xl bg-panel p-4">
           <dt className="flex items-center gap-1.5 text-[13px] text-redup">
             <Gamepad2 className="h-4 w-4 text-lampu" />
-            Total Game Aktif
+            Game Aktif
           </dt>
           <dd className="mt-1 text-[26px] leading-tight font-semibold text-krem tabular-nums">
             {num(kpis.totalGames)}
           </dd>
-          <dd className="mt-1 text-[13px] text-redup">siap main di browser</dd>
+          <dd className="mt-1 text-[13px] text-redup">bisa main di browser</dd>
         </div>
 
         <div className="rounded-xl bg-panel p-4">
@@ -289,7 +289,7 @@ export const AdminCatalogPanel: React.FC<{ onExpired: () => void }> = ({ onExpir
           <dd className="mt-1 text-[26px] leading-tight font-semibold text-krem tabular-nums">
             {num(kpis.bothDevicesCount)}
           </dd>
-          <dd className="mt-1 text-[13px] text-redup">nyaman dua perangkat</dd>
+          <dd className="mt-1 text-[13px] text-redup">HP dan PC</dd>
         </div>
 
         <div className="rounded-xl bg-panel p-4">
@@ -401,8 +401,7 @@ export const AdminCatalogPanel: React.FC<{ onExpired: () => void }> = ({ onExpir
           </div>
 
           <span className="text-[13px] text-redup tabular-nums">
-            Menampilkan {num(visibleRows.length)} dari {num(PLAYABLE_GAMES.length)} game ·
-            Statistik semua waktu
+            {num(visibleRows.length)} dari {num(PLAYABLE_GAMES.length)} game · data semua waktu
           </span>
         </div>
       </div>
@@ -423,7 +422,7 @@ export const AdminCatalogPanel: React.FC<{ onExpired: () => void }> = ({ onExpir
 
       {visibleRows.length === 0 ? (
         <div className="rounded-xl bg-panel p-6 text-center text-[14px] text-redup">
-          <p>Tidak ada game yang cocok dengan filter saat ini.</p>
+          <p>Tidak ada game yang cocok.</p>
           <button
             type="button"
             onClick={() => {

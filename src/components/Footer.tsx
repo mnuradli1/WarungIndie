@@ -22,6 +22,7 @@ import { usePwaInstall } from '../lib/usePwaInstall';
 import { Logo } from './Logo';
 
 const COLLECTION_LABELS_EN: Record<string, string> = {
+  'kampung-apes': 'Kampung Apes (11)',
   'horor-hp': 'Mobile Horror',
   'horor-3d-browser': '3D Browser Horror',
   'horor-indonesia': 'Indonesian Folklore',
@@ -29,7 +30,7 @@ const COLLECTION_LABELS_EN: Record<string, string> = {
   'horor-singkat': 'Quick Play (<20m)',
   'horor-pc-dan-hp': 'Mobile & PC',
   'horor-terseram': 'Scariest (5/5)',
-  'balap-dan-strategi-3d': '3D Racing & Strategy',
+  'balap-dan-strategi-3d': 'Arcade, Racing & Strategy',
   'indonesian-browser-horror-games': 'English Catalog',
 };
 
@@ -63,7 +64,7 @@ export const Footer: React.FC = () => {
   const handleInstallPwa = async () => {
     const outcome = await install();
     if (outcome === 'accepted') {
-      showToast(t('WarungIndie dipasang ke perangkatmu!', 'WarungIndie installed to your device!'));
+      showToast(t('WarungIndie sudah terpasang di perangkatmu.', 'WarungIndie is installed on your device.'));
     }
   };
 
@@ -91,7 +92,7 @@ export const Footer: React.FC = () => {
               <p className="mt-1 text-[13px] leading-relaxed text-redup">
                 {t(
                   `Mainkan ${games.length}+ game indie Indonesia gratis langsung di browser.`,
-                  `Play ${games.length}+ Indonesian indie games free directly in your browser.`
+                  `Play ${games.length}+ free Indonesian indie games right in your browser.`
                 )}
               </p>
             </div>
@@ -179,7 +180,7 @@ export const Footer: React.FC = () => {
                 >
                   <span className="inline-flex min-w-0 items-center gap-2.5">
                     <Search className="h-4 w-4 shrink-0 text-lampu" aria-hidden="true" />
-                    <span className="truncate">{t('Buka Command Palette', 'Open Command Palette')}</span>
+                    <span className="truncate">{t('Pencarian Cepat', 'Quick Search')}</span>
                   </span>
                   <kbd className="shrink-0 rounded border border-garis bg-panel2 px-1.5 py-0.5 font-mono-tech text-[11px] font-semibold text-redup">
                     Ctrl+K
@@ -226,11 +227,11 @@ export const Footer: React.FC = () => {
             </ul>
           </nav>
 
-          {/* Col 4: Developer & Ekosistem */}
+          {/* Col 4: Studio & Developer */}
           <div className="min-w-0 space-y-4">
             <div>
               <h2 className="text-[12px] font-bold tracking-wider text-lampu uppercase">
-                {t('Developer & Ekosistem', 'Developers & Ecosystem')}
+                {t('Studio & Developer', 'Studios & Developers')}
               </h2>
               <ul className="mt-3 space-y-0.5">
                 {studios.map((st) => (

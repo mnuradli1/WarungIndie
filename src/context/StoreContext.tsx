@@ -372,13 +372,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const { state, newlyCompleted } = recordDailyCompletion(dailyChallenge.dayKey);
         setStreak(state);
         if (newlyCompleted) {
-          setToastMessage(`Misi malam selesai! Streak ${state.current} malam berturut-turut!`);
+          setToastMessage(
+            lang === 'en'
+              ? `Daily mission done. ${state.current}-night streak.`
+              : `Misi malam selesai. Streak ${state.current} malam beruntun.`
+          );
         }
       }
     } else {
       dailyStartSecondsRef.current = null;
     }
-  }, [activePlayerGameId, library, unlockedAchievements, dailyChallenge, streak.lastCompletedDay]);
+  }, [activePlayerGameId, library, unlockedAchievements, dailyChallenge, streak.lastCompletedDay, lang]);
 
   const recentlyPlayed = useMemo(() => {
     return Object.values(library)
@@ -609,11 +613,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setToastMessage(
           ok
             ? lang === 'en'
-              ? 'Cloud progress synced!'
-              : 'Progres tersinkron ke cloud!'
+              ? 'Progress synced to cloud.'
+              : 'Progres tersimpan ke cloud.'
             : lang === 'en'
-              ? 'Cloud sync failed. Try again.'
-              : 'Gagal sinkron ke cloud. Coba lagi.'
+              ? 'Sync failed. Check your connection and try again.'
+              : 'Gagal sinkron ke cloud. Cek koneksi lalu coba lagi.'
         );
       }
     },
@@ -666,7 +670,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setUser(null);
     setCloudSyncStatus('idle');
     setCloudUpdatedAt(null);
-    setToastMessage(lang === 'en' ? 'Signed out.' : 'Kamu sudah keluar dari akun.');
+    setToastMessage(lang === 'en' ? 'Signed out.' : 'Berhasil keluar dari akun.');
   }, [lang]);
 
   // Cek sesi akun saat aplikasi dibuka, lalu tarik & gabungkan progres cloud
@@ -734,7 +738,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const list = pool.length > 0 ? pool : PLAYABLE_GAMES;
     const pick = list[Math.floor(Math.random() * list.length)];
     if (pick) {
-      showToast(`Malam ini: ${pick.title}`);
+      showToast(lang === 'en' ? `Tonight's pick: ${pick.title}` : `Pilihan acak: ${pick.title}`);
       if (activePlayerGameId) {
         launchWebGame(pick.id);
       } else {
@@ -760,7 +764,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (nextIdx >= activeMarathon.gameIds.length) {
       setActiveMarathon(null);
       closeWebGame();
-      showToast(lang === 'en' ? 'Marathon completed! Well played!' : 'Maraton selesai! Keren nyalimu!');
+      showToast(lang === 'en' ? 'Marathon done. Well played.' : 'Maraton selesai. Semua beres.');
       return;
     }
     const nextId = activeMarathon.gameIds[nextIdx];
@@ -826,7 +830,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
     window.history.replaceState({ player: gameId }, '', window.location.href);
     setActivePlayerGameId(gameId);
-    showToast(lang === 'en' ? `Switching to ${game.title}` : `Berpindah ke ${game.title}`);
+    showToast(lang === 'en' ? `Switching to ${game.title}` : `Pindah ke ${game.title}`);
   };
 
   const toggleWishlist = (gameId: string) => {
@@ -838,7 +842,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return prev.filter((id) => id !== gameId);
       }
       playSoftPop(true);
-      if (game) showToast(lang === 'en' ? `Saved "${game.title}" to Wishlist!` : `"${game.title}" disimpan ke Wishlist!`);
+      if (game) showToast(lang === 'en' ? `Saved "${game.title}" to Wishlist.` : `"${game.title}" disimpan ke Wishlist.`);
       return [...prev, gameId];
     });
   };
@@ -852,11 +856,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return prev.filter((id) => id !== gameId);
       }
       if (prev.length >= 8) {
-        showToast(lang === 'en' ? 'You can pin up to 8 favorites.' : 'Maksimal 8 game favorit disematkan.');
+        showToast(lang === 'en' ? 'You can pin up to 8 games.' : 'Maksimal 8 game favorit.');
         return prev;
       }
       playSoftPop(true);
-      if (game) showToast(lang === 'en' ? `Pinned "${game.title}" to Library!` : `"${game.title}" disematkan di Pustaka!`);
+      if (game) showToast(lang === 'en' ? `Pinned "${game.title}" to Library.` : `"${game.title}" disematkan di Pustaka.`);
       return [gameId, ...prev];
     });
   };

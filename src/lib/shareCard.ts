@@ -101,8 +101,8 @@ export async function shareKartuNyali(opts: ShareCardOptions): Promise<'shared' 
     const headline = opts.achievementTitle
       ? `Pencapaian terbuka: "${opts.achievementTitle}"`
       : opts.playtimeMinutes && opts.playtimeMinutes > 0
-        ? `Bertahan ${opts.playtimeMinutes} menit di malam ini`
-        : `Tingkat seram ${opts.game.scareLevel}/5 • Siap uji nyali di browser`;
+        ? `Bertahan ${opts.playtimeMinutes} menit malam ini`
+        : `Level seram ${opts.game.scareLevel}/5 • Langsung main di browser`;
 
     ctx.fillStyle = '#ffc766';
     ctx.font = 'bold 30px "Averia Sans Libre", Arial, sans-serif';
@@ -144,7 +144,7 @@ export async function shareKartuNyali(opts: ShareCardOptions): Promise<'shared' 
     // Footer ajakan
     ctx.fillStyle = '#a8a396';
     ctx.font = '22px "Averia Sans Libre", Arial, sans-serif';
-    ctx.fillText('Main gratis langsung di browser tanpa install:', 58, H - 72);
+    ctx.fillText('Main gratis di browser, tanpa install:', 58, H - 72);
     ctx.fillStyle = '#f5b13d';
     ctx.font = 'bold 24px "Averia Sans Libre", Arial, sans-serif';
     ctx.fillText(`warungindie.com${urlForPage(`#game/${opts.game.slug}`)}`, 58, H - 38);
@@ -163,8 +163,8 @@ export async function shareKartuNyali(opts: ShareCardOptions): Promise<'shared' 
       try {
         await navigator.share({
           files: [file],
-          title: `Kartu Nyali — ${opts.game.title}`,
-          text: `${headline}. Berani coba di https://warungindie.com${urlForPage(`#game/${opts.game.slug}`)}`,
+          title: `Kartu Nyali: ${opts.game.title}`,
+          text: `${headline}. Coba main di https://warungindie.com${urlForPage(`#game/${opts.game.slug}`)}`,
         });
         return 'shared';
       } catch {
@@ -227,7 +227,7 @@ export async function shareProfileCard(opts: {
 
     ctx.fillStyle = '#d8d1c2';
     ctx.font = '26px "Averia Sans Libre", Arial, sans-serif';
-    ctx.fillText('Catatan nyali bermain game horor indie Indonesia di browser', 64, 234);
+    ctx.fillText('Rekap main game indie Indonesia di browser', 64, 234);
 
     const stats: Array<[string, string]> = [
       ['Game Dicoba', `${opts.playedCount} / ${opts.totalGames}`],
@@ -260,7 +260,7 @@ export async function shareProfileCard(opts: {
 
     ctx.fillStyle = '#a8a396';
     ctx.font = '22px "Averia Sans Libre", Arial, sans-serif';
-    ctx.fillText('Uji nyalimu gratis tanpa install di:', 64, H - 72);
+    ctx.fillText('Main gratis langsung di browser:', 64, H - 72);
     ctx.fillStyle = '#f5b13d';
     ctx.font = 'bold 26px "Averia Sans Libre", Arial, sans-serif';
     ctx.fillText('https://warungindie.com', 64, H - 36);
@@ -278,8 +278,8 @@ export async function shareProfileCard(opts: {
       try {
         await navigator.share({
           files: [file],
-          title: `Gelar ${opts.rankTitle} — WarungIndie`,
-          text: `Gelarku di WarungIndie: ${opts.rankTitle} (${opts.playedCount} game dicoba, ${opts.unlockedCount} pencapaian)! Main gratis di https://warungindie.com`,
+          title: `${opts.rankTitle} | WarungIndie`,
+          text: `Gelarku di WarungIndie: ${opts.rankTitle} (${opts.playedCount} game dicoba, ${opts.unlockedCount} pencapaian). Main gratis di https://warungindie.com`,
         });
         return 'shared';
       } catch {
@@ -341,7 +341,7 @@ export async function exportGameplaySnapshot(
       try {
         await navigator.share({
           files: [file],
-          title: `Momen ${game.title} — WarungIndie`,
+          title: `Momen ${game.title} | WarungIndie`,
           text: `Baru main ${game.title} di https://warungindie.com${urlForPage(`#game/${game.slug}`)}`,
         });
         return 'shared';

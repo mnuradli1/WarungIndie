@@ -312,14 +312,14 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
       `@${profile.username}'s Profile on WarungIndie`
     );
     const shareText = t(
-      `Lihat etalase pencapaian & rekor ${profile.displayName} (@${profile.username}) di WarungIndie. Berani tantang skornya?`,
-      `Check out ${profile.displayName} (@${profile.username})'s trophy case & records on WarungIndie. Dare to beat their score?`
+      `Cek koleksi trofi dan rekor ${profile.displayName} (@${profile.username}) di WarungIndie.`,
+      `Check out ${profile.displayName} (@${profile.username})'s trophies and records on WarungIndie.`
     );
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: shareTitle, text: shareText, url });
-        showToast(t('Tautan profil dibagikan!', 'Profile link shared!'));
+        showToast(t('Tautan profil dibagikan.', 'Profile link shared.'));
         return;
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -332,7 +332,7 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
       setCopied(true);
       if (copiedTimerRef.current !== null) window.clearTimeout(copiedTimerRef.current);
       copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2200);
-      showToast(t('Tautan profil disalin! Bagikan ke temanmu.', 'Profile link copied! Share it with friends.'));
+      showToast(t('Tautan profil disalin.', 'Profile link copied.'));
     } catch {
       showToast(url);
     }
@@ -426,12 +426,12 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
           <p className="mx-auto mt-2.5 max-w-md text-[15px] leading-relaxed text-teks">
             {cleanHandle
               ? t(
-                  `Akun @${cleanHandle} tidak ditemukan di WarungIndie. Pastikan ejaan username sudah benar atau kembali jelajahi katalog game.`,
-                  `Account @${cleanHandle} was not found on WarungIndie. Double-check the username spelling or head back to browse the catalog.`
+                  `Akun @${cleanHandle} belum ada di WarungIndie. Cek lagi ejaannya atau balik ke katalog game.`,
+                  `No account named @${cleanHandle} on WarungIndie. Check the spelling or head back to the catalog.`
                 )
               : t(
-                  'Tautan profil yang kamu buka tidak valid atau belum terdaftar di WarungIndie.',
-                  'The profile link you opened is invalid or not registered on WarungIndie.'
+                  'Tautan profil ini tidak valid atau akunnya belum terdaftar.',
+                  'This profile link is invalid or the account does not exist.'
                 )}
           </p>
           <button
@@ -482,7 +482,7 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
           {copied ? (
             <>
               <Check className="h-4 w-4" aria-hidden="true" />
-              <span>{t('Tautan Disalin!', 'Link Copied!')}</span>
+              <span>{t('Tautan disalin', 'Link copied')}</span>
             </>
           ) : (
             <>
@@ -566,7 +566,7 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
                   <span className="truncate">
                     {nextRankTitle
                       ? t(`Menuju "${nextRankTitle}"`, `Next rank: "${nextRankTitle}"`)
-                      : t('Gelar tertinggi tercapai!', 'Maximum rank achieved!')}
+                      : t('Gelar tertinggi tercapai.', 'Top rank reached.')}
                   </span>
                   <span className="shrink-0 font-bold text-lampu tabular-nums">
                     {rank.progressPercent}%
@@ -692,8 +692,8 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
                 </h2>
                 <p className="text-[13px] text-redup">
                   {t(
-                    `Pilihan utama ${profile.displayName} — tekan Tantang untuk langsung main di browser.`,
-                    `${profile.displayName}'s top picks — tap Challenge to jump right into the browser.`
+                    `Pilihan ${profile.displayName}. Tekan Main untuk langsung coba di browser.`,
+                    `${profile.displayName}'s picks. Tap Play to try them in your browser.`
                   )}
                 </p>
               </div>
@@ -771,7 +771,7 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
                           className="btn-main inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold"
                         >
                           <Play className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
-                          <span className="truncate">{t('Tantang / Main', 'Challenge / Play')}</span>
+                          <span className="truncate">{t('Main langsung', 'Play now')}</span>
                         </button>
                       )}
 
@@ -803,12 +803,12 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
             </span>
             <div>
               <h2 id="profile-trophies-heading" className={H2}>
-                {t('Etalase Pencapaian Langka', 'Rare Trophy Showcase')}
+                {t('Trofi Paling Langka', 'Rarest Trophies')}
               </h2>
               <p className="text-[13px] text-redup">
                 {t(
-                  'Menampilkan hingga 8 pencapaian paling langka yang sudah dibuka.',
-                  'Highlighting up to 8 of the rarest unlocked achievements.'
+                  'Maksimal 8 trofi paling langka yang sudah dibuka.',
+                  'Up to 8 of the rarest unlocked trophies.'
                 )}
               </p>
             </div>
@@ -835,12 +835,12 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
         {showcaseTrophies.length === 0 ? (
           <div className="surface-card rounded-2xl p-6 text-center">
             <p className="text-[15px] font-semibold text-krem">
-              {t('Belum ada pencapaian terbuka di etalase ini', 'No unlocked trophies in this showcase yet')}
+              {t('Belum ada trofi yang terbuka', 'No trophies unlocked yet')}
             </p>
             <p className="mt-1 text-[13.5px] text-redup">
               {t(
-                'Pencapaian yang disinkronkan lewat Cloud Save akan otomatis muncul di sini.',
-                'Achievements synced via Cloud Save will automatically appear here.'
+                'Trofi yang tersimpan di Cloud Save akan muncul di sini.',
+                'Trophies synced with Cloud Save will show up here.'
               )}
             </p>
           </div>
@@ -924,8 +924,8 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
               </h2>
               <p className="text-[13px] text-redup">
                 {playedSort === 'playtime'
-                  ? t('8 game dengan waktu bermain terlama.', 'Top 8 games by total playtime.')
-                  : t('8 game yang paling baru dimainkan.', 'Top 8 most recently played games.')}
+                  ? t('8 game yang paling lama dimainkan.', 'Top 8 games by playtime.')
+                  : t('8 game yang terakhir dimainkan.', '8 most recently played games.')}
               </p>
             </div>
           </div>
@@ -967,12 +967,12 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
         {playedHistory.length === 0 ? (
           <div className="surface-card rounded-2xl p-6 text-center">
             <p className="text-[15px] font-semibold text-krem">
-              {t('Belum ada catatan waktu main di cloud', 'No cloud playtime history yet')}
+              {t('Belum ada riwayat main', 'No play history yet')}
             </p>
             <p className="mt-1 text-[13.5px] text-redup">
               {t(
-                'Pemain ini belum menyinkronkan riwayat sesi bermainnya.',
-                'This player has not synced any play sessions yet.'
+                'Pemain ini belum menyimpan catatan main ke cloud.',
+                'This player has not synced any playtime yet.'
               )}
             </p>
           </div>
@@ -1083,8 +1083,8 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
               </h2>
               <p className="text-[13px] text-redup">
                 {t(
-                  'Berani melampaui catatan bertahan & trofi pemain ini? Klik Tantang untuk bermain!',
-                  'Think you can beat these survival times & trophies? Tap Challenge to play!'
+                  'Mau coba kejar rekor waktu dan trofi ini? Tekan Tantang untuk langsung main.',
+                  'Want to beat these times and trophy counts? Tap Challenge to play.'
                 )}
               </p>
             </div>
@@ -1185,12 +1185,12 @@ export const PublicProfileView: React.FC<{ username: string }> = ({ username }) 
             </span>
             <div>
               <h2 id="profile-reviews-heading" className={H2}>
-                {t('Ulasan Terbaru Pemain', 'Recent Player Reviews')}
+                {t('Ulasan Terbaru', 'Recent Reviews')}
               </h2>
               <p className="text-[13px] text-redup">
                 {t(
-                  `Catatan & kesan ${profile.displayName} pada game yang sudah dimainkan.`,
-                  `${profile.displayName}'s thoughts on games they've played.`
+                  `Komentar ${profile.displayName} soal game yang sudah dicoba.`,
+                  `What ${profile.displayName} thought of games they played.`
                 )}
               </p>
             </div>

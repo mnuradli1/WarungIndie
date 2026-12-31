@@ -56,7 +56,7 @@ export function getDailyChallenge(games: Game[], now = Date.now()): DailyChallen
     dateLabel: getWibDateLabel(now),
     game,
     targetSeconds,
-    missionText: `Mainkan ${game.title} minimal 3 menit atau buka 1 pencapaian malam ini.`,
+    missionText: `Main ${game.title} minimal 3 menit, atau buka 1 pencapaian hari ini.`,
   };
 }
 

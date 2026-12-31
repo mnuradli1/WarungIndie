@@ -61,20 +61,23 @@ for (const g of PLAYABLE_GAMES) {
       if (!html.includes('warungindie-bridge.js')) {
         errors.push(`Tag warungindie-bridge.js tidak ada di ${g.playUrl}`);
       }
-      if (/navigator\.serviceWorker\s*\.register\(/.test(html)) {
+      const nestedSw = path.join(path.dirname(htmlFull), 'sw.js');
+      const swContent = fs.existsSync(nestedSw) ? fs.readFileSync(nestedSw, 'utf8') : '';
+      const isSafeBinaryAssetSw =
+        g.id === 'age-of-war-chronicles' &&
+        swContent.includes('aow3d-assets-') &&
+        swContent.includes('BINARY_ASSET_RE') &&
+        swContent.includes('path.endsWith(\'/\')');
+      if (/navigator\.serviceWorker\s*\.register\(/.test(html) && !isSafeBinaryAssetSw) {
         errors.push(`Registrasi nested Service Worker masih aktif di ${g.playUrl} (memicu bug 308 ERR_FAILED di iframe Cloudflare Pages)`);
       }
-      if (g.playUrl.includes('/senjustudio/')) {
-        const nestedSw = path.join(path.dirname(htmlFull), 'sw.js');
-        if (fs.existsSync(nestedSw)) {
-          const swContent = fs.readFileSync(nestedSw, 'utf8');
-          const isSafeCleanupSw =
-            swContent.includes('WarungIndie Cleanup SW') &&
-            swContent.includes('self.registration.unregister()') &&
-            !/addEventListener\(\s*['"]fetch['"]/.test(swContent);
-          if (!isSafeCleanupSw) {
-            errors.push(`Nested sw.js tidak aman di ${path.dirname(g.playUrl)} (harus berupa cleanup SW tanpa fetch handler)`);
-          }
+      if (g.playUrl.includes('/senjustudio/') && swContent) {
+        const isSafeCleanupSw =
+          swContent.includes('WarungIndie Cleanup SW') &&
+          swContent.includes('self.registration.unregister()') &&
+          !/addEventListener\(\s*['"]fetch['"]/.test(swContent);
+        if (!isSafeCleanupSw && !isSafeBinaryAssetSw) {
+          errors.push(`Nested sw.js tidak aman di ${path.dirname(g.playUrl)} (harus berupa cleanup SW tanpa fetch handler)`);
         }
       }
     }

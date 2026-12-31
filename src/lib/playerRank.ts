@@ -12,11 +12,11 @@ export interface PlayerRankInfo {
 
 const RANKS: Array<{ min: number; id: string; en: string }> = [
   { min: 0, id: 'Tamu Baru', en: 'Newcomer' },
-  { min: 4, id: 'Pengunjung Malam', en: 'Night Visitor' },
-  { min: 12, id: 'Penjaga Pos', en: 'Post Watchman' },
-  { min: 25, id: 'Saksi Malam', en: 'Night Witness' },
-  { min: 45, id: 'Pawang Arcade', en: 'Arcade Master' },
-  { min: 75, id: 'Legenda Warung', en: 'Warung Legend' },
+  { min: 4, id: 'Tamu Tetap', en: 'Regular' },
+  { min: 12, id: 'Penjaga Pos', en: 'Night Watch' },
+  { min: 25, id: 'Saksi Malam', en: 'Night Owl' },
+  { min: 45, id: 'Jagoan Arkade', en: 'Arcade Ace' },
+  { min: 75, id: 'Sesepuh Warung', en: 'Warung Legend' },
 ];
 
 /** Hitung skor & gelar Penjaga Malam dari game dicoba, pencapaian terbuka, waktu main, dan streak. */

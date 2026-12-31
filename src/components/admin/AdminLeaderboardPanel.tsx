@@ -139,7 +139,7 @@ export const AdminLeaderboardPanel: React.FC<{ onExpired: () => void }> = ({ onE
     setNotice('');
     try {
       await deleteAdminScore({ id: entry.id });
-      setNotice(`Skor milik "${entry.playerName}" di ${title} berhasil dihapus.`);
+      setNotice(`Skor "${entry.playerName}" di ${title} sudah dihapus.`);
       await load();
     } catch (err) {
       if (err instanceof NeedLogin) onExpired();
@@ -155,7 +155,7 @@ export const AdminLeaderboardPanel: React.FC<{ onExpired: () => void }> = ({ onE
     const count = data?.scores.length ?? 0;
     if (
       !window.confirm(
-        `Reset seluruh papan rekor untuk "${title}"? Sebanyak ${num(count)} skor akan dihapus permanen dan tidak bisa dikembalikan.`
+        `Reset semua papan rekor "${title}"? ${num(count)} skor akan dihapus permanen.`
       )
     ) {
       return;
@@ -165,7 +165,7 @@ export const AdminLeaderboardPanel: React.FC<{ onExpired: () => void }> = ({ onE
     setNotice('');
     try {
       await deleteAdminScore({ gameId: selectedGameId, clearAll: true });
-      setNotice(`Papan rekor ${title} berhasil direset.`);
+      setNotice(`Papan rekor ${title} sudah direset.`);
       await load();
     } catch (err) {
       if (err instanceof NeedLogin) onExpired();
@@ -250,7 +250,7 @@ export const AdminLeaderboardPanel: React.FC<{ onExpired: () => void }> = ({ onE
           <div className="mt-1 text-[13px] text-redup">
             {selectedGame
               ? `${num(data?.scores.length ?? 0)} skor di ${selectedGame.title}`
-              : 'di seluruh papan rekor'}
+              : 'di semua game'}
           </div>
         </div>
 
@@ -398,7 +398,7 @@ export const AdminLeaderboardPanel: React.FC<{ onExpired: () => void }> = ({ onE
 
         {subTab === 'global' && (
           <p className="text-[12px] text-redup">
-            Peringkat global menghitung akumulasi pencapaian dan durasi bermain dari seluruh game.
+            Peringkat global menjumlahkan pencapaian dan durasi main dari semua game.
           </p>
         )}
       </div>
@@ -437,8 +437,8 @@ export const AdminLeaderboardPanel: React.FC<{ onExpired: () => void }> = ({ onE
                   {rankedScores.length === 0
                     ? selectedGame
                       ? `Belum ada skor tercatat untuk ${selectedGame.title}.`
-                      : 'Belum ada skor pemain yang tercatat.'
-                    : 'Tidak ada skor yang cocok dengan pencarian.'}
+                      : 'Belum ada skor tercatat.'
+                    : 'Tidak ada skor yang cocok.'}
                 </div>
               ) : (
                 <div className="mt-3 overflow-x-auto">
@@ -533,8 +533,8 @@ export const AdminLeaderboardPanel: React.FC<{ onExpired: () => void }> = ({ onE
               {filteredGlobal.length === 0 ? (
                 <div className="mt-4 rounded-lg bg-kayu/50 p-6 text-center text-[14px] text-redup">
                   {rankedGlobal.length === 0
-                    ? 'Belum ada pemain yang masuk peringkat global.'
-                    : 'Tidak ada nama penjaga yang cocok dengan pencarian.'}
+                    ? 'Belum ada data peringkat global.'
+                    : 'Tidak ada nama yang cocok.'}
                 </div>
               ) : (
                 <div className="mt-3 overflow-x-auto">

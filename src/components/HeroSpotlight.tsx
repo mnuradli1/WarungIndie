@@ -158,8 +158,8 @@ export const HeroSpotlight: React.FC = () => {
   const devicePill = orientationLabel(game, deviceClass, lang);
   const kickerText =
     safeIdx < 2
-      ? t('Baru masuk etalase', 'Just arrived')
-      : t('Menu andalan malam ini', 'Tonight’s featured pick');
+      ? t('Baru masuk etalase', 'Just added')
+      : t('Menu andalan malam ini', 'Featured tonight');
   const plays = liveGameStats[game.id]?.plays ?? 0;
   const likes = liveReactions[game.id]?.likes ?? 0;
   const showSocialProof = plays > 0 || likes > 0;

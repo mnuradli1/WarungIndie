@@ -65,8 +65,8 @@ export const AuthModal: React.FC = () => {
     });
     showToast(
       t(
-        `Selamat datang kembali, ${res.user.displayName}!`,
-        `Welcome back, ${res.user.displayName}!`
+        `Halo lagi, ${res.user.displayName}.`,
+        `Welcome back, ${res.user.displayName}.`
       )
     );
   };
@@ -96,8 +96,8 @@ export const AuthModal: React.FC = () => {
     });
     showToast(
       t(
-        `Akun ${res.user.displayName} siap! Progresmu tersimpan di cloud.`,
-        `Account ${res.user.displayName} created! Your progress is now cloud-synced.`
+        `Akun ${res.user.displayName} aktif. Progresmu tersimpan di cloud.`,
+        `Account ${res.user.displayName} is ready. Progress synced to cloud.`
       )
     );
   };
@@ -125,7 +125,7 @@ export const AuthModal: React.FC = () => {
             <h2 className="text-[16px] font-bold text-krem">
               {mode === 'login'
                 ? t('Masuk ke WarungIndie', 'Log in to WarungIndie')
-                : t('Buat Akun WarungIndie', 'Create WarungIndie Account')}
+                : t('Buat akun WarungIndie', 'Create a WarungIndie account')}
             </h2>
           </div>
           <button
@@ -174,8 +174,8 @@ export const AuthModal: React.FC = () => {
             <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-lampu" />
             <span>
               {t(
-                'Main tanpa akun tetap gratis. Dengan akun, waktu main, wishlist, pencapaian, streak & simpanan game otomatis sinkron di HP dan PC.',
-                'Guest play is always free. With an account, your playtime, wishlist, achievements, streak & game saves sync automatically across devices.'
+                'Main tanpa akun tetap gratis. Kalau masuk, riwayat main, wishlist, pencapaian, dan save game ikut sinkron di HP maupun PC.',
+                'Playing as a guest is always free. Sign in to sync your playtime, wishlist, achievements, and game saves across devices.'
               )}
             </span>
           </p>
@@ -233,7 +233,7 @@ export const AuthModal: React.FC = () => {
                 disabled={busy}
                 className="btn-main h-12 w-full rounded-full text-[15px] font-bold disabled:opacity-50"
               >
-                {busy ? t('Memeriksa…', 'Signing in…') : t('Masuk sekarang', 'Log in')}
+                {busy ? t('Memeriksa…', 'Signing in…') : t('Masuk', 'Log in')}
               </button>
 
               <p className="text-center text-[13px] text-redup">
@@ -371,7 +371,7 @@ export const AuthModal: React.FC = () => {
                 disabled={busy}
                 className="btn-main h-12 w-full rounded-full text-[15px] font-bold disabled:opacity-50"
               >
-                {busy ? t('Mendaftar…', 'Creating account…') : t('Buat akun & simpan progres', 'Create account & sync')}
+                {busy ? t('Mendaftar…', 'Creating account…') : t('Buat akun', 'Create account')}
               </button>
 
               <p className="text-center text-[13px] text-redup">

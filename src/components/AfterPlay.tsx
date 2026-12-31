@@ -87,9 +87,9 @@ export const AfterPlay: React.FC = () => {
       showToast(
         kind === 'scare'
           ? horror
-            ? t('Ditandai seram!', 'Marked as scary!')
-            : t('Ditandai seru!', 'Marked as awesome!')
-          : t('Terima kasih rekomendasinya!', 'Thanks for your recommendation!')
+            ? t('Ditandai seram.', 'Marked as scary.')
+            : t('Ditandai seru.', 'Marked as fun.')
+          : t('Suka tersimpan.', 'Liked.')
       );
     }
   };
@@ -105,13 +105,13 @@ export const AfterPlay: React.FC = () => {
     showToast(
       mode === 'shared'
         ? horror
-          ? t('Kartu Nyali dibagikan!', 'Horror Card shared!')
-          : t('Kartu Skor dibagikan!', 'Score Card shared!')
+          ? t('Kartu Nyali dibagikan.', 'Horror Card shared.')
+          : t('Kartu Skor dibagikan.', 'Score Card shared.')
         : mode === 'downloaded'
           ? horror
-            ? t('Kartu Nyali diunduh (PNG)', 'Horror Card downloaded (PNG)')
-            : t('Kartu Skor diunduh (PNG)', 'Score Card downloaded (PNG)')
-          : t('Gagal membuat kartu bagikan', 'Failed to create share card')
+            ? t('Kartu Nyali diunduh (PNG).', 'Horror Card downloaded (PNG).')
+            : t('Kartu Skor diunduh (PNG).', 'Score Card downloaded (PNG).')
+          : t('Gagal membuat kartu.', 'Could not create card.')
     );
   };
 
@@ -167,7 +167,7 @@ export const AfterPlay: React.FC = () => {
           <SkipForward className="h-4 w-4" />
           {activeMarathon.index + 1 < activeMarathon.gameIds.length
             ? `${t('Lanjut Maraton', 'Next Marathon Game')} (${activeMarathon.index + 2}/${activeMarathon.gameIds.length})`
-            : t('Tamatkan Maraton!', 'Complete Marathon!')}
+            : t('Selesaikan Maraton', 'Finish Marathon')}
         </button>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
@@ -195,7 +195,7 @@ export const AfterPlay: React.FC = () => {
           }`}
         >
           {horror ? <Ghost className="h-4 w-4" /> : <Flame className="h-4 w-4" />}
-          {horror ? t('Seram!', 'Scary!') : t('Seru!', 'Awesome!')}
+          {horror ? t('Seram', 'Scary') : t('Seru', 'Fun')}
         </button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -217,7 +217,7 @@ export const AfterPlay: React.FC = () => {
         </button>
       </div>
       <p className="mt-4 mb-2 text-[13.5px] font-medium text-redup">
-        {t('Atau lanjut main yang ini:', 'Or play this next:')}
+        {t('Atau coba lanjut ke:', 'Or try next:')}
       </p>
       <div className="grid grid-cols-2 gap-2.5">
         {next.map((g) => (

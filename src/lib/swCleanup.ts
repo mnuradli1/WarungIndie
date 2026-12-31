@@ -23,7 +23,7 @@ export function ensureCleanGameServiceWorkers(): Promise<void> {
             .then((keys) =>
               Promise.all(
                 keys
-                  .filter((k) => LEGACY_GAME_CACHE_RE.test(k))
+                  .filter((k) => LEGACY_GAME_CACHE_RE.test(k) && !/^aow3d-assets-/i.test(k))
                   .map((k) => window.caches.delete(k).catch(() => false))
               )
             )
@@ -37,7 +37,11 @@ export function ensureCleanGameServiceWorkers(): Promise<void> {
           .then((regs) =>
             Promise.all(
               regs
-                .filter((reg) => reg.scope.includes('/games/'))
+                .filter(
+                  (reg) =>
+                    reg.scope.includes('/games/') &&
+                    !reg.scope.includes('/games/senjustudio/age-of-war-chronicles/')
+                )
                 .map((reg) => reg.unregister().catch(() => false))
             )
           )

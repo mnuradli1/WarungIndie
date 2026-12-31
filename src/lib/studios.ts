@@ -11,7 +11,7 @@ export interface StudioProfile {
 
 const STUDIO_META: Record<string, { bio: string; supportUrl?: string; supportLabel?: string }> = {
   'senju-studio': {
-    bio: 'Studio game indie Indonesia di balik seri horor browser @GameHorror2, Games Horror 3D, dan GamesHorror3 — semua bisa dimainkan langsung tanpa install.',
+    bio: 'Studio indie Indonesia pembuat koleksi game browser WarungIndie, dari horor lokal dan Antologi Malam sampai game santai. Semua bisa dimainkan langsung tanpa install.',
   },
 };
 
@@ -37,7 +37,7 @@ export function getStudios(games: Game[]): StudioProfile[] {
     name,
     bio:
       STUDIO_META[slug]?.bio ??
-      `Kumpulan game indie karya ${name} yang tersedia di katalog WarungIndie.`,
+      `Semua game karya ${name} yang bisa dimainkan di WarungIndie.`,
     supportUrl: STUDIO_META[slug]?.supportUrl,
     supportLabel: STUDIO_META[slug]?.supportLabel,
     gameCount: count,

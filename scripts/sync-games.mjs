@@ -366,7 +366,16 @@ function copyKampungApesRuntime(srcDir, destDir, liveSrcDir, rel = '') {
   }
 }
 
-function stripNestedServiceWorker(rootDir) {
+function stripNestedServiceWorker(rootDir, gameId = '') {
+  const swPath = path.join(rootDir, 'sw.js');
+  if (
+    gameId === 'age-of-war-chronicles' &&
+    fs.existsSync(swPath) &&
+    fs.readFileSync(swPath, 'utf8').includes('aow3d-assets-')
+  ) {
+    // Preserve V40+ binary-only GLB/audio cache SW for Age of War Chronicles (never intercepts HTML navigation).
+    return;
+  }
   const htmlPath = path.join(rootDir, 'index.html');
   if (fs.existsSync(htmlPath)) {
     const raw = fs.readFileSync(htmlPath, 'utf8');
@@ -379,7 +388,6 @@ function stripNestedServiceWorker(rootDir) {
   // Write a self-destructing cleanup SW so any returning browser/phone stuck on a legacy
   // nested game SW (e.g. aow3d-studio-v1) immediately replaces it, clears its old caches,
   // unregisters itself, and reloads the fresh V28 production bundle!
-  const swPath = path.join(rootDir, 'sw.js');
   const killerSw = `/* WarungIndie Cleanup SW — evicts legacy nested game caches & unregisters itself. */
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -492,7 +500,7 @@ for (const entry of SENJU_STANDALONE_GAMES) {
       }
     }
   }
-  stripNestedServiceWorker(destDir);
+  stripNestedServiceWorker(destDir, entry.id);
   injectWarungIndieBridge(path.join(destDir, 'index.html'));
   pruneNonRuntime(destDir);
   senjuSynced++;

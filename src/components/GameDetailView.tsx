@@ -593,7 +593,7 @@ export const GameDetailView: React.FC = () => {
   const handleCopyEmbed = async () => {
     try {
       await navigator.clipboard.writeText(embedCode);
-      showToast(t('Kode embed disalin ke clipboard!', 'Embed snippet copied to clipboard!'));
+      showToast(t('Kode embed disalin.', 'Embed code copied.'));
     } catch {
       showToast(t('Gagal menyalin kode.', 'Failed to copy code.'));
     }
@@ -639,8 +639,8 @@ export const GameDetailView: React.FC = () => {
     });
     showToast(
       mode === 'shared'
-        ? t('Tantangan dibagikan!', 'Challenge shared!')
-        : t(`Tautan tantangan ${game.title} disalin`, `Challenge link for ${game.title} copied`)
+        ? t('Tantangan dibagikan.', 'Challenge shared.')
+        : t(`Tautan tantangan ${game.title} disalin.`, `Challenge link for ${game.title} copied.`)
     );
   };
 
@@ -666,7 +666,7 @@ export const GameDetailView: React.FC = () => {
       return;
     }
     setScores(res.scores);
-    showToast(t('Rekormu tercatat di Papan Rekor!', 'Score recorded on the leaderboard!'));
+    showToast(t('Rekormu masuk Papan Rekor.', 'Score added to the leaderboard.'));
   };
 
   const handleKartuNyali = async () => {
@@ -680,12 +680,17 @@ export const GameDetailView: React.FC = () => {
       streakDays: activeStreakCount(streak),
     });
     setCardBusy(false);
+    const horrorCard = isHorror(game);
     showToast(
       mode === 'shared'
-        ? t('Kartu Nyali dibagikan!', 'Bravery Card shared!')
+        ? horrorCard
+          ? t('Kartu Nyali dibagikan.', 'Horror Card shared.')
+          : t('Kartu Skor dibagikan.', 'Score Card shared.')
         : mode === 'downloaded'
-          ? t('Kartu Nyali diunduh (PNG)', 'Bravery Card downloaded (PNG)')
-          : t('Gagal membuat Kartu Nyali', 'Failed to create Bravery Card')
+          ? horrorCard
+            ? t('Kartu Nyali diunduh (PNG).', 'Horror Card downloaded (PNG).')
+            : t('Kartu Skor diunduh (PNG).', 'Score Card downloaded (PNG).')
+          : t('Gagal membuat kartu.', 'Could not create card.')
     );
   };
 
@@ -804,10 +809,10 @@ export const GameDetailView: React.FC = () => {
               <strong>{challengeBanner.challenger}</strong>{' '}
               {challengeBanner.mins > 0
                 ? t(
-                    `menantangmu bertahan lebih dari ${challengeBanner.mins} menit di ${game.title}!`,
-                    `dares you to survive longer than ${challengeBanner.mins} min in ${game.title}!`
+                    `menantangmu main lebih dari ${challengeBanner.mins} menit di ${game.title}.`,
+                    `dares you to beat ${challengeBanner.mins} min in ${game.title}.`
                   )
-                : t(`menantangmu menamatkan ${game.title}!`, `dares you to beat ${game.title}!`)}
+                : t(`menantangmu menamatkan ${game.title}.`, `dares you to finish ${game.title}.`)}
             </p>
           </div>
           {game.playUrl && (
@@ -1053,8 +1058,8 @@ export const GameDetailView: React.FC = () => {
                     type="button"
                     onClick={handleInlineSnapshot}
                     disabled={snapBusy}
-                    title={t('Jepret momen layar', 'Capture gameplay moment')}
-                    aria-label={t('Jepret momen layar', 'Capture gameplay moment')}
+                    title={t('Jepret layar', 'Screenshot')}
+                    aria-label={t('Jepret layar', 'Screenshot')}
                     className={`${INLINE_BAR_BTN} btn-2 disabled:opacity-50`}
                   >
                     <Camera className="h-4 w-4" />
@@ -1193,12 +1198,12 @@ export const GameDetailView: React.FC = () => {
                       className="pointer-events-auto btn-main group/play inline-flex min-h-[52px] items-center gap-2.5 rounded-full px-6 py-3 text-[16px] font-bold shadow-[0_12px_32px_rgba(0,0,0,0.7)] ring-2 ring-lampu/40 transition hover:scale-[1.03] sm:px-7 sm:text-[18px]"
                     >
                       <Play className="h-5 w-5 fill-current transition-transform group-hover/play:scale-110" />
-                      {t('Mainkan langsung', 'Play right here')}
+                      {t('Main langsung', 'Play now')}
                     </button>
                     <span className="hidden rounded-full bg-kayu/80 px-3 py-1 text-[12px] font-semibold text-teks backdrop-blur-sm sm:inline-block">
                       {deviceClass === 'mobile'
-                        ? t('1 ketuk langsung layar penuh · Tanpa install', '1-tap instant fullscreen · No install')
-                        : t('Langsung main di sini · Tanpa install', 'Play right on this page · No install')}
+                        ? t('Langsung layar penuh · Tanpa install', 'Instant fullscreen · No install')
+                        : t('Main langsung di browser · Tanpa install', 'Plays right in your browser · No install')}
                     </span>
                   </div>
                 )}
@@ -1300,7 +1305,7 @@ export const GameDetailView: React.FC = () => {
             onChange={(update) => setComments((prev) => update(prev ?? []))}
             onRetry={() => setCommentsTry((n) => n + 1)}
             playtimeMinutes={Math.round(seconds / 60)}
-            onPosted={() => showToast(t('Komentar terkirim, terima kasih!', 'Review posted, thank you!'))}
+            onPosted={() => showToast(t('Ulasan terkirim. Makasih sudah nulis.', 'Review posted. Thanks for sharing.'))}
           />
         </div>
         </div>
@@ -1349,7 +1354,7 @@ export const GameDetailView: React.FC = () => {
                     ? ` · ${sentiment.percent}% (${sentiment.totalVotes} ${t('ulasan', 'reviews')})`
                     : sentiment.totalVotes > 0
                       ? ` · ${sentiment.totalVotes} ${t('suka', 'likes')}`
-                      : ` · ${t('Tulis ulasan pertama', 'Be the first to review')}`}
+                      : ` · ${t('Tulis ulasan pertama', 'Write the first review')}`}
                 </span>
               </button>
             </div>
@@ -1464,7 +1469,7 @@ export const GameDetailView: React.FC = () => {
               <div className="surface-card space-y-3 rounded-2xl p-3.5 sm:p-4 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[12px] leading-snug font-semibold text-redup">
-                    {t('Main langsung di browser · Tanpa install', 'Play right in browser · No install')}
+                    {t('Main langsung di browser · Tanpa install', 'Play in browser · No install')}
                   </span>
                   <div className="inline-flex shrink-0 items-center overflow-hidden rounded-lg bg-kayu/95 ring-1 ring-garis/60">
                     <span className="steam-deal-badge px-2 py-1 text-[13px] font-extrabold tracking-tight tabular-nums">
@@ -1527,7 +1532,7 @@ export const GameDetailView: React.FC = () => {
             )}
             {isMobileDevice && !onPhone && (
               <p className="text-center text-[14px] text-redup">
-                {t('Game ini lebih enak dimainkan di PC.', 'This game is best experienced on PC.')}
+                {t('Game ini lebih enak dimainkan di PC.', 'This game plays best on PC.')}
               </p>
             )}
             <div className="flex items-center gap-2">
@@ -1607,7 +1612,7 @@ export const GameDetailView: React.FC = () => {
                   <Flame className="h-4 w-4 shrink-0" />
                 )}
                 <span>
-                  {horrorGame ? t('Seram!', 'Scary!') : t('Seru!', 'Awesome!')}
+                  {horrorGame ? t('Seram', 'Scary') : t('Seru', 'Fun')}
                   {reactions.scares > 0 ? ` · ${reactions.scares}` : ''}
                 </span>
               </button>
@@ -1620,8 +1625,10 @@ export const GameDetailView: React.FC = () => {
             >
               <ImageIcon className="h-4 w-4 text-lampu" />
               {cardBusy
-                ? t('Membuat Kartu Nyali…', 'Creating Bravery Card…')
-                : t('Bagikan Kartu Nyali (PNG)', 'Share Bravery Card (PNG)')}
+                ? t('Menyiapkan kartu…', 'Creating card…')
+                : horrorGame
+                  ? t('Bagikan Kartu Nyali (PNG)', 'Share Horror Card (PNG)')
+                  : t('Bagikan Kartu Skor (PNG)', 'Share Score Card (PNG)')}
             </button>
             {game.supportUrl && (
               <a
@@ -1664,7 +1671,10 @@ export const GameDetailView: React.FC = () => {
             </div>
             {scores.length === 0 ? (
               <p className="mt-3 text-[14px] text-redup">
-                {t('Belum ada rekor tercatat. Main minimal 1 menit lalu catat rekormu!', 'No records yet. Play at least 1 minute to claim #1!')}
+                {t(
+                  'Belum ada rekor. Main minimal 1 menit untuk jadi yang pertama.',
+                  'No records yet. Play at least 1 minute to set the first score.'
+                )}
               </p>
             ) : (
               <ol className="mt-3 space-y-2 text-[14px]">

@@ -51,35 +51,35 @@ export function checkGameCompatibility(game: Game, device: DeviceClass, lang: Ui
   } else {
     badges.push('HTML5 ✓');
   }
-  if (caps.webAudio) badges.push(lang === 'en' ? '3D Audio ✓' : 'Audio ✓');
-  badges.push(lang === 'en' ? 'Zero Install' : 'Tanpa Install');
+  if (caps.webAudio) badges.push('Audio ✓');
+  badges.push(lang === 'en' ? 'No Install' : 'Tanpa Install');
 
   let summary: string;
   if (!gpuOk) {
     summary =
       lang === 'en'
-        ? 'Browser WebGL acceleration is limited — may run slower on this device'
-        : 'Akselerasi WebGL browser terbatas — coba aktifkan akselerasi grafis atau pakai versi ringan';
+        ? 'WebGL acceleration is limited in this browser. Performance may be slower.'
+        : 'WebGL browser terbatas. Aktifkan akselerasi grafis atau coba di perangkat lain.';
   } else if (!deviceMatched) {
     summary =
       lang === 'en'
-        ? 'Playable here, best experienced on PC with keyboard & mouse'
-        : 'Bisa dicoba di sini, paling nyaman di PC dengan keyboard & mouse';
+        ? 'Playable here, though it plays best on PC with keyboard and mouse.'
+        : 'Bisa dicoba di sini, tapi paling enak di PC dengan keyboard & mouse.';
   } else if (device === 'tablet') {
     summary =
       lang === 'en'
-        ? 'Verified for Tablet · Instant play right on this page'
-        : 'Siap di Tablet kamu · Main instan tanpa download';
+        ? 'Ready on tablet · Plays right on this page'
+        : 'Siap di tablet · Langsung main tanpa unduh';
   } else if (device === 'mobile') {
     summary =
       lang === 'en'
-        ? 'Verified for Mobile · Touch controls & fullscreen ready'
-        : 'Siap di HP kamu · Kontrol sentuh & layar penuh siap';
+        ? 'Ready on phone · Touch controls and fullscreen supported'
+        : 'Siap di HP · Kontrol sentuh dan layar penuh tersedia';
   } else {
     summary =
       lang === 'en'
-        ? 'Verified for PC · Keyboard, mouse & inline stage ready'
-        : 'Siap di PC kamu · Keyboard, mouse & panggung inline siap';
+        ? 'Ready on PC · Plays right here with keyboard and mouse'
+        : 'Siap di PC · Langsung main di sini pakai keyboard & mouse';
   }
 
   return {
@@ -146,7 +146,7 @@ export function computeReviewSentiment(
   const totalCommunity = recYes + reactions.likes + reactions.scares;
   if (totalCommunity > 0) {
     return {
-      label: lang === 'en' ? 'Positive Community Buzz' : 'Respons Positif',
+      label: lang === 'en' ? 'Positive Response' : 'Respons Positif',
       percent: 100,
       totalVotes: totalCommunity,
       tone: 'positive',
@@ -154,7 +154,7 @@ export function computeReviewSentiment(
   }
 
   return {
-    label: lang === 'en' ? 'Fresh Release' : 'Rilis Baru',
+    label: lang === 'en' ? 'New Release' : 'Rilis Baru',
     percent: null,
     totalVotes: 0,
     tone: 'neutral',

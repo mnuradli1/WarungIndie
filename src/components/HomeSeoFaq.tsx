@@ -23,13 +23,13 @@ export const HomeSeoFaq: React.FC = () => {
             {t('Tentang WarungIndie', 'About WarungIndie')}
           </p>
           <h2 className="mt-1 font-papan text-[24px] leading-tight text-krem md:text-[30px]">
-            {t('Pertanyaan yang sering ditanyakan', 'Frequently asked questions')}
+            {t('Sering ditanyakan', 'Frequently asked questions')}
           </h2>
         </div>
         <p className="max-w-md text-[14px] text-redup">
           {t(
-            `Etalase ${games.length} game indie Indonesia gratis (horor, balap 3D, strategi) langsung di browser HP & PC tanpa download.`,
-            `A catalog of ${games.length} free Indonesian indie games (horror, 3D racing, strategy) playable directly in desktop and mobile browsers.`
+            `${games.length} game indie Indonesia gratis di browser HP dan PC, tanpa download atau install.`,
+            `${games.length} free Indonesian indie games you can play right in your phone or desktop browser, no download needed.`
           )}
         </p>
       </div>

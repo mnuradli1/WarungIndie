@@ -178,7 +178,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
       );
       setEditingId(null);
       setEditName('');
-      setFeedback(`Nama tampilan @${u.username} diperbarui menjadi "${nextName}".`);
+      setFeedback(`Nama @${u.username} diubah jadi "${nextName}".`);
     } catch (err) {
       if (err instanceof NeedLogin) {
         onExpired();
@@ -211,7 +211,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
             }
           : prev
       );
-      setFeedback(`Semua sesi aktif milik @${u.username} telah dipaksa keluar.`);
+      setFeedback(`Semua sesi aktif @${u.username} sudah dikeluarkan.`);
     } catch (err) {
       if (err instanceof NeedLogin) {
         onExpired();
@@ -226,7 +226,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
   const handleClearSave = async (u: AdminUserRow) => {
     if (!u.cloudUpdatedAt || busyUserId !== null) return;
     const confirmed = window.confirm(
-      `Hapus data Cloud Save milik @${u.username} (${formatBytes(u.saveBytes)})? Tindakan ini tidak bisa dibatalkan.`
+      `Hapus Cloud Save @${u.username} (${formatBytes(u.saveBytes)})? Data ini tidak bisa dikembalikan.`
     );
     if (!confirmed) return;
 
@@ -249,7 +249,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
             }
           : prev
       );
-      setFeedback(`Cloud Save milik @${u.username} berhasil dihapus.`);
+      setFeedback(`Cloud Save @${u.username} sudah dihapus.`);
     } catch (err) {
       if (err instanceof NeedLogin) {
         onExpired();
@@ -264,7 +264,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
   const handleDeleteUser = async (u: AdminUserRow) => {
     if (busyUserId !== null) return;
     const confirmed = window.confirm(
-      `Hapus permanen akun @${u.username} (${u.email}) beserta seluruh sesi dan cloud save-nya?`
+      `Hapus permanen akun @${u.username} (${u.email}) beserta sesi dan cloud save-nya?`
     );
     if (!confirmed) return;
 
@@ -291,7 +291,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
             }
           : prev
       );
-      setFeedback(`Akun @${u.username} (${u.email}) telah dihapus permanen.`);
+      setFeedback(`Akun @${u.username} sudah dihapus permanen.`);
       load(debouncedQuery, true);
     } catch (err) {
       if (err instanceof NeedLogin) {
@@ -449,12 +449,12 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
             {
               label: 'Daftar Hari Ini',
               value: num(s.newToday),
-              note: 'Akun baru sejak 00.00 WIB',
+              note: 'Sejak 00.00 WIB',
             },
             {
               label: 'Daftar 7 Hari',
               value: num(s.new7d),
-              note: 'Pertumbuhan mingguan',
+              note: '7 hari terakhir',
             },
             {
               label: 'Cloud Save Aktif',
@@ -570,8 +570,8 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
 
           {data && (
             <p className="text-[12px] text-redup tabular-nums">
-              Menampilkan <strong className="text-krem">{num(filteredUsers.length)}</strong> dari{' '}
-              <strong className="text-krem">{num(data.users.length)}</strong> akun termuat
+              <strong className="text-krem">{num(filteredUsers.length)}</strong> dari{' '}
+              <strong className="text-krem">{num(data.users.length)}</strong> akun
             </p>
           )}
         </div>
@@ -614,8 +614,8 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onExpired }) =
           <p className="mt-2 text-[14px] font-semibold text-krem">Tidak ada akun yang cocok</p>
           <p className="mt-1 text-[13px] text-redup">
             {search.trim() || filter !== 'all'
-              ? 'Coba ubah kata kunci pencarian atau filter status.'
-              : 'Belum ada pengguna yang mendaftar di WarungIndie.'}
+              ? 'Ubah kata kunci atau filter status.'
+              : 'Belum ada akun terdaftar.'}
           </p>
         </div>
       )}

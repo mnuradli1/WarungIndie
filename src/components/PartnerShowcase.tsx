@@ -102,10 +102,10 @@ export const PartnerShowcase: React.FC = () => {
   };
 
   return (
-    <section aria-label={t('Kiriman Indie Partner', 'Community Indie Partners')}>
+    <section aria-label={t('Game kiriman developer indie', 'Indie partner games')}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-papan text-[26px] leading-tight text-krem md:text-[32px]">
-          {t('Kiriman developer indie', 'Indie partner showcase')}
+          {t('Kiriman developer indie', 'From indie partners')}
         </h2>
         <button
           type="button"
@@ -173,7 +173,7 @@ export const PartnerShowcase: React.FC = () => {
                       className="btn-main inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold"
                     >
                       <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{t('Main di situsnya', 'Play on site')}</span>
+                      <span className="truncate">{t('Main di situsnya', 'Play on their site')}</span>
                     </a>
                   )}
                   {hasSupport && (
@@ -259,12 +259,12 @@ export const PartnerShowcase: React.FC = () => {
                     {selected.deviceOptimization === 'mobile' ? (
                       <>
                         <Smartphone className="h-3.5 w-3.5 text-[#7ee868]" />
-                        {t('Optimal di HP', 'Mobile-optimized')}
+                        {t('Nyaman di HP', 'Best on mobile')}
                       </>
                     ) : (
                       <>
                         <Monitor className="h-3.5 w-3.5 text-lampu" />
-                        {t('Optimal di PC', 'Desktop-optimized')}
+                        {t('Nyaman di PC', 'Best on PC')}
                       </>
                     )}
                   </span>
@@ -272,12 +272,12 @@ export const PartnerShowcase: React.FC = () => {
                     {selected.distributionMode === 'web' ? (
                       <>
                         <Globe className="h-3.5 w-3.5 text-lampu" />
-                        {t('Web Arcade', 'Web Arcade')}
+                        {t('Main di browser', 'Browser game')}
                       </>
                     ) : (
                       <>
                         <ExternalLink className="h-3.5 w-3.5 text-lampu" />
-                        {t('Situs Partner', 'Partner Site')}
+                        {t('Situs luar', 'External site')}
                       </>
                     )}
                   </span>
@@ -286,13 +286,13 @@ export const PartnerShowcase: React.FC = () => {
 
               <div className="rounded-xl border border-garis/40 bg-panel p-4">
                 <h4 className="text-[12px] font-semibold tracking-wide text-redup uppercase">
-                  {t('Tentang Game Ini', 'About This Game')}
+                  {t('Tentang game ini', 'About this game')}
                 </h4>
                 <p className="mt-1.5 text-[14px] leading-relaxed whitespace-pre-line text-teks">
                   {selected.pitch?.trim() ||
                     t(
-                      'Game indie kiriman partner komunitas WarungIndie. Kunjungi situs developer untuk informasi lengkap.',
-                      'Community partner indie game featured on WarungIndie. Visit the developer site for full details.'
+                      'Game kiriman developer partner WarungIndie. Buka situs developernya untuk info lengkap.',
+                      'Submitted by a WarungIndie partner developer. Visit their site for full details.'
                     )}
                 </p>
               </div>
@@ -307,7 +307,7 @@ export const PartnerShowcase: React.FC = () => {
                     className="btn-main inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-[14px] font-bold"
                   >
                     <ExternalLink className="h-4 w-4 shrink-0" />
-                    {t('Main di situsnya', 'Play on site')}
+                    {t('Main di situsnya', 'Play on their site')}
                   </a>
                 )}
                 {isHttpUrl(selected.supportUrl) && (

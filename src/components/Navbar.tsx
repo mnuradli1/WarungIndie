@@ -176,7 +176,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
   const handleInstallPwa = async () => {
     const outcome = await install();
     if (outcome === 'accepted') {
-      showToast(t('WarungIndie dipasang ke perangkatmu!', 'WarungIndie installed on your device!'));
+      showToast(t('WarungIndie sudah terpasang di perangkatmu.', 'WarungIndie is installed on your device.'));
     }
   };
 
@@ -267,7 +267,9 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                                   : 'text-teks hover:bg-panel2/80 hover:text-krem'
                               }`}
                             >
-                              <span className="truncate">{col.shortLabel}</span>
+                              <span className="truncate">
+                                {t(col.shortLabel, col.shortLabelEn ?? col.shortLabel)}
+                              </span>
                               <span className="font-mono-tech shrink-0 rounded-full bg-kayu/80 px-2 py-0.5 text-[11px] font-bold text-redup">
                                 {count}
                               </span>
@@ -282,7 +284,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                       <div>
                         <p className="mb-2 flex items-center gap-1.5 px-2 text-[11px] font-bold tracking-wider text-lampu uppercase">
                           <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          {t('Studio & Pintasan Cepat', 'Studios & Quick Actions')}
+                          {t('Studio & Pintasan', 'Studios & Shortcuts')}
                         </p>
                         <div className="space-y-0.5">
                           {topStudios.map((st) => {
@@ -407,7 +409,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
             >
               <span className="h-2 w-2 rounded-full bg-[#6fe35e] animate-pulse" aria-hidden="true" />
               <span className="tabular-nums">
-                {onlineNow} {t('main malam ini', 'online')}
+                {onlineNow} {t('lagi main', 'playing now')}
               </span>
             </span>
           )}
@@ -486,7 +488,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                         className="mt-1 flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-semibold text-lampu hover:bg-panel hover:text-krem"
                       >
                         <Compass className="h-4 w-4 text-lampu" />
-                        {t('Profil Publik Saya', 'My Public Profile')}
+                        {t('Profil Publik', 'Public Profile')}
                       </button>
                       <button
                         type="button"
@@ -531,7 +533,7 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                         <RefreshCw
                           className={`h-4 w-4 text-lampu ${cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`}
                         />
-                        {t('Sinkronkan sekarang', 'Sync cloud now')}
+                        {t('Sinkronkan Cloud', 'Sync now')}
                       </button>
                       <button
                         type="button"
@@ -626,8 +628,8 @@ export const Navbar: React.FC<NavbarProps> = ({ searchQuery, onSearchChange }) =
                     setFocused(false);
                     setCommandPaletteOpen(true);
                   }}
-                  title={t('Buka Command Palette (Ctrl+K)', 'Open Command Palette (Ctrl+K)')}
-                  aria-label={t('Buka Command Palette', 'Open Command Palette')}
+                  title={t('Pencarian cepat (Ctrl+K)', 'Quick search (Ctrl+K)')}
+                  aria-label={t('Pencarian cepat', 'Quick search')}
                   className="hidden shrink-0 items-center rounded-md border border-garis/80 bg-kayu/80 px-1.5 py-1 font-mono text-[11px] font-bold leading-none text-redup transition hover:border-lampu/70 hover:text-lampu lg:inline-flex"
                 >
                   {isMac ? '⌘K' : 'Ctrl K'}
