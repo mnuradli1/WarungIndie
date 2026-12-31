@@ -192,6 +192,44 @@ interface TrophyRecord {
   unlocked: boolean;
 }
 
+interface PlayHistoryEvent {
+  id: number;
+  gameSlug: string;
+  mode: string;
+  eraIndex: number;
+  victory: boolean;
+  durationSec: number;
+  score: number;
+  kills: number;
+  difficulty: string;
+  playedAt: number;
+}
+
+interface PlayHistorySummary {
+  gameSlug: string;
+  totalPlays: number;
+  wins: number;
+  bestScore: number;
+  totalDurationSec: number;
+  lastPlayedAt: number;
+}
+
+function formatModeLabel(mode: string, lang: UiLang): string {
+  const m = mode.toLowerCase();
+  if (m === 'campaign') return lang === 'en' ? 'Campaign' : 'Kampanye';
+  if (m === 'endless') return lang === 'en' ? 'Endless' : 'Tanpa Batas';
+  if (m === 'daily') return lang === 'en' ? 'Daily Trial' : 'Tantangan Harian';
+  if (m === 'boss_raid' || m === 'boss-raid' || m === 'raid') return 'Boss Raid';
+  if (m === 'sandbox') return 'Sandbox';
+  if (m === 'pvp' || m === 'online_pvp') return 'PvP';
+  if (m === 'skirmish' || m === 'standard' || m === 'classic') return lang === 'en' ? 'Skirmish' : 'Klasik';
+  return mode.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatSlugFallback(slug: string): string {
+  return slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function formatDuration(seconds: number, lang: UiLang): string {
   if (seconds <= 0) return lang === 'en' ? '0 min' : '0 mnt';
   if (seconds < 60) {
@@ -302,6 +340,66 @@ export const LibraryView: React.FC = () => {
   const [playlistSlugs, setPlaylistSlugs] = useState<string[]>([]);
   const [playlistTitle, setPlaylistTitle] = useState('');
   const [playlistCurator, setPlaylistCurator] = useState(user?.displayName ?? '');
+
+  // Riwayat Main akun (D1 /api/games/history)
+  const [playHistoryRecent, setPlayHistoryRecent] = useState<PlayHistoryEvent[]>([]);
+  const [playHistorySummary, setPlayHistorySummary] = useState<PlayHistorySummary[]>([]);
+  const [playHistoryLoading, setPlayHistoryLoading] = useState(false);
+  const [playHistoryLoaded, setPlayHistoryLoaded] = useState(false);
+  const [playHistorySeq, setPlayHistorySeq] = useState(0);
+
+  useEffect(() => {
+    const onUpdated = () => setPlayHistorySeq((n) => n + 1);
+    window.addEventListener('warungindie:history-updated', onUpdated);
+    return () => window.removeEventListener('warungindie:history-updated', onUpdated);
+  }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setPlayHistoryRecent([]);
+      setPlayHistorySummary([]);
+      setPlayHistoryLoaded(false);
+      return;
+    }
+    if (activeTab !== 'statistik') return;
+    let cancelled = false;
+    setPlayHistoryLoading(true);
+    void fetch('/api/games/history', { cache: 'no-store', credentials: 'same-origin' })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as {
+          ok?: boolean;
+          recent?: PlayHistoryEvent[];
+          summary?: PlayHistorySummary[];
+        };
+      })
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.ok) {
+          setPlayHistoryRecent(Array.isArray(data.recent) ? data.recent : []);
+          setPlayHistorySummary(Array.isArray(data.summary) ? data.summary : []);
+        }
+        setPlayHistoryLoaded(true);
+      })
+      .catch(() => {
+        if (!cancelled) setPlayHistoryLoaded(true);
+      })
+      .finally(() => {
+        if (!cancelled) setPlayHistoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeTab, playHistorySeq]);
+
+  const gameBySlug = useMemo(() => {
+    const map = new Map<string, Game>();
+    for (const g of games) {
+      map.set(g.slug, g);
+      map.set(g.id, g);
+    }
+    return map;
+  }, [games]);
 
   useEffect(() => {
     if (user) {
@@ -2417,6 +2515,196 @@ export const LibraryView: React.FC = () => {
               </section>
             </>
           )}
+
+          {/* Riwayat Main Akun (Cross-Device Play History dari /api/games/history) */}
+          <section
+            aria-label={t('Riwayat Main Akun', 'Account Play History')}
+            className="surface-card rounded-2xl p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="inline-flex items-center gap-2 text-[17px] font-bold text-krem">
+                  <Cloud className="h-5 w-5 text-lampu" aria-hidden="true" />
+                  {t('Riwayat Main', 'Play History')}
+                </h3>
+                <p className="mt-0.5 text-[12.5px] text-redup">
+                  {user
+                    ? t(
+                        `Catatan pertandingan & progres tersinkronisasi untuk @${user.username}.`,
+                        `Match log & cloud-synced game progress for @${user.username}.`
+                      )
+                    : t(
+                        'Masuk ke akun WarungIndie untuk menyimpan progres & riwayat pertandingan lintas perangkat.',
+                        'Sign in to your WarungIndie account to sync progress & match history across devices.'
+                      )}
+                </p>
+              </div>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setPlayHistorySeq((n) => n + 1)}
+                  disabled={playHistoryLoading}
+                  className="btn-2 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 text-lampu ${playHistoryLoading ? 'animate-spin' : ''}`} />
+                  {t('Segarkan', 'Refresh')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openAuthModal('login')}
+                  className="btn-main inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[12.5px] font-bold"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  {t('Masuk', 'Sign In')}
+                </button>
+              )}
+            </div>
+
+            {user && (
+              <div className="mt-4 space-y-4">
+                {playHistoryLoading && !playHistoryLoaded ? (
+                  <p className="text-[13px] text-redup">{t('Memuat riwayat main…', 'Loading play history…')}</p>
+                ) : playHistorySummary.length === 0 && playHistoryRecent.length === 0 ? (
+                  <div className="rounded-xl border border-garis/45 bg-kayu/55 px-4 py-4 text-[13px] text-redup">
+                    {t(
+                      'Belum ada pertandingan tercatat di akunmu. Selesaikan satu ronde di game yang mendukung Cloud Save (seperti Age of War Chronicles) dan hasilnya akan otomatis muncul di sini.',
+                      'No matches recorded yet. Finish a match in a cloud-enabled game (such as Age of War Chronicles) and your results will appear here automatically.'
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {playHistorySummary.length > 0 && (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {playHistorySummary.map((s) => {
+                          const matchedGame = gameBySlug.get(s.gameSlug);
+                          const title = matchedGame?.title ?? formatSlugFallback(s.gameSlug);
+                          const winRate =
+                            s.totalPlays > 0 ? Math.round((s.wins / s.totalPlays) * 100) : 0;
+                          return (
+                            <div
+                              key={s.gameSlug}
+                              className="flex items-center gap-3 rounded-xl border border-garis/50 bg-kayu/65 p-3"
+                            >
+                              {matchedGame && (
+                                <GameLink slug={matchedGame.slug} className="shrink-0">
+                                  <img
+                                    src={thumb(matchedGame.coverImage)}
+                                    alt=""
+                                    loading="lazy"
+                                    className="h-12 w-20 rounded-lg object-cover ring-1 ring-garis/50"
+                                  />
+                                </GameLink>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                {matchedGame ? (
+                                  <GameLink
+                                    slug={matchedGame.slug}
+                                    className="block truncate text-[14px] font-bold text-krem hover:text-lampu"
+                                  >
+                                    {title}
+                                  </GameLink>
+                                ) : (
+                                  <p className="truncate text-[14px] font-bold text-krem">{title}</p>
+                                )}
+                                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-redup tabular-nums">
+                                  <span>
+                                    <strong className="text-teks">{s.totalPlays}</strong>{' '}
+                                    {t('main', 'plays')}
+                                  </span>
+                                  <span>
+                                    <strong className="text-emerald-400">{s.wins}</strong>{' '}
+                                    {t('menang', 'wins')} ({winRate}%)
+                                  </span>
+                                  {s.bestScore > 0 && (
+                                    <span>
+                                      {t('Skor', 'Best')}{' '}
+                                      <strong className="text-lampu">{s.bestScore.toLocaleString()}</strong>
+                                    </span>
+                                  )}
+                                  <span>{formatDuration(s.totalDurationSec, lang)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {playHistoryRecent.length > 0 && (
+                      <div className="overflow-hidden rounded-xl border border-garis/45 bg-kayu/50">
+                        <div className="border-b border-garis/40 px-3.5 py-2 text-[11.5px] font-bold tracking-wide text-redup uppercase">
+                          {t('Pertandingan Terbaru', 'Recent Matches')}
+                        </div>
+                        <ul className="divide-y divide-garis/35">
+                          {playHistoryRecent.slice(0, 12).map((ev) => {
+                            const matchedGame = gameBySlug.get(ev.gameSlug);
+                            const title = matchedGame?.title ?? formatSlugFallback(ev.gameSlug);
+                            const dateLabel = formatShortDate(
+                              ev.playedAt ? new Date(ev.playedAt).toISOString() : null,
+                              lang
+                            );
+                            return (
+                              <li
+                                key={ev.id}
+                                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-[13px]"
+                              >
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <span
+                                    className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                      ev.victory
+                                        ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/40'
+                                        : 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/40'
+                                    }`}
+                                  >
+                                    {ev.victory ? t('Menang', 'Win') : t('Kalah', 'Defeat')}
+                                  </span>
+                                  {matchedGame ? (
+                                    <GameLink
+                                      slug={matchedGame.slug}
+                                      className="truncate font-semibold text-krem hover:text-lampu"
+                                    >
+                                      {title}
+                                    </GameLink>
+                                  ) : (
+                                    <span className="truncate font-semibold text-krem">{title}</span>
+                                  )}
+                                  <span className="shrink-0 rounded-md bg-panel2 px-2 py-0.5 text-[11px] font-semibold text-teks">
+                                    {formatModeLabel(ev.mode, lang)}
+                                  </span>
+                                  {ev.difficulty && ev.difficulty !== 'normal' && (
+                                    <span className="hidden shrink-0 rounded-md bg-kayu px-1.5 py-0.5 text-[10.5px] font-semibold text-redup uppercase sm:inline-block">
+                                      {ev.difficulty}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex shrink-0 items-center gap-3 text-[12px] text-redup tabular-nums">
+                                  {ev.score > 0 && (
+                                    <span>
+                                      <strong className="text-lampu">{ev.score.toLocaleString()}</strong>{' '}
+                                      {t('poin', 'pts')}
+                                    </span>
+                                  )}
+                                  {ev.kills > 0 && (
+                                    <span className="hidden sm:inline">
+                                      {ev.kills} {t('tumbang', 'kills')}
+                                    </span>
+                                  )}
+                                  <span>{formatDuration(ev.durationSec, lang)}</span>
+                                  {dateLabel && <span className="hidden text-redup/80 md:inline">{dateLabel}</span>}
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </section>
         </div>
       )}
     </div>

@@ -5,22 +5,22 @@ const shape=s=>{
   if(!shapes.has(s))shapes.set(s,new Path2D(s))
   return shapes.get(s)
 }
-function path(c,form,fill,line='#100e13',size=2){
+export function path(c,form,fill,line='#100e13',size=2){
   const p=typeof form==='string'?shape(form):form
   if(fill){c.fillStyle=fill;c.fill(p)}
   if(line){c.lineWidth=size;c.strokeStyle=line;c.stroke(p)}
 }
-function ellipse(c,x,y,w,h,fill,line,size){
+export function ellipse(c,x,y,w,h,fill,line,size){
   const p=new Path2D();p.ellipse(x,y,w,h,0,0,TAU);path(c,p,fill,line,size)
 }
-function metal(c,x1,x2,colors){
+export function metal(c,x1,x2,colors){
   const g=c.createLinearGradient(x1,0,x2,0)
   colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col))
   return g
 }
 // Hanya tinta yang bentuknya tetap disimpan. Posisi jari, sudut sendok,
 // pantulan, rumbai, dan uap dihitung lagi dari fase yang sama setiap bingkai.
-function stamp(x,y,width,height,paint){
+export function stamp(x,y,width,height,paint){
   let plate
   return c=>{
     if(!plate){
@@ -78,7 +78,7 @@ function tassel(c,wind,t){
 const utensil=shape('M-3 2L-4 -52C-9 -57 -12 -82 0 -84C12 -82 9 -57 4 -52L3 2Z')
 const fingernail=shape('M3 -3Q9 -10 21 -7L19 1Q9 4 3 -3Z')
 const hand=shape('M2 6Q-5 0 1 -7Q6 -12 16 -10L52 -2Q66 4 74 19L90 23Q99 24 103 37L114 40Q121 43 123 55L141 105L240 366H81L53 119C33 108 29 89 26 76L13 51Q10 40 20 39L41 52L38 23Z')
-const silver=stamp(-14,-89,28,95,c=>{
+export const silver=stamp(-14,-89,28,95,c=>{
   path(c,utensil,metal(c,-6,6,['#3c4040','#fffdea','#94cad0','#4e7376']),'#090c10',3)
   path(c,'M-2 -77L-2 -64M0 -52V-2',null,'#fff5c9',2)
 })
@@ -90,7 +90,7 @@ const fingers=stamp(-9,-15,255,386,c=>{
   path(c,'M56 115Q88 129 112 117L73 135L94 282H81Z','#722b1d80',null)
   path(c,'M60 123L73 132M61 128L70 135M19 -6L25 -4M22 -7L29 -4M33 -3L40 0M121 78L132 104M119 83L127 102M118 91L122 101M108 58L110 69M105 61L107 69M14 43L18 49M17 42L21 49M69 143L74 186M72 153L77 190',null,'#351316',1.2)
 })
-const frame=stamp(-82,-89,164,190,c=>{
+export const frame=stamp(-82,-89,164,190,c=>{
   ellipse(c,0,88,63,7,'#291115ad',null)
   path(c,'M-9 43L-11 80L-44 84V89H44V84L11 80L9 43Z','#b97933')
   const brass=metal(c,-78,78,['#4a2616','#e5a953','#593018','#b76731'])

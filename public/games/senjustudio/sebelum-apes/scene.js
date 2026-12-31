@@ -20,25 +20,60 @@ const cues =
           [10.5, 0.52, 1.25],
         ]
       : [];
-async function decode() {
-  if (!cues.length || typeof samples !== "string") return;
+let decoding;
+function decode(decoder = ctx) {
+  if (audioBank || decoding || !decoder || !cues.length || typeof samples !== "string") return decoding;
   try {
-    const bytes = Uint8Array.from(atob(samples), (ch) => ch.charCodeAt(0));
-    audioBank = await ctx.decodeAudioData(bytes.buffer);
+    let bytes;
+    // Avoid allocating a temporary JavaScript array for every sample byte.
+    if (typeof Uint8Array.fromBase64 === "function") bytes = Uint8Array.fromBase64(samples);
+    else {
+      const binary = atob(samples);
+      bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    }
+    decoding = decoder
+      .decodeAudioData(bytes.buffer)
+      .then((buffer) => {
+        audioBank = buffer;
+      })
+      .catch(() => {})
+      .finally(() => {
+        decoding = null;
+      });
+    return decoding;
   } catch {
-    audioBank = undefined;
+    return;
+  }
+}
+// Decode to memory only. A live context and the first audible source still require a gesture.
+// The optional effects bank should never prevent play on a slow device.
+async function prepareFoley() {
+  if (!window.AudioContext || !window.OfflineAudioContext || !cues.length) return;
+  let timer;
+  try {
+    const task = decode(new OfflineAudioContext(1, 1, 44100));
+    if (task)
+      await Promise.race([
+        task,
+        new Promise((done) => {
+          timer = setTimeout(done, 1500);
+        }),
+      ]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 // Slice via the same clock as the animated object. The return value can release a long sound.
 let ambientVoice;
-function sample(i, volume = 1, rate = 1, delay = 0) {
-  if (!audioBank || !cues[i] || muted || paused || document.hidden || !ctx) return;
+function sample(i, volume = 1, rate = 1, delay = 0, voice = i === 9) {
+  if (!audioBank || !cues[i] || muted || GG.mix.muted || paused || document.hidden || !ctx) return;
   const [offset, dur, level] = cues[i],
     src = ctx.createBufferSource(),
     gain = ctx.createGain();
   src.buffer = audioBank;
   src.connect(gain);
-  gain.connect(bus);
+  gain.connect(voice && voiceBus ? voiceBus : bus);
   const speed = (1 + round * 0.04) * rate,
     when = ctx.currentTime + delay;
   gain.gain.setValueAtTime(level * volume, when);
@@ -58,17 +93,20 @@ function calmObject() {
   src.stop(at + 0.115);
 }
 function reactionLength() {
+  if (domino) return finalCatch() ? 1.79 : won ? 1.61 : 1.91;
   if (practice) return won ? 1.02 : 1.3;
   return (won ? 1.42 : 1.93) + (k === 2 ? (n === 8 ? 0.54 : 1.03) : 0);
 }
 function bounces() {
-  return 2;
+  return domino && records[1] === false ? 1 : 2;
 }
-const catchTime = () => [0.5, 0.53, 0.62][round];
+const catchTime = () =>
+  domino && n === 2 ? (records[1] === false ? 0.57 : 0.5) : [0.5, 0.53, 0.62][round];
 function catchable() {
   return progress + EPS >= catchTime();
 }
 function flight(p) {
+  if (domino && n === 2) return dominoArc(p);
   if (n === 5) return { x: 102 * sin(p * pi * 2 - 0.9), y: 64 - 193 * 4 * p * (1 - p) + 80 * p, r: 65 };
   if (n === 8)
     return { x: mix(-115, 94, smooth(p / 0.96)), y: -141 - 77 * sin(pi * p) + 235 * p * p * p, r: 65 };
@@ -119,7 +157,7 @@ function aim() {
   }
   return a;
 }
-const beat = () => Math.abs(sin(progress * 3 * pi));
+const beat = () => Math.abs(sin(progress * (domino && k === 1 ? dominoWaves() : 3) * pi));
 function stepMotion(dt) {
   let a = aim(),
     react = acting(),
@@ -248,6 +286,7 @@ function pose() {
     m.hands.push({ x, y, d, ang, open, front });
   }
   if (!end && round === 1) cookPose(m, a, r, f);
+  if (domino && !end) accentRoute(m, a, r);
   return m;
 }
 function tube(a, r) {
@@ -274,16 +313,29 @@ function tube(a, r) {
     for (let j = 0; j < 7; j++) {
       c.beginPath();
       c.moveTo(0, -18);
-      for (let i = 0; i <= Math.ceil(34 * flow); i++) {
+      const reach = flow * (1 - 0.036 * Math.abs(j - 3) + 0.035 * sin(time * 13 + j));
+      for (let i = 0; i <= Math.ceil(34 * reach); i++) {
         let y = 24 * i;
         c.lineTo(
           (j - 3) * (0.019 * y + 1) + y * 0.009 * sin(i * 0.72 + j - time * 21),
-          -26 - y * flow + y * y * 0.0001,
+          -26 - y * reach + y * y * 0.0001,
         );
       }
       c.lineWidth = [12, 9, 9, 13, 5, 8, 4][j];
       c.strokeStyle = ["#0069a8", "#01aacc", "#64e9ff", "#00c5f6", "white", "#86ffff", paper][j];
       c.stroke();
+    }
+    if (flow < 0.82 && flow > 0.09) {
+      const reach = 34 * 24 * flow,
+        tip = -26 - reach * flow + reach * reach * 0.0001;
+      for (let i = 0; i < (reduced ? 3 : 11); i++) {
+        const t = reduced ? 0.3 : (i * 0.382 + time * 2.05) % 1;
+        const d = i % 2 ? -1 : 1,
+          span = 30 + 9 * (i % 4);
+        const x = d * t * span;
+        const y = tip - 14 - t * (1 - t) * 85 + t * t * 62;
+        drop(x, y, (0.9 - t * 0.68) * (5 + (i % 6)), d * (0.6 + 1.5 * t));
+      }
     }
     for (let j = 0; j < 15; j++) {
       let q = (time * 1.6 + j * 0.163) % 1;
@@ -390,7 +442,7 @@ function tea(r) {
   sprite(2, x, y, 101, rot);
   if (!fall) steam(x, y - 61);
   else if (age > 0.28) splash(side * 155, 101, age - 0.28, "#ff8f0e");
-  if (r && age > 0.27) {
+  if (r && age > 0.27 && !domino) {
     let q = (age - 0.27) / 1.3;
     sprite(
       3,
@@ -417,6 +469,7 @@ function flying(a, r) {
   if (!r) mark(a.x, a.y, a.r);
   if (r && !won) {
     splash(0, 55, age, "#ff910d");
+    if (domino && records[1] === false) spoon(0, 76, 0.32 * sin(age * 9), 0.63);
     return;
   }
   let f = r ? smooth(age / 0.32) : 0;
@@ -426,11 +479,13 @@ function flying(a, r) {
     for (let i = 4; i > 0; i--) {
       const q = flight(clamp(progress - i * 0.018));
       c.globalAlpha = 0.22 - 0.04 * i;
-      sprite(3, q.x, q.y, 68, time * 3);
+      if (domino && records[1] === false) tossTool(q.x, q.y, true, 1.02, progress * 7);
+      else sprite(3, q.x, q.y, 68, time * 3);
     }
     c.globalAlpha = 1;
   }
-  sprite(3, x, y, 73, age * 2 * (1 - f), 0.66 + 0.34 * Math.abs(cos(time * 8)));
+  if (domino && records[1] === false) tossTool(x, y, true, 1.04, (1 - f) * (progress * 7 + 0.5));
+  else sprite(3, x, y, 73, age * 2 * (1 - f), 0.66 + 0.34 * Math.abs(cos(time * 8)));
   if (r || catchable())
     for (let i = 0; i < 3; i++) {
       let p = time * 4 + i * 2;
@@ -470,6 +525,10 @@ function frameStage(W, H) {
   }
 }
 function world() {
+  if (finalCatch()) {
+    basketStage(w / u, h / u);
+    return;
+  }
   let end = mode === "end",
     r = acting(),
     a = aim(),
@@ -569,7 +628,10 @@ function world() {
     } else if (k === 1) {
       let dx = r ? side * 930 * smooth(age / 0.47) : pull * 0.55 - 14 * beat();
       cloth(dx, -pull * 0.45 + sin(age * 11) * (1 - beat()) * 11);
-      clothStory(m, r, dx);
+      if (domino) {
+        clothEnd(dx, r);
+        if (!r) spoon(-side * 86 + dx * 0.6, 116 - 14 * beat(), 1.2 + beat() * 0.12, 0.81);
+      } else clothStory(m, r, dx);
       tea(r);
     } else {
       oval(0, 153, 64, 11, "#290e2688");
@@ -578,6 +640,7 @@ function world() {
       flying(a, r);
     }
   }
+  if (domino) handoff(m, r);
   for (let p of m.hands) if (p.front) hand(p.x, p.y, p.d, p.ang, p.open);
   if (r && n === 2 && !won) teaCrash(m);
   extras(W, a, r, end);
@@ -715,7 +778,7 @@ function needle(a, ok) {
     at(106, 1, -pi / 2, 0.82);
     arrow(0, 0, 1, ok);
     back();
-  } else arrow((n === 7 ? 121 : 104) + (reduced ? 0 : 6 * sin(time * 8)), 0, 1, ok);
+  } else arrow((n === 7 ? 121 : 104) + (reduced ? 0 : 6 * sin(time * 8)), 0, side, ok);
   if (ok) label("Pas!", n === 7 ? -111 : -101, 1, 25, green, 5);
   back();
 }
@@ -726,7 +789,8 @@ function hud() {
     r = mode === "react";
   const s = Math.max(1, Math.min(1.42, 1 / u)),
     ty = -H / 2 + Math.max(35, 33 / u, (safe.top + 22) / u);
-  statusInk(W, H, ty, s, r);
+  if (domino) dominoBadge(W, H, ty, s);
+  else statusInk(W, H, ty, s, r);
   let bottom =
     H / 2 - Math.max(72, 48 / u) - Math.min(50, (H - 626) * 0.19) - Math.max(0, safe.bottom / u - 16);
   if (r) {
@@ -739,6 +803,19 @@ function hud() {
         ? story[n].joke
         : note?.reason || why;
     if (practice && won && practice.speed === 1) msg = "Pas di tempo normal!";
+    if (domino) {
+      linkPanel(W, H);
+      word = finalCatch()
+        ? won
+          ? "Hap!"
+          : "Gubrak!"
+        : n === 2 && records[1] === false
+          ? won
+            ? "Sret!"
+            : "Klang!"
+          : word;
+      if (!practice || !won) msg = !won && age < 0.81 ? note.reason : domino.steps.at(-1).after;
+    }
     at(0, bottom - 12, -0.062, reduced ? 1 : 1 + 0.19 * sin(age * 20) * Math.exp(-age * 5));
     fitLabel(word, 0, -22, 65, 305, won ? gold : red, 10, false);
     if (won && !practice) {
@@ -754,11 +831,21 @@ function hud() {
     back();
   } else {
     let ok = k === 1 ? inside() : k === 0 ? grip !== null : catchable();
-    if (k !== 1) markTarget(a, k === 0 || ok);
+    if (finalCatch())
+      ok = pawReady() && domino.touched && Math.abs(domino.aim - domino.drop) <= domino.radius;
+    if (k !== 1 && !finalCatch()) markTarget(a, k === 0 || ok);
     at(0, bottom);
     if (k === 1) needle(a, ok);
     let text = story[n].verb;
-    let hint = keyboard ? story[n].key : story[n].hint;
+    let hint = domino ? dominoTip() : keyboard ? story[n].key : story[n].hint;
+    if (domino && n === 3) text = "Tekan!";
+    if (finalCatch()) {
+      text = "Tampung!";
+      if (domino.recover && !pawReady()) hint = "Tunggu pantulan di tenda!";
+      else if (ok) hint = "Pas! Tetap di sini.";
+      else if (progress > 0.67)
+        hint = (keyboard ? "Panah " : "Geser bakul ke ") + directionName(domino.drop) + "!";
+    }
     if (k === 0 && grip !== null)
       hint = ["Redam semburannya…", "Tekan terus, hampir rapat!", "Lawan anginnya…"][round];
     if (n === 7 && !ok && progress > 0.86) hint = "Ban keburu lewat!";
@@ -791,14 +878,15 @@ function hud() {
     label(rem.toFixed(1).replace(".", ","), 0, 1, 21, paper);
     back();
   }
-  if (!r && k === 0 && age < 0.99 && !practice) chapter(W, H);
-  if (!practice) segue(W, H);
+  if (!domino && !r && k === 0 && age < 0.99 && !practice) chapter(W, H);
+  if (!practice && !domino) segue(W, H);
   let f = r ? clamp((age - reactionLength() + 0.14) / 0.14) : clamp(1 - age / 0.16);
-  if (!reduced && !practice && f > 0) {
+  if (!reduced && !practice && f > 0 && (!domino || n > 0 || r)) {
     let width = W + 0.32 * H;
     at((r ? -1 : 1) * width * (1 - f), 0);
     c.transform(1, 0, -0.3, 1, 0, 0);
     block(-width / 2, -H, width, H * 2, ink);
+    if (domino) connectingLines(width, H, r, f);
     block(-width / 2, -H, 19, H * 2, gold);
     block(width / 2 - 14, -H, 14, H * 2, carmine);
     back();
@@ -839,9 +927,10 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-Promise.all([
+// A delayed or missing decorative asset must never lock the player out of an action.
+Promise.allSettled([
+  prepareFoley(),
   stall.decode(),
-
   bg.decode(),
   street.decode(),
   document.fonts.load("32px Komik"),
@@ -852,9 +941,12 @@ Promise.all([
     $("#start").disabled = $("#train").disabled = false;
     $("#start").textContent = "Mulai!";
     if (read("best")) $("#best").textContent = "Target 6/9 • Rekor " + read("best") + " poin";
+    portalReady();
     requestAnimationFrame(frame);
   })
-  .catch(() => ($("#start").textContent = "Muat ulang halaman"));
+  .catch(() => {
+    $("#start").textContent = $("#dominoTitle").textContent = "Muat ulang halaman";
+  });
 
 function wash() {
   block(-1200, 130, 2400, 52, "#105375", 4);
@@ -880,20 +972,24 @@ function wash() {
     oval(sin(i * 1.34) * 170 + 18 * sin(p * 9) - 3, 120 - p * 162, 2, 2, paper);
   }
 }
-function cat(x, y, d, alarm, scale) {
+function cat(x, y, d, alarm, scale, face) {
   let orange = d > 0,
     coat = orange ? "#ff8521" : "#48455e",
     white = "#fff0ce",
     stripe = orange ? "#aa4123" : "#231932",
-    beat = sin(time * 4 + d);
+    beat = reduced ? 0 : sin(time * 4 + d);
   at(x, y + 4 * beat, d * 0.07 * beat, d * scale, scale);
-  at(43, 38, 0.28 * sin(time * 5));
+  at(43, 38, reduced ? 0 : 0.28 * sin(time * 5));
   pen("M-2 24 Q48 5 37 -44 Q31 -66 48 -63 C76 -64 76 55 -6 47Z", coat, 5);
   pen("M38 -34L62 -39M37 -21L65 -23", null, 7, stripe);
   back();
   pen("M-65 70Q-69 -14 0 -11 Q69 -14 58 72Z", coat, 5);
   oval(2, 48, 39, 25, white);
-  at(-4, -11 - alarm * 21, -d * 0.08 - 0.07 * sin(time * 2.4));
+  at(
+    -4,
+    -11 - alarm * 21,
+    -d * 0.08 + (face ? 0.14 * face.x : 0) - (reduced ? 0 : 0.07 * sin(time * 2.4)),
+  );
   pen(
     "M-60 -14L-56 -78Q-54 -89 -46 -84L-11 -56Q1 -59 15 -54L53 -82Q62 -85 60 -69L58 -15Q79 36 7 46Q-70 45 -60 -14Z",
     coat,
@@ -904,11 +1000,13 @@ function cat(x, y, d, alarm, scale) {
   pen("M-50 23Q-13 3 -7 -17Q8 2 51 24Q27 44 -3 43Q-32 41 -50 23", white, 0);
   for (let j of [-1, 1]) {
     at(j * 26, -6, 0, j, 1);
-    if (!alarm && sin(time * 3 + d) > 0.94) pen("M-14 3Q-3 -6 13 2", null, 5);
+    if (face?.relaxed || (!alarm && sin(time * 3 + d) > 0.94)) pen("M-14 3Q-3 -6 13 2", null, 5);
     else {
       oval(0, 0, 15 + alarm * 4, 17 + alarm * 4, white, 3);
-      oval(-6 * j, 1 + sin(age * 5) * 5, 6, 10, ink);
-      oval(-6 * j - 2, -3 + sin(age * 5) * 5, 2, 2, "white");
+      const px = face ? j * face.x * 7 : -6 * j,
+        py = face ? face.y * 6 : 1 + sin(age * 5) * 5;
+      oval(px, py, 6, 10, ink);
+      oval(px - 2, py - 4, 2, 2, "white");
     }
     pen("M10 22L49 16M11 27L45 31", null, 2.5);
     back();
@@ -928,6 +1026,13 @@ function cat(x, y, d, alarm, scale) {
 function extras(W, a, r, end) {
   let edge = Math.min(W * 0.34, 370),
     alarm = r ? sin(clamp(age / 0.92) * pi) : impact;
+  if (domino) {
+    if (W > 660) {
+      cat(-edge, 80, -1, alarm, 0.74, { x: -0.85, y: -0.4 });
+      if (alarm > 0.45) label(won ? "!" : "?!", -edge + 55, -45, 32, gold, 5);
+    }
+    return;
+  }
   if (W > 610) {
     // spectator sits on the service hatch, a second one leans in when startled
     if (!end || records[8]) cat(edge, 65, 1, alarm, 0.94);

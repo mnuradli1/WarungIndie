@@ -6,7 +6,13 @@ const peaks={slap:.11775,whip:.198875,sandal:.141094,mangkuk:.045563};
 export function accents(d){
   const list=[];
   for(const n of d.notes){
-    list.push({at:n.wind,kind:'wind',move:n.move},{at:n.cue,kind:'cue',move:n.move},{at:n.hit,kind:'contact',move:n.move})
+    const extra=n.manual?{note:n}:{};
+    if(n.manual){
+      list.push({at:n.start-.45,kind:'groove',...extra});
+      if(n.fakeAt!=null)list.push({at:n.fakeAt,kind:'fake',...extra});
+      list.push({at:n.open,kind:'open',...extra})
+    }
+    list.push({at:n.wind,kind:'wind',move:n.move,...extra},{at:n.cue,kind:'cue',move:n.move,...extra},{at:n.hit,kind:'contact',move:n.move,...extra})
   }
   for(const call of d.calls)call.taps.forEach((tap,i)=>list.push({...tap,kind:'call',last:i===call.taps.length-1}));
   return list.sort((a,b)=>a.at-b.at)
@@ -21,6 +27,7 @@ export function eventDelay(stamp,now){
 export class Mix {
   constructor(muted){
     this.muted=muted;this.files={};this.playing=false;this.rate=1;this.compensation=0;
+    this.levels={music:1,fx:1,voice:1,muted:false};
     this.scheduled=new Set();this.origin=this.position=0;
     if(!context()){this.legacy();return}
     this.tracks=files.map(f=>[f.split('.')[0],fetch('assets/'+f).then(r=>r.arrayBuffer()).catch(()=>null)])
@@ -31,7 +38,7 @@ export class Mix {
       const el=new Audio('assets/'+name);el.muted=this.muted;
       this.media[name.split('.')[0]]=el
     }
-    this.media.kendang.loop=true;this.media.kendang.volume=.44
+    this.media.kendang.loop=true;this.media.kendang.level=.44;this.applyMix()
   }
   get time(){
     const active=this.ctx?.state==='running',now=performance.now()/1000;
@@ -48,10 +55,15 @@ export class Mix {
       try{this.ctx=new C({latencyHint:'interactive'})}catch{this.legacy();return}
       const c=this.ctx;
       this.out=c.createGain();this.out.connect(c.destination);
-      this.out.gain.value=this.muted?0:.8;
+      this.buses={};
+      for(const key of ['music','fx','voice']){
+        const bus=this.buses[key]=c.createGain();bus.connect(this.out)
+      }
+      this.applyMix(true);
       this.music=c.createGain();this.music.gain.value=.52;
       this.filter=c.createBiquadFilter();this.filter.type='lowpass';
-      this.filter.frequency.value=18000;this.filter.connect(this.music);this.music.connect(this.out);
+      this.groove=c.createBiquadFilter();this.groove.type='lowshelf';this.groove.frequency.value=270;
+      this.filter.frequency.value=18000;this.filter.connect(this.groove);this.groove.connect(this.music);this.music.connect(this.buses.music);
       for(const [key,data] of this.tracks)data.then(async bytes=>{
         if(!bytes)return;
         this.files[key]=await c.decodeAudioData(bytes);
@@ -63,11 +75,29 @@ export class Mix {
     }
     if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{})
   }
-  toggle(){
-    this.muted=!this.muted;
-    if(this.media)for(const m of Object.values(this.media))m.muted=this.muted;
-    if(this.ctx)this.out.gain.setTargetAtTime(this.muted?0:.8,this.ctx.currentTime,.011)
+  toggle(){this.muted=!this.muted;this.applyMix()}
+  setMix(data={}){
+    for(const k of ['music','fx','voice']){
+      if(Number.isFinite(data[k]))this.levels[k]=Math.max(0,Math.min(1,data[k]))
+    }
+    if(typeof data.muted==='boolean')this.levels.muted=data.muted;
+    this.applyMix()
   }
+  applyMix(initial=false){
+    const quiet=this.muted||this.levels.muted;
+    if(this.media)for(const [key,m] of Object.entries(this.media)){
+      m.muted=quiet;
+      m.volume=(m.level??1)*this.levels[key==='kendang'?'music':'fx']
+    }
+    if(!this.buses)return;
+    const set=(gain,v)=>{
+      if(initial)gain.value=v;
+      else gain.setTargetAtTime(v,this.ctx.currentTime,.011)
+    };
+    set(this.out.gain,quiet?0:.8);
+    for(const [key,bus] of Object.entries(this.buses))set(bus.gain,this.levels[key])
+  }
+  backing(v){this.media.kendang.level=v;this.media.kendang.volume=v*this.levels.music}
   startTrack(){
     const c=this.ctx;
     if(!c||!this.files.kendang)return;
@@ -92,7 +122,7 @@ export class Mix {
     this.wall=this.time+(c?.state==='running'?.018+this.compensation:0);
     if(this.media){
       const track=this.media.kendang;
-      this.pending.length=0;this.restoreVolume=0;track.volume=.44;
+      this.pending.length=0;this.restoreVolume=0;this.backing(.44);
       track.currentTime=mod32(t+quarterOffset);
       track.playbackRate=rate;
       track.play().catch(()=>{});return
@@ -114,7 +144,7 @@ export class Mix {
     if(this.media)for(const track of Object.values(this.media))track.pause();
     const c=this.ctx;
     if(c){
-      for(const [p,v] of [[this.filter.frequency,18000],[this.music.gain,.52]]){
+      for(const [p,v] of [[this.filter.frequency,18000],[this.music.gain,.52],[this.groove.gain,0]]){
         p.cancelScheduledValues(c.currentTime);p.setValueAtTime(v,c.currentTime)
       }
       for(const src of this.scheduled)try{src.stop()}catch{}
@@ -125,7 +155,7 @@ export class Mix {
     this.scheduled.add(src);
     src.onended=()=>this.scheduled.delete(src)
   }
-  route(src,t,dur,v,filter,attack=.004){
+  route(src,t,dur,v,filter,attack=.004,bus='fx'){
     const c=this.ctx,env=c.createGain();
     t=Math.max(c.currentTime,t);
     env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(v,t+attack);
@@ -134,7 +164,7 @@ export class Mix {
       const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=filter;
       src.connect(f);f.connect(env)
     }else src.connect(env);
-    env.connect(this.out);this.keep(src);src.start(t);src.stop(t+dur+.02)
+    env.connect(this.buses[bus]);this.keep(src);src.start(t);src.stop(t+dur+.02)
   }
   tone(hz,to,dur,v,at=this.ctx?.currentTime,wave='sine'){
     const c=this.ctx;if(!c)return;
@@ -142,13 +172,13 @@ export class Mix {
     o.type=wave;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(to,t+dur*.75);
     this.route(o,t,dur,v)
   }
-  rush(hz,dur,v,at=this.ctx?.currentTime,attack=.004){
+  rush(hz,dur,v,at=this.ctx?.currentTime,attack=.004,bus='fx'){
     const c=this.ctx;if(!c)return;
-    const o=c.createBufferSource();o.buffer=this.noise;this.route(o,at,dur,v,hz,attack)
+    const o=c.createBufferSource();o.buffer=this.noise;this.route(o,at,dur,v,hz,attack,bus)
   }
   sample(key,rate,at,v){
     if(this.media){
-      const el=this.media[key];el.volume=Math.min(1,v*.8);el.playbackRate=rate;
+      const el=this.media[key];el.level=Math.min(1,v*.8);el.volume=el.level*this.levels.fx;el.playbackRate=rate;
       el.currentTime=Math.max(0,peaks[key]-.008);el.play().catch(()=>{});return
     }
     if(!this.files[key])return;
@@ -157,7 +187,7 @@ export class Mix {
     const start=Math.max(at-peaks[key]/rate,c.currentTime);
     const cut=Math.max(0,peaks[key]-(at-start)*rate);
     if(cut>=src.buffer.duration-.02)return;
-    env.gain.value=v;src.connect(env);env.connect(this.out);
+    env.gain.value=v;src.connect(env);env.connect(this.buses.fx);
     this.keep(src);src.start(start,cut)
   }
   tap(){this.tone(820,620,.085,.16);this.rush(2300,.055,.19)}
@@ -184,12 +214,35 @@ export class Mix {
     }
   }
   mark(e,t,wave){
+    const note=e.note;
+    if(e.kind==='groove'){
+      this.shapeMusic(note,t);return
+    }
+    if(e.kind==='fake'){
+      this.sample('sandal',1.58,t+.044,.34);
+      if(this.ctx){
+        this.rush(1950,.178,.19,t,.069);
+        this.rush(810,.222,.18,t+.056,.078,'voice')
+      }
+      return
+    }
+    if(e.kind==='open'){
+      if(!note.result||note.result==='miss'||note.answer==='block')return;
+      this.sample('mangkuk',1.49,t,.49);
+      if(this.ctx){
+        const at=Math.max(t,this.ctx.currentTime);
+        this.music.gain.setTargetAtTime(.19,Math.max(at-.043,this.ctx.currentTime),.012);
+        this.music.gain.setTargetAtTime(.52,at+.31,.081);
+        this.tone(672,1344,.116,.23,t);this.tone(1344,1410,.117,.117,t+.061)
+      }
+      return
+    }
     if(this.media){
       if(e.kind==='contact')this.sample('slap',1,0,.75);
       else if(e.kind==='wind')this.sample('sandal',.97,0,.51);
       else if(e.kind==='call'||e.kind==='cue'){
         const call=e.kind==='call';
-        this.media.kendang.volume=call?.11:.2;
+        this.backing(call?.11:.2);
         this.restoreVolume=e.at+this.first+(call&&!e.last?.68:.19);
         this.sample(['whip','slap','mangkuk'][e.move],[.71,1.44,1.51][e.move],0,call?.75:.62)
       }
@@ -198,27 +251,43 @@ export class Mix {
     const i=e.move;
     if(e.kind==='cue'||e.kind==='call')this.cue(i,t,e.kind==='call',e.last);
     if(e.kind==='wind'){
-      const shift=[1,1.24,.81][wave];
+      const shift=[1,1.24,.81][wave]*(note?[.97,1.047,.897][note.move]:1);
       this.sample('sandal',shift,t+.076,wave===1?.36:.65);
       this.rush(620*shift,.218,.245,t,.068);
-      this.rush(1780*shift,.21,.164,t+.012,.036)
+      this.rush(1780*shift,.21,.164,t+.012,.036);
+      if(note){
+        this.sample('sandal',.75+note.move*.083,t+.25,.51);
+        this.tone(116,48,.179,.24,t+.25)
+      }
     }
     if(e.kind==='contact'){
       // Short exhalation and a dry contact tick, even when the player is late.
-      this.rush([920,1620,730][wave],.194,.31,t-.108,.087);
-      this.rush(2650,.113,.132,t-.046,.036);
+      this.rush([920,1620,730][wave],.194,.31,t-.108,.087,'voice');
+      this.rush(2650,.113,.132,t-.046,.036,'voice');
       this.tone(204,95,.164,.285,t);
       if(i===1)this.sample('slap',1.13,t,.75)
     }
   }
+  shapeMusic(n,t){
+    if(!this.ctx||!n)return;
+    const at=Math.max(this.ctx.currentTime,t);
+    // Keep one original 120 BPM transport. In the closed guard the upper
+    // drum is veiled. The low drum comes forward in the final exchange.
+    this.groove.gain.setTargetAtTime([-.8,1.5,3][n.phase],at,.085);
+    this.filter.frequency.setTargetAtTime(n.slow?3500:15700,at,.083)
+  }
   // Schedule from the shared origin, never from the previous frame. On resume
   // reconstruct only future accents, dropping past call notes and impacts.
   schedule(duel,elapsed){
-    if(!this.playing)return;
+    if(!this.playing||duel.premium&&duel.stopAt!=null&&duel.t>duel.stopAt)return;
     if(this.waveNotes!==duel.notes){
       this.waveNotes=duel.notes;this.first=elapsed-duel.t;
       this.plan=accents(duel).filter(ev=>ev.at+this.first>=this.position-1e-6);
       this.cursor=0;
+      if(duel.premium&&this.position>0){
+        const part=duel.notes.findLast(n=>n.start-.45<=duel.t);
+        this.shapeMusic(part,this.ctx?.currentTime)
+      }
       // A pause can land between the block, the counter and the catch.
       // Restore still-future accents once, never restart the original impact.
       if(this.position>0 && elapsed===this.position && duel.last && duel.last.result!=='miss'){
@@ -227,23 +296,27 @@ export class Mix {
     }
     const horizon=elapsed+(this.media?0:.315*this.rate);
     while(this.cursor<this.plan.length&&this.plan[this.cursor].at+this.first<=horizon){
-      const e=this.plan[this.cursor++];
-      this.mark(e,this.absolute(e.at+this.first),duel.wave)
+      const e=this.plan[this.cursor];
+      // The opening can still be cancelled by an early, blocked strike.
+      // Keep only its final output-latency lead, rather than a full beat.
+      if(e.kind==='open'&&!this.media&&e.at+this.first>elapsed+(this.compensation+.016)*this.rate)break;
+      this.cursor++;
+      if(duel.stopAt==null||e.note===duel.last)this.mark(e,this.absolute(e.at+this.first),duel.wave)
     }
     if(this.media){
       if(this.restoreVolume && elapsed>=this.restoreVolume){
-        this.media.kendang.volume=.44;this.restoreVolume=0
+        this.backing(.44);this.restoreVolume=0
       }
       while(this.pending.length&&this.pending[0].at<=elapsed){
         const cue=this.pending.shift();
-        this.sample(cue.key,1,0,.82)
+        this.sample(cue.key,cue.rate??1,0,cue.vol??.82)
       }
     }
   }
   hit(n,elapsed){
     const c=this.ctx;
     if(this.media){
-      if(n.result!=='miss')this.counter(n,elapsed);
+      if(!n.manual&&n.result!=='miss')this.counter(n,elapsed);
       return
     }
     if(!c)return;
@@ -255,9 +328,51 @@ export class Mix {
       return
     }
     this.rush(1300,.21,.21);
-    this.counter(n,elapsed)
+    if(!n.manual)this.counter(n,elapsed);
+    else{
+      this.sample('whip',1.31,now+.016,.47);
+      if(n.slow){
+        this.sample('sandal',.79,now+.25,.52);
+        this.tone(121,63,.18,.18,now+.24)
+      }
+    }
   }
   counter(n,elapsed,from=-Infinity){
+    if(n.manual){
+      if(!n.answer)return;
+      if(n.answer==='late'){
+        if(from===-Infinity)this.tone(270,138,.22,.13);
+        return
+      }
+      const when=at=>elapsed+at-n.hit;
+      const rate=[.8,1.16,.94][n.move];
+      if(this.media){
+        if(from<n.counterAt)this.pending.push({key:n.landed?'whip':'slap',rate,at:when(n.counterAt)});
+        if(from<n.catchAt)this.pending.push({key:'mangkuk',rate:1.12,at:when(n.catchAt)});
+        return
+      }
+      if(!this.ctx)return;
+      const heavy=n.answer==='bull';
+      const peak=this.absolute(when(n.counterAt));
+      if(from<n.counterAt){
+        this.sample('whip',rate,peak,n.landed?1.03:.36);
+        this.sample('slap',n.landed?rate*.87:1.53,peak+.009,heavy?.89:.71);
+        this.tone(n.landed?151:362,n.landed?39:180,.27,heavy?.423:.275,peak);
+        this.rush(n.landed?638:2490,.24,.26,peak);
+        if(n.landed){
+          this.filter.frequency.setTargetAtTime(heavy?1130:4400,Math.max(this.ctx.currentTime,peak-.06),.031);
+          this.filter.frequency.setTargetAtTime(18000,Math.max(this.ctx.currentTime,peak+.17),.07);
+          this.rush(880,.41,.19,peak+.047,.105,'voice');
+          this.rush(1590,.42,.16,peak+.096,.14,'voice')
+        }
+      }
+      if(from<n.catchAt){
+        const ring=this.absolute(when(n.catchAt));
+        this.sample('mangkuk',heavy?1.16:1,ring,.77);
+        this.tone(441,634,.132,.117,ring+.019)
+      }
+      return
+    }
     if(this.media){
       if(from<n.counterAt)this.pending.push({key:'whip',at:elapsed+n.counterAt-n.hit});
       if(n.result==='perfect'&&from<n.catchAt)this.pending.push({key:'mangkuk',at:elapsed+n.catchAt-n.hit});

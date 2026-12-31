@@ -14,20 +14,21 @@ function step(from,to,u,h=19){
 }
 export function motion(duel,hero,t) {
   const old=duel.last, future=duel.current;
-  const live=future && t>=future.wind?future:null;
+  const fake=future?.fakeAt!=null&&t>=future.fakeAt&&t<future.wind;
+  const live=future && (fake||t>=future.wind)?future:null;
   const n=live||old;
   const age=t-(n?.hit??100),resolved=n?.result!=null;
   const reaction=t-(n?.time??100);
-  const move=n?.move, wave=duel.wave;
+  const manual=!!n?.manual,move=fake?n.fake:n?.move,wave=duel.wave;
   const body=hero?0:wave+1;
   const ok=n && (n.result==='perfect'||n.result==='ok'||n.input===n.move);
   const def=!!ok;
   const miss=n?.result==='miss', perfect=n?.result==='perfect';
   const lastAge=old?t-old.hit:99;
-  const tossStart=old?.time??-1;
-  const toss=hero&&old?.result==='perfect'&&t>tossStart&&t<old.catchAt ?
+  const tossStart=old?.manual?(old?.tossAt??-1):(old?.time??-1);
+  const toss=hero&&(old?.manual?old.tossAt!=null:old?.result==='perfect')&&t>tossStart&&t<old.catchAt ?
     (t-tossStart)/(old.catchAt-tossStart):0;
-  const final=!!n?.final && (hero?duel.end==='lost':def);
+  const final=!!n?.final && (hero?duel.end==='lost':def&&(!manual||n.landed));
   const stage=t-(n?.wind??100);
   const half=wave===1 || (wave===2&&move!==0);
   const load=ramp(stage,0,half?.18:.237);
@@ -41,10 +42,19 @@ export function motion(duel,hero,t) {
   const strike=out*(1-retract);
   const respond=n?.at==null?0:ramp(t,n.at,n.at+.068);
   const dodge=def?respond*Math.max(.29*(1-retract),strike):0;
-  const counter=def?pulse(age,Math.max(.064,(n.at??0)-n.hit+.026),counterDelay,counterDelay+(perfect?.099:.054),.626):0;
-  const contact=hero?reaction:age-counterDelay;
-  const hurt=hero?miss:resolved&&def;
-  const recoil=hurt?pulse(contact,.023,.105,.168,final?.964:.425):0;
+  // Tanding waits with the weapon chambered. Only the second press starts
+  // a forward stroke. Blocked attempts connect with crossed forearms.
+  const action=manual?n.counterAt!=null?t-n.counterAt+counterDelay:-99:age;
+  const blocked=manual&&n.answer==='block';
+  const hold=manual?blocked?.035:n.answer==='bull'?.113:.073:perfect?.099:.054;
+  const counter=def?pulse(action,manual?.094:Math.max(.064,(n.at??0)-n.hit+.026),counterDelay,counterDelay+hold,blocked?.479:.626):0;
+  const contact=hero&&!blocked?reaction:action-counterDelay;
+  const hurt=hero?miss||blocked:resolved&&def&&(!manual||n.landed);
+  const guard=manual&&resolved&&def?pulse(t,n.hit+.136,n.hit+.36,blocked?n.counterAt+.124:n.open-.103,blocked?n.counterAt+.45:n.open+.009):0;
+  const bait=fake?pulse(t,n.fakeAt,n.fakeAt+.198,n.wind-.176,n.wind):0;
+  const gap=manual&&def&&!blocked?pulse(t,n.open-.15,n.open,n.counterAt??n.close,(n.counterAt??n.close)+.29):0;
+  // The blocked arm folds with the recoiling shoulder, then stays tucked.
+  const recoil=hurt?blocked?pulse(contact,.026,.105,.214,.491):pulse(contact,.023,.105,.168,final?.964:.425):0;
   const slide=hurt&&final?ramp(contact,.085,.563):0;
   const phase=t*4*Math.PI;
   const waiting=1-Math.max(wind,strike,counter,recoil);
@@ -105,33 +115,60 @@ export function motion(duel,hero,t) {
       fist=wind+strike>.12;
       foot=step(toe,[99,-16],pulse(age,-.28,-.052,.134,.404));
     }
-    if(def)place(counter,22,-108,.14,[106,-122],-1.06,[44,-132]);
+    if(bait){
+      // His toe remains on the ground even when he sells a false shoulder.
+      // The raised back sandal distinguishes this from every true strike.
+      back=step(planted,[-41,-62],bait,6);backTurn+=.83*bait;
+      if(move===0)place(bait,25,-94,.32,[40,-182],-.87,[-13,-147]);
+      if(move===1)place(bait,37,-96,-.19,[18,-133],.08,[78,-163]);
+      if(move===2)place(bait,30,-121,.17,[42,-252],-1.71,[64,-133]);
+      head+=.19*bait;fist=move!==0
+    }
+    if(manual){
+      place(guard,15,-91,.18,[73,-144],-1.83,[71,-190]);
+      if(guard>.018){
+        elbow={amt:guard,p:[67,-125]};ra=mix(ra,1.32,guard);
+        head+=.18*guard;fist=true
+      }
+      place(gap,21,-117,.024,[44,-96],-.39,[-29,-129]);
+      head-=gap*.14;
+      if(!blocked)place(counter,26,-108,.14,[51,-103],-.67,[4,-124])
+    }else if(def)place(counter,22,-108,.14,[106,-122],-1.06,[44,-132]);
     // Shoulder leads the wrist. Head stays on the line of sight.
     front[1]-=shoulder*(move===0?5:9);
     head-=torque*.38;
   }else{
+    if(manual&&def){
+      const prep=pulse(age,.146,.319,n.close-n.hit,n.close-n.hit+.266)*(1-ramp(action,.111,.246));
+      const punch=pulse(action,.077,.149,.224,.336);
+      place(prep,-17,-99,-.1,move===1?[11,-163]:[72,-170],-.63,[-71,-137]);
+      shrug+=punch*12;head+=.11*prep;
+      if(move===1&&prep>.19)fist=true;
+      if(punch)lean+=punch*.16
+    }
     if(move===0){
       place(dodge,-34,-100,-.58,[9,-153],-1.21,[-90,-129]);
       place(counter,28,-125,-.33,[52,-173],-1.22,[-49,-151]);
-      const chamber=def?pulse(age,.018,.157,.347,.575):0;
+      const chamber=def?pulse(action,.018,.157,.347,.575):0;
       foot=point(foot,[52,-89],chamber);foot=point(foot,[167,-167],counter);
       turn=.24*chamber-.72*counter
     }else if(move===1){
       place(dodge,10,-103,.18,[94,-156],-1.59,[-49,-149]);
-      place(counter,45,-115,.328,[160,-165],-1.15,[-11,-151]);
-      if(def)foot=step(toe,[103,-16],pulse(age,.052,.221,.363,.604),17)
+      place(counter,45,-115,.328,[manual?172:160,-165],-1.15,[-11,-151]);
+      if(def)foot=step(toe,[103,-16],pulse(action,.052,.221,.363,.604),17)
     }else if(move===2){
       place(dodge,24,-57,.784,[119,-99],-.77,[-17,-99]);
       place(counter,51,-95,.37,[119,-113],-.57,[8,-120]);
-      if(def)foot=step(toe,[117,-16],pulse(age,-.14,.03,.349,.608)*respond,14);
+      if(def)foot=step(toe,[117,-16],(manual?Math.max(pulse(age,-.14,.03,.162,.388),pulse(action,.08,.222,.355,.608)):pulse(age,-.14,.03,.349,.608))*respond,14);
       fist=counter>.1;
       if(counter>0)elbow={amt:counter,p:[164,-155]}
     }
     if(n?.input!=null&&!def)place(.4*respond*(1-retract),-26,-92,-.2,[66,-132],-.45,[-79,-137]);
-    torque=counter*.145;
+    torque=counter*.145+(manual?.123*pulse(action,.088,.157,.213,.33):0);
   }
   if(hurt){
-    place(recoil,-38,-98,-.42,[23,-173],-1.7,[-86,-127]);
+    place(recoil,blocked?-21:-38,-98,blocked?-.22:-.42,[23,-173],-1.7,[-86,-127]);
+    if(blocked&&elbow)elbow.amt*=1-recoil;
     head-=.34*recoil;
     if(!hero)ra=-.93-1.95*recoil;
     // Front foot lifts in recoil and returns. The support foot stays planted.
@@ -141,25 +178,44 @@ export function motion(duel,hero,t) {
       foot=point(foot,[32,-16],slide);head+=.48*slide;torque*=1-slide
     }
   }
-  if(hero&&old?.final&&wave===2&&duel.balls&&!duel.practice){
-    const up=ramp(lastAge,.91,1.52);
+  if(hero&&old?.final&&wave===2&&duel.balls&&!duel.practice&&(!old.manual||old.cleared)){
+    const up=old.manual?ramp(t,old.close+.63,old.close+1.3):ramp(lastAge,.91,1.52);
     place(up,2,-123,-.065,[86,-179],-1.21,[-64,-217]);
     head+=up*(.11+.078*Math.sin(t*11));fa+=up*.21*Math.sin(t*14)
   }
   let slosh=0;
   if(hero){
-    const caught=old?.result==='perfect'?lastAge-catchDelay:-1;
+    const caught=old?.manual?old.catchAt!=null?t-old.catchAt:-1:old?.result==='perfect'?lastAge-catchDelay:-1;
     const bounce=caught>=0?Math.sin(caught*30)*Math.exp(-caught*10):0;
     const jolt=old?.result==='miss'?pulse(t-old.time,0,.081,.109,.38):0;
     rear[1]+=bounce*12-10*Math.sin(Math.PI*clamp((t-tossStart)/.155));
-    ra+=-.15*dodge+.095*counter-.205*jolt+.12*bounce;
-    slosh=clamp(.5+.18*dodge-.16*counter+.34*jolt-.32*bounce)*2-1;
+    const swing=manual?pulse(action,.248,.327,.375,.543):0;
+    ra+=-.15*dodge+.095*counter-.205*jolt+.12*bounce-.12*swing;
+    slosh=clamp(.5+.18*dodge-(manual?.34:.16)*counter+.34*jolt-.32*bounce+.29*swing)*2-1;
     if(toss>0)head-=.21*Math.sin(toss*Math.PI)
+  }
+  if(manual){
+    const angle=lean+torque,c=Math.cos(angle),s=Math.sin(angle);
+    const shoulder=(u,v)=>[x+u*c-v*s,y+u*s+v*c];
+    if(!hero)rear=reachable(rear,shoulder(-20,-73),103);
+    if(elbow){
+      const root=shoulder(18+shrug*.41,-70-shrug);
+      // Stay within both upper-arm and forearm reach at intermediate poses.
+      let p=elbow.p;
+      for(let i=0;i<3;i++)p=reachable(reachable(p,root,64),front,64);
+      elbow={amt:elbow.amt,p}
+    }
   }
   const flinch=hurt&&contact>=.034&&contact<(final?.96:.38);
   const worried=hero&&(flinch||toss>0&&toss<.89||slide>.3);
   return {x,y,lean,torque,shrug,head,front,fa,fist,elbow,rear,ra,back,foot,turn,backTurn,
-    toss,slosh,recoil,wind,strike,counter,slide,move,def,flinch,worried}
+    toss,slosh,recoil,wind,strike,counter,slide,move,def,flinch,worried,guard,bait,gap,look:duel.look}
+}
+
+function reachable(point,root,limit){
+  const dx=point[0]-root[0],dy=point[1]-root[1];
+  const r=Math.hypot(dx,dy);
+  return r<=limit?point:[root[0]+dx*limit/r,root[1]+dy*limit/r]
 }
 
 // Match a gait cycle to a translating root. The supporting sole remains fixed
@@ -184,18 +240,20 @@ export function bowlPose(m){
 }
 export function flight(duel,m,t){
   const n=duel.last;
-  if(!n||n.result==='ok'||t<n.time)return null;
-  const a=t-n.time;
+  if(!n)return null;
   const lost=n.result==='miss';
-  if(a>=(lost?1.06:n.catchAt-n.time))return null;
-  const start=bowlPose(motion(duel,true,n.time));
+  const launch=lost?n.time:n.manual?n.tossAt:n.result==='perfect'?n.time:null;
+  if(launch==null||t<launch)return null;
+  const a=t-launch;
+  if(a>=(lost?1.06:n.catchAt-launch))return null;
+  const start=bowlPose(motion(duel,true,launch));
   if(lost){
     const landing=(241+Math.sqrt(241*241-4*495*start.y))/(2*495);
     const b=Math.max(0,a-landing);
     return {x:start.x+121*a,y:b>0?Math.min(-11,-11-118*b+470*b*b):Math.min(-11,start.y-11-241*a+495*a*a),r:11,angle:a*10,lost:true}
   }
   const finish=bowlPose(motion(duel,true,n.catchAt));
-  const u=clamp(a/(n.catchAt-n.time)),height=4*u*(1-u);
+  const u=clamp(a/(n.catchAt-launch)),height=4*u*(1-u);
   const arc=n.move===2?120:138;
   return {x:mix(start.x,finish.x,u)-height*(n.move===2?64:19),
     y:mix(start.y,finish.y,u)-12-height*arc,
@@ -204,7 +262,7 @@ export function flight(duel,m,t){
 export function fighter(ctx,atlas,id,m,balls,t,reactions){
   g=ctx;g.save();g.lineCap='round';g.lineJoin='round';
   const hero=!id, wide=[1,.95,.91,1.28][id];
-  const p=costumes[id], skin=['#f89c58','#e88b4b','#ffac66','#df8548'][id],shade='#b95332';
+  const p=hero&&looks[m.look]?looks[m.look]:costumes[id], skin=['#f89c58','#e88b4b','#ffac66','#df8548'][id],shade='#b95332';
   const {x,y,back,foot,turn,backTurn,rear,ra,front,fa,lean,head,toss}=m;
   const pitch=lean+m.torque;
   const local=(u,v)=>[x+u*Math.cos(pitch)-v*Math.sin(pitch),y+u*Math.sin(pitch)+v*Math.cos(pitch)];
@@ -212,12 +270,16 @@ export function fighter(ctx,atlas,id,m,balls,t,reactions){
   const armBehind=()=>arm(local(-20,-73),rear,{angle:ra,elbow:hero?-1:1,fist:!hero},p,true,id,wide,skin,shade);
   if(!hero)armBehind();
   leg([x+14,y-1],foot,turn,p,false,wide);
-  g.save();g.translate(x,y);g.rotate(pitch);torso(p,id,wide);g.restore();
+  g.save();g.translate(x,y);g.rotate(pitch);
+  if(hero&&looks[m.look])scarf(p,m.look,t,m);
+  torso(p,id,wide);
+  if(hero&&looks[m.look])pin(p,m.look);
+  g.restore();
   if(hero)armBehind();
   const neck=local(4,-94);
   g.save();g.translate(...neck);
   g.rotate(lean*.6+head);
-  if(hero)ribbon(t);
+  if(hero)ribbon(t,m);
   let w=[91,85,85,98][id];
   const reacting=reactions && (m.worried || m.flinch);
   const sheet=reacting?reactions:atlas, ratio=sheet.naturalWidth/1254;
@@ -246,6 +308,10 @@ const costumes=[
   ['#109c91','#084458','#6bd6b9','#143355','#111c32','#45698b','#ffcb35'],
   ['#30293d','#160f25','#54465c','#632533','#331829','#904047','#ffbd25']
 ];
+const looks={
+  senja:['#007b87','#064465','#53dfcc','#572850','#2e193b','#9e4671','#ff9943'],
+  festival:['#f8eac9','#b35e36','#fffcdf','#144f6d','#192844','#3895a1','#fb2825']
+};
 const heads=[[55,15,560,600],[675,32,536,578],[71,630,540,591],[632,633,583,599]];
 let g;
 const clamp=v=>Math.max(0,Math.min(1,v));
@@ -402,13 +468,39 @@ function torso(p,id,wide){
   if(id===3)draw('M-26 -81L6 -49L26 -78M11 -49L18 -22',null,3,gold);
   g.restore();
 }
-function ribbon(t){
+function ribbon(t,m){
   g.save();g.translate(-22,-39);
   for(let i=0;i<2;i++){
-    g.save();g.rotate(.17*Math.sin(t*9+i*2)-i*.37);
-    draw('M3 2Q-23 -14 -50 -4Q-72 3 -94 -6L-78 8L-87 12Q-72 17 -46 8Q-29 1 4 14Z',gold,2.6);
+    g.save();g.rotate(.17*Math.sin(t*9+i*2)-i*.37+m.counter*.34-m.recoil*.36);
+    draw('M3 2Q-23 -14 -50 -4Q-72 3 -94 -6L-78 8L-87 12Q-72 17 -46 8Q-29 1 4 14Z',m.look==='festival'?(i?white:'#fa3531'):gold,2.6);
     draw('M-5 7L-39 2L-48 6L-71 10L-44 8L-26 6Z','#e87022');
     g.restore()
   }
   g.restore()
+}
+
+// A pair of cloth tails moves independently of the spine. The senja brooch
+// is a brass sun. The festival sash carries the two colours of the pennant.
+function scarf(p,look,t,m){
+  g.save();g.translate(-27,-71);
+  g.rotate(-.26+.099*Math.sin(t*7)+.29*m.counter-.19*m.recoil);
+  draw('M15 -3 Q-10 -16 -37 -3T-83 0L-72 9 -78 17Q-52 24 -31 12T12 15Z',p[6],3);
+  draw('M9 4Q-7 -8 -31 5T-75 9L-78 16Q-49 21 -30 11T8 14Z',look==='senja'?'#ffe159':white);
+  draw('M-65 4L-58 13M-57 3L-50 12M-46 2L-42 8',null,1.3);g.restore()
+}
+function pin(p,look){
+  draw('M-27 -83L-7 -74L24 -85L18 -71L-3 -63L-27 -72Z',p[6],2.5);
+  draw('M-25 -72L-2 -65L15 -72L11 -65L-3 -60Z',white,1.8);
+  if(look==='senja'){
+    draw('M-13 -63L-6 -70 -4 -64 6 -66 3 -59 9 -53 0 -52 -5 -44 -9 -52 -17 -53 -12 -58Z',gold,1.9);
+    ellipse(-5,-58,4,4,'#fc7b28',1.2)
+  }else{
+    draw('M-13 -66L-5 -57L2 -66L15 -60 4 -50 -6 -55 -15 -50 -23 -59Z',p[6],2);
+    draw('M-4 -57L11 -60 5 -54Z',white)
+  }
+}
+export function counterPoint(m){
+  if(m.move===0)return [m.foot[0]+24*Math.cos(m.turn),m.foot[1]+24*Math.sin(m.turn)];
+  if(m.move===2&&m.elbow)return [m.elbow.p[0]+7,m.elbow.p[1]];
+  return [m.front[0]+15*Math.cos(m.fa),m.front[1]+15*Math.sin(m.fa)]
 }

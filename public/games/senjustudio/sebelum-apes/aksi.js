@@ -139,13 +139,14 @@ function soundHit(ok) {
     fx(85, 37, 0.54, 0.48, "triangle");
     if (!ok) fx(180, 89, 0.25, 0.42, "sine", 0.34);
   }
-  if (n === 8) {
+  if (n === 8 && !domino) {
     sample(9, 0.93, ok ? 1.01 : 0.84, 0.27);
   }
 }
 function soundStep(old) {
   if (
     !practice &&
+    !domino &&
     mode === "react" &&
     k === 2 &&
     n !== 8 &&
@@ -164,7 +165,32 @@ function soundStep(old) {
     fx(163, 54, 0.24, 0.37, "sine");
     fx(3080, 670, 0.18, 0.27, "noise");
   }
+  if (domino && mode === "react" && !finalCatch()) {
+    const cut = reactionLength() - 0.23;
+    if (old < cut && age >= cut) fx(won ? 370 : 930, won ? 1280 : 305, 0.18, 0.16, "noise");
+    if (n === 3 && !won && old < 0.68 && age >= 0.68) spoonSound();
+    if (n === 4 && !won && old < 0.48 && age >= 0.48) fx(3100, 410, 0.48, 0.22, "noise");
+    if (n === 0 && !won && old < 0.55 && age >= 0.55) sample(9, 0.5, 1.35, 0, true);
+  }
   if (mode !== "play") return;
+  if (domino) {
+    if (n === 4) {
+      if (old < 0.7 && age >= 0.7) records[1] ? clink() : spoonSound();
+      if (old < 1.14 && age >= 1.14) fx(records[1] ? 1040 : 620, 295, 0.086, 0.11, "triangle");
+    }
+    if (n === 1 && records[0] === false && old < 0.26 && age >= 0.26) sample(8, 0.69, 0.92);
+    if (n === 2 && old < 0.21 && age >= 0.21) {
+      if (records[1]) clink();
+      else spoonSound();
+    }
+    if (n === 3 && old < 0.12 && age >= 0.12) sample(2, 0.4, 1.46);
+    if (finalCatch()) {
+      const speed = Math.abs(domino.velocity);
+      if (speed > 100 && Math.floor(old * 8) !== Math.floor(age * 8))
+        fx(1432, 622, 0.15, 0.14, "noise");
+      if (old < 0.44 && age >= 0.44) sample(8, 0.53, 0.88);
+    }
+  }
   const crosses = (rate) => Math.floor(old * rate) !== Math.floor(age * rate);
   const room = duration * (1 - progress) < 1 ? 0.55 : 1;
   if (round === 0 && k === 1 && crosses(6)) {
@@ -173,7 +199,7 @@ function soundStep(old) {
   }
   if (round === 1) {
     if (n === 3 && old < 0.12 && age >= 0.12) sample(4, 0.88, 0.91);
-    if (records[1] === false && old < 0.22 && age >= 0.22) spoonSound();
+    if (records[1] === false && !(domino && n === 4) && old < 0.22 && age >= 0.22) spoonSound();
     if (n === 3 && crosses(3)) {
       fx(162, 70, 0.128, 0.19 * room);
       fx(590, 1040, 0.087, 0.12 * room, "triangle", 0.06);
@@ -184,7 +210,7 @@ function soundStep(old) {
     fx(350, 920, 0.49, (grip === null ? 0.24 : 0.15) * room, "noise");
     fx(800, 258, 0.51, 0.145 * room, "noise", 0.21);
   }
-  if (round === 2 && old < 0.24 && age >= 0.24) sample(8, 0.45, 1.17);
+  if (!domino && round === 2 && old < 0.24 && age >= 0.24) sample(8, 0.45, 1.17);
   if (round === 2 && n !== 7 && crosses(4)) fx(121, 56, 0.084, 0.18 * room, "sine");
   if (n >= 6 && Math.floor(old * 4) !== Math.floor(age * 4)) fx(2600, 1800, 0.66, 0.054, "noise");
   if (n === 7 && Math.floor(old * 8) !== Math.floor(age * 8)) fx(151, 74, 0.12, 0.12 + 0.14 * progress);
@@ -356,7 +382,12 @@ function crumbs(x, y, s) {
 }
 function costume(m) {
   const end = mode === "end";
-  if (n >= 2 && n <= 5 && records[1] !== undefined) {
+  if (
+    n >= 2 &&
+    n <= 5 &&
+    records[1] !== undefined &&
+    !(domino && !records[1] && (n === 2 || travellingProp()))
+  ) {
     const loose = !records[1],
       p = spoonPoint(m, loose);
     spoon(p.x, p.y, p.rot, p.size);
@@ -367,7 +398,7 @@ function costume(m) {
     }
   }
   if (n >= 3 && records[2] === false) teaCrash(m);
-  if (n >= 3 && records[2] === true)
+  if (n >= 3 && records[2] === true && (!domino || (records[1] && !travellingProp())))
     sprite(3, m.x + 44 * m.size, m.y - 41 * m.size, 26 * m.size, -0.19, 0.93);
   if (n > 3 && n <= 5 && records[3] === false) lid(m.x, m.y - 77 * m.size, 0.16, 0.76);
   if (n >= 5 && records[4] === false) {
@@ -510,12 +541,16 @@ function kitchen(m, a, r) {
       }
     } else {
       let q = clamp(age / 0.62);
-      lid(
-        mix(a.x, m.x, q),
-        mix(a.y + 58, m.y - 78, q) - 139 * sin(pi * q),
-        2 * pi * q + 0.16,
-        1 - q * 0.24,
-      );
+      if (domino && q >= 1) {
+        const flight = lidFlight(m);
+        lid(flight.x, flight.y, flight.tilt, flight.scale);
+      } else
+        lid(
+          mix(a.x, m.x, q),
+          mix(a.y + 58, m.y - 78, q) - 139 * sin(pi * q),
+          2 * pi * q + 0.16,
+          1 - q * 0.24,
+        );
     }
   } else if (n === 4) {
     const dip = r ? 0 : beat() ** 3;
@@ -541,7 +576,8 @@ function kitchen(m, a, r) {
           }
     }
     back();
-    if (r) {
+    if (r && domino) flyingMeal();
+    else if (r) {
       let q = clamp(age / 1.58);
       pancake(-49 * q, 74 - 258 * sin(q * pi), 0.97, 0.25 + 0.56 * Math.abs(sin(age * 9)), age * 4);
       if (!won) steam(-20, -10);
@@ -1163,15 +1199,26 @@ function splashPage() {
   back();
   hand(-112, 85, -1, -1.26, 0.1, 1.02);
   hand(rx, ry, 1, 0.16, 1, 1.23);
-  sprite(2, 115, 145, 81, 0.12 * sin(time * 4));
-  sprite(3, 121 + 15 * sin(time * 2), -62 + 10 * sin(time * 4), 61, -0.29 + 0.24 * sin(time * 3), 0.87);
-  for (let i = 0; i < 4; i++) {
-    let ph = time * 2 + i * 1.57;
-    at(120 + 43 * cos(ph), -61 + 45 * sin(ph), ph, 0.83 + 0.2 * sin(time * 6 + i));
-    pen("M0 -12L3 -2L9 0L2 3L0 12L-2 3L-10 0L-3 -2Z", paper, 1);
-    back();
+  if (GG.direct) {
+    dominoSplash(107, 85);
+  } else {
+    sprite(2, 115, 145, 81, 0.12 * sin(time * 4));
+    sprite(
+      3,
+      121 + 15 * sin(time * 2),
+      -62 + 10 * sin(time * 4),
+      61,
+      -0.29 + 0.24 * sin(time * 3),
+      0.87,
+    );
+    for (let i = 0; i < 4; i++) {
+      let ph = time * 2 + i * 1.57;
+      at(120 + 43 * cos(ph), -61 + 45 * sin(ph), ph, 0.83 + 0.2 * sin(time * 6 + i));
+      pen("M0 -12L3 -2L9 0L2 3L0 12L-2 3L-10 0L-3 -2Z", paper, 1);
+      back();
+    }
+    if (!portrait && w / h > 1.54) cat(213, 148, 1, 0.59, 0.76);
   }
-  if (!portrait && w / h > 1.54) cat(213, 148, 1, 0.59, 0.76);
   back();
   printTone();
 }

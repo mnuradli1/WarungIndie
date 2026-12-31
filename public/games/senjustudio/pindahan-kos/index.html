@@ -6,6 +6,8 @@
  <meta name="theme-color" content="#102539">
  <title>Pindahan Kos • Gang Gara-Gara</title>
  <link rel="preload" href="assets/bangers.woff2" as="font" crossorigin>
+ <link rel="preload" href="assets/lilita-one.woff2" as="font" crossorigin>
+ <link rel="preload" href="assets/nunito.woff2" as="font" crossorigin>
  <link rel="preload" href="assets/heads.webp" as="image">
  <link rel="stylesheet" href="style.css">
  <link rel="icon" href="sofa.svg">
@@ -19,6 +21,7 @@
  <symbol id="rotate" viewBox="0 0 24 24"><path d="M5 10a8 8 0 1 1 2 8M3 5v6h6" stroke-width="3"/></symbol>
  <symbol id="next" viewBox="0 0 24 24"><path d="m8 5 7 7-7 7" stroke-width="5"/></symbol>
  <symbol id="watch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 12V9m7-2 2-2"/></symbol>
+ <symbol id="box" viewBox="0 0 32 32"><path d="m2 10 14-7 14 7v15l-14 6-14-6Z" fill="#e68436"/><path d="m16 16 14-6v15l-14 6Z" fill="#cc5c2c"/><path d="m2 10 14-7 14 7-14 6Z" fill="#ffdc7c"/><path d="M16 16v15M10 6l13 7v7m-17-1 5 2"/><path d="m18 18 7-3v5l-7 3Z" fill="#fff9e3" stroke="none"/></symbol>
  <symbol id="key" viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="5.5"/><path d="m13 11-10 10m3-3 3 3m0-6 3 3" stroke-width="3"/></symbol>
 </svg>
 <main>
@@ -49,15 +52,40 @@
     <button class="action primary" id="solo"><span class="faces"><i class="head"></i></span><span>Main solo<small>Dibantu Bimo</small></span><svg><use href="#next"/></svg></button>
     <button class="action" id="duo"><span class="faces"><i class="head"></i><i class="head bimo"></i></span><span>Main berdua<small>Satu layar</small></span><svg><use href="#next"/></svg></button>
    </div>
+   <button id="barang"><svg><use href="#box"/></svg>Barang Aneh</button>
    <button id="bonus"><svg><use href="#key"/></svg><span>Latihan pintu</span></button>
+ </section>
+ <section id="order" hidden aria-labelledby="orderHeading">
+   <button id="goHome"><svg><use href="#next"/></svg>Pulang</button>
+   <div class="bill">
+     <div class="poster">
+       <div id="serial">KIRIMAN RT 11</div>
+       <h2 id="orderHeading">Barang <em>Aneh!</em></h2>
+       <canvas width="820" height="366" id="orderArt" aria-hidden="true"></canvas>
+       <span id="suffix"></span>
+     </div>
+     <div class="receipt">
+       <div id="picks" role="group" aria-label="Pilih barang"></div>
+       <div class="destination">PASAR APES <b>›</b> KOS 11</div>
+       <h3 id="product" aria-live="polite"></h3>
+       <p id="directions"></p>
+       <div id="slip"></div>
+       <div class="carry">
+        <button class="primary" id="takeOne" data-gg-start>Mulai solo<small>Dibantu Bimo</small></button>
+        <button id="takeTwo">Berdua<small>Satu layar</small></button>
+       </div>
+     </div>
+   </div>
  </section>
  <div id="gameUI" hidden>
    <div class="hud">
     <div id="distance"><div class="stage"><span id="zone"></span> <span class="clock"><svg><use href="#watch"/></svg><span id="timer">0:00</span></span></div>
       <div class="track"><div id="fill"></div><i></i><i></i><b></b></div>
     </div>
-    <div id="grip" role="meter" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Keseimbangan"><img src="sofa.svg" alt=""><div><div id="bar"></div></div><strong id="risk"></strong></div>
+    <div id="grip" role="meter" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" aria-label="Keseimbangan"><img src="sofa.svg" alt=""><canvas id="loadIcon" width="124" height="72" hidden></canvas><div><div id="bar"></div></div><strong id="risk"></strong></div>
    </div>
+   <div id="meter" hidden><span></span><div><b></b></div><i></i></div>
+   <button id="act" hidden><b></b><span></span><small></small></button>
    <div id="toast" role="status"></div>
    <div class="touch" id="input">
     <div class="stick" id="padA"><div></div><b></b><i></i><label></label></div>

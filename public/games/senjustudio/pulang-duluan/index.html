@@ -29,6 +29,9 @@
 <symbol id="lock" viewBox="0 0 24 24"><path d="M5 10H19V21H5ZM8 10V6A4 4 0 0 1 16 6V10M12 14V17"/></symbol>
 <symbol id="cart" viewBox="0 0 24 24"><path d="M1 6H4L6 17H22M6 13H22M8 12A6 6 0 0 1 20 12M14 6V4M12 4H16"/><circle cx="8" cy="21" r="1.2"/><circle cx="19" cy="21" r="1.2"/></symbol>
 <symbol id="road" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.7"/><circle cx="19" cy="5" r="2.7"/><path d="M8 18H17Q22 18 22 15Q22 11 17 11H7Q2 11 2 8Q2 5 7 5H11M9 3L11 5L9 7"/></symbol>
+<symbol id="keys" viewBox="0 0 24 24"><circle cx="16" cy="8" r="6"/><path d="M12 12L2 22M6 18L9 21M3 21L4 22M16 7L17 8" stroke-width="3"/></symbol>
+<symbol id="money" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.5" ry="10"/><path d="M12 6V18M15 8H10Q6 10 11 12H14Q18 14 14 16H9"/></symbol>
+<symbol id="pace" viewBox="0 0 24 24"><path d="M4 15Q0 6 6 6Q10 6 10 15ZM5 19V21H9V19M14 11Q13 2 18 2Q23 3 20 11ZM15 15V17H19V15"/></symbol>
 <symbol id="undo" viewBox="0 0 24 24"><path d="M9 4L3 10L9 16M4 10H14Q21 10 21 20"/></symbol>
 </defs>
 </svg>
@@ -40,8 +43,11 @@
       <h1 aria-label="Pulang Duluan!"><span data-word="Pulang">Pulang</span><span data-word="Duluan!">Duluan!</span></h1>
       <p>Kabur dari kondangan tanpa<br>ketahuan tante!</p>
       <button class="action" id="start" data-do="start"><svg><use href="#play"/></svg><span>Mulai kabur</span></button>
+      <button class="bonus" id="operasi" data-do="operasi" data-gg-start><svg><use href="#keys"/></svg><span>Operasi Kabur</span></button>
+      <div class="sideDoors">
       <button class="bonus" data-do="troli" id="special"><svg><use href="#cart"/></svg>Di Balik Troli</button>
       <button class="subtle" data-do="chapters"><svg><use href="#list"/></svg>Pilih babak</button>
+      </div>
     </div>
     <div class="location">Kampung Apes <b>•</b> RT 11</div>
   </section>
@@ -49,12 +55,15 @@
     <div id="stage"><canvas id="view" aria-label="Denah kondangan. Ketuk lantai atau seret untuk berjalan."></canvas></div>
     <div id="hud">
       <div id="chapter"><strong id="level"></strong><span id="levelName"></span></div>
+      <div id="items" hidden aria-label="Bekal operasi"><span>Baki</span><span>Pers</span><span>Kunci</span></div>
       <div id="count"><img src="./assets/tas.svg" alt="Suvenir"><strong id="bag">0/3</strong></div>
     </div>
     <div id="foot">
       <canvas id="map" hidden aria-label="Peta kecil. Ketuk untuk berjalan ke sana."></canvas>
       <div id="hint" role="status"></div>
       <div id="tools">
+      <button id="sneak" data-do="sneak" hidden aria-pressed="false" title="Mengendap (C)"><svg><use href="#pace"/></svg><span>Pelan</span></button>
+      <button id="coin" data-do="coin" hidden title="Lempar saweran (Spasi)"><svg><use href="#money"/></svg><span>Sawer</span><b>1</b></button>
       <button id="follow" data-do="follow" hidden aria-label="Ikuti troli"><svg><use href="#cart"/></svg><span>Ikut</span></button>
       <button id="photo" data-do="photo" aria-label="Ajak tante foto untuk mengalihkan perhatian"><svg><use href="#camera"/></svg><span>Foto</span><b>1</b></button>
     </div>
@@ -62,6 +71,7 @@
     <section id="planner" hidden aria-label="Pilih rute">
       <div class="planTitle"><strong>Atur rute</strong><span>Waktu berhenti. Tandai sampai 4 titik.</span></div>
       <div class="planFooter"><div id="planNote" role="status"></div><div class="planControls"><button data-do="cancel" aria-label="Batal" class="round"><svg><use href="#close"/></svg></button>
+        <button data-do="throw" id="throwCoin" class="action" hidden>Lempar<svg><use href="#money"/></svg></button>
         <button data-do="undo" id="undoPoint" aria-label="Hapus titik terakhir" class="round"><svg><use href="#undo"/></svg></button>
         <button data-do="goPlan" id="goPlan" class="action">Jalan <b>0/4</b><svg><use href="#arrow"/></svg></button>
       </div></div>

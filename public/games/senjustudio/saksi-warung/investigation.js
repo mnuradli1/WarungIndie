@@ -82,6 +82,12 @@ export function caseFromURL(current,stored){
 }
 export function focusAt(chapter,cam,t,anchor='a'){
  const p=chapter.pose(cam,t)
+ if(chapter.id===3){
+  if(cam===0)return [p.actionX+54,p.actionY-55]
+  if(cam===1)return [p.a[0],275]
+  if(cam===2)return [clamp(p.face[0],235,715),251]
+  return [480,260]
+ }
  if(chapter.id===2){
   if(cam===0)return [480,283]
   if(cam===1)return t<8.98?[320,297]:[452,344]
@@ -111,7 +117,16 @@ export function reconstruction(chapter,elapsed,reduce=false){
    const t=lo+(hi-lo)*f
    let [x,y]=focusAt(chapter,cam,t)
    let zoom=1+Math.sin(Math.PI*f)*.47
-   if(chapter.id===1){
+   if(chapter.id===3){
+    if(cam===0)zoom=1.03+.39*step(f,.16,.65)
+    if(cam===2)zoom=1+.42*step(f,.23,.83)
+    if(cam===1)zoom=1.03+.52*step(f,.17,.9)
+    if(cam===3){
+     const close=t<3
+     zoom=1+(close?.5:.38)*step(f,.14,.84)
+     x=close?660:370;y=close?291:220
+    }
+   }else if(chapter.id===1){
     if(cam===0)zoom=1+step(f,0,.92)*.73
     if(cam===1)zoom=1.12+Math.sin(f*Math.PI)*.34
    }else{

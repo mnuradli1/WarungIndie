@@ -1,5 +1,45 @@
 const Sound=(()=>{
   let ctx,bus,score,buffer,noise,playing=false,muted=false,source,media
+  let fx,dialog,voiceBus=false,held=false,gestured=false,level=.56,pace=1,stilled=false
+  const portal={music:1,fx:1,voice:1,muted:false}
+  const quiet=()=>muted||portal.muted||held
+  function levels(instant=false){
+    const set=(param,target,d)=>instant?param.value=target:gain(param,target,d)
+    if(bus){
+      set(bus.gain,quiet()?0:.86,.006)
+      set(score.gain,level*portal.music,.028)
+      set(fx.gain,portal.fx,.008)
+      set(dialog.gain,portal.voice,.008)
+      if(source){
+        if(held!==stilled){
+          // Freeze the actual loop position on pause without a second source.
+          const rate=source.playbackRate
+          rate.cancelScheduledValues(ctx.currentTime)
+          rate.setValueAtTime(held?0:pace,ctx.currentTime)
+          stilled=held
+        }else if(!held)set(source.playbackRate,pace,.18)
+      }
+    }
+    if(media){
+      media.volume=level*portal.music
+      media.muted=quiet()
+      media.playbackRate=pace
+      if(quiet()||document.hidden)media.pause()
+      else if(gestured&&media.paused)media.play().catch(()=>{})
+    }
+  }
+  function mix(data){
+    for(const key of ["music","fx","voice"])if(Number.isFinite(data[key])&&data[key]>=0&&data[key]<=1)portal[key]=data[key]
+    if(typeof data.muted==="boolean")portal.muted=data.muted
+    if(quiet())clear()
+    levels()
+    if(!quiet()&&gestured&&ctx){start();if(!document.hidden&&ctx.state==="suspended")ctx.resume().catch(()=>{})}
+  }
+  function pause(on){
+    held=!!on
+    if(held)clear()
+    levels()
+  }
   const musicFile="assets/gang.mp3"
   const active=new Set()
   function gain(param,to,seconds=.04){
@@ -10,28 +50,32 @@ const Sound=(()=>{
     source=ctx.createBufferSource()
     source.buffer=buffer
     source.loop=true
+    stilled=held
+    source.playbackRate.value=held?0:pace
     source.connect(score)
     source.start()
   }
   function unlock(){
+    gestured=true
     if(muted)return
     const AC=window.AudioContext||window.webkitAudioContext
     if(!AC){
       if(!media){
         media=new Audio(musicFile)
         media.loop=true
-        media.volume=playing?.24:.48
       }
-      if(!document.hidden&&media.paused)media.play().catch(()=>{})
+      levels()
       return
     }
     if(!ctx){
       ctx=new AC()
       bus=ctx.createGain()
       score=ctx.createGain()
-      score.gain.value=playing?.27:.56
-      bus.gain.value=.86
-      score.connect(bus).connect(ctx.destination)
+      fx=ctx.createGain()
+      dialog=ctx.createGain()
+      score.connect(bus);fx.connect(bus);dialog.connect(bus)
+      bus.connect(ctx.destination)
+      levels(true)
       noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
       const a=noise.getChannelData(0)
       for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
@@ -48,7 +92,7 @@ const Sound=(()=>{
     amp.gain.setValueAtTime(.0001,t)
     amp.gain.exponentialRampToValueAtTime(vol,t+attack)
     amp.gain.exponentialRampToValueAtTime(.0001,t+d)
-    out.connect(amp).connect(bus)
+    out.connect(amp).connect(voiceBus?dialog:fx)
     active.add(node)
     node.onended=()=>active.delete(node)
     node.start(t)
@@ -71,15 +115,67 @@ const Sound=(()=>{
     src.connect(filter)
     voice(src,filter,t,d,vol,attack)
   }
+  function chatter(who){
+    if(!ctx||quiet()||portal.voice===0)return
+    // Short non-verbal gestures. The collection supplies the spoken lines.
+    voiceBus=true
+    try{
+      if(who===1){
+        slide(502,835,.145,.054,0,"triangle")
+        slide(823,430,.25,.04,.105,"triangle")
+      }else{
+        slide(173,270,.108,.063,0,"triangle")
+        slide(351,376,.07,.011,.018)
+        slide(232,151,.114,.048,.107,"triangle")
+      }
+    }finally{voiceBus=false}
+  }
   function foley(id){
-    if(!ctx||muted)return
+    if(!ctx||quiet()||portal.fx===0)return
     switch(id){
+      case "spring":
+        for(let i=0;i<6;i++){
+          const pitch=177+i*i*9
+          slide(pitch,pitch*1.3,.122,.061,i*.067,"triangle")
+          air(620+i*150,370,.071,.11,i*.067,.009)
+        }
+        break
+      case "catch":
+        slide(1200,285,.114,.106);air(3140,570,.115,.2,0,.003)
+        slide(555,503,.216,.054,.046);break
+      case "ribbon":
+        air(670,6800,.267,.34,0,.092)
+        air(4810,800,.17,.163,.186,.033);break
+      case "knot":
+        air(2600,338,.094,.278,0,.005)
+        slide(387,165,.11,.153);slide(727,570,.076,.059,.053);break
+      case "brake":
+        slide(1911,273,.326,.044,0,"triangle")
+        air(5300,370,.297,.29,0,.054)
+        slide(660,374,.166,.045,.144);break
+      case "zip":
+        air(448,3890,.64,.366,0,.197)
+        air(2547,241,.5,.33,.414,.056)
+        for(let i=0;i<11;i++)slide(489+26*i,418+18*i,.05,.041,.036*i+.004*i*i,"triangle")
+        break
+      case "boink":
+        slide(286,68,.24,.235);air(1612,382,.14,.26,0,.004)
+        slide(137,361,.146,.125,.077);slide(358,237,.195,.064,.201);break
+      case "flit":
+        air(657,3740,.235,.22,0,.063)
+        air(3801,410,.12,.15,.107,.027);break
+      case "arrive":
+        slide(237,123,.112,.17)
+        slide(1375,1368,.51,.094,.016);slide(2787,2707,.319,.05,.018)
+        air(2290,294,.149,.2,0,.011);break
       // A flick of stiff letter paper, a spring hinge, a wet sponge and a short
       // rubber slap occupy separate frequency ranges. No music is sequenced here.
       case "paper":
         air(640,5100,.33,.285,0,.086)
         air(4500,1400,.17,.14,.093,.011,1.3)
         for(let n=0;n<3;n++)air(2600+n*730,680,.094,.134,.142+n*.031,.008)
+        // The loose edge skims the counter as the sheet settles.
+        air(3450,750,.44,.079,.253,.085,1.32)
         break
       case "desk":
         slide(226,82,.18,.21);slide(410,319,.073,.056,.019)
@@ -151,16 +247,21 @@ const Sound=(()=>{
   function clear(){for(const node of active){node.stop();node.disconnect()}active.clear()}
   function toggle(off){
     muted=off
-    if(media&&muted)media.pause()
-    if(ctx)gain(bus.gain,off?0:.86,.008)
     if(!off)unlock()
     if(off)clear()
+    levels()
   }
-  function scene(b,hush=false){
+  function scene(b,hush=false,beat=""){
     playing=b
-    const value=hush?.072:b?.27:.56
-    if(score)gain(score.gain,value,.07)
-    if(media)media.volume=value
+    level=hush?.072:b?.27:.56
+    pace=1
+    if(beat==="send"){level=.135;pace=.959}
+    if(beat==="tension"){level=.224;pace=1.026}
+    if(beat==="won"){level=.54;pace=1.043}
+    if(beat==="oops"){level=.295;pace=.95}
+    if(beat==="workshop"){level=.394;pace=.986}
+    if(!b)held=false
+    levels()
   }
   document.addEventListener("visibilitychange",()=>{
     if(media){if(document.hidden)media.pause();else unlock()}
@@ -168,5 +269,5 @@ const Sound=(()=>{
     if(document.hidden)ctx.suspend().catch(()=>{})
     else if(!muted)ctx.resume().catch(()=>{})
   })
-  return {unlock,foley,clear,toggle,scene}
+  return {unlock,foley,clear,toggle,scene,mix,pause,chatter}
 })()

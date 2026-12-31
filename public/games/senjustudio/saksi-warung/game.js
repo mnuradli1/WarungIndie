@@ -1,7 +1,10 @@
 import {clamp,mix,step} from './case.js'
 import {cases,caseFromURL,initial,restore,progressStore,cameraPoint,focusAt,reconstruction,gameDuration} from './investigation.js'
-import {render,rain,focusPoint,prepare} from './scene.js'
-import {unlock,sfx,ambience,stopSounds} from './audio.js'
+import {render,rain,focusPoint,prepare,setEdition} from './scene.js'
+import {unlock,sfx,ambience,stopSounds,mood} from './audio.js'
+import {queryOptions,challengeNames,makeChapter,freshFile,reelCuts} from './dossier.js'
+import {inquiry} from './inquest.js'
+import {send,connect} from './portal.js'
 
 const $=s=>document.querySelector(s)
 const icons={
@@ -42,15 +45,25 @@ const secondDigits=$('#counter').firstChild,fractionDigits=$('#counter small').f
 const prefersReduced=matchMedia('(prefers-reduced-motion: reduce)')
 const store=progressStore(()=>localStorage)
 let muted=!!store.read('mute'),reduce=prefersReduced.matches||!!store.read('reduce')
-const saves=cases.map(c=>restore(c,store.read(c.key)))
-let chapter=cases[caseFromURL(location.href,store.read('last'))-1]
-let state=saves[chapter.id-1]||initial(chapter)
+const edition=queryOptions(location.href)
+const premium=makeChapter(edition)
+const allCases=[...cases,premium]
+const stored=edition.direct||edition.seed?null:store.read(premium.key)
+const saves=[...cases.map(c=>restore(c,store.read(c.key))),Array.isArray(stored?.got)?freshFile(premium,stored):null]
+let chapter=edition.open?premium:cases[caseFromURL(location.href,store.read('last'))-1]
+const fresh=()=>chapter.id===3?freshFile(chapter):initial(chapter)
+let state=saves[chapter.id-1]||fresh()
+const challenge=()=>chapter.id===3&&edition.direct
+setEdition(premium.world,edition.look)
+$('#app').dataset.look=edition.look
+let retryDue=false,roundOpen=false,shelf=false
 let mode='home',busy=false,playing=false,speed=1,held=0,holdAt=0,detail=null,looping=null,split=false
 let background=false,filmPaused=false
 let flash=0,zoom=1,fx=480,fy=270,cursor=null,target=null,dirty=true,shownHint=null,deckDrag=false
 let who=-1,why=-1,order=[],filmTime=0,filmStep=-1,previousFilm=null,toastTimer,weatherTime=0,lastPaint=0
 let lastShown=-1,lastRing=-1,rendered=null,dragStart=null
-const count=()=>state.got.filter(Boolean).length
+const evidenceCount=(s,id)=>s.got.filter(Boolean).length+Number(id===3&&!s.got[2]&&s.got[0]&&s.seen[premium.world.fake.person]&&s.wrists[premium.world.fake.person])
+const count=()=>evidenceCount(state,chapter.id)
 const shot=()=>chapter.shots[state.cam]
 const pose=(cam=state.cam,t=state.t)=>chapter.pose(cam,t)
 const pairCtx=[]
@@ -60,11 +73,32 @@ const stamp=t=>'00:'+String(seconds(t)).padStart(2,'0')
 const fraction=t=>String(hundredths(t)%100).padStart(2,'0')
 const precise=t=>seconds(t)+','+fraction(t)
 const moment=t=>stamp(t)+','+fraction(t)
-function save(){
- if(mode!=='game')return
+function persist(){
  saves[chapter.id-1]=state
- store.write(chapter.key,state)
+ if(chapter.id!==3||(!edition.direct&&!edition.seed))store.write(chapter.key,state)
 }
+function save(){
+ if(mode==='game')persist()
+}
+function startRound(){
+ roundOpen=true;retryDue=false
+ send('start',{mode:chapter.id===3?edition.mode:'classic',seed:chapter.id===3?edition.seed:''})
+}
+function retry(){
+ if(retryDue)startRound()
+}
+function event(title,cue){send('moment',{title,cue})}
+function resolve(success){
+ if(!roundOpen)return
+ const third=chapter.id===3
+ const score=success?Math.max(30,(third?180:100)-state.hints.reduce((a,n)=>a+n,0)*3-(state.penalty||0)*3-(state.fails||0)*12):0
+ const detail=success?['Rantang aman, sambal pun damai.','Bubur dibagi, kerupuk tetap utuh.','Bon ketemu, urunan jalan lagi!'][chapter.id-1]:
+  ['Ojeknya bingung. Kita cek lagi.','Bel berbunyi, urutan masih kusut.','Benang kusut, Bu Tini masih menunggu!'][chapter.id-1]
+ event(success?'Bukti saling menguatkan':'Tuduhan meleset',success?'trick':'oops')
+ send('result',{success,score,title:chapter.title,detail,practice:false,mode:third?edition.mode:'classic',seed:third?edition.seed:''})
+ retryDue=!success;roundOpen=false
+}
+const panel=inquiry(premium,{state:()=>state,reduced:()=>reduce,icon,popup,save,go:room,film,event,resolve,retry,home:toHome})
 function toast(msg){
  clearTimeout(toastTimer);$('#toast').textContent=msg;$('#toast').className='show'
  toastTimer=setTimeout(()=>$('#toast').className='',2100)
@@ -78,7 +112,7 @@ function btn(id,name,label){
 function audioBtn(){btn('#sound',muted?'silent':'sound',muted?'Nyalakan suara':'Bisukan suara')}
 audioBtn()
 $('#sound').onclick=()=>{
- muted=!muted;store.write('mute',muted);unlock(muted,chapter.id);audioBtn();sfx('click')
+ muted=!muted;store.write('mute',muted);send('mute',{muted});unlock(muted,chapter.id);audioBtn();sfx('click')
  announce(muted?'Suara mati':'Suara aktif')
 }
 if(!document.fullscreenEnabled)$('#full').hidden=true
@@ -95,29 +129,38 @@ function motionMode(){
 }
 motionMode()
 prefersReduced.addEventListener?.('change',motionMode)
-function saveLabel(s){return s?(s.finished?'Tuntas':s.got.filter(Boolean).length+'/3 bukti'):'Mulai'}
+function saveLabel(s,id){return s?(s.finished?'Tuntas':evidenceCount(s,id)+'/3 bukti'):'Mulai'}
 function cover(){
  const s=saves[chapter.id-1]
  $('#app').dataset.chapter=chapter.id
+ $('#app').dataset.direct=challenge()&&!shelf
+ $('#edition').hidden=!challenge()||shelf
+ $('#edition').textContent=challenge()?challengeNames[edition.mode]+' · '+edition.seed:''
+ panel.tabs(false)
  document.title='Saksi Warung — '+chapter.title+' • Senju Studio'
  $('#caseBtn small').textContent='Kasus 0'+chapter.id;$('#caseBtn span').textContent=chapter.title
- $('#start span').textContent=s?(s.finished?'Main lagi':'Lanjutkan kasus'):'Mulai Selidik'
+ $('#start span').textContent=challenge()&&!s?'Mulai Saksi Palsu':s?(s.finished?'Main lagi':'Lanjutkan kasus'):'Mulai Selidik'
  for(const b of document.querySelectorAll('.picker button')){
   const i=+b.dataset.case-1
   b.setAttribute('aria-pressed',chapter.id===i+1?'true':'false')
-  b.querySelector('small').innerHTML=saves[i]?.finished?icon('check'):saves[i]?saves[i].got.filter(Boolean).length+'/3':icon('play')
-  b.setAttribute('aria-label','Kasus 0'+(i+1)+' '+cases[i].title+', '+saveLabel(saves[i]))
+  b.querySelector('small').innerHTML=saves[i]?.finished?icon('check'):saves[i]?evidenceCount(saves[i],i+1)+'/3':icon('play')
+  b.setAttribute('aria-label','Kasus 0'+(i+1)+' '+allCases[i].title+', '+saveLabel(saves[i],i+1))
  }
  prepare(chapter.id).catch(()=>{})
 }
 function pick(id,updateURL=true){
  if(busy)return
- chapter=cases[id-1]
- state=saves[id-1]||initial(chapter)
- store.write('last',id)
+ chapter=allCases[id-1]
+ state=saves[id-1]||fresh()
+ if(id!==3)store.write('last',id)
  if(updateURL)try{
   const u=new URL(location.href)
   u.searchParams.set('kasus',id)
+  if(edition.direct||edition.seed){
+   for(const key of ['ggMode','ggSeed','amp;ggSeed'])u.searchParams.delete(key)
+   if(challenge())u.searchParams.set('ggMode',edition.mode)
+   if(id===3&&edition.seed)u.searchParams.set('ggSeed',edition.seed)
+  }
   history.replaceState(history.state,'',u)
  }catch{}
  cover()
@@ -143,17 +186,41 @@ async function launch(reset=false){
 $('#start').onclick=()=>launch(!saves[chapter.id-1]||state.finished)
 function start(reset){
  modal.close();endDetailLoop();clearTimeout(toastTimer);$('#toast').className='';$('#pair').replaceChildren();pairCtx.length=0
- if(reset)state=initial(chapter)
+ if(reset)state=fresh()
+ startRound()
  who=why=-1;order=[];playing=false;held=0;speed=1;$('#speed').textContent='1×'
  mode='game';split=false;detail=null;looping=null;shownHint=null
  $('#app').className='';$('#home').hidden=true;$('#desk').hidden=false;$('#desk').scrollTop=0
  $('#split').hidden=true
- stopSounds();resize();setCamera(state.cam,state.t);save()
+ stopSounds()
+ panel.tabs(chapter.id===3)
+ resize();setCamera(state.cam,state.t)
+ if(chapter.id===3)panel.enter()
+ mood(state.zone)
+ save()
+}
+function room(zone,args={}){
+ if(chapter.id!==3||mode!=='game')return
+ if(split)closeSplit(false)
+ stop();endDetailLoop();stopSounds();clearDetail()
+ state.zone=zone;panel.enter(args)
+ $('#desk').scrollTop=0
+ if(zone==='rekam'){
+  setCamera(args.cam??state.cam,args.t??state.t)
+  if(args.open&&state.got[state.cam])look(...pose().a)
+  else sfx('cut')
+ }else {
+  ambience(false)
+  if(zone==='papan')sfx('paper')
+ }
+ mood(zone)
+ resize();save()
 }
 function toHome(){
+ shelf=true
  modal.close();stop();save();mode='home';stopSounds()
  $('#app').className='';$('#desk').hidden=true;$('#home').hidden=false;split=false
- cover();ambience(false,false);resize();$('#start').focus({preventScroll:true})
+ cover();mood();ambience(false,false);resize();$('#start').focus({preventScroll:true})
 }
 function stop(){
  if(playing||held)showClock()
@@ -246,6 +313,7 @@ function updateNote(content){
  notes.scrollTop=0
 }
 function normal(){
+ if(chapter.id===3){updateNote(panel.note());return}
  const s=shot(),n=count(),done=state.got[state.cam]
  const fresh=n===0&&state.cam===0
  const text=n===3?(state.finished?'Kasus tuntas. Putar lagi rekonstruksinya.':'Bukti lengkap. Uji kesimpulanmu.'):done?'Bukti tersimpan. Periksa sudut berikutnya.':fresh?chapter.first:'Geser waktu. Ketuk detail yang cocok dengan kesaksian.'
@@ -259,7 +327,7 @@ function normal(){
  ${n===3?'<button class="action" id="accuse">'+(state.finished?'Lihat rekonstruksi':chapter.action)+' '+icon('arrow')+'</button>':''}`)
 }
 function hint(){
- if(count()===3){file();return}
+ if(count()===3){chapter.id===3?panel.book():file();return}
  const i=state.got[state.cam]?state.got.indexOf(false):state.cam
  stop();stopSounds();clearDetail()
  if(i!==state.cam)setCamera(i)
@@ -285,7 +353,7 @@ function look(x,y){
  if(found.proof)state.got[i]?fact(i):quiz(i)
  else updateNote(`<div class="eyebrow">${icon('focus')} Pemeriksaan</div><h2>${found.title}</h2><p>${found.info}</p><div class="how">${icon('see')}<p>Ketuk detail lain atau kembali ke rekaman.</p></div>${backButton()}`)
 }
-function backButton(){return '<button id="unzoom" class="flat">'+icon('return')+'Kembali ke rekaman</button>'}
+function backButton(){return '<button id="unzoom" class="flat" aria-label="Kembali ke rekaman">'+icon('return')+'Kembali<span>ke rekaman</span></button>'}
 function quiz(i){
  const s=chapter.shots[i]
  updateNote(`<div class="eyebrow">${icon('see')} Cocokkan kesaksian</div>
@@ -296,6 +364,7 @@ function options(arr,key){
  return arr.map((text,i)=>`<button data-${key}="${i}"><b>${'ABC'[i]}</b>${text}</button>`).join('')
 }
 function fact(i){
+ if(chapter.id===3){updateNote(panel.fact(i,backButton()));return}
  const s=chapter.shots[i],n=count()
  updateNote(`<div class="stamp">${icon('check')} Bukti ${n}/3 tersimpan</div><h2>${s.title}</h2><p>${s.fact}</p>
  <div class="how">${icon('cam')}<p>${n===3?'Semua bukti siap. Uji kesimpulanmu.':chapter.next[i]}</p></div>
@@ -304,10 +373,12 @@ function fact(i){
 notes.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return
  const keyboard=e.detail===0
+ if(b.dataset.meet!==undefined){room('saksi',{person:+b.dataset.meet,topic:b.id==='viaBand'?'wrist':b.classList.contains('got')?'tested':'idle'});return}
  if(b.id==='unzoom'){clearDetail();sfx('click');if(keyboard)view.focus()}
  if(b.id==='hint')hint()
  if(b.id==='accuse')state.finished?film():choose()
  if(b.id==='continue'){
+  if(chapter.id===3){panel.proceed();return}
   if(count()===3)choose()
   else {sfx('cut');setCamera(state.got.indexOf(false));if(keyboard)view.focus()}
  }
@@ -321,8 +392,14 @@ notes.addEventListener('click',e=>{
   const i=state.cam
   endDetailLoop()
   if(+b.dataset.answer!==shot().right){
+   if(chapter.id===3){state.penalty=Math.min(60,state.penalty+1);save()}
    sfx('wrong');b.classList.add('wrong');$('#feedback').className='feedback';$('#feedback').textContent=shot().correction
   }else{
+   if(!state.got[i])event('Bukti · '+shot().name,count()===2?'trick':'near')
+   if(!state.got[i]&&chapter.id===3){
+    if(i===0&&!state.got[2]&&state.wrists[chapter.world.fake.person])state.handRoute=true
+    if(i===2&&!state.got[0])state.handRoute=false
+   }
    state.got[i]=true;state.times[i]=state.t;track();save();sfx('found');fact(i);flash=reduce?0:.4
    if(keyboard)$('#continue').focus()
   }
@@ -440,7 +517,14 @@ $('#pair').onclick=e=>{
   setCamera(cam);sfx('click');$('#pin').focus({preventScroll:true})
  }
 }
+modal.addEventListener('close',()=>{
+ if(modal.open)return
+ if(mode==='game'&&retryDue)retry()
+ if(mode==='game'&&chapter.id===3)mood(state.zone)
+ dirty=true
+})
 function popup(content,canClose=true){
+ if(chapter.id===3&&mode==='game')mood(state.zone,true)
  stop();endDetailLoop();stopSounds();save();sfx('snap')
  modal.innerHTML=(canClose?'<button class="close" aria-label="Tutup">'+icon('close')+'</button>':'')+content
  if(!modal.open)modal.showModal()
@@ -448,13 +532,15 @@ function popup(content,canClose=true){
  modal.scrollTop=0
 }
 function menu(){
- const other=cases[2-chapter.id]
+ const other=cases[chapter.id===1?1:0]
  popup(`<h2>${chapter.title}</h2>
- <p>${store.local?'Progres tiap kasus tersimpan terpisah di peramban ini.':'Penyimpanan diblokir. Progres hanya bertahan selama halaman ini terbuka.'}</p>
+ <p>${chapter.id===3&&(edition.direct||edition.seed)?'Tantangan '+edition.seed+' disimpan selama halaman terbuka. Kasus biasa tetap terpisah.':store.local?'Progres tiap kasus tersimpan terpisah di peramban ini.':'Penyimpanan diblokir. Progres hanya bertahan selama halaman ini terbuka.'}</p>
  <button class="action" id="resume">Lanjutkan</button>
  <button class="flat" id="change">Ke kasus 0${other.id} · ${other.title}</button>
- <button class="flat" id="cover">Ke sampul</button><button class="flat" id="reset">Ulang kasus ini</button>`)
+ ${chapter.id===3?'':'<button class="flat" id="newCase">Kasus 03 · Saksi Palsu</button>'}
+ <button class="flat" id="cover">${challenge()?'Pulang':'Ke sampul'}</button><button class="flat" id="reset">Ulang kasus ini</button>`)
  $('#resume').onclick=()=>modal.close();$('#cover').onclick=toHome
+ if($('#newCase'))$('#newCase').onclick=()=>{toHome();pick(3);launch(false)}
  $('#change').onclick=()=>{toHome();pick(other.id);launch(false)}
  $('#reset').onclick=()=>{
   popup('<h2>Ulang kasus?</h2><p>Bukti dan sematan di kasus ini akan dikosongkan. Kasus lain tetap tersimpan.</p><button class="action" id="yes">Ya, ulang</button><button id="no" class="flat">Batal</button>')
@@ -464,11 +550,17 @@ function menu(){
 $('#homeBtn').onclick=menu
 $('#caseBtn').onclick=menu
 $('#guide').onclick=()=>{
- popup(`<h2>Cara menyelidik</h2><p class="guide">${icon('focus')}Ketuk detail untuk memperbesar. Cocokkan dengan kesaksian. Lihat gerak mengulang bagian penting.</p>
+ const guide3=`<h2>Siapa bohong?</h2>
+ <p class="guide">${icon('focus')}Kas terkunci selama tiga giliran. Tak ada yang bayar. Satu orang mencap bon sendiri supaya bebas urunan.</p>
+ <p class="guide">${icon('cam')}Putar Kasir. Ketuk cap saat dihentakkan. Lihat bekas tintanya di Meja.</p>
+ <p class="guide">${icon('see')}Cocokkan wajah di Pintu atau minta saksi menunjukkan gelang. Tiap gelang unik dan tak bisa ditukar.</p>
+ <p class="guide">${icon('folder')}Tanya kegiatan dan bon ketiga saksi. Di Papan, pilih setiap kartu lalu isi kaitannya. Catatan menyimpan semua temuan.</p>
+ <p class="smalltext">Z Rekam · X Saksi · V Papan · 1–3 Kamera atau saksi · H Petunjuk atau catatan · A/B/G Tanya · 1–4 Kartu · A/B/C Kaitkan · Spasi Putar · M Suara · Esc Kembali</p>`
+ popup((chapter.id===3?guide3:`<h2>Cara menyelidik</h2><p class="guide">${icon('focus')}Ketuk detail untuk memperbesar. Cocokkan dengan kesaksian. Lihat gerak mengulang bagian penting.</p>
  <p class="guide">${icon('back')}Geser garis waktu atau tahan tombol mundur. Satu ketukan melompat dua detik.</p>
  <p class="guide">${icon('tack')}Tekan Semat A, ganti kamera, lalu Semat B. Dua gambar mengikuti jam yang sama. Pilih jam A atau B untuk melompat.</p>
  <p class="guide">${icon('bulb')}Petunjuk membuka lokasi, rentang waktu, lalu detail. Cari satu bukti di tiap sudut.</p>
- <p class="smalltext">1–3 Kamera · Spasi Putar/Jeda · ← → Waktu · WASD Bidik · Enter Periksa · P Semat · B Bandingkan · R Lihat gerak · H Petunjuk · M Suara · Esc Kembali</p>
+ <p class="smalltext">1–3 Kamera · Spasi Putar/Jeda · ← → Waktu · WASD Bidik · Enter Periksa · P Semat · B Bandingkan · R Lihat gerak · H Petunjuk · M Suara · Esc Kembali</p>`)+`
  <button class="flat" id="motion"></button><button class="action" id="understood">Mengerti</button>`)
  $('#understood').onclick=()=>modal.close()
  const sync=()=>{
@@ -527,20 +619,26 @@ function choose(){
    sfx('wrong');$('#error').hidden=false;$('#error').textContent=timeCase?'Lengkapi tiga urutan dan satu alasan.':'Pilih satu orang dan satu alasan.';return
   }
   const result=chapter.verdict(timeCase?order:who,why,state.got)
+  retry();resolve(!!result.ok)
   if(result.ok){modal.close();film();return}
   const i=result.cam,ref=chapter.shots[i]
   // Move the tape back to the disputed observation without losing discoveries.
   setCamera(i,ref.at)
   cursor=pose().a.slice(0,2)
   popup(`<div class="eyebrow">Bukti belum cocok</div><h2>Coba telusuri lagi</h2><p>${result.msg}</p><button class="action" id="review">${icon('back')} Lihat ulang · ${ref.name}</button><button class="flat" id="fix">Koreksi jawaban</button>`)
-  sfx('wrong');$('#fix').onclick=choose
+  sfx('wrong');$('#fix').onclick=()=>{retry();choose()}
   $('#review').onclick=()=>{modal.close();sfx('tape');view.focus({preventScroll:true})}
  }
 }
 function film(){
- save();stop();stopSounds();mode='film';$('#app').className='film';document.activeElement?.blur()
+ save();stop();stopSounds()
+ panel.tabs(false)
+ if(chapter.id===3)chapter.movie=reelCuts(chapter,state.handRoute)
+ mood('film')
+ mode='film';$('#app').className='film';document.activeElement?.blur()
  $('#strip').replaceChildren()
- for(const [cam,clue] of chapter.shots.entries()){
+ const previews=chapter.id===3?chapter.movie.slice(0,3).map(([cam])=>[cam,chapter.shots[cam]||{at:1.25}]):chapter.shots.entries()
+ for(const [cam,clue] of previews){
   const still=document.createElement('canvas')
   still.width=384;still.height=216
   const t=state.times[cam]??clue.at
@@ -558,14 +656,15 @@ $('#pauseFilm').onclick=()=>{
  if(mode!=='film')return
  filmPaused=!filmPaused
  if(filmPaused)stopSounds()
+ mood('film',filmPaused)
  btn('#pauseFilm',filmPaused?'play':'pause',filmPaused?'Lanjutkan rekonstruksi':'Jeda rekonstruksi')
 }
 function cues(cam,t0,t1,film=false){
- for(const [at,kind] of chapter.cues[cam]){
+ for(const [at,kind] of chapter.cues[cam]||[]){
   if(t0<at&&t1>=at){
    // Shots that overlap in time show the same strike from two angles.
-   if(film&&kind==='bell'&&lastRing===at)continue
-   if(film&&kind==='bell')lastRing=at
+   if(film&&(kind==='bell'||kind==='stamp')&&lastRing===at)continue
+   if(film&&(kind==='bell'||kind==='stamp'))lastRing=at
    sfx(kind)
   }
  }
@@ -575,12 +674,18 @@ function montage(){
  if(!m){finish();return}
  const {cam,t,f,index,caption}=m
  if(index!==filmStep){
-  for(let n=0;n<3;n++)$('#strip').children[n].className=n===cam?'highlight':chapter.movie.slice(0,index).some(c=>c[0]===n)?'past':''
-  $('#chapter b').textContent='0'+(index+1)+'  /  '+chapter.shots[cam].name
+  for(let n=0;n<3;n++)$('#strip').children[n].className=chapter.id===3?(n===index?'highlight':n<index?'past':''):n===cam?'highlight':chapter.movie.slice(0,index).some(c=>c[0]===n)?'past':''
+  $('#chapter b').textContent='0'+(index+1)+'  /  '+(chapter.shots[cam]?.name||(index===3?'Pengakuan':'Gelang'))
   filmStep=index;flash=reduce?0:.5;sfx(index===0?'found':'cut')
   if(index===0)lastRing=-1
   $('#subtitle').innerHTML='<span>'+caption+'</span>'
  }else cues(cam,previousFilm.t,t,true)
+ if(chapter.id===3){
+  const point=cam===3?(index===3?[370,210]:[680,319]):cam===0?[pose(cam,t).actionX+43,pose(cam,t).actionY-69]:pose(cam,t).a
+  const strength=reduce?.3:step(f,.1,.48)*(1-step(f,.86,1))
+  render(ctx,{...m,chapter:3,flash,reduce,spot:[...point,[176,155,191,index===3?218:128][cam],strength]})
+  previousFilm=m;return
+ }
  const seen=state.times[cam]??chapter.shots[cam].at
  const [x,y]=chapter.id===1?pose(cam,t).a:cam===0?(index===0?[335,269]:[489,280]):cam===1?[451,387]:[543,184]
  const [from,to]=chapter.movie[index].slice(1,3)
@@ -591,14 +696,15 @@ function montage(){
 }
 function finish(){
  if(mode!=='film')return
- mode='end';state.finished=true;saves[chapter.id-1]=state;store.write(chapter.key,state)
- const other=cases[2-chapter.id]
+ mode='end';state.finished=true;persist()
+ mood('end')
+ const other=cases[chapter.id===1?1:0]
  const [title,line,punch]=chapter.ending
  popup(`<div id="endpic"></div><div class="eyebrow">${icon('check')} Kasus 0${chapter.id} tuntas</div>
  <h2>${title}</h2><p>${line}</p><p>${punch}</p>
  <div class="row"><button class="flat" id="rewatch">Putar ulang</button><button class="flat" id="again">Main lagi</button></div>
  <button class="action" id="other">Kasus 0${other.id} · ${other.title}${icon('arrow')}</button>
- <button id="exit">Ke sampul</button>`,false)
+ <button id="exit">${challenge()?'Pulang':'Ke sampul'}</button>`,false)
  ambience(false);sfx('found')
  $('#rewatch').onclick=()=>{modal.close();film()}
  $('#again').onclick=()=>start(true)
@@ -670,12 +776,14 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase()
  if(mode==='home'){
   if(k==='enter'&&!e.target.closest('button'))$('#start').click()
-  else if(k==='1'||k==='2')document.querySelector('[data-case="'+k+'"]').click()
+  else if(k==='1'||k==='2'||k==='3')document.querySelector('[data-case="'+k+'"]').click()
   return
  }
  if(mode==='film'&&k==='m'){$('#sound').click();return}
  if(mode==='film'&&k===' '){e.preventDefault();if(!e.repeat)$('#pauseFilm').click();return}
  if(mode!=='game')return
+ if(chapter.id===3&&k==='m'){$('#sound').click();return}
+ if(chapter.id===3&&panel.shortcut(e,k))return
  if(k==='escape'){if(split)closeSplit();else if(looping)endDetailLoop();else clearDetail();return}
  if(k==='m'){$('#sound').click();return}
  if(k==='h'&&!split){hint();return}
@@ -775,6 +883,11 @@ function loop(now){
   if(!filmPaused||dirty){montage();dirty=false}
   return
  }
+ if(chapter.id===3&&state.zone!=='rekam'){
+  if(state.zone==='saksi'&&(!modal.open||dirty))panel.paint(modal.open?0:dt,dirty)
+  dirty=false
+  return
+ }
  if(held&&now-holdAt>=260)setTime(state.t+dt*held*3.8,true)
  if(playing){
   const t0=state.t,t1=clamp(t0+dt*speed,0,gameDuration)
@@ -802,3 +915,20 @@ function loop(now){
  }
 }
 requestAnimationFrame(loop)
+
+// Keep replay reads passive. No animation, sound or game advances here.
+function snapshot(){
+ const end=mode==='end',home=mode==='home',filmNow=mode==='film'
+ const aux=chapter.id===3&&mode==='game'?panel.snapshot():null
+ const item=filmNow||end?previousFilm:null
+ const label=chapter.title+(home?'':aux?' · '+aux.area:item?' · Rekonstruksi':split?' · Bandingkan':' · '+shot().name+' '+moment(looping?.t??state.t))
+ let action=home?'Kampung Apes  /  RT 11':item?.caption||aux?.action||notes.querySelector('h2')?.textContent||''
+ if(modal.open)action=modal.querySelector('h2')?.textContent||action
+ const at=looping?.t??state.t
+ return {frame:aux?.frame||view,items:aux?.items,sketches:aux?.sketches,label,action,home,
+  at,clock:!aux&&!item&&!home?chapter.stamp+moment(at).slice(3):'',
+  cameras:split?state.pins.map(pin=>chapter.shots[pin.cam].name+' · '+moment(at)):null,
+  pair:split?pairCtx.map(v=>v.canvas):null}
+}
+connect(snapshot)
+if(muted)send('mute',{muted:true})

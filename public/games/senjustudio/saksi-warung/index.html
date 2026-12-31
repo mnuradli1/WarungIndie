@@ -48,16 +48,23 @@
 <div class="poster">
 <div class="place"><i data-i="pin"></i>KAMPUNG APES <b></b> RT 11</div>
 <h1><svg role="img" aria-label="Saksi Warung"><use href="#title"/></svg></h1>
+<div id="edition" hidden></div>
 <div class="picker" role="group" aria-label="Pilih kasus">
 <button data-case="1" aria-pressed="true"><span class="num">01</span><span>Rantang Tertukar</span><small></small></button>
 <button data-case="2" aria-pressed="false"><span class="num">02</span><span>Karcis yang Basah</span><small></small></button>
+<button data-case="3" aria-pressed="false"><span class="num">03</span><span>Saksi Palsu</span><small></small></button>
 </div>
-<div class="startrow"><button id="start" class="action"><i data-i="play"></i><span>Mulai Selidik</span></button></div>
+<div class="startrow"><button id="start" data-gg-start class="action"><i data-i="play"></i><span>Mulai Selidik</span></button></div>
 </div>
 <div class="credit">SENJU <b>STUDIO</b></div>
 </section>
 <section id="desk" class="screen" hidden>
-<header><button id="homeBtn" aria-label="Menu kasus" title="Menu kasus"><svg aria-hidden="true"><use href="#title"/></svg></button><button class="case" id="caseBtn" aria-label="Pilih kasus"><small>KASUS 01</small><span>Rantang Tertukar</span></button></header>
+<header><button id="homeBtn" aria-label="Menu kasus" title="Menu kasus"><svg aria-hidden="true"><use href="#title"/></svg></button><button class="case" id="caseBtn" aria-label="Pilih kasus"><small>KASUS 01</small><span>Rantang Tertukar</span></button>
+<nav id="rooms" aria-label="Penyelidikan" hidden>
+ <button data-zone="rekam"><i data-i="cam"></i>Rekam</button>
+ <button data-zone="saksi"><i data-i="see"></i>Saksi <b id="heard"></b></button>
+ <button data-zone="papan"><i data-i="folder"></i>Papan</button>
+</nav></header>
 <div class="board">
 <div class="movie">
 <nav id="angles" aria-label="Sudut rekaman"></nav>
@@ -78,6 +85,18 @@
 </div>
 <aside id="notes" aria-live="polite"></aside>
 </div>
+<section id="hearing" aria-label="Ruang saksi" hidden>
+ <div id="stage">
+  <div class="actorBox"><canvas id="actors" width="960" height="540" aria-label="Saksi di ruang interogasi"></canvas>
+   <button id="eyeCup" aria-label="Teliti lambang gelang" hidden></button>
+  </div>
+  <div id="roll" role="group" aria-label="Pilih saksi"></div>
+ </div>
+ <div class="leaf" id="answers" aria-live="polite"></div>
+</section>
+<section id="threads" aria-label="Papan penyelidikan" hidden>
+ <div id="wall"></div><div id="spool" class="leaf"></div>
+</section>
 </section>
 <div class="utilities"><button id="pauseFilm" class="small" aria-label="Jeda rekonstruksi"></button><button id="skip">Lewati <i data-i="next"></i></button><button id="guide" class="small" aria-label="Cara main" title="Cara main"><i data-i="help"></i></button><button class="small" id="sound"></button><button class="small" id="full" aria-label="Layar penuh" title="Layar penuh"><i data-i="full"></i></button></div>
 <div id="toast" role="status"></div><p id="actionStatus" class="sr" role="status"></p>

@@ -31,6 +31,11 @@
 <symbol id="ico-step" viewBox="0 0 24 24"><path d="M4 5 15 12 4 19Z" fill="currentColor"/><path d="M19 4v16" stroke-width="3"/></symbol>
 <symbol id="ico-repeat" viewBox="0 0 24 24"><path d="M4 4v6h6M4 9a9 9 0 1 1 .8 7"/></symbol>
 <symbol id="ico-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor"><circle cx="8" cy="8" r="1"/><circle cx="8" cy="16" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/></g></symbol>
+<symbol id="ico-slip" viewBox="0 0 24 24"><path d="M4 21V3l2 1.5L9 3l3 1.5L15 3l2.8 1.5L20 3v18l-3-1-2 1-3-1-3 1-2-1Z"/><path d="M8 9h8m-8 4h4m-4 3h7"/></symbol>
+<symbol id="ico-fire" viewBox="0 0 24 24"><path d="M5 21h14l-1-4H6ZM5 17Q3 11 8 7l-1-3h10l-1 3q5 4 3 10M6 7h12m-8-3a2 2 0 0 1 4 0M11 16q-3-1 1-7 5 7 1 7"/></symbol>
+<symbol id="ico-glass" viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="7.5" ry="9"/><path d="M12 19v3m-6 0h12M13 5 9 11m6-2-3 5"/></symbol>
+<symbol id="ico-storm" viewBox="0 0 24 24"><path d="M14 1 4 14l7-1-2 10 11-14-8 1Z"/></symbol>
+<symbol id="ico-drop" viewBox="0 0 24 24"><path d="M12 1C10 8 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-14Z M9 14q-1 3 2 4"/></symbol>
 </defs></svg>
 <main id="game" data-screen="intro">
   <div id="poster"></div>
@@ -51,12 +56,15 @@
   </header>
   <section id="intro">
     <div class="mast"><h1><img src="assets/judul.webp" alt="Warung Jam Dua Belas"></h1>
-    <p>Tak semua yang datang masih hidup.</p></div>
+    <p id="tagline">Tak semua yang datang masih hidup.</p></div>
     <div class="opening">
       <button id="play" class="brush gold">Buka warung <svg><use href="#ico-next"/></svg></button>
       <button id="help" class="link"><svg><use href="#ico-book"/></svg>Cara main</button>
     </div>
-    <button id="second" class="link"><svg><use href="#ico-moon"/></svg>Malam Kedua</button>
+    <div id="extra">
+      <button id="second" class="link"><svg><use href="#ico-moon"/></svg>Malam Kedua</button>
+      <button id="memory" class="link" data-gg-start><svg><use href="#ico-slip"/></svg>Malam Ingatan</button>
+    </div>
   </section>
   <section id="table" hidden>
     <button id="inspect" class="link" aria-label="Amati wajah"><svg><use href="#ico-zoom"/></svg><span>Amati wajah</span></button>
@@ -65,8 +73,11 @@
       <button id="hold" class="round" aria-label="Tahan gerak" title="Tahan gerak (R)"><svg><use href="#ico-stop"/></svg></button>
     </div>
     <span id="frameNumber" hidden></span>
+    <button id="bill" hidden title="Buka bon dan jeda (F)" aria-label="Buka bon dan jeda">
+      <svg><use href="#ico-slip"/></svg><span>Buka bon</span>
+    </button>
     <div id="dock">
-      <div id="caption" aria-live="polite"><h2 id="name"></h2><p id="line"></p></div>
+      <div id="caption" aria-live="polite"><h2 id="name"></h2><p id="line"></p><div id="signHint" hidden><svg><use href="#ico-fire"/></svg><span></span></div></div>
       <div id="dayActions" class="actions">
         <button id="skip" class="link">Lewati siang</button>
         <button id="meet" class="brush gold"><svg><use href="#ico-serve"/></svg><span>Sajikan teh</span></button>
@@ -76,8 +87,12 @@
         <button id="learn" class="brush gold"><span>Lihat sendok</span><svg><use href="#ico-next"/></svg></button>
       </div>
       <div id="choices" class="actions" hidden>
-        <button id="serve" class="brush gold"><svg><use href="#ico-serve"/></svg>Sajikan teh <kbd>A</kbd></button>
-        <button id="flip" class="brush red"><svg><use href="#ico-flip"/></svg>Balik cangkir <kbd>D</kbd></button>
+        <button id="serve" class="brush gold"><svg><use href="#ico-serve"/></svg><span><small class="verdict">Wajar</small>Sajikan teh</span> <kbd>A</kbd></button>
+        <button id="flip" class="brush red"><svg><use href="#ico-flip"/></svg><span><small class="verdict">Janggal</small>Balik cangkir</span> <kbd>D</kbd></button>
+      </div>
+      <div id="fork" class="actions" hidden>
+        <button id="lampPath" class="brush gold"><svg><use href="#ico-fire"/></svg>Bawah lampu <kbd>A</kbd></button>
+        <button id="glassPath" class="brush cyan"><svg><use href="#ico-glass"/></svg>Bingkai kaca <kbd>D</kbd></button>
       </div>
       <div id="answer" class="actions" hidden>
         <button id="continue" class="brush gold"><span>Tamu berikutnya</span><svg><use href="#ico-next"/></svg></button>
@@ -128,6 +143,22 @@
         <figure><canvas width="232" height="232" data-warga="2"></canvas><figcaption>Pak Darsa<span>Ujung kumis</span></figcaption></figure>
         <figure><canvas width="232" height="232" data-warga="3"></canvas><figcaption>Mbak Ratih<span>Anting</span></figcaption></figure>
       </div>
+    </div>
+    <div id="memoryRules" hidden>
+      <p>“Tiga tamu datang dua kali, Nak. <b>Tiga salah</b> dan bonmu ditagih.”</p>
+      <ul>
+        <li><svg><use href="#ico-fire"/></svg> Api pelita dan api di kaca padam bersama.</li>
+        <li><svg><use href="#ico-drop"/></svg> Tetes air di kaca selalu turun.</li>
+        <li><svg><use href="#ico-storm"/></svg> Sendok hanya bergetar saat kilat biru.</li>
+      </ul>
+      <p>Tamu kembali? Cocokkan ucapannya dengan <b>bon</b>. Cukup satu yang janggal untuk membalik cangkir.</p>
+      <div class="rules"><span><svg><use href="#ico-serve"/></svg>Wajar<b>Sajikan teh</b></span>
+        <span><svg><use href="#ico-flip"/></svg>Janggal<b>Balik cangkir</b></span></div>
+    </div>
+    <div id="ledger" hidden>
+      <p>“Emak catat apa yang kau lakukan, termasuk kalau kau keliru.”</p>
+      <ol id="entries"></ol>
+      <p id="ledgerFoot"></p>
     </div>
     <div class="settings">
       <button id="motion" role="switch" aria-checked="false"><i></i>Gerak terbatas</button>

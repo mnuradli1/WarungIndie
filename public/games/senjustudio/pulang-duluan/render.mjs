@@ -1,12 +1,13 @@
 import {clamp,dist} from './game.mjs'
 import {boundary,border,group,ray} from './sight.mjs'
 import {lane,canJoin} from './troli.mjs'
-import {aunt,crowd,hero,souvenir,trolley} from './cast.mjs'
+import {makeStage,objective,opMap} from './pentas.mjs'
+import {aunt,crowd,hero,souvenir,trolley,helper} from './cast.mjs'
 const ink='#201321', cream='#fff4d3',mint='#52ffe6',pi=Math.PI
 const images={}
 export const art=Promise.all(['dekor','tenda'].map(async id=>{
  const im=images[id]=new Image()
- im.src='./assets/'+id+'.webp'
+ im.src=typeof ggArt==='undefined'?'./assets/'+id+'.webp':ggArt[id]
  await im.decode()
 }))
 const sprites={
@@ -17,6 +18,7 @@ const cv=document.querySelector('#view'),mini=document.querySelector('#map')
 const c=cv.getContext('2d',{alpha:false}),m=mini.getContext('2d',{alpha:false})
 const stage=document.querySelector('#stage')
 const floor=document.createElement('canvas'),tiles={}
+const scene=makeStage(c,type,ellipse,star,artAt)
 let scale=1,worldWidth=1000,cam=0,paintX=0,ratio,hh,ww,flashAge=0,groundKey,unit=1
 let bubbles=[],bits=[]
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -26,7 +28,7 @@ function bake(g){
   // Rasterize the whole floor and each prop once at display resolution. Camera movement
   // remains a pixel-aligned crop. Only actors, fields and feedback need new poses.
   const pixels=cv.width/worldWidth
-  const key=[g.index,cv.width,cv.height].join('/')
+  const key=[g.index,cv.width,cv.height,g.look].join('/')
   if(groundKey===key)return
   groundKey=key
   floor.width=Math.round(1000*pixels);floor.height=cv.height
@@ -34,7 +36,11 @@ function bake(g){
   z.drawImage(images.tenda,0,0,floor.width,floor.height)
   z.scale(pixels,cv.height/625)
   if(g.index){
-    z.fillStyle=['','#69258011','#ffdc5e16','#3e1a8c26','#90273313'][g.index]
+    z.fillStyle=['','#69258011','#ffdc5e16','#3e1a8c26','#90273313','#54085416'][g.index]
+    z.fillRect(0,0,1000,625)
+  }
+  if(g.look){
+    z.fillStyle=g.look==='senja'?'#fd6c1d25':'#263b941f'
     z.fillRect(0,0,1000,625)
   }
   if(g.cart){
@@ -82,7 +88,8 @@ export function screenPoint(x,y,map,g){
   const el=map?mini:cv
   const r=el.getBoundingClientRect()
   const px=(x-r.left-el.clientLeft)/el.clientWidth*(map?1000:worldWidth),py=(y-r.top-el.clientTop)/el.clientHeight*625
-  if(!map&&Math.abs(py-56)<29*unit&&((g.exit.x<cam&&px<81*unit)||(g.exit.x>cam+worldWidth&&px>worldWidth-81*unit)))return g.exit
+  const goal=objective(g)
+ if(!g.planning&&!map&&Math.abs(py-56)<29*unit&&((goal.x<cam&&px<81*unit)||(goal.x>cam+worldWidth&&px>worldWidth-81*unit)))return goal
   return {x:(map?0:paintX)+px,y:py}
 }
 export function resetView(g){
@@ -314,7 +321,8 @@ export function fx(id,g){
  const h=g.hero
  if(id==='photo'){flashAge=reduced?0:.15;bubbles.push({x:h.x,y:h.y-110,str:'CEKREK!',age:0})}
  if(id==='bag')bubbles.push({x:h.x,y:h.y-57,str:'+200',age:0})
- if(!reduced&&(id==='bag'||id==='photo'||id==='won')){
+ if(id==='key')bubbles.push({x:h.x,y:h.y-73,str:'KUNCI!',age:0})
+ if(!reduced&&(id==='bag'||id==='photo'||id==='won'||id==='key')){
    for(let i=0;i<(id==='won'?40:12);i++){
      const a=Math.random()*pi*2,v=80+Math.random()*130
      bits.push({x:h.x,y:h.y-28,vx:Math.sin(a)*v,vy:Math.cos(a)*v-97,age:0,color:['#ffea56','#fffad6','#ff3390',mint][i%4]})
@@ -341,7 +349,8 @@ function map(g,fields,t){
    m.fillStyle=o.warning?'#ff4153':'#f4eecc';m.fillRect(o.l,o.t,136,48)
  }
  for(let o of g.gifts)if(!o.got){m.fillStyle='#ffe048';m.fillRect(o.x-17,o.y-23,34,46)}
- m.fillStyle=g.bags<g.need?'#aa9079':'#bcff74';m.fillRect(g.exit.x-27,g.exit.y-56,54,112)
+ if(g.op)opMap(m,g)
+ else{m.fillStyle=g.bags<g.need?'#aa9079':'#bcff74';m.fillRect(g.exit.x-27,g.exit.y-56,54,112)}
  m.fillStyle='#ffffff12';m.fillRect(cam,0,worldWidth,625)
  m.lineWidth=9;m.strokeStyle='#fff9d592';m.strokeRect(cam+4,4,worldWidth-8,617)
  pathLine(g,t,m,true)
@@ -367,13 +376,14 @@ function motes(t,dt){
  bubbles=bubbles.filter(b=>b.age<.82);c.globalAlpha=1
 }
 function exitMarker(g){
- if(g.exit.x>=cam&&g.exit.x<=cam+worldWidth)return
- const left=g.exit.x<cam,x=left?36*unit:worldWidth-36*unit
+ const goal=objective(g)
+ if(goal.x>=cam&&goal.x<=cam+worldWidth)return
+ const left=goal.x<cam,x=left?36*unit:worldWidth-36*unit
  c.save();c.translate(x,56);c.scale(unit,unit)
  c.save();if(left)c.scale(-1,1)
  c.beginPath();c.moveTo(-27,-13);c.lineTo(16,-13);c.lineTo(16,-20);c.lineTo(33,0);c.lineTo(16,20);c.lineTo(16,13);c.lineTo(-27,13);c.closePath()
- const badge=g.bags<g.need?'#ffce4b':'#beff70';c.fillStyle=badge;c.fill();c.strokeStyle=ink;c.lineWidth=3;c.stroke();c.restore()
- type(g.bags<g.need?'PINTU':'KELUAR',left?4:-4,0,15,ink,badge);c.restore()
+ const badge=g.bags<g.need||g.op&&!goal.open?'#ffce4b':'#beff70';c.fillStyle=badge;c.fill();c.strokeStyle=ink;c.lineWidth=3;c.stroke();c.restore()
+ type(g.op?goal.name||'KUNCI':g.bags<g.need?'PINTU':'KELUAR',left?4:-4,0,15,ink,badge);c.restore()
 }
 export function render(g,dt,t,finish) {
  const h=g.hero
@@ -399,16 +409,22 @@ export function render(g,dt,t,finish) {
    ellipse(o.x,o.y,group.x,group.y,null,mint,2.3);c.setLineDash([])
  }
  if(g.cart)ellipse(g.cart.x,g.cart.y+17,82,16,'#34153272')
- decorateExit(g,time)
+ const fontSize=g.planning?clamp(.74/scale,1,2.04):unit
+ if(g.op)scene.floor(g,time,fontSize)
+ else decorateExit(g,time)
  for(const o of g.gifts)if(!o.got)gift(o,time)
  const actors=[...g.props,...g.guards,...g.groups,h]
  if(g.cart)actors.push(g.cart)
+ if(g.op)actors.push(...g.op.guests)
  actors.sort((a,b)=>a.y-b.y)
  for(let o of actors){
    if(o.x<cam-125||o.x>cam+worldWidth+125)continue
    if(o===h)drawPlayer(g,time)
    else if(o===g.cart)trolley(c,o,time,reduced)
-   else if(o.type){
+   else if(o.item){
+     if(dist(h,o)<52&&o.y>=h.y)c.globalAlpha=.5
+     helper(c,o,time,g.op.meet?.p===o?h.hand:0,h.x<o.x?-1:1);c.globalAlpha=1
+   }else if(o.type){
      const [,,w,hh,width,b]=sprites[o.type]
      const close=h.y<=o.y&&o.y-h.y<hh*width/w-b+7&&Math.abs(h.x-o.x)<width/2+23
      c.globalAlpha=close?.43:1;artAt(o);c.globalAlpha=1
@@ -424,12 +440,15 @@ export function render(g,dt,t,finish) {
    if(g.flash)star(q.x+27,q.y-57,8+Math.sin(time*13)*2,cream)
    else direction(g,q)
  }
+ scene.bunting(g,time,cam,worldWidth)
+ if(g.op)scene.captions(g,time,fontSize,reduced)
  tutorial(g,time)
  cartSign(g,time)
  dangerLine(g)
  pathLine(g,time,c)
  labelPlayer(g,time)
- if(g.planning&&g.cursor){
+ if(g.aiming)scene.reticle(g,time,fontSize)
+ else if(g.planning&&g.cursor){
    const {x,y}=g.cursor
    ellipse(x,y,14,14,null,ink,5);ellipse(x,y,14,14,null,cream,2.8)
    ellipse(x,y,3.6,3.6,mint,ink,1)
@@ -437,6 +456,7 @@ export function render(g,dt,t,finish) {
  if(!g.planning)motes(time,dt)
  c.setTransform(sc,0,0,cv.height/625,0,0)
  exitMarker(g)
+ if(g.op?.meet)scene.exchange(g,time,worldWidth,reduced)
  if(flashAge>0){flashAge-=dt;c.fillStyle='rgba(255,255,230,'+Math.max(0,flashAge)*2.8+')';c.fillRect(0,0,worldWidth,625)}
  map(g,fields,time)
 }

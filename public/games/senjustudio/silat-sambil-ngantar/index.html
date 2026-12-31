@@ -27,6 +27,7 @@
   <symbol id="home" viewBox="0 0 32 32"><path d="M0 15 16 1l16 14-4 1v14h-9v-9h-6v9H4V16Z"/></symbol>
   <symbol id="retry" viewBox="0 0 32 32"><path d="M5 8 0 3v14h14L9 12a9 9 0 1 1-1 9H2A15 15 0 1 0 5 8"/></symbol>
   <symbol id="drum" viewBox="0 0 36 32"><path d="M3 11h30v14q-15 10-30 0Z" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="18" cy="11" rx="15.5" ry="4.5"/><path d="m4 13 7 14 7-12 7 12 7-14M9 10l13-9m0 9 12-8" fill="none" stroke="currentColor" stroke-width="2.8"/></symbol>
+  <symbol id="bolt" viewBox="0 0 34 32"><path d="M13 0h18L20 11h12L5 32l7-14H2Z"/></symbol>
   <symbol id="x" viewBox="0 0 32 32"><path d="m5 5 22 22m0-22L5 27" stroke="currentColor" stroke-width="5"/></symbol>
 </defs>
 </svg>
@@ -38,6 +39,7 @@
     <h1 aria-label="Silat Sambil Ngantar"><canvas id="logo" width="1250" height="920">Silat Sambil Ngantar</canvas></h1>
     <div class="choices">
       <button class="big primary" id="start"><svg><use href="#play"/></svg>Mulai Antar</button>
+      <button class="big versus" id="tanding"><svg><use href="#bolt"/></svg>Serangan Balik</button>
       <div class="secondary">
         <button class="big dark" id="help"><svg><use href="#book"/></svg>Cara Main</button>
         <button class="big dark" id="training"><svg><use href="#drum"/></svg>Latihan</button>
@@ -57,6 +59,7 @@
     <button data-move="0"><svg><use href="#back"/></svg><span>Mundur<small><i>A</i> / ←</small></span></button>
     <button data-move="1"><svg><use href="#guard"/></svg><span>Tangkis<small>Spasi</small></span></button>
     <button data-move="2"><svg><use href="#next"/></svg><span>Terobos<small><i>D</i> / →</small></span></button>
+    <button id="balas" hidden><svg><use href="#bolt"/></svg><span><b id="balasLabel">Balas!</b><small id="balasKey">Ketuk / Spasi</small></span><svg><use href="#bolt"/></svg></button>
   </div>
   <div id="hint"></div>
   <button id="fix" hidden><svg><use href="#retry"/></svg>Latih pola</button>
@@ -80,6 +83,25 @@
       </div>
       <p>Bisa juga tekan tombol jurus. Saat Bang Kumis memberi contoh, tunggu aba-aba <strong>Balas</strong> sebelum meniru urutannya.</p>
       <p class="tip">Bidik zona emas untuk <strong>Sempurna!</strong> Empat kali Sempurna mengembalikan satu bakso yang hilang.</p>
+    </div>
+    <div id="bout" hidden>
+      <p id="boutTitle"></p>
+      <div id="strip">
+        <canvas id="primer" width="900" height="212" aria-label="Tumit terangkat saat tipuan, menapak saat serangan, lalu kurir menendang balik."></canvas>
+        <div><span>Tumit naik<b>Tunggu</b></span><span>Menapak<b>Bertahan</b></span><span>Tombol emas<b>Balas!</b></span></div>
+      </div>
+      <p id="boutTip">Pilih jurus yang menyala. Saat tombol berubah emas, ketuk <strong>Balas</strong> atau tekan <strong>Spasi</strong>.</p>
+      <p class="aim" id="boutGoal"></p>
+    </div>
+    <div id="boutEnd" hidden>
+      <p id="outcome"></p>
+      <div class="tally">
+        <div id="tallySlot"><span id="tallyLabel">Skor</span><b id="boutScore"></b></div>
+        <div>Balasan kena<b id="through"></b></div>
+        <div>Telak<b id="bulls"></b></div>
+      </div>
+      <div id="boutMarks" aria-label="Hasil setiap jurus"></div>
+      <p id="postmortem"></p>
     </div>
     <div id="receipt" hidden>
       <p id="story"></p>
@@ -110,6 +132,7 @@
     <label id="eyes" hidden><input id="bodyOnly" type="checkbox"> Baca gerak tanpa panah</label>
     <div class="actions">
       <button id="go" class="big primary"></button>
+      <button id="spar" class="big dark" hidden><svg><use href="#drum"/></svg>Latihan 75%</button>
       <button id="rehearse" class="big dark"><svg><use href="#retry"/></svg>Latih pola</button>
       <button id="learn" class="big dark"><svg><use href="#book"/></svg>Cara Main</button>
       <button id="leave" class="big dark"><svg><use href="#home"/></svg>Menu Utama</button>

@@ -2,17 +2,25 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script data-file-entry>if(location.protocol==='file:')location.replace('offline.html'+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#122134">
 <title>Masih Muat, Bang! • Kampung Apes</title>
 <link rel="icon" href="assets/sopir.png">
-<link rel="preload" as="font" type="font/woff2" href="assets/bangers-latin-400-normal.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
 <body>
 <svg width="0" height="0" class="defs" aria-hidden="true">
  <defs>
+  <symbol id="i-cake" viewBox="0 0 36 36">
+    <path fill="#ffb923" d="M16 9Q11 7 18 1Q25 7 20 9Z"/>
+    <path fill="#65ece4" d="M15 9H21V18H15Z"/>
+    <path fill="#fd6437" d="M4 19H32V32H4Z"/>
+    <path fill="#fff4ca" d="M4 19Q4 14 10 14H26Q32 14 32 19V23Q30 27 26 23T19 23Q16 28 12 23T4 23Z"/>
+    <path d="M2 32H34M12 28H24"/>
+  </symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4V13M12 20V19" stroke-width="5"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12Q12 -4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M16 4L8 12L16 20" stroke-width="4"/></symbol>
@@ -64,23 +72,24 @@
   </h1>
   <div class="startActions">
    <button id="start" class="action"><svg><use href="#i-play"/></svg><span>Mulai</span></button>
+   <button id="special" data-gg-start><svg aria-hidden="true"><use href="#i-cake"/></svg><span>Rute Istimewa<small id="edition">Harian &amp; kode teman</small></span><svg aria-hidden="true"><use href="#i-next"/></svg></button>
    <button id="routes" class="plate"><svg><use href="#i-route"/></svg>Pilih rute</button>
   </div>
  </div>
  <div id="dust" aria-hidden="true"></div>
 </section>
 <section id="playView" hidden aria-label="Tata angkot">
- <div id="street"><div></div></div>
+ <div id="street"><div></div></div><span id="angin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
  <div id="layout">
   <div id="left">
-   <div class="sign"><button id="map"><svg><use href="#i-route"/></svg><span id="episode"></span></button>
-    <h2 id="title"></h2>
+   <div class="sign"><button id="map"><span class="routeTop"><svg><use href="#i-route"/></svg><span id="episode"></span></span>
+    <span id="title"></span></button>
    </div>
    <div id="guide">
     <div class="bubble"><span id="advice" role="status"></span></div>
-    <div class="driver"><img id="bang" src="assets/bang-0.webp" alt=""></div>
+    <div class="driver"><canvas id="closeUp" width="300" height="300" hidden aria-hidden="true"></canvas><img id="bang" src="assets/bang-0.webp" alt=""></div>
    </div>
-   <div id="order"><b>Urutan turun</b><div id="sequence"></div></div>
+   <div id="order"><b>Urutan turun</b><div id="sequence"></div><div id="manifest" hidden></div></div>
   </div>
   <div id="stage">
    <canvas id="board" tabindex="0" aria-label="Kabin angkot 4 kolom 5 baris. Pilih nomor, gunakan panah lalu Enter untuk menaruh."></canvas>
@@ -124,7 +133,10 @@
 </dialog>
 </main>
 <script src="engine.js"></script>
+<script src="jadwal.js"></script>
+<script src="istimewa.js"></script>
 <script src="sound.js"></script>
+<script src="portal.js"></script>
 <script src="paint.js"></script>
 <script src="game.js"></script>
   <script defer src="../../warungindie-bridge.js"></script>

@@ -1,20 +1,25 @@
 import {clamp,mix,step,pose,waiterPose} from './case.js'
 import {ticketPose} from './karcis.js'
 import {drawTickets} from './tickets-art.js'
+import {picture} from './pictures.js'
+import {queryOptions} from './dossier.js'
+import {archive,dressing,artifact} from './archive-art.js'
 const ink='#140f11',chalk='#fff3c8'
 const bg=new Image(),cast=new Image()
-bg.src='art/lokasi.webp';cast.src='art/warga.webp'
-export const ready=Promise.all([bg.decode(),cast.decode()])
-const second=new Image()
-let ready2
+const second=new Image(),third=new Image(),panel=new Image()
+let ready1,ready2,ready3,world,look='classic'
+export function setEdition(records,style){world=records;look=style}
 export function prepare(chapter){
- if(chapter!==2)return ready
- if(!ready2){
-  second.src='art/hujan.webp'
-  ready2=Promise.all([ready,second.decode()]).catch(e=>{ready2=null;throw e})
+ if(chapter===3){
+  if(!ready3)ready3=Promise.all([picture(third,'loket'),picture(panel,'panitia')]).catch(e=>{ready3=null;throw e})
+  return ready3
  }
+ if(!ready1)ready1=Promise.all([picture(bg,'lokasi'),picture(cast,'warga')]).catch(e=>{ready1=null;throw e})
+ if(chapter!==2)return ready1
+ if(!ready2)ready2=Promise.all([ready1,picture(second,'hujan')]).catch(e=>{ready2=null;throw e})
  return ready2
 }
+export const ready=prepare(queryOptions(location.href).open?3:1)
 const paths=new Map()
 let c
 function path(d,col,stroke=ink,w=3){
@@ -235,7 +240,7 @@ function actor(id,x,y,w,r=0,flip=false,t=0){
 const plates=new Map(),plateBudget=2457600
 let platePixels=0,cachePlate=false
 function scenery(n,wet=false){
- const src=wet?second:bg,sx=n%2?840:2,sy=n>=2?475:2
+ const src=wet===2?third:wet?second:bg,sx=n%2?840:2,sy=n>=2?475:2
  if(!cachePlate){c.drawImage(src,sx,sy,828,462,0,0,960,540);return}
  const {width,height}=c.canvas
  const key=(n+4*Number(wet))*4096+width
@@ -257,6 +262,10 @@ function scenery(n,wet=false){
  c.drawImage(layer,0,0,960,540)
 }
 const kit={bind:ctx=>{c=ctx},path,line,oval,gradient,local,actor,sleeve,hand,rain,star,scenery}
+export function sketch(canvas,kind,value){
+ c=canvas.getContext('2d')
+ artifact(c,kit,world,panel,kind,value)
+}
 function sign(x,y,s,flip=false){
  local(x,y,s,-.055);if(flip)c.scale(-1,1)
  path('M-69-24L70-26L71 22L-74 26Z','#fff0bf',ink,4)
@@ -369,17 +378,19 @@ export function rain(ctx,t,w,h,n){
 export function focusPoint(x,y,zoom){
  return [clamp(x,480/zoom,960-480/zoom),clamp(y,270/zoom,540-270/zoom)]
 }
-export function render(ctx,{cam,t,zoom=1,fx=480,fy=270,mark,flash,film,chapter=1,reduce=false,spot,reuse=true}){
+export function render(ctx,{cam,t,zoom=1,fx=480,fy=270,mark,flash,film,chapter=1,reduce=false,spot,reuse=true,hearing}){
  c=ctx
  cachePlate=reuse&&!film&&zoom===1&&c.canvas.width>=480&&c.canvas.width<=1440&&c.canvas.height*16===c.canvas.width*9
- const p=chapter===2?ticketPose(cam,t):pose(cam,t)
+ const p=chapter===3?null:chapter===2?ticketPose(cam,t):pose(cam,t)
  c.save();c.scale(c.canvas.width/960,c.canvas.height/540)
  c.lineCap='round';c.lineJoin='round'
  c.save()
  const [X,Y]=focusPoint(fx,fy,zoom)
  c.translate(480,270);c.scale(zoom,zoom);c.translate(-X,-Y)
- if(chapter===2)drawTickets(ctx,{...p,cam},kit,reduce)
+ if(chapter===3)archive(ctx,kit,world,panel,look,cam,t,reduce,hearing)
+ else if(chapter===2)drawTickets(ctx,{...p,cam},kit,reduce)
  else [cashier,table,door][cam](t,p,reduce)
+ if(look!=='classic')dressing(ctx,kit,look,cam,t,reduce)
  if(spot){
   const [x,y,r,w]=spot
   c.save();c.globalAlpha*=w

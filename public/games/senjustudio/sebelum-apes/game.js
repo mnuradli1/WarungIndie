@@ -1,7 +1,6 @@
 "use strict";
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
-  c = canvas.getContext("2d"),
   ink = "#160e1c",
   paper = "#fff8dc",
   gold = "#ffda24",
@@ -10,6 +9,7 @@ const $ = (s) => document.querySelector(s),
   clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
   sin = Math.sin,
   pi = Math.PI;
+let c = canvas.getContext("2d");
 let w, h, u, dpr, portrait;
 const safe = { top: 0, right: 0, bottom: 0, left: 0 };
 function resize() {
@@ -78,7 +78,7 @@ const EPS = 1e-8,
   slow = 0.65;
 const durations = [3.6, 4.2, 3.35, 3.15, 3.75, 3, 2.95, 3.2, 2.85];
 const holdDurations = [1, 0.92, 0.81],
-  holdNeed = () => holdDurations[round];
+  holdNeed = () => (domino ? dominoHold() : holdDurations[round]);
 const acting = () => mode === "react" || mode === "review";
 const onStage = () => mode === "play" || mode === "react";
 const showingPanel = () => mode === "end" || mode === "review" || mode === "study";
@@ -125,6 +125,7 @@ let muted = !!read("mute"),
   track;
 const song = new Audio("kejar.mp3"),
   voices = new Set();
+let lastMusicTarget = -1;
 let bed = 0.49,
   ticked = -1;
 song.loop = true;
@@ -154,15 +155,28 @@ function mixBed(dt) {
       ? 0.22
       : (0.49 - 0.25 * alarm) * (practice?.speed === slow ? 0.89 : 1);
   bed += (wanted - bed) * (1 - Math.exp(-dt * (wanted < bed ? 20 : 5)));
-  if (musicGain) musicGain.gain.setTargetAtTime(bed, ctx.currentTime, 0.014);
-  else song.volume = bed;
+  const level = darkSound() ? 0 : bed * GG.mix.music;
+  if (musicGain) {
+    if (Math.abs(level - lastMusicTarget) > 0.00015) {
+      musicGain.gain.setTargetAtTime(level, ctx.currentTime, 0.014);
+      lastMusicTarget = level;
+    }
+  } else song.volume = level;
 }
 function volume() {
   $("#wave").setAttribute("d", muted ? "M15 8l8 8m0-8-8 8" : "M15 7q5 5 0 10M18 3q9 9 0 18");
   $("#sound").setAttribute("aria-label", muted ? "Aktifkan suara" : "Matikan suara");
   $("#sound").setAttribute("aria-pressed", String(!muted));
-  const silent = muted || paused || mode === "menu" || mode === "study" || document.hidden;
-  if (bus) bus.gain.value = silent ? 0 : 0.52;
+  const silent = darkSound();
+  if (bus) bus.gain.value = silent ? 0 : 0.52 * GG.mix.fx;
+  if (voiceBus) voiceBus.gain.value = silent ? 0 : 0.52 * GG.mix.voice;
+  const level = silent ? 0 : bed * GG.mix.music;
+  if (musicGain) {
+    musicGain.gain.cancelScheduledValues(ctx.currentTime);
+    // End any previous ducking ramp at this exact instant, including on the offline clock.
+    musicGain.gain.setValueAtTime(level, ctx.currentTime);
+    lastMusicTarget = level;
+  } else song.volume = level;
   if (silent) song.pause();
   else if (song.paused) song.play().catch(() => {});
 }
@@ -172,6 +186,8 @@ function unlock() {
     decode();
     bus = ctx.createGain();
     bus.connect(ctx.destination);
+    voiceBus = ctx.createGain();
+    voiceBus.connect(ctx.destination);
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     let a = noise.getChannelData(0);
     for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
@@ -193,7 +209,7 @@ function unlock() {
   volume();
 }
 function fx(f, end, len, v, type = "sine", delay = 0) {
-  if (!ctx || muted || paused || document.hidden) return;
+  if (!ctx || muted || GG.mix.muted || paused || document.hidden) return;
   let start = ctx.currentTime + delay,
     g = ctx.createGain(),
     s,
@@ -238,6 +254,7 @@ function tick(number) {
 function useSound() {
   muted = !muted;
   write("mute", +muted);
+  sendGG("mute", { muted });
   if (muted) hush();
   unlock();
 }
@@ -268,11 +285,14 @@ const tips = [
   "Ketuk Oyen saat lingkaran hijau.",
 ];
 function instruction(i = n) {
+  if (domino) return dominoTip();
   if (keyboard) return story[i].key;
   return tips[i];
 }
 function trouble(code, detail = "") {
   const reasons = {
+    basket: "Bakul meleset",
+    idleBasket: "Bakul belum digeser",
     release: "Lepas terlalu cepat",
     lateHold: "Mulai menahan terlambat",
     cancel: "Sentuhan terputus",
@@ -320,8 +340,12 @@ function resetMotion() {
   lastPull = pull = impact = holdTime = charge = resistance = tug = handOffset = 0;
   rebound = marked = null;
 }
-function start() {
+function start(linked = false) {
   if ($("#start").disabled) return;
+  domino = linked === true ? newDomino() : null;
+  if (domino) time = 0;
+  $("#home").hidden = true;
+  $("#cause").className = "";
   hush();
   practice = null;
   paused = false;
@@ -340,6 +364,7 @@ function start() {
   mode = "play";
   unlock();
   enter();
+  ggStart();
 }
 function enter() {
   episode(n);
@@ -350,7 +375,12 @@ function enter() {
   resetMotion();
   song.playbackRate = (1 + round * 0.102) * (practice?.speed === slow ? 0.92 : 1);
   fx(350, 1700, 0.32, 0.19, "noise");
-  spoken(names[n] + ". " + (keyboard ? story[n].key : story[n].hint));
+  if (domino) dominoEntry();
+  spoken(
+    domino
+      ? dominoName() + ". " + dominoTip()
+      : names[n] + ". " + (keyboard ? story[n].key : story[n].hint),
+  );
 }
 function verdict(count) {
   return count === 9
@@ -362,6 +392,8 @@ function verdict(count) {
         : "Apes berjamaah!";
 }
 let sessionBest = read("best");
+// Choose the requested doorway while the larger local media is still decoding.
+if (GG.direct) setupGG();
 function finish() {
   mode = "end";
   age = 0;
@@ -372,6 +404,17 @@ function finish() {
   song.playbackRate = 1;
   report();
   panel();
+  ggResult(
+    saved >= 6,
+    verdict(saved),
+    saved +
+      "/9 • " +
+      (saved === 9
+        ? "Teh gratis se-RT!"
+        : saved >= 6
+          ? "Bisa buka warung besok!"
+          : "Warungnya butuh lembur."),
+  );
   if (saved === 9) {
     clink();
     fx(1600, 800, 0.3, 0.18, "sine", 0.57);
@@ -381,6 +424,12 @@ function finish() {
 const listCases = () =>
   mode === "end" ? records.flatMap((v, i) => (v ? [] : [i])) : names.map((_, i) => i);
 function choose(direction) {
+  if (domino) {
+    domino.inspect = (domino.inspect + direction + 5) % 5;
+    dominoResults();
+    fx(485, 230, 0.07, 0.12, "triangle");
+    return;
+  }
   const options = listCases();
   if (!options.length) return;
   selected = options[(options.indexOf(selected) + direction + options.length) % options.length];
@@ -395,6 +444,8 @@ function panel() {
   const cases = listCases();
   $("#stop").hidden = true;
   $("#result").hidden = false;
+  $("#home").hidden = !end;
+  $("#cause").className = "";
   $("#sheet").className = perfect ? "perfect" : !end && (!reportCard || won) ? "practice" : "";
   $("#result h2").textContent = end
     ? verdict(saved)
@@ -420,7 +471,9 @@ function panel() {
   $("#ticket").hidden = perfect;
   if (!perfect) {
     const fault = end ? faults[selected] : reportCard && !won ? note : null;
-    $("#caseName").textContent = selected + 1 + ". " + names[selected];
+    $("#caseName").textContent = domino
+      ? domino.step + 1 + ". " + dominoName()
+      : selected + 1 + ". " + names[selected];
     $("#cause").textContent = fault
       ? fault.reason + (fault.detail ? " · " + fault.detail : "")
       : reportCard
@@ -432,7 +485,7 @@ function panel() {
   }
   $("#prev").hidden = $("#next").hidden = reportCard || cases.length < 2;
   $("#again").hidden = !end && !reportCard;
-  $("#again").textContent = end ? "Main lagi!" : "Main resmi";
+  $("#again").textContent = end ? "Main lagi!" : domino ? "Ulang rantai" : "Main resmi";
   $("#again").className = reportCard ? "inkButton" : "go";
   $("#trial").hidden = perfect;
   $("#trial").textContent = reportCard
@@ -448,7 +501,7 @@ function panel() {
   $("#return").hidden = end;
   $("#return").textContent = !reportCard
     ? "Beranda"
-    : practice.origin === "end"
+    : practice.origin === "end" || practice.origin === "domino"
       ? "Kembali ke hasil"
       : "Pilih momen";
   $("#actions").className = reportCard ? "multi" : "";
@@ -466,6 +519,7 @@ function preview() {
   progress = [0.12, 0.17, 0.67, 0.21, 0.17, 0.57, 0.35, 0.47, 0.67][n];
   age = lead + progress * duration;
   $("#menu").hidden = true;
+  $("#home").hidden = true;
   volume();
   panel();
 }
@@ -477,6 +531,8 @@ function study() {
   preview();
 }
 function drill(speed = slow) {
+  if (domino) return rehearseDomino(speed);
+  $("#home").hidden = true;
   const first = !practice;
   if (!practice) {
     const origin = mode === "end" ? "end" : "menu";
@@ -496,13 +552,21 @@ function drill(speed = slow) {
   if (first) song.currentTime = [0, 12, 24][Math.floor(n / 3)];
   unlock();
   enter();
+  ggStart();
 }
 function afterDrill() {
+  ggResult(
+    won,
+    won ? "Latihan beres!" : "Coba lagi!",
+    (domino ? dominoName() : names[n]) + " • " + (won ? "Pas waktunya!" : note?.reason || why),
+  );
   mode = "review";
   age = 0.94;
   panel();
 }
 function goBack() {
+  if (practice?.origin === "domino") return backToDomino();
+  if (domino) return homeGG();
   paused = false;
   $("#pause").hidden = true;
   hush();
@@ -539,6 +603,19 @@ function goBack() {
   } else preview();
 }
 function refreshPause() {
+  if (domino) {
+    $("#pausedTitle").textContent =
+      (practice ? "Latihan • " : "") + (domino.step + 1) + "/5 • " + dominoName();
+    $("#pausedTip").textContent = mode === "react" ? domino.steps.at(-1).after : dominoTip();
+    $("#pausedGoal").textContent = practice
+      ? "Tanpa poin • " + (practice.speed === slow ? "Tempo pelan" : "Tempo normal")
+      : "Tampung Oyen untuk menang!";
+    $("#leave").hidden = false;
+    $("#leave").textContent = practice ? "Kembali ke hasil" : "Pulang";
+    $("#reset").textContent = practice ? "Ulang momen" : "Ulang rantai";
+    return;
+  }
+  $("#leave").textContent = "Keluar latihan";
   $("#pausedTitle").textContent = (practice ? "Latihan • " : "") + (n + 1) + ". " + names[n];
   $("#pausedTip").textContent =
     mode === "react" ? (won ? story[n].next : why) : keyboard ? story[n].key : story[n].hint;
@@ -566,8 +643,9 @@ function pauseGame() {
 }
 $("#resume").onclick = $("#stop").onclick = pauseGame;
 $("#train").onclick = study;
-$("#reset").onclick = () => (practice ? drill(practice.speed) : start());
-$("#again").onclick = $("#start").onclick = start;
+$("#reset").onclick = () => (practice ? drill(practice.speed) : start(!!domino));
+$("#again").onclick = () => start(!!domino);
+$("#start").onclick = () => start();
 $("#prev").onclick = () => choose(-1);
 $("#next").onclick = () => choose(1);
 $("#trial").onclick = () => drill(mode === "review" ? 1 : slow);
@@ -596,21 +674,30 @@ function resolve(ok, reason = "") {
   age = 0;
   releaseInputs();
   if (!ok && (n === 0 || n === 6)) wet = true;
-  if (!practice) {
+  if (domino) {
+    records[n] = ok;
+    faults[n] = ok ? null : note;
+  } else if (!practice) {
     records.push(ok);
     faults.push(ok ? null : note);
+  }
+  if (!practice) {
     if (ok) {
       saved++;
       longest = Math.max(longest, ++chain);
       gained = 100 + 10 * chain + Math.round(50 * (1 - progress) + EPS);
+      if (finalCatch())
+        gained += 120 + Math.round(60 * (1 - domino.error / domino.radius)) + (saved === 5 ? 125 : 0);
       score += gained;
     } else chain = 0;
   }
+  if (domino) dominoDecision(ok);
+  ggMoment(ok);
   soundHit(ok);
   if (k === 1) sample(1);
   if (!ok && n === 0) sample(2);
   if (!ok && n === 2) sample(3);
-  spoken(ok ? story[n].yes : note.reason + ". " + instruction());
+  spoken(ok ? (domino ? dominoHeadline(true) : story[n].yes) : note.reason + ". " + instruction());
   if (ok) {
     pop();
     if (n === 2) clink();
@@ -626,11 +713,12 @@ function resolve(ok, reason = "") {
 const span = Math.acos(51 / 140) / (3 * pi);
 const triple = [0, 1, 2].map((i) => [i / 3 + span, (i + 1) / 3 - span]);
 const single = [[0.5, 243 / 282]];
-const windows = (i) => (i === 7 ? single : triple);
+const windows = (i) => (domino && k === 1 ? domino.intervals : i === 7 ? single : triple);
 const zone = () => (round === 2 ? 51 : 0);
 const inside = (p = progress) => windows(n).some(([a, b]) => p >= a - EPS && p <= b + EPS);
 function target() {
   const p = progress;
+  if (domino) return dominoTarget(p);
   if (n === 3) {
     let steam = Math.abs(sin(p * 15));
     return { x: sin(p * 16) * 21, y: 8 - 35 * steam ** 3, r: 63 };
@@ -675,6 +763,10 @@ function hitZone() {
 }
 function press(x, y, id) {
   if (mode !== "play" || paused || age > duration + lead + EPS || grip !== null || drag) return;
+  if (finalCatch()) {
+    if (id !== "key") aimBasket(x);
+    return;
+  }
   if (k === 1 && id === "key") return;
   if (age < 0.15 && k !== 0) {
     if (k === 2) mistake("early");
@@ -764,6 +856,10 @@ canvas.onpointerdown = (e) => {
 function move(e) {
   if (e.pointerId !== activePointer || mode !== "play" || paused) return;
   let [x, y] = coords(e);
+  if (finalCatch()) {
+    aimBasket(x);
+    return;
+  }
   if (grip === e.pointerId && gripPoint)
     tug = clamp((round === 1 ? y - gripPoint.y : x - gripPoint.x) * 0.35, -13, 13);
   if (!drag || drag.id !== e.pointerId) return;
@@ -796,7 +892,7 @@ onkeydown = (e) => {
     keyboard = tabFocus = true;
     return;
   }
-  if (!action && !direction && !["KeyM", "Escape", "KeyP", "KeyL"].includes(key)) return;
+  if (!action && !direction && !["KeyM", "Escape", "KeyP", "KeyL", "KeyD"].includes(key)) return;
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (
     action &&
@@ -812,6 +908,7 @@ onkeydown = (e) => {
   heldCodes.add(key);
   if (key === "KeyM") return useSound();
   if (key === "Escape" || key === "KeyP") {
+    if (key === "Escape" && (mode === "end" || (mode === "menu" && GG.direct))) return homeGG();
     if (key === "Escape" && (mode === "study" || mode === "review")) return goBack();
     return pauseGame();
   }
@@ -819,13 +916,16 @@ onkeydown = (e) => {
     if (action) pauseGame();
     return;
   }
-  if (action || direction || key === "KeyL") keyboard = true;
+  if (action || direction || key === "KeyL" || key === "KeyD") keyboard = true;
   if (mode === "menu") {
-    if (key === "KeyL") study();
+    if (key === "KeyD" || (action && GG.direct)) start(true);
+    else if (key === "KeyL" && !GG.direct) study();
     else if (action) start();
     return;
   }
   if (showingPanel()) {
+    if (domino && action)
+      return mode === "review" || key === "Enter" ? $("#trial").click() : start(true);
     if (direction && mode !== "review") return choose(Math.sign(direction));
     if (key === "KeyL" && !$("#trial").hidden) return $("#trial").click();
     if (action) {
@@ -835,6 +935,10 @@ onkeydown = (e) => {
     return;
   }
   if (mode !== "play" || activePointer !== null) return;
+  if (finalCatch()) {
+    if (Math.abs(direction) === 1) aimBasket(direction * 102);
+    return;
+  }
   if (action && k !== 1 && grip === null) {
     press(0, 0, "key");
     if (grip === "key") gripCode = key;
@@ -906,6 +1010,7 @@ function update(dt) {
     }
     if (age + EPS >= reactionLength()) {
       if (practice) afterDrill();
+      else if (domino) stepDomino();
       else if (++n === 9) finish();
       else enter();
     }
@@ -914,6 +1019,10 @@ function update(dt) {
   if (mode !== "play") return;
   const remaining = duration * (1 - progress);
   if (remaining <= 1 + EPS && remaining > EPS) tick(Math.ceil((remaining - EPS) * 4));
+  if (finalCatch()) {
+    updateBasket(clamp(duration + lead - old, 0, dt), last);
+    return;
+  }
   if (k === 0) {
     drive(clamp(lead + duration - old, 0, dt), old, last);
     if (mode !== "play") return;
@@ -923,11 +1032,12 @@ function update(dt) {
     spoken("Sekarang! " + story[n].verb);
   }
   if (k === 2 && last < catchTime() && catchable()) {
-    spoken("Sekarang! " + names[n]);
+    spoken("Sekarang! " + (domino ? dominoName() : names[n]));
     if (miss) miss = hintTime = 0;
   }
   if (n === 2 && Math.floor(last * bounces()) !== Math.floor(progress * bounces()) && progress < 1) {
-    clink();
+    if (domino && records[1] === false) spoonSound();
+    else clink();
     impact = 1;
   }
   if (age > lead + duration + EPS) {
@@ -980,10 +1090,12 @@ function path(points, color, l) {
   c.stroke();
 }
 function cover(pic, zoom, focus = 0.5, vertical = 0.5) {
+  if (replaying || !pic.naturalWidth || !pic.naturalHeight) return replayBackdrop(pic);
   let ratio = Math.max(w / pic.width, h / pic.height) * zoom,
     X = pic.width * ratio,
     Y = pic.height * ratio;
   c.drawImage(pic, (w - X) * focus, (h - Y) * vertical, X, Y);
+  setting(pic);
 }
 function burst(x, y, r, col) {
   c.save();

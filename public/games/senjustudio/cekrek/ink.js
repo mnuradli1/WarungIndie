@@ -2,6 +2,9 @@
 // and the shoulder girdle (costume). Static ink layers are rasterized once.
 import {clamp,mix,ease,fault} from './pose.js'
 import {storyArt} from './story-art.js'
+import {crowdScene} from './crowd.js'
+let wardrobe='classic'
+export function useLook(look){wardrobe=look}
 const ink='#1b1828',night='#302539',cream='#fff2cb',white='#fff9e4',gold='#ffc539',red='#ee5333'
 const skin=['#d88651','#ffb379','#f9a161','#d27b48']
 const light=['#ffad6b','#ffce8c','#ffc37b','#f49857']
@@ -146,6 +149,10 @@ function faceBase(i){
     scratch(-28,-54,4,.2,'#b96745')
   }
   headgear(i)
+  if(i&&wardrobe!=='classic'){
+    start(i===1?-68:60,i===1?-68:i===2?-82:-64,i===1?-.34:.22,.92)
+    cockade();end()
+  }
 }
 function cap(){
     start(-2,-64,-.073)
@@ -155,7 +162,23 @@ function cap(){
     line('M-89 -55 L-91 -2 M-82 -67 Q-29 -78 35 -71',3,'#907882')
     path('M-96 -6 Q0 -14 96 -3 L97 8 Q0 -3 -97 7Z','#131725',2)
     line('M-89 -1 Q-27 -10 89 2',2.7,'#d09135')
-    path('M57 -36L69 -25L60 -14L49 -24Z',gold,2.2);dot(59,-25,3,'#c05222');end()
+    path('M57 -36L69 -25L60 -14L49 -24Z',gold,2.2);dot(59,-25,3,'#c05222')
+    if(wardrobe!=='classic'){
+      line('M-97 -18 Q0 -29 96 -14',14,wardrobe==='senja'?'#ff7843':'#34dada')
+      start(55,-27,.07,1.16);cockade();end()
+    }
+    end()
+}
+function cockade(){
+ if(wardrobe==='senja'){
+   path('M-22 12 Q-41 -7 -28 -33Q-8 -24 -9 1Q-4 -28 13 -36Q26 -17 15 8','#ff9635',3.6)
+   line('M-15 2L-25 -24 M5 -2L12 -26',2,cream)
+   flower(0,2,1.06,.03)
+ }else{
+   path('M-11 9L-15 42L-1 34L13 40L10 12Z','#e94d70',3)
+   dot(0,0,25,'#1db2bd',3.7);dot(0,0,19,'#08658b',2.1)
+   path('M0 -16L4 -4L17 -4L6 3L11 16L0 8L-11 16L-7 3L-17 -4L-4 -4Z',gold,1.7)
+ }
 }
 function headgear(i){
   if(i===1){
@@ -201,8 +224,8 @@ function features(i,p,t){
       oval(0,0,kid?21:dad?16:17,h,white,3)
       const xx=glance*(kid?9.6:6.3)+.45*sin(t*2.5)
       const yy=(p.eyeY??(2.8*act+(kid?-2.8:2.6)*anticipate+1))*h/20
-      oval(xx,yy,(kid?9:8)*(1-.44*shock),h*(.79-.48*shock),ink)
-      if(blink<.46&&shock<.25){
+      if(!p.emptyEyes)oval(xx,yy,(kid?9:8)*(1-.44*shock),h*(.79-.48*shock),ink)
+      if(!p.emptyEyes&&blink<.46&&shock<.25){
         dot(xx-2,yy-4,kid?3.6:2.9,white)
         dot(xx+3,yy+3,1.3,'#ffe487')
       }
@@ -231,6 +254,10 @@ function features(i,p,t){
     const howl='M-29 -6 Q-8 -15 27 -8 Q38 33 14 40 Q-39 44 -29 -6Z'
     path(howl,'#511e2c',4);clip(howl)
     oval(1,-9,36,13,cream,3);oval(0,40,24,12,'#ff685a',2);end();end()
+  }else if(p.sing>.05){
+    start(0,9,-.08,1,.32+.65*p.sing)
+    oval(0,2,21,24,'#731d38',4);oval(0,15,13,8,'#ff8983')
+    line('M-14 -10Q0 -19 14 -10',4,white);end()
   }else if(dad&&act>.35){
     oval(0,14,21,9+10*act,'#451f2a',3)
     oval(-1,20,13,6,'#f16956')
@@ -240,9 +267,10 @@ function features(i,p,t){
   }else if(kid&&act>.1){
     path('M-35 1 Q1 10 35 -4 Q24 29 0 26 Q-31 23 -35 1Z','#4e2025',3.6)
     start(1,14,sin(t*12)*.11,1,act)
-    path('M-20 1 Q-6 -8 19 1 C36 48 -14 59 -20 1Z','#fe6768',3.5)
-    line('M0 1Q5 12 1 19',2.5,'#b83c44')
-    line('M-12 14Q-11 22 -6 27',3,'#ffa08c');end()
+    const frozen=p.frost>.53
+    path('M-20 1 Q-6 -8 19 1 C36 48 -14 59 -20 1Z',frozen?'#22caff':'#fe6768',3.5)
+    line('M0 1Q5 12 1 19',2.5,frozen?'#065bbb':'#b83c44')
+    line('M-12 14Q-11 22 -6 27',3,frozen?'#e2ffff':'#ffa08c');end()
   }else if(happy||kid&&look>.25){
     start(0,2,0,kid?1.1:dad?1.12:1,(kid?1.25:dad?.88:1)*(.36+.68*grin+.15*lift))
     if(mom)path('M-41 -6 Q-29 -6 -5 -7 L0 -5 L6 -8 Q32 -3 40 -9 C25 40 -22 43 -41 -6Z','#da3546',2)
@@ -598,12 +626,80 @@ function backdrop(width,height,art,scene){
   const sh=c.createLinearGradient(0,height*.48,0,height)
   sh.addColorStop(0,'rgba(9,13,32,0)');sh.addColorStop(1,'rgba(28,12,36,.45)')
   c.fillStyle=sh;c.fillRect(0,0,width,height)
+  decorations(0,0,width,height)
   c=parent;c.drawImage(curtain,0,0,width,height)
+}
+function decorations(x,y,w,h){
+ if(wardrobe==='classic')return
+ const sunset=wardrobe==='senja',s=Math.min(w,h)
+ start(x,y)
+ const glow=c.createLinearGradient(0,0,0,h)
+ glow.addColorStop(0,sunset?'#f26a3266':'#3b136832')
+ glow.addColorStop(1,sunset?'#a6232530':'#003f5d2d')
+ c.fillStyle=glow;c.fillRect(0,0,w,h)
+ c.lineWidth=Math.max(s*.005,2);c.strokeStyle=night
+ c.beginPath();c.moveTo(-5,h*.06);c.quadraticCurveTo(.53*w,.31*h,w+5,h*.07);c.stroke()
+ for(let i=0;i<13;i++){
+   const u=(i+.5)/13,px=u*w,py=(.06+.5*u*(1-u)+.01*u)*h
+   start(px,py,.13*sin(i*1.9),s*.0011)
+   if(sunset){
+     line('M0 0V23',4)
+     oval(0,42,21,28,'#e94b2d',3);oval(0,41,12,28,'#ffab3b',2)
+     line('M-10 15H10M-10 68H10',5);line('M0 71V92',4,gold)
+   }else{
+     path('M-25 0L25 0L4 61Z',['#00d6be','#ff557d','#ffd342'][i%3],3.7)
+     star(0,19,10,cream)
+   }
+   end()
+ }
+ end()
+}
+// Temporary prints belong to the current roll of film. Keep the shared
+// family plates, and discard the crowd when the player returns home.
+const looseInk=new Set()
+let crowdJob=-1
+function temporaryStamp(key,...args){
+  if(!cache.has(key)&&key!=='hat'&&!key.startsWith('head')&&!key.startsWith('shirt'))looseInk.add(key)
+  stamp(key,...args)
+}
+function discardInk(key){
+  const image=cache.get(key)
+  if(image){image.width=image.height=1;cache.delete(key)}
+  looseInk.delete(key)
+}
+export function releaseCrowd(){
+  for(const key of looseInk)discardInk(key)
+  crowdJob=-1
+}
+const crowdTools={start,end,path,oval,line,dot,stamp:temporaryStamp,star,scratch,trunk,faceBase,features,cap,hand,arm,peace,plates,kitten,flower,batik,lamp,ink,cream,gold,red,skin,light,shade,white,night}
+export function portrait(canvas,i){
+ const parent=c
+ c=canvas.getContext('2d')
+ const s=canvas.width
+ c.setTransform(1,0,0,1,0,0);style(c)
+ c.clearRect(0,0,s,s)
+ start(s*.5,s*.55,i===1?.1:-.06,s/267)
+ stamp('shirt'+i,-194,40,388,452,()=>trunk(i))
+ stamp('head'+i,-150,-160,300,420,()=>faceBase(i),2)
+ if(i===0)stamp('hat',-113,-160,224,118,cap)
+ features(i,{look:1,act:0,yaw:0,lift:0,blink:0,smile:1},0)
+ end()
+ c=parent
 }
 export function paintScene(canvas,art,f,W,H,home=false,cover=false){
   c=canvas.getContext('2d',{alpha:false})
   c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);style(c)
   if(home&&art.hero){poster(W,H,art.hero,f.t);return []}
+  if(f.hunt){
+    if(f.plan.index!==crowdJob){
+      for(const key of looseInk)if(key.startsWith('railing')||key.startsWith('cart')||key.startsWith('lower'))discardInk(key)
+      crowdJob=f.plan.index
+    }
+    const zoom=f.still?1:1+.125*f.reveal+.006*sin(f.t*1.8)
+    start((1-zoom)*W*.5,(1-zoom)*H*.46,0,zoom)
+    backdrop(W,H,art,f.level);end()
+    return crowdScene(c,f,W,H,crowdTools)
+  }
   if(f.bonus){
     backdrop(W,H,art,2)
     return storyArt(c,f,W,H,{start,end,path,oval,line,dot,stamp,star,scratch,trunk,faceBase,features,cap,hand,ink,shade,cream,gold,skin,white,light,night})
@@ -902,6 +998,7 @@ function poster(W,H,img,t){
   const z=Math.max(w/img.naturalWidth,h/img.naturalHeight)
   const dw=img.naturalWidth*z,dh=img.naturalHeight*z
   c.drawImage(img,left+(w-dw)*.514,top+(h-dh)*.46,dw,dh)
+  decorations(left,top,w,h)
   const scale=Math.min(W,H)
   for(let i=0;i<28;i++){
     const u=(t*(.12+.056*(i%4))+i*.613)%1

@@ -1,5 +1,6 @@
 import {insideOval,ring,ray,inGroup,sees,sightAt} from './sight.mjs'
 import {cart,roll,lane,buffet,BONUS} from './troli.mjs'
+import {OPERASI,operation,prepare,operationTime,receive,operationSight,operationExit,operationPoints} from './operasi.mjs'
 export {ray,sees}
 // Satuan dunia adalah piksel pada denah 1000 x 625. Titik pemain = telapak kaki.
 export const minX = 28, maxX = 972, minY = 119, maxY = 548
@@ -88,8 +89,9 @@ export function planRoute(g,goals){
 function cornersOf(o,walls){
   return [o.l-1,o.r+1].flatMap(x=>[o.t-1,o.b+1].map(y=>({x,y}))).filter(p=>valid(p,walls))
 }
-export function make(index,miss=0) {
-  const bonus=index===BONUS,level=bonus?buffet:stages[index]
+export function make(index,miss=0,seed='') {
+  const op=index===OPERASI?operation(seed):null
+  const bonus=index===BONUS,level=op?op.level:bonus?buffet:stages[index]
   const props=level.props.map(([type,x,y])=>({...box(x,y,...dims[type]),type}))
   const walls=props.map(o=>pad(o,11)),corners=walls.flatMap(o=>cornersOf(o,walls))
   const groups=level.groups.map(point),blockers=[...props,...groups.map(o=>box(o.x,o.y,76,35))]
@@ -97,10 +99,11 @@ export function make(index,miss=0) {
     x,y,homeX:x,homeY:y,base:base*radians,arc:arc*radians,period,phase,range,width:width*radians,dx,dy,i,
     stride:0,name:['Yati','Lilis','Nining','Rini','Tuti'][i]
   }))
-  const g={index,level,props,walls,corners,groups,blockers,guards,need:bonus?0:index,
+  const g={index,op,level,props,walls,corners,groups,blockers,guards,need:op||bonus?0:index,
     hero:{...point(level.start),face:index%2?-1:1,vx:0,vy:0,stride:0,swing:0,swingV:0,bags:0},
     exit:point(level.exit),path:[],gifts:level.gifts.map(point),bags:0,t:0,miss,photos:level.photos,
     flash:0,heat:0,peak:0,relief:0,nearMisses:0,hidden:false,outcome:'',events:[],watched:false,cause:null}
+  if(op)prepare(g)
   if(bonus){
     g.cart=cart()
     walls.push(g.cart.wall);blockers.push(g.cart)
@@ -132,7 +135,7 @@ function walk(g,dt,input){
   const h=g.hero,x=h.x,y=h.y,t=g.cart,manual=input.x||input.y
   if(t&&(manual||g.path.length))t.following=false
   roll(g,dt,manual)
-  let travel=dt*166
+  let travel=dt*(h.sneak?114:166)
   if(manual){
     g.path.length=0
     const d=Math.max(1,Math.hypot(input.x,input.y))
@@ -157,7 +160,7 @@ function walk(g,dt,input){
   h.vx=(h.x-x)/dt;h.vy=(h.y-y)/dt
   if(Math.abs(h.vx)>4)h.face=Math.sign(h.vx)
   const step=Math.floor(h.stride/Math.PI)
-  h.stride+=Math.hypot(h.x-x,h.y-y)/10.2
+  h.stride+=Math.hypot(h.x-x,h.y-y)/(h.sneak?8.4:10.2)
   // A lightly damped pendulum, driven by the hand and changes of velocity.
   h.swingV+=(oldV-h.vx)*.018
   h.swingV+=(-105*h.swing-9*h.swingV-18*Math.cos(h.stride)*h.vx/166)*dt
@@ -173,6 +176,7 @@ function suspicion(g,dt){
   if(t)t.cover=false
   for(const q of g.guards){
     aim(q,g.t)
+    if(g.op)operationSight(g,q,dt)
     q.alert=sees(g,q)
     if(q.alert&&(!watcher||dist(h,q)<dist(h,watcher)))watcher=q
     if(t&&!q.alert&&sightAt(g,q,h.x,h.y,t))t.cover=true
@@ -183,7 +187,7 @@ function suspicion(g,dt){
   if(watcher){
     g.cause=watcher;g.relief=0
     if(g.heat===0)g.events.push('seen')
-    g.heat=clamp(g.heat+dt/(t?.68:.72-.052*g.index),0,1)
+    g.heat=clamp(g.heat+dt/(g.op?.76:t?.68:.72-.052*g.index),0,1)
     g.peak=Math.max(g.peak,g.heat)
   }else{
     g.heat=Math.max(0,g.heat-dt*1.95)
@@ -195,18 +199,31 @@ function suspicion(g,dt){
 }
 export function update(g,dt,input={x:0,y:0}) {
   if(g.outcome||dt<=0)return
+  if(!g.op)return step(g,dt,input)
+  if(!g.started&&(input.x||input.y||g.path.length||g.op.shot))g.started=true
+  // Fixed ticks keep the same seeded dash and near misses across refresh rates.
+  const tick=1/120
+  g.op.accum=(g.op.accum||0)+dt
+  while(!g.outcome&&g.op.accum+1e-10>=tick){
+    g.op.accum-=tick
+    step(g,tick,input)
+  }
+}
+function step(g,dt,input) {
   const h=g.hero
+  if(g.op&&!operationTime(g,dt))return
   g.t+=dt;g.flash=Math.max(0,g.flash-dt)
   if(g.flash<1e-8)g.flash=0
   walk(g,dt,input)
   for(const gift of g.gifts)if(!gift.got&&dist(h,gift)<32){
     gift.got=true;g.bags++;h.bags=g.bags;g.events.push('bag')
   }
+  if(g.op)receive(g)
   suspicion(g,dt)
-  if(dist(h,g.exit)<42&&g.bags>=g.need){
+  if(g.op?operationExit(g):dist(h,g.exit)<42&&g.bags>=g.need){
     g.outcome='won'
-    g.points=score(g)
-    g.stars=g.cart?0:1+Number(!g.miss)+Number(g.bags===3)
+    g.points=g.op?operationPoints(g):score(g)
+    g.stars=g.cart||g.op?0:1+Number(!g.miss)+Number(g.bags===3)
   }else if(g.heat===1){
     g.outcome='caught';g.caughtBy=g.cause
     g.close=insideOval(h.x-g.cause.x,h.y-g.cause.y,ring)
@@ -214,4 +231,3 @@ export function update(g,dt,input={x:0,y:0}) {
   if(g.outcome)g.events.push(g.outcome)
 }
 export const score=g=>500+g.bags*200+Math.max(0,Math.round(400-10*(g.t-(g.wait||0))))-Math.min(450,g.miss*100)
-

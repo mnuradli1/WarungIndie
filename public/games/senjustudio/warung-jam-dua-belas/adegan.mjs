@@ -1,6 +1,9 @@
 import {poseAt,ease,phaseOf} from './aturan.mjs'
 import {layer,cutPeople,person,shadow,mark} from './tamu.mjs'
 import {tabletop} from './meja.mjs'
+import {weatherScene,alley,tableGlow,memoryTable,acting,ornament,chapter,lostClaim} from './panggung.mjs'
+import {drawEnding} from './tamat.mjs'
+const artPath=f=>'assets/'+f
 const tau=2*Math.PI
 const wallTall=new Path2D('M0 0H.26V1H.15V.73L.126 .722V.683L.068 .668V.658H.047V.669L0 .673Z')
 const wallWide=new Path2D('M0 0H.255V1H.163V.628L.144 .61V.596L.109 .586V.55L.064 .534V.51H.043V.53L0 .539Z')
@@ -154,12 +157,26 @@ export function scene(canvas) {
   const c=canvas.getContext('2d',{alpha:true})
   const images={}, shade=layer(740,700)
   let rig,zoom={scale:1,u:0,v:0},zTarget=0,mode=''
-  const ready=Promise.all(['warga.webp','malam.webp','siang.webp','cangkir.svg','gang.webp','terik.webp','tangan.webp'].map(async f=>{
+  // Foto penutup menyusul setelah pintu atau jalurnya dipilih. Satu permintaan
+  // per berkas, termasuk ketika putusan terakhir tiba sebelum unduhan selesai.
+  const loading=new Map()
+  function load(file){
+    const key=file.split('.')[0]
+    if(images[key])return Promise.resolve()
+    if(loading.has(key))return loading.get(key)
     const image=new Image()
-    image.src='assets/'+f
-    await image.decode()
-    images[f.split('.')[0]]=image
-  })).then(()=>{rig=cutPeople(images.warga,images.tangan)})
+    image.decoding='async'
+    image.src=artPath(file)
+    const task=image.decode().then(()=>{images[key]=image}).finally(()=>loading.delete(key))
+    loading.set(key,task)
+    return task
+  }
+  const endingPhoto=key=>load(key+'.webp').then(()=>true,()=>false)
+  const ready=Promise.all(['warga.webp','malam.webp','siang.webp','cangkir.svg','gang.webp','terik.webp','tangan.webp',
+    'pintu.webp','judul.webp'].map(load)).then(()=>{
+    rig=cutPeople(images.warga,images.tangan)
+    delete images.warga;delete images.tangan
+  })
   let W,H,dpr
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight
@@ -183,14 +200,35 @@ export function scene(canvas) {
     const {screen,visit,t,clock,elapsed,result,tension,focus,end,review}=state
     reduced=!!state.limited
     if(!W||!H)return
-    if(screen==='intro'||screen==='end')return poster(c,clock,W,H,end)
+    const memory=state.night===3,choice=screen==='choice',limitedTime=reduced?0:clock
+    if(screen==='intro'||screen==='end'){
+      if(screen==='end'&&memory){
+        const photo=images['akhir-'+state.ending]
+        if(photo)drawEnding(c,W,H,photo,state.ending,state.arrival,reduced)
+        else{
+          // Potongan gang menjaga epilog dan tombol tetap terbaca jika jaringan putus.
+          const tall=W<=H,bg=tall?images.gang:images.malam
+          c.drawImage(bg,0,0,W,H)
+          rain(c,clock,W*.28,H*.07,W*.51,H*.71,.73)
+          const veil=tall?c.createLinearGradient(0,H*.26,0,H*.56):c.createLinearGradient(W*.34,0,W*.73,0)
+          veil.addColorStop(0,tall?'#10111a42':'#071016f7')
+          veil.addColorStop(1,tall?'#071016f7':'#0b0e1273')
+          c.fillStyle=veil;c.fillRect(0,0,W,H)
+        }
+      }else{
+        poster(c,clock,W,H,end)
+        ornament(c,state.look,W,H,limitedTime,true)
+      }
+      return
+    }
     if(!rig) return
     const day=screen==='day'||screen==='lesson'
     const second=screen==='lesson'||visit.night===2
     const narrow=W/H<1.13
     const bg=images[day?(narrow?'terik':'siang'):(narrow?'gang':'malam')]
-    const base=H*.817,center=W*.5
-    const height=Math.min(H*.692,W*.773)
+    const base=H*(memory?(narrow?.73:.8):.817),center=W*.5
+    const height=memory?Math.min(H*.637,W*.87):Math.min(H*.692,W*.773)
+    const e=memory?weatherScene(visit,state.phase,reduced):null
     const headY=base-height*.665
     const shX=W*(narrow?.118:.152)
     const shHeight=Math.min(.53*H,.269*W)
@@ -198,26 +236,30 @@ export function scene(canvas) {
     const mX=W*(narrow?.843:.812)
     const mw=Math.min(H*.39,W*(narrow?.254:.211)),mh=Math.min(H*.54,mw*1.448)
     const mY=narrow?Math.max(mh*.62+H*.12,headY-height*.14):H*.424
-    const z=result&&!review?0:focus
-    const unit=second?Math.min(H*.00157,W*.00137):Math.min(H*.00132,W*.00149)
-    const cupX=center-(second?12*unit:0),cupY=H*.962
-    const tableScale=Math.min(W/(477*unit),H/(252*unit),3.8)
+    const deciding=result&&!review
+    const z=deciding?(memory?4:0):focus
+    const unit=memory?Math.min(H*.00183,W*.00155):second?Math.min(H*.00157,W*.00137):Math.min(H*.00132,W*.00149)
+    const cupX=center-(memory?6*unit:second?12*unit:0)
+    const cupY=memory?(narrow?H-Math.max(H*.086,54):H*.945):H*.962
+    const tableScale=Math.min(W/((memory?512:477)*unit),H/((memory?273:252)*unit),3.8)
     // Bidikan cermin harus selalu memuat wajah asli sebagai pembanding.
-    const power=z===1?Math.min(2.9,.76*H/shHeight):z===2?Math.min(1.89,.93*W/(height*.71),1.15*H/height):z===3?(narrow?1.34:1.51):z===4?tableScale:1
+    const push=memory&&deciding&&!reduced?.064*Math.sin(Math.PI*clamp(elapsed/.77,0,1)):0
+    const power=z===1?Math.min(2.9,.76*H/shHeight):z===2?Math.min(1.89,.93*W/(height*.71),1.15*H/height):z===3?(narrow?1.34:1.51):z===4?tableScale*(1+push):1
     // Per warga, ruang untuk topi atau kerah selalu sama meski geraknya salah.
     const faceCenter=headY+height*[.11,.17,.135,.206][visit.id]
     const tx=[0,shX,center,W*.684,center][z],ty=[0,shY-shHeight*.58,faceCenter,(mY+headY)*.5,cupY-unit*98][z]
-    const a=(reduced||screen!==mode||zTarget!==z&&result&&!review)?1:1-Math.exp(-dt*14)
+    const a=(reduced||screen!==mode||!memory&&zTarget!==z&&deciding)?1:1-Math.exp(-dt*(memory&&deciding?8:14))
     mode=screen;zTarget=z
     zoom.scale=lerp(zoom.scale,power,a)
     zoom.u=lerp(zoom.u,clamp(.5-tx/W*power,1-power,0),a)
-    const lift=z===4&&narrow?clamp(.14,53/H,.18):0
+    const lift=z===4&&narrow?clamp(memory?.19:.14,53/H,.24):0
     zoom.v=lerp(zoom.v,clamp(.5-ty/H*power,1-power-lift,0),a)
     const left=-zoom.u*W/zoom.scale,right=left+W/zoom.scale,top=-zoom.v*H/zoom.scale
     c.save()
     c.translate(W*zoom.u,H*zoom.v);c.scale(zoom.scale,zoom.scale)
     const bh=base/(narrow?.781:.748)
     c.drawImage(bg,0,0,W,bh)
+    if(bh<H)c.drawImage(bg,0,bg.height*.904,bg.width,bg.height*.096,0,bh-1,W,H-bh+2)
     const extend=(1-zoom.v)/zoom.scale
     if(extend>1.001){
       c.drawImage(bg,0,bg.height*.925,bg.width,bg.height*.075,0,H-1,W,H*(extend-1)+2)
@@ -226,7 +268,8 @@ export function scene(canvas) {
       c.fillStyle=dark;c.fillRect(0,H*.96,W,H*(extend-.96)+2)
     }
     if(!day) {
-      rain(c,clock,W*.28,H*.222,W*.513,H*.52,tension+(second?.4:0))
+      rain(c,clock,W*.28,H*.222,W*.513,H*(memory?.45:.52),tension+(memory?(visit.route==='bayang'?.88:.51):second?.4:0))
+      if(memory)alley(c,e,W,H,base)
       c.globalCompositeOperation='lighter'
       const glow=.27-.067*(state.errors||0)+(reduced?0:.025*Math.sin(clock*2.8))
       haze(c,W*(narrow?.13:.10),H*.154,H*.34,'rgba(246,133,33,'+glow+')')
@@ -237,10 +280,13 @@ export function scene(canvas) {
         oval(c,W*.24+W*(u*.54+.027*Math.cos(clock+i)),H*((v+clock*.053)%1)*.78,s*1.6,s*1.6,'#fff7bcaa')
       }
     }
+    ornament(c,state.look,W,H,limitedTime)
     const motion=poseAt(visit,state.phase??phaseOf(visit,t))
     if(screen==='lesson'&&state.lesson===0)motion.touch=motion.spoon=motion.reflection=0
     const {main:p,mirror:mp,extra}=motion
-    {
+    p.look=mp.look=state.look
+    if(memory)acting(p,visit,motion.phase,deciding?result:null,elapsed,reduced,review)
+    if(!choice){
       const r=rig[visit.id], kind=visit.kind
       const arrive=reduced||review||state.held?1:ease((state.arrival??t)/.5),size=height*(.87+.13*arrive)
       const bob=reduced?0:Math.sin(motion.phase*tau/4.25)*height*.005
@@ -269,7 +315,7 @@ export function scene(canvas) {
       if(!day){
         c.fillStyle='rgba(7,15,29,'+(.07+.08*tension+(second?.027:0))+')';c.fillRect(0,0,W,base)
       }
-      if(review||screen==='day'){
+      if(!memory&&(review||screen==='day')){
         const a=motion.phase
         const point=mark(r,p,kind,center,bottom,size)
         const spot={
@@ -285,13 +331,26 @@ export function scene(canvas) {
         if(spot)circleClue(c,...spot,1)
       }
     }
-    const action=state.serving?'serve':(review&&second?null:result?.action)
+    const action=state.serving?'serve':(review&&(second||memory)?null:result?.action)
     const fade=action?1-ease(elapsed/.22):1
     const mist=reduced?0:motion.phase
+    if(memory){
+      tableGlow(c,e,W,H,base,cupX,cupY,unit,visit.route,z===4)
+      memoryTable(c,e,cupX,cupY,unit,visit,mist,fade,false)
+    }
     // Pantulan mengikuti lintasan yang sama dengan cangkir asli saat putusan.
     if(second)tabletop(c,images.cangkir,cupX,cupY,unit,motion,mist,fade,false,
       action?ctx=>tea(ctx,images.cangkir,0,0,1,clock,action,elapsed,false):null)
     tea(c,images.cangkir,cupX,cupY,unit,clock,action,elapsed,!second)
+    if(memory){
+      memoryTable(c,e,cupX,cupY,unit,visit,mist,fade,true)
+      if(review&&visit.kind!=='ucapan'){
+        const markTime=reduced?1:Math.max(0,elapsed-.74)
+        if(e.api)circleClue(c,cupX-149*unit,cupY-90*unit,62*unit,67*unit,markTime)
+        if(visit.station==='petir')circleClue(c,cupX+22*unit,cupY-127*unit,59*unit,69*unit,markTime)
+        circleClue(c,cupX+165*unit,cupY-97*unit,72*unit,83*unit,markTime)
+      }
+    }
     if(second){
       tabletop(c,images.cangkir,cupX,cupY,unit,motion,mist,fade,true)
       if((screen==='lesson'||review)&&!action){
@@ -317,6 +376,9 @@ export function scene(canvas) {
       c.fillStyle=dark;c.fillRect(0,0,W,H)
     }
     c.restore()
+    if(choice)chapter(c,W,H,state.receipts,state.arrival,reduced)
+    if(memory&&review&&focus===2&&visit.kind==='ucapan')
+      lostClaim(c,W,H,state.receipts?.[visit.first],elapsed,reduced||state.held)
   }
   function examples(){
     for(const small of document.querySelectorAll('canvas[data-warga]')){
@@ -328,5 +390,5 @@ export function scene(canvas) {
       circleClue(g,...mark(r,p,'habit',small.width*.5,small.height*1.07,small.height*1.074),23,18,1)
     }
   }
-  return {render,ready,resize,examples}
+  return {render,ready,resize,examples,images,endingPhoto}
 }

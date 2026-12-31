@@ -2,8 +2,31 @@
 // The tape voice uses a single looped source throughout a drag.
 let ctx,bus,noise,music,roof,media,tapeStop,ambienceOutside=false,cinema=false,readyAt=0
 const clips={},waiting=new Map(),voices=new Set()
-let muted=false,score='gang',tape=null,latest=-1,serial=0,unfocused=false
-function gain(v,parent=bus){
+let muted=false,score='gang',tape=null,latest=-1,serial=0,unfocused=false,lastCut=-1
+let channels,colour,zone='rekam',premium=false,paused=false
+const portal={music:1,fx:1,voice:1,muted:false}
+const silenced=()=>muted||portal.muted
+const fields=['fx','music','voice']
+export function applyMix(payload){
+ for(const key of fields)if(Number.isFinite(payload[key])&&payload[key]>=0&&payload[key]<=1)portal[key]=payload[key]
+ if(typeof payload.muted==='boolean')portal.muted=payload.muted
+ if(silenced()||portal.fx===0)stopSounds()
+ if(media)fallback()
+ if(!ctx)return
+ const at=ctx.currentTime
+ for(const key of fields){
+  const level=channels[key].gain
+  level.cancelScheduledValues(at)
+  level.setTargetAtTime(portal[key],at,.006)
+ }
+ setVolume()
+}
+export function mood(where='rekam',pause=false){
+ const same=zone===where&&paused===pause
+ zone=where;paused=pause
+ if(!same)ambience(ambienceOutside,cinema)
+}
+function gain(v,parent=channels.fx){
  const node=ctx.createGain()
  node.gain.value=v;node.connect(parent)
  return node
@@ -32,7 +55,7 @@ function attach(src,g,channel){
 function soundTime(){return Math.max(ctx.currentTime,readyAt)}
 function sample(key,vol,rate=1,from=0,len,channel='effect'){
  if(!clips[key])return null
- const src=ctx.createBufferSource(),g=gain(vol)
+ const src=ctx.createBufferSource(),g=gain(vol,channel==='base'&&key!=='atap'?colour:channel==='voice'?channels.voice:channels.fx)
  src.buffer=clips[key];src.playbackRate.value=rate
  src.loop=channel==='base'||channel==='tape'
  if(channel==='tape'){src.loopStart=.88;src.loopEnd=3.22}
@@ -97,18 +120,19 @@ function fallback(){
   media.song.pause();media.song.src='audio/'+score+'.mp3'
  }
  ambience(ambienceOutside,cinema)
- if(muted||document.hidden||unfocused)for(const a of Object.values(media))a.pause()
+ if(silenced()||document.hidden||unfocused)for(const a of Object.values(media))a.pause()
  else for(const a of [media.song,media.rain])if(a.paused)a.play().catch(()=>{})
 }
 function setVolume(){
- const now=ctx.currentTime,level=bus.gain,target=muted?0:.85
+ const now=ctx.currentTime,level=bus.gain,target=silenced()?0:.85
  const held=level.value
  level.cancelScheduledValues(now)
  if(now<readyAt){level.value=target;return}
  level.setValueAtTime(held,now)
- level.linearRampToValueAtTime(target,now+(muted?.012:.022))
+ level.linearRampToValueAtTime(target,now+(silenced()?.012:.022))
 }
 export function unlock(silent,id=1){
+ premium=id===3
  score=id===2?'karcis':'gang';muted=silent
  if(muted)stopSounds()
  if(media){fallback();return}
@@ -117,7 +141,9 @@ export function unlock(silent,id=1){
   const Engine=window.AudioContext||window.webkitAudioContext
   if(!Engine){fallback();return}
   try{ctx=new Engine()}catch{fallback();return}
-  bus=ctx.createGain();bus.gain.value=muted?0:.85;bus.connect(ctx.destination)
+  bus=ctx.createGain();bus.gain.value=silenced()?0:.85;bus.connect(ctx.destination)
+  channels=Object.fromEntries(fields.map(key=>[key,gain(portal[key],bus)]))
+  colour=ctx.createBiquadFilter();colour.type='lowpass';colour.frequency.value=21000;colour.Q.value=-4;colour.connect(channels.music)
   readyAt=ctx.currentTime+Math.max(.06,Math.min(.14,(ctx.baseLatency||0)*2))
   noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
   const data=noise.getChannelData(0)
@@ -130,17 +156,29 @@ export function unlock(silent,id=1){
 export function audible(){
  return {state:ctx?.state||(media?'media':'locked'),muted,clips:Object.keys(clips),volume:bus?.gain.value,
   score:music?.track,beds:ctx?[roof,music].filter(s=>s&&!s.ending).length:0,voices:voices.size,
+  portal:{...portal},levels:channels?Object.fromEntries(fields.map(key=>[key,channels[key].gain.value])):null,
+  musicRate:music?.playbackRate.value,filter:colour?.frequency.value,zone,paused,
+  bedGains:{music:music?.fader.gain.value,roof:roof?.fader.gain.value},
   tapeVoices:[...voices].filter(v=>v.group==='tape').length}
 }
 export function ambience(outside=false,film=false){
  ambienceOutside=outside;cinema=film
+ const damp=premium&&paused?.22:1
+ const ambient=(outside?1.5:premium&&zone==='saksi'?.59:.89)*damp
+ const song=(film?.85:premium&&zone==='saksi'?.48:premium&&zone==='papan'?.77:.64)*damp
+ const rate=!premium?1:film?1.035:zone==='saksi'?.955:zone==='papan'?1.025:1
  if(media){
-  media.rain.volume=outside?.94:.64
-  media.song.volume=film?.8:.59
+  media.rain.volume=Math.min(1,ambient*.7*portal.fx)
+  media.song.volume=song*.938*portal.music
+  media.song.playbackRate=rate
+  media.motor.volume=.55*portal.fx;media.tape.volume=.76*portal.fx
  }
  if(!ctx)return
- roof?.fader.gain.setTargetAtTime(outside?1.5:.89,ctx.currentTime,.14)
- music?.fader.gain.setTargetAtTime(film?.85:.64,ctx.currentTime,.24)
+ const cutoff=!premium||film?21000:paused?680:zone==='saksi'?2850:zone==='papan'?11200:7050
+ colour.frequency.setTargetAtTime(cutoff,ctx.currentTime,.2)
+ roof?.fader.gain.setTargetAtTime(ambient,ctx.currentTime,.14)
+ music?.fader.gain.setTargetAtTime(song,ctx.currentTime,.24)
+ music?.playbackRate.setTargetAtTime(rate,ctx.currentTime,.38)
 }
 function strike(start,end,duration,v,type='sine',delay=0){
  const at=soundTime()+delay
@@ -180,10 +218,10 @@ function reel(forward){
  tapeStop=setTimeout(()=>{stopSource(tape,.045);tape=null},152)
 }
 export function sfx(name){
- if(muted||document.hidden||unfocused)return
+ if(silenced()||!portal.fx||document.hidden||unfocused)return
  if(media){
   if(name==='motor'){
-   media.motor.currentTime=0;media.motor.volume=.55
+   media.motor.currentTime=0;media.motor.volume=.55*portal.fx
    media.motor.play().catch(()=>{})
   }
   if(['cut','tape','forward'].includes(name)){
@@ -191,7 +229,7 @@ export function sfx(name){
    if(now-latest>.11){
     latest=now
     const a=media.tape
-    a.volume=name==='cut'?.38:.76;a.playbackRate=name==='forward'?1.64:1.14
+    a.volume=(name==='cut'?.38:.76)*portal.fx;a.playbackRate=name==='forward'?1.64:1.14
     if(a.paused||a.currentTime>3.2)a.currentTime=name==='cut'?0:.84
     a.play().catch(()=>{});clearTimeout(tapeStop)
     tapeStop=setTimeout(()=>a.pause(),205)
@@ -201,6 +239,10 @@ export function sfx(name){
  }
  if(!ctx)return
  if(name==='tape'||name==='forward'){reel(name==='forward');return}
+ if(name==='cut'){
+  if(ctx.currentTime-lastCut<.075)return
+  lastCut=ctx.currentTime
+ }
  if(voices.size>26)stopSounds()
  switch(name){
   case 'motor':
@@ -212,6 +254,15 @@ export function sfx(name){
    strike(2551,2542,.86,.026);strike(4381,4372,.45,.016)
    rustle(3350,.6,.096);strike(225,109,.18,.085,'sine',.01)
    break
+  case 'stamp':
+   rustle(1090,.085,.29);strike(217,59,.155,.33,'triangle')
+   strike(111,57,.31,.18);strike(490,164,.107,.076,'triangle',.09);break
+  case 'glass':strike(1922,1905,.52,.063);strike(3520,3410,.25,.027);rustle(970,.19,.07);break
+  case 'wrapper':rustle(4800,.27,.176);strike(1800,740,.095,.041,'triangle',.034);break
+  case 'tear':rustle(3200,.31,.17);rustle(730,.22,.11);strike(535,123,.117,.034,'triangle');break
+  case 'bracelet':rustle(560,.28,.095);strike(966,954,.22,.055);strike(1488,1451,.218,.029,'sine',.067);break
+  case 'knot':strike(472,127,.084,.14,'triangle');rustle(1854,.119,.09);strike(156,120,.157,.071,'sine',.043);break
+  case 'question':strike(193,88,.08,.122);rustle(1370,.17,.072);strike(191,82,.15,.09,'triangle',.089);break
   case 'paper':rustle(1210,.18,.12);rustle(6700,.12,.036);strike(183,94,.085,.065,'triangle');break
   case 'cut':rustle(1620,.17,.17);sample('pita',.43,1.2,0,.17);break
   case 'zoom':strike(260,1070,.16,.051);rustle(4200,.07,.13);break

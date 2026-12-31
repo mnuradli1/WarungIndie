@@ -1,17 +1,36 @@
-let ac,noise,master,loaded=false,playing=true
+let ac,noise,master,dialog,loaded=false,playing=true
+const mix={music:1,fx:1,voice:1,muted:false}
+let bed=.44
+const audible=()=>playing&&!mix.muted&&!document.hidden
+function levels(){
+ const allow=audible()
+ music.volume=allow?bed*mix.music:0
+ if(!master||!dialog)return
+ // Static bus controls must also update while every sample on that bus
+ // is idle. Schedule envelopes on the individual sources, never here.
+ master.gain.value=allow?.72*mix.fx:0
+ dialog.gain.value=allow?.72*mix.voice:0
+}
+export function setMix(values){
+ const quiet=mix.muted
+ Object.assign(mix,values);levels()
+ if(!quiet&&mix.muted)silent()
+ else if(quiet&&!mix.muted&&loaded)begin()
+}
 const samples={}
 const active=new Set(),sceneFx=new Map()
 let meowAt=-10
 let grill=null,fireNoise=null,hush=0
 const music=new Audio('./media/irama.mp3')
-music.preload='auto';music.loop=true;music.volume=.44
+music.preload='auto';music.loop=true;music.volume=bed
 export function soundOn(){return playing}
 try{playing=localStorage.getItem('cekrek:audio')!=='off'}catch{}
 function init(){
   if(ac)return
   try{
     ac=new (window.AudioContext||window.webkitAudioContext)()
-    master=ac.createGain();master.gain.value=.72;master.connect(ac.destination)
+    master=ac.createGain();master.connect(ac.destination)
+    dialog=ac.createGain();dialog.connect(ac.destination);levels()
     noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
     const d=noise.getChannelData(0)
     let seed=12549
@@ -26,10 +45,10 @@ function init(){
 }
 export function begin(){
   loaded=true
-  if(!playing)return
+  if(!audible())return
   init()
   hush++
-  if(master)master.gain.setValueAtTime(.72,ac.currentTime)
+  levels()
   if(ac?.state==='suspended')ac.resume().catch(()=>{})
   if(music.paused)music.play().catch(()=>{})
 }
@@ -53,7 +72,8 @@ export function silent(){
   music.pause()
   if(!ac||!master)return
   const epoch=++hush
-  master.gain.setValueAtTime(0,ac.currentTime)
+  master.gain.value=0
+  if(dialog)dialog.gain.value=0
   // Let the audio thread process stop() before freezing its timeline. A
   // synchronous suspend would keep the old looping buffer alive until unmute.
   setTimeout(()=>{
@@ -67,9 +87,14 @@ export function toggle(){
   else silent()
 }
 export function restore(){if(loaded)begin()}
-export function duck(x){music.volume=x?.19:.45}
+export function duck(x){bed=x?.19:.45;levels()}
+export function energy(cue){
+  // The same keroncong continues under the clue, intake of breath and reward.
+  bed=[.42,.31,.18,.49][cue]??.42
+  levels()
+}
 function sample(key,offset,gain,fade) {
-  if(!playing||!ac||document.hidden||!samples[key])return false
+  if(!audible()||!ac||!samples[key])return false
   const node=ac.createBufferSource(),amp=ac.createGain()
   node.buffer=samples[key]
   if(key==='tamu')node.playbackRate.value=.985+.065*Math.sin(ac.currentTime*7)
@@ -77,13 +102,13 @@ function sample(key,offset,gain,fade) {
   amp.gain.setValueAtTime(gain,t)
   amp.gain.setValueAtTime(gain,t+len-fade)
   amp.gain.linearRampToValueAtTime(0,t+len-.01)
-  node.connect(amp);amp.connect(master)
+  node.connect(amp);amp.connect(key==='tamu'?dialog:master)
   track(node,amp)
   node.start(t,offset)
   return true
 }
 function voice(type,f,end,volume,duration,delay=0,quality=1){
-  if(!playing||!ac||document.hidden||ac.state==='closed')return
+  if(!audible()||!ac||ac.state==='closed')return
   let src,out
   const t=ac.currentTime+delay,g=ac.createGain()
   if(type==='noise'){
@@ -152,7 +177,7 @@ export function reaction(win,level,comic=false){
 }
 
 export function cue(i){
-  if(!playing||!ac||document.hidden||!samples.gaduh)return
+  if(!audible()||!ac||!samples.gaduh)return
   if(i===2){
     if(ac.currentTime-meowAt<1.23)return
     meowAt=ac.currentTime
@@ -188,7 +213,7 @@ export function sate(on){
     if(grill)try{grill.stop(ac.currentTime)}catch{}
     grill=null;return
   }
-  if(!playing||!ac||grill||document.hidden)return
+  if(!audible()||!ac||grill)return
   if(!fireNoise){
     const length=ac.sampleRate*3
     fireNoise=ac.createBuffer(1,length,ac.sampleRate)
@@ -224,7 +249,7 @@ export function tug(){
 
 export function laugh(level,comic){
   const take=comic?2:[0,2,1,2,-1][level]
-  if(take<0||!ac||!playing||document.hidden||!samples.riang)return
+  if(take<0||!ac||!audible()||!samples.riang)return
   const b=ac.createBufferSource(),g=ac.createGain()
   b.buffer=samples.riang
   const t=ac.currentTime+(comic?.38:.41)
@@ -235,6 +260,51 @@ export function laugh(level,comic){
   g.gain.setValueAtTime(gain,t+len-.25)
   g.gain.linearRampToValueAtTime(0,t+len)
   b.playbackRate.value=level===1?1.051:level===3?.97:1
-  b.connect(g);g.connect(master);track(b,g)
+  b.connect(g);g.connect(dialog);track(b,g)
   b.start(t,[0,2.585,4.952][take],len)
+}
+// Short original foley for an optical focus pull and the four commissions.
+export function lens(locked,side){
+  const a=side%3
+  voice('noise',410+a*65,1370,locked?.2:.09,.108,0,.81)
+  voice('triangle',660+a*33,locked?1540:212,.1,.142,.015)
+  voice('noise',3170,2490,.19,.057,.104,.91)
+  if(locked)voice('sine',1110,1160,.085,.066,.116)
+}
+export function anticipation(job){
+  if(job===0){
+    for(let i=0;i<3;i++)voice('noise',3600-i*180,1120,.19,.064,i*.068,.56)
+    voice('triangle',757,208,.09,.21,.04)
+  }else if(job===1){
+    voice('noise',1450,8320,.36,.39,.015,1.22)
+    voice('triangle',284,106,.13,.135)
+  }else if(job===2){
+    for(let j=0;j<3;j++){
+      voice('sine',1834+j*160,1748+j*183,.09,.235,.074*j)
+      voice('noise',3840,3104,.165,.08,.074*j)
+    }
+  }else{
+    voice('noise',4190,893,.11,.15)
+    voice('triangle',207,138,.135,.16,.075)
+  }
+}
+export function action(job){
+  if(job===0){
+    for(let j=0;j<5;j++){
+      voice('noise',6800,2900,.12,.046,j*.087,.42)
+      voice('sine',1470-j*67,733,.065,.067,j*.087)
+    }
+  }else if(job===1){
+    voice('noise',312,3700,.57,.22,0,.42)
+    voice('sine',433,1590,.14,.34)
+    voice('noise',4730,950,.15,.5,.06,1.4)
+  }else if(job===2){
+    cue(3)
+    voice('noise',948,3054,.1,.27,.01)
+  }else cue(2)
+}
+export function page(){
+  voice('noise',3590,623,.22,.28,0,.66)
+  voice('noise',580,2900,.19,.162,.085,1.6)
+  voice('triangle',159,78,.12,.129,.172)
 }

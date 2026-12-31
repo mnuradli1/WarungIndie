@@ -66,5 +66,5 @@ const Panel=(()=>{
     const dampak=reply&&['makam','luntur','putar','terpal','band'].includes(o.latar);
     return {mood,latar,benda,seru,dampak};
   }
-  return {gambar,arah};
+  return {gambar,arah,ruas,sizes};
 })();

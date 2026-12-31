@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" data-version="4.0">
+<html lang="id" data-version="4.0" data-gg-edition="domino-1">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -644,6 +644,209 @@
           box-shadow: 0 0 0 8px var(--ink);
         }
       }
+      #home {
+        position: fixed;
+        top: max(10px, env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+        padding: 4px 11px;
+        gap: 5px;
+        font-size: 14px;
+      }
+      #moreModes {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(9px, 1.8vmin, 18px);
+      }
+      #domino {
+        padding: 0.16em 0.65em;
+        background: var(--mint);
+        letter-spacing: 0.025em;
+        box-shadow:
+          inset 0 0.1em #bcffdf,
+          inset 0 -0.13em #14b68a,
+          0 0.16em var(--ink);
+        rotate: 1.3deg;
+        gap: 0.13em;
+        font: clamp(22px, min(5.6vw, 3.9vh), 34px)/1 Komik;
+      }
+      #domino:hover {
+        background: #93ffc0;
+      }
+      #domino svg {
+        width: 0.83em;
+        height: 1.1em;
+      }
+      #train {
+        padding: 0.4em 0.8em;
+      }
+      #home:active,
+      #domino:active {
+        filter: brightness(0.94);
+      }
+      #menu.challenge #moreModes {
+        flex-direction: column;
+        gap: clamp(10px, 1.9vh, 18px);
+      }
+      #menu.challenge #domino {
+        font-size: clamp(28px, min(8.75vw, 6vh), 49px);
+        padding: 0.22em 0.81em;
+        rotate: -1deg;
+      }
+      #menu.challenge #logo b {
+        color: #57ffb9;
+        font-size: 1.65em;
+        text-shadow:
+          0 0.055em #0d9cad,
+          0 0.105em var(--ink);
+      }
+      #menu.challenge #logo small {
+        background: #e32713;
+        font-size: 0.38em;
+      }
+      #menu.challenge #logo span {
+        font-size: 1.11em;
+        color: #ffeb59;
+      }
+      #menu.challenge #best {
+        color: var(--paper);
+      }
+      #sheet .positive {
+        color: #006743;
+      }
+      #sheet.chainResult h2 {
+        font-size: clamp(28px, min(11vw, 7.1vh), 70px);
+      }
+      #sheet.chainResult #tally {
+        line-height: 1.3;
+      }
+      #actions.chainActions .go {
+        background: var(--mint);
+        box-shadow:
+          inset 0 0.1em #bcffdf,
+          inset 0 -0.12em #16b485,
+          0 0.14em var(--ink);
+      }
+      #actions.chainActions {
+        display: grid;
+        width: min(99%, 484px);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr) minmax(0, 0.89fr);
+        gap: clamp(7px, 1.45vw, 12px);
+      }
+      #sheet #actions.chainActions button {
+        min-width: 0;
+        padding: 0.23em 0.06em;
+      }
+      #sheet #actions.chainActions .go {
+        font-size: clamp(19px, min(5.95vw, 4.4vh), 31px);
+        letter-spacing: 0.015em;
+      }
+      #actions.chainActions #trial {
+        background: var(--gold);
+        box-shadow:
+          inset 0 0.1em #fff896,
+          inset 0 -0.12em #f79518,
+          0 0.14em var(--ink);
+      }
+      #actions.chainActions .inkButton {
+        font-size: clamp(13px, min(3.6vw, 2.4vh), 18px);
+      }
+      #sheet.chainResult.safe h2 {
+        color: var(--mint);
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #menu #train {
+          font-size: clamp(13px, 3.75vw, 19px);
+        }
+        #menu #domino {
+          font-size: clamp(22px, min(6.7vw, 4.2vh), 34px);
+        }
+        #menu.challenge .tag {
+          max-width: calc(100% - 84px);
+          white-space: nowrap;
+          letter-spacing: 0.07em;
+          font-size: clamp(10px, 2.8vw, 16px);
+        }
+      }
+      @media (max-width: 370px), (max-height: 420px) and (max-width: 810px) {
+        #menu #train {
+          font-size: 12.5px;
+          padding: 0.25em 0.61em;
+          gap: 4px;
+        }
+        #menu #train svg {
+          width: 14px;
+        }
+        #menu:not(.challenge) #domino {
+          padding: 0.19em 0.37em;
+          font-size: 21px;
+        }
+        #menu #best {
+          font-size: clamp(11px, 3.55vw, 13px);
+        }
+      }
+      @media (min-aspect-ratio: 1001/1000) {
+        #menu {
+          width: 48%;
+          padding-left: 2.2%;
+        }
+        #menu:not(.challenge) #domino {
+          font-size: clamp(20px, min(3vw, 4.2vh), 34px);
+        }
+        #menu #train {
+          font-size: clamp(13px, min(1.6vw, 2.6vh), 19px);
+        }
+        #menu.challenge #logo {
+          margin-bottom: 0.4em;
+        }
+        #menu.challenge .tag {
+          font-size: clamp(10px, min(1.45vw, 2.65vh), 15px);
+        }
+      }
+      @media (min-aspect-ratio: 1001/1000) and (max-width: 860px) {
+        #menu {
+          width: 50%;
+          padding-left: 1.6%;
+        }
+        #menu #train {
+          padding: 4px 7px;
+          gap: 3px;
+          font-size: 12px;
+        }
+        #menu #domino {
+          padding: 0.1em 0.38em;
+        }
+        #menu.challenge #best {
+          font-size: 12px;
+          padding: 4px 6px;
+        }
+      }
+      @media (min-aspect-ratio: 1001/1000) and (max-height: 355px) {
+        #menu #logo {
+          font-size: clamp(23px, 8.6vh, 30px);
+        }
+        #menu:not(.challenge) .tag {
+          font-size: 10px;
+        }
+        #menu #entry,
+        #menu.challenge #moreModes {
+          gap: 7px;
+        }
+        #menu.challenge #logo {
+          font-size: clamp(23px, 8.7vh, 31px);
+        }
+      }
+      @media (max-width: 605px) and (min-aspect-ratio: 1001/1000) {
+        #menu #train svg {
+          display: none;
+        }
+        #menu #train {
+          padding: 3px 6px;
+        }
+        #menu #best {
+          font-size: 11px;
+        }
+      }
     </style>
     <link rel="stylesheet" href="../../warungindie-embed.css" />
 </head>
@@ -659,10 +862,29 @@
       </h1>
       <div id="entry">
         <button class="go" id="start" aria-keyshortcuts="Space Enter" disabled>Memuat…</button>
-        <button class="inkButton" id="train" aria-keyshortcuts="L" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3v4l9-5v19l-9-5v5L1 12z" /></svg>
-          Latih satu momen
-        </button>
+        <div id="moreModes">
+          <button class="inkButton" data-gg-start id="domino" aria-keyshortcuts="D" disabled>
+            <svg viewBox="0 0 22 30" aria-hidden="true">
+              <g transform="translate(11 15) rotate(18)">
+                <rect x="-7.5" y="-13.5" width="15" height="27" rx="2.4" />
+                <path stroke="currentColor" stroke-width="2" d="M-6 0H6" style="stroke: #ffdb29" />
+                <g fill="#fff5d4">
+                  <circle cx="-3" cy="-10" r="1.7" />
+                  <circle cx="3" cy="-4" r="1.7" />
+                  <circle cx="-3" cy="10" r="1.7" />
+                  <circle cx="0" cy="7" r="1.7" />
+                  <circle cx="3" cy="4" r="1.7" />
+                </g>
+              </g>
+            </svg>
+            <span id="dominoTitle">Efek Domino</span>
+          </button>
+          <button class="inkButton" id="train" aria-keyshortcuts="L" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3v4l9-5v19l-9-5v5L1 12z" /></svg>
+            Latih satu momen
+          </button>
+          <button class="inkButton" id="toTitle" hidden>Ke menu utama</button>
+        </div>
         <p id="best">9 insiden • Selamatkan minimal 6!</p>
       </div>
     </section>
@@ -709,6 +931,11 @@
     </section>
     <span id="say" role="status" class="visuallyHidden"></span>
 
+    <button id="home" class="inkButton" aria-label="Pulang" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 12L12 2L22 12H19V22H14V15H10V22H5V12Z" /></svg
+      >Pulang
+    </button>
     <nav aria-label="Kontrol permainan">
       <button id="stop" aria-keyshortcuts="P Escape" aria-label="Jeda" hidden>
         <svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z" /></svg>
@@ -725,11 +952,13 @@
       id="stats"
       style="position: fixed; left: 10px; top: 22%; padding: 5px; background: #17111f"
     ></output>
-    <script src="game.js?v=bde4fd0afe30"></script>
+    <script src="domino.js?v=393dee9e6d0b"></script>
+    <script src="game.js?v=9102892e4026"></script>
     <script src="samples.js?v=7639bdcbf840"></script>
-    <script src="jaka.js?v=3d892d0c27a3"></script>
-    <script src="aksi.js?v=149a72463716"></script>
-    <script src="scene.js?v=93ced2274b8c"></script>
+    <script src="jaka.js?v=e5e79d966268"></script>
+    <script src="aksi.js?v=50eab10548b1"></script>
+    <script src="bakul.js?v=0ebe7cab4c47"></script>
+    <script src="scene.js?v=bc4b337e2b19"></script>
     <script defer src="../../warungindie-bridge.js"></script>
 </body>
 </html>

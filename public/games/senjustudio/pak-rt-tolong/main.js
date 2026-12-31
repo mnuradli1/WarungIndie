@@ -16,6 +16,7 @@ function tulis(key,value){
   try{localStorage.setItem('rt11.'+key,JSON.stringify(value))}catch{sementara=true}
 }
 let s=K.awal(),mode='cover',koleksi=new Set(),aksi=null,modalView='',fxTimer,kunci=false,prevLatar='';
+const foto=buatFoto({page,modal,btn,ico,controls,jeda,cover,signed});
 const saved=baca('akhir');
 if(Array.isArray(saved))for(const id of saved)if(Object.hasOwn(K.judulAkhir,id))koleksi.add(id);
 function restore(){return K.pulih(baca('game1'))}
@@ -23,7 +24,7 @@ function simpan(){tulis('game1',mode==='end'?null:K.simpanan(s,mode==='reply'))}
 function controls(){
   const buka=Object.values(s.j).filter(x=>x.status==='catat').length;
   const mark=buka&&mode!=='end'?'<i class="pending">'+buka+'</i>':'';
-  tools.innerHTML=(mode==='cover'?'':btn('book',ico('book')+mark,'round journal','Buku RT dan Buku Janji (B)'))+
+  tools.innerHTML=(mode==='cover'||foto.active?'':btn('book',ico('book')+mark,'round journal','Buku RT dan Buku Janji (B)'))+
     btn('audio',ico(A.muted?'mute':'speaker'),'round',A.muted?'Nyalakan suara (M)':'Matikan suara (M)')+
     btn('help','?','round qmark','Jeda dan cara main (H)');
 }
@@ -48,7 +49,12 @@ function logo(){
     </svg>
   </h1>`;
 }
+function hiasan(){
+  if(Gerbang.look==='classic')return '';
+  return '<div class="wk-hias" aria-hidden="true">'+Array.from({length:13},(_,j)=>'<i style="--turun:'+Math.round(Math.sin(j*Math.PI/12)*100)+'%;--delay:-'+(j*.42)+'s"></i>').join('')+'</div>';
+}
 function cover(){
+  Gerbang.pulang();Kamera.klasik({bg:'hero',judul:'Pak RT, Tolong!',teks:'Kampung Apes • RT 11'});
   clearTimeout(fxTimer);A.stopFx();mode='cover';controls();A.suasana('',-1,{});prevLatar='';
   const old=restore();
   if(old){
@@ -60,7 +66,7 @@ function cover(){
     }
   }
   page.className='cover';
-  page.innerHTML=`<div class="hero"></div><div class="shade"></div><div class="paperflight">${dots(5,'leaf')}</div>
+  page.innerHTML=`<div class="hero"></div><div class="shade"></div>${hiasan()}<div class="paperflight">${dots(5,'leaf')}</div>
     <div class="covercopy">
       <div class="badge">${ico('star')} Kampung Apes &nbsp;•&nbsp; RT 11 ${ico('star')}</div>
       ${logo()}
@@ -68,14 +74,16 @@ function cover(){
       ${btn(old?'continue':'start',ico('play')+(old?'Lanjut Jaga':'Mulai Jaga'),'primary playgame')}
       <div class="aux">${old?btn('restart','Mulai baru','plain'):''}
       ${btn('collection',ico('book')+' Koleksi akhir &nbsp;'+koleksi.size+'/7','plain')}</div>
-    </div>`;
+    </div>${foto.tiket()}`;
 }
 function start(){
+  Gerbang.mulai();
   A.stopFx();s=K.awal();mode='choose';aksi=null;A.fx('awal');simpan();scene();
 }
 function lanjut(){
   const data=restore();
   if(!data)return start();
+  Gerbang.mulai();
   s=data.state;aksi=null;mode='choose';
   if(data.reaksi){
     const q=K.adegan(data.before);
@@ -144,6 +152,7 @@ function scene(){
   const reply=mode==='reply',i=s.i-Number(reply),q=reply?aksi.q:K.adegan(s);
   const w=q.w, {mood,latar:bg,benda,seru:caption,dampak}=Panel.arah(s,i,q,reply,aksi?.o);
   const text=reply?aksi.o.balas:q.teks;
+  Kamera.klasik({bg,judul:'Hari '+K.hari(i)+' • '+K.warga[w][0],teks:text,face:mood+'-'+w,benda,o:reply?aksi.o:null});
   controls();
   A.suasana(bg,i,s.f);
   page.className='scene '+mode+' '+bg+' '+mood+' tokoh-'+w+(i===0?' pertama':'')+(dampak?' dampak':'');
@@ -154,7 +163,7 @@ function scene(){
    <div class="art ${camera}" aria-hidden="true">
      <div class="street" style="background-image:url('assets/${dampak?q.latar:bg}.webp')"></div>
      ${dampak?'<div class="saksi">'+item(bg)+'</div>':''}
-     <div class="light"></div>
+     <div class="light"></div>${hiasan()}
      <div class="weather">${hujan?dots(bg==='banjir'?17:27,'drop'):dots(13,bg==='pesta'?'flag':'speck')}</div>
      <div class="actor ${w}"><div class="motion">${Panel.gambar(mood,w)}</div>
        ${reply?'<div class="exclaim">'+caption+'</div>':'<div class="accents"><i></i><i></i><i></i></div>'}
@@ -171,6 +180,7 @@ function scene(){
      </div>
      ${reply?result():choices(q)}
    </section>`;
+  Kamera.dialog(page,reply?mood==='senang':s[w]>=2,reply);
   resizer?.disconnect();resizer?.observe(page.querySelector('.script'));fit();
   if(!reply){
     const pre=['senang','kesal'].map(m=>'assets/'+m+'-'+w+'.webp');
@@ -202,6 +212,9 @@ function decide(n){
   setTimeout(()=>{
     kunci=false;scene();
     const nilai=Object.values(aksi.o.janji||{});
+    if(nilai.length)Gerbang.momen(nilai.includes('ingkar')?'Janji terlewat!':nilai.includes('lunas')?'Janji lunas!':'Janji dicatat',nilai.includes('ingkar')?'oops':nilai.includes('lunas')?'trick':'near');
+    else if(!s.r)Gerbang.momen('Warga minta ganti RT!','oops');
+    else if(s.i===2||s.i===9)Gerbang.momen(aksi.q.judul,s.r<3?'near':'trick');
     const bunyi=nilai.includes('ingkar')?'ingkar':nilai.includes('lunas')?'lunas':nilai.includes('catat')?'catat':aksi.o.muka;
     fxTimer=setTimeout(()=>A.fx(bunyi),matchMedia('(prefers-reduced-motion: reduce)').matches?175:255);
   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:145);
@@ -231,6 +244,9 @@ function strip(state){
 function finish(){
   mode='end';const end=K.epilog(s);koleksi.add(end.id);tulis('akhir',[...koleksi]);tulis('minggu',K.simpanan(s));simpan();controls();
   A.stopFx();A.suasana('',-1,{});A.fx(end.menang?'menang':'kesal');
+  const nilai=s.i*15+s.r*40+s.k*5+K.tim(s).length*35+Object.values(s.j).filter(j=>j.status==='lunas').length*30+(end.menang?210:0);
+  Gerbang.hasil(end.menang,nilai,end.judul,end.isi);
+  Kamera.klasik({bg:end.menang?'akhir':end.id==='air'?'banjir':'hero',judul:end.judul,teks:end.isi});
   page.className='end '+(end.menang?'win':'lose');
   page.innerHTML=`<div class="finalart" style="background-image:url(assets/${end.menang?'akhir':end.id==='air'?'banjir':'hero'}.webp)"></div>
    <div class="weather">${end.menang?dots(35,'flag'):''}</div>
@@ -351,14 +367,19 @@ function show(view){
 function jeda(){
   const pause=modal.open||document.hidden;
   document.body.classList.toggle('paused',pause);
-  A.jeda(pause);
+  A.jeda(pause);Kamera.pause(pause);
 }
-modal.addEventListener('close',()=>{batasBuku?.disconnect();modal.classList.remove('sisa');jeda()});
+modal.addEventListener('close',()=>{
+  if(modal.open)return;
+  foto.tutup();batasBuku?.disconnect();modal.classList.remove('sisa');
+  modal.replaceChildren();jeda();
+});
 document.addEventListener('visibilitychange',jeda);
 function act(a){
   if(kunci||document.hidden)return;
-  if(a==='audio'){A.toggle();controls();return}
+  if(a==='audio'){A.toggle();Gerbang.bisu(A.muted);controls();return}
   A.boot();
+  if(foto.active||a==='wkplay'){foto.act(a);return}
   if(a.startsWith('pick')){decide(+a.slice(-1));return}
   if(modal.open&&['cover','start','close'].includes(a)){modal.close();jeda()}
   switch(a){
@@ -384,7 +405,7 @@ document.addEventListener('click',e=>{
     const a=b.dataset.do;
     // Dua ketukan berdekatan pada daerah yang sama sering melintasi pergantian
     // panel. Tolak hanya jika tombol berganti, bukan masukan papan ketik.
-    if(e.detail>0 && /^(pick\d|start|next|continue|close|cover)$/.test(a)){
+    if(e.detail>0 && /^(pick\d|start|next|continue|close|cover|wkplay|wkpilih\d|wklanjut|wkulang|wkpulang|wkbaru)$/.test(a)){
       bekas(e);
     }
     act(a);
@@ -400,6 +421,7 @@ document.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(k==='m'){act('audio');return}
   if(k==='p'&&modal.open){act('close');return}
+  if(foto.active){foto.key(e,k,act);return}
   const pembuka=page.querySelector('.bab');
   if(pembuka){
     pembuka.tutup();
@@ -426,6 +448,9 @@ document.addEventListener('keydown',e=>{
     list[idx<0?0:(idx+list.length+(['arrowup','arrowleft'].includes(k)?-1:1))%list.length].focus();
   }
 });
-cover();
-warm('assets/ask-e.webp');warm('assets/pos.webp');
+if(Gerbang.langsung)foto.pembuka();
+else{cover();warm('assets/ask-e.webp');warm('assets/pos.webp')}
+Gerbang.siap();
+if(document.readyState==='complete')A.siapkan();
+else window.addEventListener('load',A.siapkan,{once:true});
 })();

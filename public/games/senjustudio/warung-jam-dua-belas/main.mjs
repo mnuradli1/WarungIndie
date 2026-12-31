@@ -1,12 +1,14 @@
 import {warga,clues,total,shift,jam,decide,next,poses,phaseOf,panelIndex,period,area,explanation,evidence} from './aturan.mjs'
 import {scene} from './adegan.mjs'
 import {Suara} from './suara.mjs'
+import {stations,rounds,endings,memoryShift,settleMemory,nextMemory,memoryProof,stampText} from './ingatan.mjs'
+import {portal} from './portal.mjs'
 
 const $=id=>document.getElementById(id), child=id=>$(id).querySelector('span')
 const show=(id,b)=>{$(id).hidden=!b}
 const audio=new Suara(),display=scene($('world'))
 const prefs=matchMedia('(prefers-reduced-motion: reduce)')
-const playing=()=>['night','day','lesson'].includes(s.screen)
+const playing=()=>['night','day','lesson','choice'].includes(s.screen)
 const read=key=>{try{return localStorage.getItem(key)}catch{return null}}
 let motionSetting=read('wd12-motion')
 const s={screen:'intro',visit:null,night:1,clock:0,t:0,phase:0,arrival:0,focus:0,settle:0,held:false,
@@ -14,7 +16,23 @@ const s={screen:'intro',visit:null,night:1,clock:0,t:0,phase:0,arrival:0,focus:0
   errors:0,tension:0,lesson:-1,end:null}
 let run,day=0,block=false,manualMode='',ready=false,pending=null
 let transition=null,highlight=0,previousTime=0,dirty=true
-const direct=new URLSearchParams(location.search).get('malam')==='2'
+const bridge=portal(audio,display,s,()=>run)
+const launch=bridge.launch,direct=launch.classic===2
+const challengeSeed=launch.seed||(launch.mode==='day'?new Date().toISOString().slice(0,10).replaceAll('-',''):launch.mode==='friend'?'SAHABAT11':'CERITA11')
+const baseWorldLabel=$('world').getAttribute('aria-label')
+s.look=launch.look
+$('game').dataset.look=launch.look
+if(launch.challenge){
+  const names={day:'Tantangan harian',friend:'Tantangan teman',story:'Cerita gang'}
+  $('game').classList.add('challenge')
+  $('tagline').textContent=names[launch.mode]+'  ·  '+challengeSeed
+  $('memory').className='brush gold'
+  $('play').className='link'
+  $('play').firstChild.textContent='Malam Pertama '
+  $('extra').prepend($('play'))
+  document.querySelector('.opening').prepend($('memory'))
+}else if(launch.badCode)$('tagline').textContent='Kode tidak sah. Pilih malam bebas.'
+
 if(direct){
   $('play').firstChild.textContent='Malam Kedua '
   $('second').lastChild.textContent='Malam Pertama'
@@ -38,7 +56,7 @@ function trigger(id,fn){
     fn()
   })
 }
-function toggle(){audio.toggle();muteLabel();if(!audio.muted)audio.tick()}
+function toggle(){audio.toggle();muteLabel();bridge.mute();if(!audio.muted)audio.tick()}
 trigger('audio',toggle)
 trigger('motion',()=>{
   s.limited=!s.limited;motionSetting=s.limited?'1':'0'
@@ -49,13 +67,19 @@ function screen(type,number=1){
   Object.assign(s,{screen:type,night:number,t:0,phase:0,arrival:0,focus:0,settle:0,held:false,result:null,elapsed:0,
     review:false,serving:false,lesson:-1,end:type==='end'?run.result.end:null})
   Object.assign($('game').dataset,{screen:type,night:number,end:s.end||'',review:false,paused:false,focus:0})
+  $('game').classList.toggle('ingatan',number===3)
   show('intro',type==='intro');show('brand',!playing());show('ending',type==='end')
   for(const id of ['table','info','notes'])show(id,playing())
   show('lives',type==='night')
   show('dayActions',type==='day');show('choices',type==='night');show('answer',false)
-  show('lessonActions',type==='lesson')
-  s.errors=type==='night'?3-run.lives:0
-  s.tension=type==='night'?Math.min(1,(run.index+s.errors)/8):0
+  show('lessonActions',type==='lesson');show('fork',type==='choice')
+  show('signHint',false);show('bill',false)
+  $('world').setAttribute('aria-label',number===3?'Pelita di kiri, cangkir di tengah dan kaca kecil di kanan. Ketuk meja atau tekan 4.':baseWorldLabel)
+  s.receipts=number===3?run.receipts:null
+  s.ending=number===3?run.ending:null
+  $('game').dataset.route=number===3?run.route||'awal':''
+  s.errors=type==='night'||type==='choice'?3-run.lives:0
+  s.tension=type==='night'?Math.min(1,(run.index+s.errors)/(number===3?rounds:total)):0
   audio.mix(s.end||type,s.tension,false,0)
   display.resize();dirty=true;highlight=0
 }
@@ -73,14 +97,14 @@ function controlLabels(){
   show('step',s.held);show('frameNumber',s.held)
   $('frameNumber').textContent='Pose '+(panelIndex(s.phase)+1)+' / '+poses.length
   $('game').dataset.paused=s.held
-  const target=s.focus?'Kembali':s.night===2?'Amati meja':'Amati wajah'
+  const target=s.focus?'Kembali':s.night>=2?'Amati meja':'Amati wajah'
   child('inspect').textContent=target
   $('inspect').setAttribute('aria-label',target)
   $('inspect').title=target
   $('inspect').querySelector('use').setAttribute('href',s.focus?'#ico-close':'#ico-zoom')
   $('world').style.cursor=s.focus?'zoom-out':'zoom-in'
   $('game').dataset.focus=s.focus
-  const canInspect=playing()&&!s.serving&&(!s.result||s.review)
+  const canInspect=playing()&&s.screen!=='choice'&&!s.serving&&(!s.result||s.review)
   show('inspect',canInspect);show('frameControls',canInspect)
   dirty=true
 }
@@ -90,10 +114,10 @@ function focus(zone){
   audio.mix(undefined,undefined,undefined,zone)
 }
 function inspecting(){
-  return playing()&&!block&&!$('manual').open&&(!s.result||s.review)&&!s.serving
+  return playing()&&s.screen!=='choice'&&!block&&!$('manual').open&&(!s.result||s.review)&&!s.serving
 }
 function zoom(zone){
-  if(!inspecting()||zone===4&&s.night!==2)return
+  if(!inspecting()||zone===4&&s.night<2)return
   focus(s.focus===zone?0:zone);audio.tick()
 }
 function hold(){
@@ -111,11 +135,11 @@ function step(dir=1){
   controlLabels();audio.tick()
 }
 trigger('hold',hold);trigger('step',()=>step())
-trigger('inspect',()=>zoom(s.focus||(s.night===2?4:2)))
+trigger('inspect',()=>zoom(s.focus||(s.night>=2?4:2)))
 $('world').addEventListener('click',event=>{
   const b=$('world').getBoundingClientRect()
   const x=(event.clientX-b.left)/b.width,y=(event.clientY-b.top)/b.height
-  const zone=s.night===2&&y>.69?4:x<.3?1:x>.7?3:2
+  const zone=(s.night===3&&y>.57||s.night===2&&y>.69)?4:x<.3?1:x>.7?3:2
   zoom(s.focus||zone)
 })
 function bulbs(last=false){
@@ -186,18 +210,80 @@ function lessonProgress(){
 function arrival(){
   screen('night',run.night);bulbs()
   s.visit=run.list[run.index]
+  if(s.night===3){
+    const v=s.visit
+    $('time').textContent=String(run.index).padStart(2,'0')+'.00'
+    $('count').textContent=(v.returning?'Kembali':'Tamu')+' '+(run.index+1)+' / '+rounds
+    caption(warga[v.id].name,v.text)
+    hint(v.station,(v.returning?'Cek bon. ':'')+stations[v.station].rule)
+    if(v.returning)bill('Cek bon')
+    $('serve').disabled=$('flip').disabled=true
+    controlLabels();audio.arrival(run.index)
+    return
+  }
   $('time').textContent=jam(run.index)
   $('count').textContent=(s.night===2?'II · ':'')+'Tamu '+(run.index+1)+' / '+total
   caption(warga[s.visit.id].name,'“'+s.visit.text+'”')
   $('serve').disabled=$('flip').disabled=true
   controlLabels();audio.arrival(run.index)
 }
-function night(n=1,seed){
-  audio.clear();run=shift(n,seed)
+function night(n=1,seed,restarting=true){
+  audio.clear();audio.memory=null
+  if(restarting)bridge.start()
+  run=shift(n,seed)
   change('00.00  ·  '+(n===2?'Malam Kedua':'Malam Pertama'),arrival)
 }
+function hint(station,text){
+  show('signHint',true);child('signHint').textContent=text
+  $('signHint').querySelector('use').setAttribute('href','#ico-'+({api:'fire',petir:'storm',hujan:'drop',bon:'slip'}[station]))
+}
+function bill(text){
+  child('bill').textContent=text
+  $('bill').setAttribute('aria-label',text+' · Buka bon dan jeda')
+  show('bill',true)
+}
+function startMemory(seed=launch.challenge?challengeSeed:undefined){
+  audio.clear();run=memoryShift(seed,launch.mode);audio.memory=run
+  display.endingPhoto('akhir-hutang')
+  bridge.start(run.mode,launch.challenge?launch.seed:'')
+  change('00.00  ·  Malam Ingatan',arrival)
+}
+function fork(){
+  audio.clear()
+  screen('choice',3)
+  s.visit={...run.list[2],kind:'normal',station:'api',wait:0,speed:1}
+  $('time').textContent='02.30';$('count').textContent='Titip bon'
+  caption('Tiga bon, dua jalan','Lampu memanggil yang disuguhi dulu. Kaca memanggil yang ditolak dulu.')
+  controlLabels();audio.turnPaper()
+}
+function takeRoute(route){
+  if(s.screen!=='choice'||!nextMemory(run,route))return
+  audio.clear();audio.stamp()
+  display.endingPhoto('akhir-'+route)
+  bridge.moment(route==='pelita'?'Bon di bawah lampu':'Bon di balik kaca','trick')
+  change(route==='pelita'?'Jalur Pelita':'Jalur Kaca',arrival)
+}
+function entries(){
+  const receipts=run?.receipts||[]
+  $('entries').replaceChildren()
+  for(const slip of receipts){
+    const item=document.createElement('li'),who=document.createElement('span'),verb=document.createElement('b')
+    who.textContent='0'+slip.index+'.00   '+warga[slip.id].name
+    verb.textContent=stampText(slip.action)
+    item.classList.toggle('thisGuest',slip.id===s.visit?.id)
+    item.append(who,verb);$('entries').append(item)
+  }
+  $('ledgerFoot').textContent=!receipts.length?'Bon pertama terisi sesudah kau memutuskan.':
+    s.visit?.returning?warga[s.visit.id].name+' bilang '+s.visit.text+' Kalau beda, balik cangkir.':'Setiap bon disimpan sampai fajar.'
+}
 function page(habits){
-  show('rulesPage',!habits);show('habitPage',habits)
+  const memory=s.night===3||s.screen==='intro'&&launch.challenge
+  show('rulesPage',!memory&&!habits);show('habitPage',!memory&&habits)
+  show('memoryRules',memory&&!habits);show('ledger',memory&&habits)
+  if(memory&&habits)entries()
+  $('habitTab').textContent=memory?'Bon tamu':'Kebiasaan warga'
+  $('habitTab').setAttribute('aria-controls',memory?'ledger':'habitPage')
+  $('rulesTab').setAttribute('aria-controls',memory?'memoryRules':'rulesPage')
   $('rulesTab').setAttribute('aria-pressed',String(!habits))
   $('habitTab').setAttribute('aria-pressed',String(habits))
   for(const el of document.querySelectorAll('.portraits figure')){
@@ -205,16 +291,18 @@ function page(habits){
   }
   $('manual').scrollTop=0
 }
-function guide(mode){
+function guide(mode,ledger=false){
+  if($('manual').open)return
   manualMode=mode
   $('resume').textContent=mode==='start'?'Mulai malam':mode==='pause'?'Lanjutkan':'Mengerti'
   show('back',mode==='pause')
   $('back').textContent='Ke menu'
   show('deskRule',s.night===2||mode==='help')
-  page(mode==='pause'&&s.screen==='night')
+  page(s.night===3?ledger:mode==='pause'&&s.screen==='night')
   $('manual').showModal()
   $('resume').focus({preventScroll:true});$('manual').scrollTop=0
-  audio.tick();audio.mix(undefined,undefined,true)
+  if(s.night===3)audio.turnPaper();else audio.tick()
+  audio.mix(undefined,undefined,true)
 }
 function closeGuide(){
   $('manual').close()
@@ -222,17 +310,19 @@ function closeGuide(){
   audio.mix(undefined,undefined,false)
 }
 function home(){
-  audio.clear();screen('intro');$('world').style.cursor='auto'
+  audio.clear();audio.memory=null;screen('intro');$('world').style.cursor='auto'
   s.visit=null;run=null
 }
 function open(n){
   if(!ready){pending=n;return}
-  audio.clear();audio.tick()
+  if(n===3){startMemory();return}
+  display.endingPhoto('fajar');display.endingPhoto('padam')
+  audio.clear();audio.memory=null;audio.tick();bridge.start()
   if(n===2)change('Senja  ·  Malam Kedua',()=>lesson(0))
   else change('Siang  ·  Kampung Apes',()=>dayGuest(0))
 }
 display.ready.then(()=>{
-  ready=true;display.examples()
+  ready=true;display.examples();bridge.ready()
   if(pending!==null){if(!$('manual').open)open(pending);pending=null}
 }).catch(err=>{
   console.error(err)
@@ -241,6 +331,10 @@ display.ready.then(()=>{
 })
 trigger('play',()=>open(direct?2:1))
 trigger('second',()=>open(direct?1:2))
+trigger('memory',()=>open(3))
+trigger('lampPath',()=>takeRoute('pelita'))
+trigger('glassPath',()=>takeRoute('bayang'))
+trigger('bill',()=>guide('pause',true))
 trigger('meet',practice)
 trigger('skip',()=>guide('start'))
 trigger('learn',()=>s.lesson===0?lesson(1):guide('start'))
@@ -254,14 +348,15 @@ $('manual').addEventListener('cancel',e=>{e.preventDefault();closeGuide()})
 $('manual').addEventListener('click',e=>{if(e.target===$('manual'))closeGuide()})
 trigger('resume',()=>{
   closeGuide()
-  if(manualMode==='start')night(s.night)
+  if(manualMode==='start')night(s.night,undefined,false)
 })
 trigger('back',()=>{
   if($('back').textContent==='Ke menu'){$('back').textContent='Keluar?';return}
   closeGuide();home()
 })
 function choose(action){
-  if(s.screen!=='night'||s.arrival<.59||!decide(run,action))return
+  if(s.screen!=='night'||s.arrival<.59||!(s.night===3?settleMemory:decide)(run,action))return
+  show('bill',false)
   s.result=run.result;s.elapsed=0;s.held=false;focus(0)
   $('serve').disabled=$('flip').disabled=true
   audio.choose(action==='flip',s.result.ok)
@@ -273,19 +368,40 @@ function answer(){
   s.review=true;$('game').dataset.review=true
   show('choices',false);show('answer',true)
   bulbs(!ok)
-  caption((ok?'Tepat!  ':'Keliru!  ')+clues[kind][0],explanation(s.visit),!ok)
+  if(run.night!==3)caption((ok?'Tepat!  ':'Keliru!  ')+clues[kind][0],explanation(s.visit),!ok)
   $('count').textContent='Bukti · '+(run.index+1)+' / '+total
   child('continue').textContent=end?'Lihat akhir':'Tamu berikutnya'
   s.errors=3-run.lives
-  s.tension=Math.min(1,(run.index+s.errors)/8)
-  const first=Math.max(0,evidence[kind]-1.1)
+  s.tension=Math.min(1,(run.index+s.errors)/(run.night===3?rounds:total))
+  const proof=run.night===3?memoryProof(s.visit):null
+  if(proof){
+    caption((ok?'Tepat!  ':'Keliru!  ')+proof.title,proof.detail,!ok)
+    $('count').textContent='Bukti · '+(run.index+1)+' / '+rounds
+    show('signHint',false)
+    const noted=s.visit.returning?s.visit.previous:s.result.action
+    bill(kind==='ucapan'?'Lihat semua bon':stampText(noted))
+    if(kind==='ucapan')audio.rustle(.11,.27,.61,true)
+    if(!s.visit.returning)audio.stamp()
+    child('continue').textContent=end?'Lihat akhir':run.index===2?'Titip bon':'Tamu berikutnya'
+  }
+  if(!ok)bridge.moment(run.lives===1?'Tinggal satu lampu':'Lampu padam','oops')
+  else if(kind!=='normal')bridge.moment(proof?.title||clues[kind][0],'trick')
+  else if(run.lives===1)bridge.moment('Nyaris gelap','near')
+  const first=Math.max(0,(proof?.peak??evidence[kind])-1.1)
   s.t=s.visit.wait+first/s.visit.speed;s.phase=first
   audio.mix('night',s.tension,false)
-  focus(area[kind])
+  focus(proof?.focus??area[kind])
 }
 function finish(){
   screen('end',run.night)
   const won=s.end==='won',perfect=run.correct===total
+  const key=run.ending?'akhir-'+run.ending:won?'fajar':'padam'
+  if(!display.images[key]){
+    const current=run
+    display.endingPhoto(key).then(ok=>{
+      if(ok&&s.screen==='end'&&current===run){s.arrival=0;dirty=true}
+    })
+  }
   audio.finish(won)
   $('until').textContent=(won?jam(total):jam(run.index))+'   /   MALAM '+(s.night===2?'KEDUA':'PERTAMA')
   $('endingTitle').textContent=won?'Fajar tiba':'Lampu padam'
@@ -295,17 +411,25 @@ function finish(){
     perfect?'Emak tersenyum. “Tak satu pun lolos.” Di belakangnya, sehelai rumbai merah bergerak sendiri.':
     'Hujan reda. Emak membawakan pisang goreng. Besok malam, perhatikan juga meja.') :
     'Di balik kaca, seseorang memakai celemekmu. Sekarang giliranmu yang mengetuk.'
+  if(run.night===3){
+    $('until').textContent='MALAM INGATAN  /  '+(run.ending==='bayang'?'KACA':run.ending==='pelita'?'PELITA':'TAGIHAN')
+    $('endingTitle').textContent=endings[run.ending].title
+    $('story').textContent=endings[run.ending].text
+  }
   $('score').textContent=run.correct+' dari '+(run.index+1)+' putusan tepat'
+  show('again',run.night!==3||!launch.challenge)
+  bridge.result(run)
   show('onward',won&&s.night===1)
   $('repeat').className=won&&s.night===1?'link':'brush gold'
 }
 trigger('continue',()=>{
   if(!s.review)return
-  if(run.result.end)change(run.result.end==='won'?'05.20':'Tok… tok…',finish)
-  else if(next(run)){audio.clear();arrival()}
+  if(run.result.end)change(run.result.end==='won'?(run.night===3?'05.55':'05.20'):'Tok… tok…',finish)
+  else if(run.night===3&&run.index===2)fork()
+  else if((run.night===3?nextMemory:next)(run)){audio.clear();arrival()}
 })
-trigger('again',()=>night(run.night))
-trigger('repeat',()=>night(run.night,run.seed))
+trigger('again',()=>run.night===3?startMemory():night(run.night))
+trigger('repeat',()=>run.night===3?startMemory(run.seed):night(run.night,run.seed))
 trigger('onward',()=>open(2))
 trigger('home',home)
 document.addEventListener('keydown',e=>{
@@ -321,6 +445,12 @@ document.addEventListener('keydown',e=>{
   if(key==='r')return hold()
   if(key==='n')return step(e.shiftKey?-1:1)
   if(key==='b'&&playing())return guide('pause')
+  if(key==='f'&&playing()&&s.night===3)return guide('pause',true)
+  if(s.screen==='choice'&&['a','d','arrowleft','arrowright'].includes(key)){
+    e.preventDefault()
+    $(key==='a'||key==='arrowleft'?'lampPath':'glassPath').click()
+    return
+  }
   if(['1','2','3','4'].includes(key)){zoom(+key);return}
   if(s.screen==='day'&&key==='a'){$('meet').click();return}
   if(s.screen==='night'&&!s.result&&['a','d','arrowleft','arrowright'].includes(key)){
@@ -330,7 +460,7 @@ document.addEventListener('keydown',e=>{
   }
   if(key==='enter'||key===' '){
     if(document.activeElement?.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return
-    const id={intro:'play',day:'meet',lesson:'learn',end:'repeat',night:s.review?'continue':null}[s.screen]
+    const id={intro:launch.challenge?'memory':'play',day:'meet',lesson:'learn',end:'repeat',night:s.review?'continue':null}[s.screen]
     if(id&&!$(id).hidden){e.preventDefault();$(id).click()}
   }
 })
@@ -362,7 +492,14 @@ function tick(dt){
     s.t+=s.review?dt*.83/s.visit.speed:dt
     const raw=phaseOf(s.visit,s.t)
     s.phase=s.limited?poses[panelIndex(raw)]:raw
-    if(s.review&&last<evidence[s.visit.kind]&&raw>=evidence[s.visit.kind]&&!s.limited)highlight=.73
+    if(s.review&&!s.limited){
+      const peak=s.night===3?memoryProof(s.visit).peak:evidence[s.visit.kind]
+      if(last<peak&&raw>=peak)highlight=.73
+    }
+    if(s.night===3&&s.screen==='night'&&!s.review){
+      const cue=s.visit.station==='petir'?.84:1.58
+      if(last<cue&&s.phase>=cue)audio.weather(s.visit.station)
+    }
     if(s.limited&&last!==s.phase)dirty=true
     if(s.night===2&&s.lesson!==0&&!s.review&&last<2.78&&s.phase>=2.78&&s.phase<period)audio.spoon()
     lessonProgress()

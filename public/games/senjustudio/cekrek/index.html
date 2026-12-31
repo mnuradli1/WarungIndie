@@ -33,7 +33,10 @@
   <symbol id="next" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
   <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M10 1h4m-2 4v-4M12 13l3-4"/></symbol>
   <symbol id="tap" viewBox="0 0 24 24"><path d="M6 13V5a2 2 0 1 1 4 0v6q2-3 4-1 3-1 4 1 4-1 3 5l-2 6h-9L3 15q-1-4 3-2l2 2"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/></symbol>
   <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+  <symbol id="seek" viewBox="0 0 48 48"><path d="M3 16V5H14M34 5H45V16M45 32V43H34M14 43H3V32" stroke-width="4"/><circle cx="22" cy="21" r="10" stroke-width="4"/><path d="M29 29L38 37" stroke-width="6"/></symbol>
+  <symbol id="speech" viewBox="0 0 48 48"><path d="M23 5Q45 5 45 21Q45 36 27 36L14 44L16 35Q3 32 3 22Q3 5 23 5Z" stroke-width="4"/><path d="M14 21H15M24 21H25M34 21H35" stroke-width="5"/></symbol>
 </svg>
 <main id="app" data-screen="loading">
   <canvas id="photo" aria-label="Pak RT di kiri, Bu Tini di kanan, dan Bimo di tengah"></canvas>
@@ -47,16 +50,18 @@
       <div class="otherModes">
         <button id="blitz" class="challenge">Mode kilat</button>
         <button id="bonus" class="bonus" aria-label="Komik Oyen, bonus Sebelum dan sesudah"><svg aria-hidden="true"><use href="#oyen"/></svg>Komik Oyen</button>
-      </div><div id="subtitle">5 pesanan · 12 detik per foto</div>
+      </div>
+      <button id="hunt" data-gg-start><svg aria-hidden="true"><use href="#seek"/></svg><span>Buru Foto</span><small id="tourBadge">4 panel</small></button>
+      <div id="subtitle">5 pesanan · 12 detik per foto</div>
     </div>
     <button class="bubble corner-left" id="help" aria-label="Cara main">?</button>
   </section>
   <section id="viewfinder" hidden aria-label="Bidik foto">
     <div class="corners"></div>
-    <div id="faces"></div><div id="lock" hidden></div><div id="negative" hidden><img alt="Jepretan pertama"></div><button id="stunt" hidden></button><div id="progress" aria-hidden="true"></div>
+    <div id="faces"></div><div id="scouts" hidden></div><div id="bracket" hidden><i></i><i></i><i></i><i></i></div><div id="lock" hidden></div><div id="negative" hidden><img alt="Jepretan pertama"></div><button id="stunt" hidden></button><div id="progress" aria-hidden="true"></div>
     <div class="meter"><div class="count"><svg><use href="#camera"/></svg><span id="num"></span></div>
        <div id="clockBox"><svg><use href="#clock"/></svg><span id="left"></span></div></div>
-    <div id="order"><small id="contract"></small><h2 id="task"></h2><div id="timebar"></div></div>
+    <div id="order"><canvas width="152" height="152" id="wanted" hidden></canvas><small id="contract"></small><h2 id="task"></h2><div id="timebar"></div></div>
     <div id="controls">
       <p id="hint" aria-live="polite"></p>
       <button id="snap" aria-label="Jepret foto"><span><svg><use href="#camera"/></svg></span></button>
@@ -70,13 +75,14 @@
       <small>Asisten fotografer</small>
       <h2 id="how">Cara main</h2>
       <ol>
-        <li>Biasa <b>12 detik</b> per foto. Kilat <b>7 detik</b>, satu kesempatan.</li>
-        <li><b>Ketuk wajah</b> agar tamu menoleh. Untuk candid, tunggu aksinya.</li>
-        <li>Saat muncul <b>Pas!</b>, tekan rana. Kamera menjepret sendiri saat waktu habis.</li>
-        <li><b>Komik Oyen</b> butuh dua foto. Ketuk sate untuk memancing Oyen.</li>
+        <li>Biasa <b>12 detik</b> per foto. Kilat <b>7 detik</b>, satu jepretan.</li>
+        <li><b>Ketuk wajah</b> agar tamu menoleh. Candid? Tunggu aksinya.</li>
+        <li>Jepret saat <b>Pas!</b> Waktu habis? Kamera menjepret otomatis.</li>
+        <li><b>Komik Oyen</b> · Ketuk sate untuk memancing Oyen. Jepret dua kali.</li>
+        <li><b>Buru Foto</b> · Ketuk wajah sesuai kartu. Tunggu aksinya, lalu jepret!</li>
       </ol>
-      <p class="tip">Koleksi opsional · Potret kupu-kupu saat hinggap. Poin tetap dari kecepatanmu.</p>
-      <p class="kbd">1–3 panggil keluarga · 4 pelayan · X aksi khusus · Spasi jepret · Esc jeda · M suara</p>
+      <p class="tip">Bonus koleksi · Foto kupu-kupu saat hinggap.</p>
+      <p class="kbd">1–4 tamu · 1–9 Buru Foto · X aksi · Spasi jepret · Esc jeda · M suara</p>
       <button class="gentle" aria-pressed="false"><svg><use href="#check"/></svg>Kilat lembut</button>
       <button class="primary" id="understood">Mengerti</button>
     </section>
@@ -101,6 +107,20 @@
           <button class="back" aria-label="Beranda"><svg><use href="#home"/></svg></button>
         </div>
         <button class="plain returnAlbum">Kembali ke album</button>
+      </article>
+    </section>
+    <section id="zine" role="dialog" aria-modal="true" aria-labelledby="zHeading" hidden>
+      <button id="zLook" aria-label="Perbesar komik"><img id="zImg" alt="Hasil Buru Foto"><svg aria-hidden="true"><use href="#zoom"/></svg></button>
+      <article class="paper">
+        <small id="zCount"></small><h2 id="zHeading"></h2>
+        <p id="zInfo"></p>
+        <button id="zTalk" aria-pressed="true"><svg aria-hidden="true"><use href="#speech"/></svg>Balon dialog <b>Aktif</b></button>
+        <button id="zNext" class="primary"></button>
+        <div class="minor">
+          <button id="zRetry"><svg aria-hidden="true"><use href="#again"/></svg>Ulang</button>
+          <button id="zSave"><svg aria-hidden="true"><use href="#save"/></svg>Simpan PNG</button>
+          <button class="back" aria-label="Beranda"><svg aria-hidden="true"><use href="#home"/></svg></button>
+        </div>
       </article>
     </section>
     <section id="album" class="paper" role="dialog" aria-modal="true" aria-labelledby="finish" hidden>
@@ -132,7 +152,8 @@
     </section>
   </div>
   <dialog id="viewer" aria-label="Lihat foto">
-    <img id="fullPhoto" alt="Foto hajatan" draggable="false">
+    <div id="scanFrame"><img id="fullPhoto" alt="Foto hajatan" draggable="false"></div>
+    <button class="bubble corner-left" id="zoomView" aria-label="Perbesar foto" aria-pressed="false"><svg><use href="#zoom"/></svg></button>
     <button class="bubble corner-right" aria-label="Tutup foto" id="exitView"><svg><use href="#cross"/></svg></button>
     <p id="manual">Jika unduhan diblokir, tekan lama atau klik kanan gambar.</p>
     <nav aria-label="Album">

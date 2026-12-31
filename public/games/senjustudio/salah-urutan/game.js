@@ -21,7 +21,7 @@
   const count=episodes.length,maxEnd=count*5
   const requested=new URLSearchParams(location.search).get("cerita")
   let current=requested&&episodes[Number(requested)-1]?Number(requested)-1:save.i
-  if(save.muted)Sound.toggle(true)
+  if(save.muted)Portal.mute(true,false)
   function persist(){
     save.i=current
     try{localStorage.setItem(saveKey,JSON.stringify(save))}catch{}
@@ -392,6 +392,7 @@
     if(!shown&&t>=item.reveal){
       shown=true
       panelCaption(item)
+      if(step===film.steps.length-1)Portal.moment(item.word,film.win?"trick":"oops")
     }
     if(t>.91&&!card(step).classList.contains("filmed"))panelPicture(step)
     if(!motion.matches||progress<=90||Math.abs(t-item.reveal)<.062)render()
@@ -408,6 +409,8 @@
   }
   function play(){
     settle()
+    Portal.begin("classic",!!replay)
+    Sound.pause(false)
     Sound.clear()
     Sound.scene(true)
     restorePanels()
@@ -432,11 +435,12 @@
     show(replay?"Dari album":film.win?"Cerita tuntas":"Akhir kocak",film.title,film.line)
     $("stage").setAttribute("aria-label",film.title+" "+film.line)
     render()
+    Portal.result(film.win,(film.win?500:50)+film.steps.length*(film.win?75:10),film.title,film.line)
     if(!skipped)foley(film.win?"won":"lost")
   }
   function togglePause(){
     paused=!paused
-    if(paused)Sound.clear()
+    Sound.pause(paused)
     setButtons()
     update()
     resume()
@@ -606,10 +610,11 @@
     $("audio").title=label
     $("audio").setAttribute("aria-label",label)
   }
-  document.addEventListener("pointerdown",e=>{if(!e.target.closest("#audio"))Sound.unlock()},{capture:true})
+  document.addEventListener("pointerdown",e=>{if(!Mail.active()&&!e.target.closest("#audio"))Sound.unlock()},{capture:true})
   // Some touch browsers suppress the first synthetic click following a swipe.
   let finger=null,handled=null
   document.addEventListener("pointerdown",e=>{
+    if(Mail.active())return
     const b=e.target.closest("button:not(.card)")
     if(e.pointerType==="touch"&&b&&e.isPrimary)finger={b,id:e.pointerId,x:e.clientX,y:e.clientY}
   })
@@ -631,7 +636,7 @@
   },true)
   document.addEventListener("click",e=>{
     const b=e.target.closest("button")
-    if(!b||b.disabled||b.classList.contains("card"))return
+    if(Mail.active()||!b||b.disabled||b.classList.contains("card")||b.closest("#mail,#mailDialog"))return
     if(b.id!=="audio")Sound.unlock()
     if(b.dataset.moment!==undefined){showMoment(+b.dataset.moment);foley("pick");return}
     if(b.dataset.side!==undefined){stopReview();review.side=+b.dataset.side;drawReview();foley("pick");return}
@@ -647,7 +652,8 @@
     switch(b.id){
       case "undo":return undo()
       case "reset":return arrange(ep().order)
-      case "audio":save.muted=!save.muted;Sound.toggle(save.muted);soundButton();persist();break
+      case "audio":save.muted=!save.muted;Portal.mute(save.muted);soundButton();persist();break
+      case "post":settle();Mail.open();foley("paper");return
       case "compare":openReview();break
       case "hint":help(0);break
       case "hint1":help(1);break
@@ -672,7 +678,7 @@
     foley("tap")
   })
   document.addEventListener("keydown",e=>{
-    if(e.repeat||e.altKey)return
+    if(Mail.active()||e.repeat||e.altKey)return
     if(modal.open){
       if(review&&["ArrowLeft","ArrowRight"].includes(e.key)){
         e.preventDefault()
@@ -706,8 +712,23 @@
       }
     }
   })
+  function classicView(){
+    return {
+      image:mode==="edit"?$("poster"):$("stage"),
+      title:$("title").textContent,line:$("caption").textContent,success:mode==="won",
+      cards:Array.from(strip.children,b=>b.querySelector(b.classList.contains("filmed")?"canvas":"img")),
+      labels:list().map(id=>names[id]),focus:mode==="run"?step:selected
+    }
+  }
   soundButton()
   load(current)
+  Portal.content(classicView)
+  Mail.init(()=>{
+    save.muted=Portal.muted()
+    soundButton();fitTitle();flow();Portal.content(classicView)
+    $("post").focus({preventScroll:true})
+  })
+  Portal.ready()
 })()
 
 

@@ -1,20 +1,71 @@
 
-let ctx,master,theme,bus,noise,media,soft=false
+let ctx,master,theme,bus,vox,effects,speech,bed,loop,noise,media,soft=false
+let tension=0,adapted=0,hitDuck=0,paused=false
+const mix={music:1,fx:1,voice:1,muted:false}
+const quietNow=()=>muted||mix.muted||document.hidden
+export function portalMix(message){
+ for(const key of ['music','fx','voice']){
+   if(Number.isFinite(message[key]))mix[key]=Math.max(0,Math.min(1,message[key]))
+ }
+ if(typeof message.muted==='boolean')mix.muted=message.muted
+ if(mix.muted)resetSounds()
+ volume()
+}
+// Live filtering and tempo changes on the existing local recording. One
+// transport for the entire page, independent buses for voices and foley.
+function score(){
+ const now=ctx.currentTime
+ const p=soft?0:tension
+ bed.frequency.setTargetAtTime(soft?2800:11900+4100*p,now,.11)
+ if(loop){
+   const rate=loop.playbackRate
+   if(paused){
+     rate.cancelScheduledValues(now)
+     rate.setValueAtTime(0,now+.08)
+   }else{
+     if(rate.value<.5)rate.setValueAtTime(.993,now)
+     rate.setTargetAtTime(soft?.966:.993+.051*p,now,.22)
+   }
+ }
+ const gain=paused?0:(soft?.22:.59+p*.051)*mix.music*(now<hitDuck?.56:1)
+ theme.gain.setTargetAtTime(gain,now,paused||!mix.music?.007:now<hitDuck?.042:.147)
+}
+export function adapt(g){
+ if(!ctx||soft)return
+ if(ctx.currentTime<adapted)return
+ adapted=ctx.currentTime+.112
+ const cargo=g.cargo
+ const p=cargo?Math.min(1,Math.max(0,(204-g.gap)/170))*Number(g.passed<3)
+   :g.door?g.pivot?.95:.37:g.cp?Math.max(.22,g.hop):0
+ const effort=Math.min(1,Math.hypot(g.vx,g.vy)/140+Math.abs(g.w)*.18)
+ const want=Math.max(g.pressure,(100-g.health)/100,p*.68+effort*.32)
+ tension+=(want-tension)*.52
+ score()
+}
 const buffers={},voices=new Set(),cooldown=new Map()
 export let muted=false
 try{muted=localStorage.getItem('kos11-senyap')==='ya'}catch{}
 const asset=n=>globalThis.kosSounds?.[n]||'./assets/'+n+'.mp3'
 function volume(){
  if(media){
-   media.gang.volume=soft?.2:.58
-   if(muted||document.hidden)Object.values(media).forEach(track=>track.pause())
+   media.gang.volume=(soft?.2:.58)*mix.music
+   for(const track of [media.oyen,media.kriuk])track.volume=(track.baseLevel||.38)*mix.fx
+   if(paused||quietNow())Object.values(media).forEach(track=>track.pause())
    else if(media.gang.paused)media.gang.play().catch(()=>{})
  }
  if(!ctx)return
- master.gain.setTargetAtTime(muted||document.hidden?0:.91,ctx.currentTime,.011)
- theme.gain.setTargetAtTime(soft?.22:.59,ctx.currentTime,.12)
+ master.gain.setTargetAtTime(quietNow()?0:.91,ctx.currentTime,.011)
+ effects.gain.setTargetAtTime(mix.fx,ctx.currentTime,.009)
+ speech.gain.setTargetAtTime(mix.voice,ctx.currentTime,.009)
+ score()
 }
-export function quiet(value){soft=value;volume()}
+export function quiet(value,freeze=false){
+ soft=value
+ if(freeze&&!paused)resetSounds()
+ if(!freeze&&paused&&loop)loop.playbackRate.cancelScheduledValues(ctx.currentTime)
+ paused=freeze
+ volume()
+}
 export function mute(){
  muted=!muted
  try{localStorage.setItem('kos11-senyap',muted?'ya':'tidak')}catch{}
@@ -31,14 +82,17 @@ document.addEventListener('visibilitychange',()=>{
 export function resetSounds(){
  if(media){media.oyen.pause();media.kriuk.pause()}
  cooldown.clear()
+ tension=adapted=hitDuck=0
  if(!ctx)return
  const now=ctx.currentTime
  if(bus)bus.gain.setTargetAtTime(0,now,.003)
+ if(vox)vox.gain.setTargetAtTime(0,now,.003)
  for(const v of voices){
    try{v.stop(now+.013)}catch{}
  }
  voices.clear()
- bus=ctx.createGain();bus.connect(master)
+ bus=ctx.createGain();bus.connect(effects)
+ vox=ctx.createGain();vox.connect(speech)
 }
 function htmlFallback(){
  if(!media){
@@ -52,8 +106,11 @@ export function unlock(){
    const Api=window.AudioContext||window.webkitAudioContext
    if(!Api||media)return htmlFallback()
    try{ctx=new Api()}catch{return htmlFallback()}
-   master=ctx.createGain();master.gain.value=muted?0:.91;master.connect(ctx.destination)
-   theme=ctx.createGain();theme.connect(master)
+   master=ctx.createGain();master.gain.value=quietNow()?0:.91;master.connect(ctx.destination)
+   theme=ctx.createGain();theme.gain.value=0;theme.connect(master)
+   effects=ctx.createGain();effects.gain.value=mix.fx;effects.connect(master)
+   speech=ctx.createGain();speech.gain.value=mix.voice;speech.connect(master)
+   bed=ctx.createBiquadFilter();bed.type='lowpass';bed.Q.value=-2;bed.connect(theme)
    resetSounds();volume()
    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
    const data=noise.getChannelData(0)
@@ -64,7 +121,7 @@ export function unlock(){
        buffers[n]=b
        if(n==='gang'){
          const s=ctx.createBufferSource();s.buffer=b;s.loop=true
-         s.connect(theme);s.start()
+         loop=s;s.connect(bed);s.start();score()
        }
      }).catch(()=>{})
    }
@@ -78,10 +135,10 @@ function play(node,when,span=0,offset=0){
  else node.start(when)
  if(span)node.stop(when+span)
 }
-function output(pan){
- if(!ctx.createStereoPanner||Math.abs(pan)<.02)return bus
+function output(pan,route=bus){
+ if(!ctx.createStereoPanner||Math.abs(pan)<.02)return route
  const channel=ctx.createStereoPanner()
- channel.pan.value=pan;channel.connect(bus)
+ channel.pan.value=Math.max(-1,Math.min(1,pan));channel.connect(route)
  return channel
 }
 function sample(out,name,rate,level){
@@ -123,14 +180,15 @@ function puff(out,low=false){
  gain.gain.linearRampToValueAtTime(.33,t+.18);gain.gain.exponentialRampToValueAtTime(.001,t+.32)
  gain.connect(out);play(src,t,.33)
 }
-const spacing={tap:.06,step:.049,cloth:.45,rustle:.26,grunt:.88,wood:1.1,near:.68,meow:1.3,scrape:.22}
+const spacing={hinge:.62,slosh:.43,rattle:.35,brake:.52,spring:.52,latch:.52,water:.52,wheel:.2,fan:1.1,tap:.06,step:.049,cloth:.45,rustle:.26,grunt:.88,wood:1.1,near:.68,meow:1.3,scrape:.22}
 export function sfx(which,pan=0,side=0){
- if(muted||document.hidden)return
+ if(quietNow())return
  if(media){
    const cat=which==='meow'
    if(cat||['start','wood','bonk','fall'].includes(which)){
      const sound=cat?media.oyen:media.kriuk
-     sound.volume=cat?.55:which==='fall'?.65:.29
+     sound.baseLevel=cat?.55:which==='fall'?.65:.29
+     sound.volume=sound.baseLevel*mix.fx
      sound.currentTime=0
      sound.play().catch(()=>{})
    }
@@ -140,11 +198,70 @@ export function sfx(which,pan=0,side=0){
  const t=ctx.currentTime
  if(t<(cooldown.get(which)||0))return
  cooldown.set(which,t+(spacing[which]||.08))
+ if(['fall','spill','rattle','win','meow','grunt','neat'].includes(which)){
+   hitDuck=t+(which==='win'?.68:.37);score()
+ }
  const out=output(pan)
  switch(which){
+ case 'brake':
+   friction(out,4200,640,.42,.32,0,'bandpass',.063)
+   friction(out,800,190,.25,.38,.09)
+   swoop(out,1100,415,.46,.067,'triangle')
+   swoop(out,116,52,.26,.17,'sine',.19)
+   break
+ case 'wheel':
+   for(const t of [0,.117]){friction(out,900,160,.13,.34,t);swoop(out,142,75,.12,.17,'triangle',t)}
+   break
+ case 'rattle':
+   friction(out,1330,200,.39,.49);swoop(out,133,48,.42,.36,'triangle')
+   for(const [i,hz] of [1280,1160,2030,1610,780].entries())swoop(out,hz,hz*.72,.17,.082,'sine',.12+i*.062)
+   break
+ case 'spring':
+   friction(out,2950,430,.37,.25)
+   for(const [i,hz] of [168,256,185,220].entries())swoop(out,hz,hz*(i%2?.61:2.28),.195,.135/(1+i*.48),'triangle',i*.09)
+   break
+ case 'fan':
+   friction(out,360,2600,.64,.33,0,'bandpass',.22)
+   friction(out,1030,280,.71,.24,.26,'bandpass',.13)
+   break
+ case 'hinge':
+   sample(out,'kriuk',1.32,.33)
+   swoop(out,536,343,.43,.058,'sawtooth',.04)
+   break
+ case 'latch':
+   friction(out,2700,480,.18,.45)
+   swoop(out,367,182,.25,.14,'triangle');swoop(out,1320,830,.08,.08,'sine',.094)
+   break
+ case 'snap':
+   friction(out,4750,1300,.12,.4);swoop(out,223,90,.17,.13,'triangle')
+   break
+ case 'water':{
+   // A net drops in, followed by three resonant bubbles returning upward.
+   friction(out,2260,280,.31,.19,0,'bandpass',.026)
+   for(const [j,f] of [315,531,388].entries()){
+      const offset=.034+j*.108
+      swoop(out,f*.87,f*2.15,.129,.168-j*.018,'sine',offset)
+      swoop(out,f*2.2,f*3.4,.088,.047,'sine',offset+.014)
+   }
+   break
+ }
+ case 'drain':case 'slosh':case 'spill':{
+   const spill=which==='spill',small=which==='drain'
+   friction(out,small?1800:940,4500,spill?.69:.38,spill?.34:small?.14:.2,0,'bandpass',.081)
+   if(spill)friction(out,3730,530,.63,.26,.17,'lowpass',.07)
+   for(let j=0;j<(spill?9:small?2:4);j++){
+      const f=(small?160:360)+j*63+84*Math.cos(j*1.41)
+      swoop(out,f,f*1.7,.077+j*.009,.09/(1+j*.25),'sine',.045*j)
+   }
+   break
+ }
+ case 'neat':
+   swoop(out,776,806,.18,.075);swoop(out,1140,1170,.23,.065,'sine',.062)
+   break
+ case 'past':friction(out,640,1940,.19,.19,.025,'bandpass',.04);break
  case 'tap':swoop(out,420,880,.105,.11);friction(out,1550,590,.05,.11);break
- case 'start':puff(out);sample(out,'kriuk',.95,.27);break
- case 'grunt':puff(out,side===1);break
+ case 'start':puff(output(pan,vox));sample(out,'kriuk',.95,.27);break
+ case 'grunt':puff(output(pan,vox),side===1);break
  case 'step':
    friction(out,side===1?790:1150,280,.115,.185)
    friction(out,side===1?1870:2450,1260,.056,.073,.041)

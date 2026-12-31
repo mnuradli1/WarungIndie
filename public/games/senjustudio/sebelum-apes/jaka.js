@@ -70,7 +70,17 @@ function head(m) {
     at(-50, -34, 0.35 * j + 0.13 * sin(time * 10 + j) - m.rot);
     pen(
       "M0 0 C-27 -29 -54 -3 -78 -18 Q-65 9 -37 6 L-44 11 Q-22 3 1 10Z",
-      j > 0 ? "#bc1e37" : carmine,
+      dusk
+        ? j > 0
+          ? "#215474"
+          : "#159599"
+        : festive
+          ? j > 0
+            ? paper
+            : carmine
+          : j > 0
+            ? "#bc1e37"
+            : carmine,
       3.5,
     );
     pen("M-4 3 Q-27 -11 -53 -8 Q-22 -8 -4 3", "#72182c", 0);
@@ -199,11 +209,12 @@ function head(m) {
     back();
   }
   back();
-  pen("M-66 -45Q-10 -76 66 -49L62 -30Q1 -50 -63 -25Z", carmine, 4);
-  pen("M-61 -44Q-10 -70 57 -50Q-9 -63 -61 -38", "#ff9252", 0);
+  pen("M-66 -45Q-10 -76 66 -49L62 -30Q1 -50 -63 -25Z", dusk ? "#138791" : festive ? paper : carmine, 4);
+  pen("M-61 -44Q-10 -70 57 -50Q-9 -63 -61 -38", dusk ? "#68f5da" : festive ? carmine : "#ff9252", 0);
   pen("M-45 -31Q-12 -48 17 -42", null, 1.8, "#ac1726");
   pen("M40 -77 Q21 -48 -15 -53Q-9 -48 4 -49 Q-5 -31 -29 -31Q-6 -22 18 -43Q40 -42 48 -60", hair, 3);
   pen("M-67 -32Q-67 -14 -53 -7L-48 -32M65 -33Q65 -13 54 -6L48 -34", hair, 2);
+  if (dusk || festive) headPin(m);
   if (panic > 0.42 && mood === 0) drop(-47, 3 + 8 * sin(time * 7), 5);
   if (wet > 0)
     for (let i of [0, 1, 5, 6]) drop(-52 + i * 17, -44 + ((time * 48 + i * 16) % 95), 3 + sin(i));
@@ -217,8 +228,12 @@ function body(m) {
   pen("M-23 -41L-23 3Q-1 39 22 3L21 -41Z", shade, 4);
   pen("M-34 1Q-5 45 32 -1", null, 7, ink);
   pen("M-33 0Q-5 42 32 -1", null, 3, "#ff8024");
-  pen("M-43 2L-32 -4L-23 45L28 45L38 0L51 5L41 47L65 103L60 220H-60L-63 99L-35 46Z", "#e8bb8a", 4);
-  pen("M-25 49H32L48 92L-14 126L-52 99Z", warm, 0);
+  pen(
+    "M-43 2L-32 -4L-23 45L28 45L38 0L51 5L41 47L65 103L60 220H-60L-63 99L-35 46Z",
+    dusk ? "#396397" : festive ? "#cb303b" : "#e8bb8a",
+    4,
+  );
+  pen("M-25 49H32L48 92L-14 126L-52 99Z", dusk ? "#5b85b9" : festive ? "#ff8753" : warm, 0);
   // Topstitch and linen creases keep the apron distinct from the arms.
   pen(
     "M-48 90L-34 56L-26 53M39 57L53 94M-51 128L-31 156L-54 145M49 113L28 148L54 123",
@@ -230,6 +245,7 @@ function body(m) {
   line(-36, 168, 42, 168, paper, 3);
   pen("M-25 69L28 69L25 103L0 111L-25 103Z", carmine, 3);
   label("RT 11", 1, 88, 21, paper);
+  if (dusk || festive) shirtPattern();
   for (let x of [-28, 34]) oval(x, 52, 3, 3, gold, 2);
   back();
 }
@@ -259,9 +275,9 @@ function arm(ax, ay, bx, by, d, s) {
     );
   }
   at(ax, ay, Math.atan2(ey - ay, ex - ax), s);
-  pen("M-7 -21Q20 -35 58 -23L59 23Q23 31 -11 23", sun, 4);
-  pen("M-7 -19Q2 -30 47 -22L49 3L-7 11", "#ffdc3f", 0);
-  pen("M44 -26L56 -26L59 26L45 26Z", "#ff7823", 3);
+  pen("M-7 -21Q20 -35 58 -23L59 23Q23 31 -11 23", dusk ? "#285783" : festive ? "#dc2e3f" : sun, 4);
+  pen("M-7 -19Q2 -30 47 -22L49 3L-7 11", dusk ? "#548ac2" : festive ? "#ff6656" : "#ffdc3f", 0);
+  pen("M44 -26L56 -26L59 26L45 26Z", dusk ? gold : festive ? paper : "#ff7823", 3);
   pen("M2 -21Q17 -28 30 -24", null, 4, warm);
   back();
   return { ex, ey };

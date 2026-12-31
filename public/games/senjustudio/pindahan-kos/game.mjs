@@ -2,7 +2,11 @@ import {Move,length,clamp,laundry,turns,stops,streets} from './gang.mjs'
 import {tile,endAt} from './door.mjs'
 import {releaseDirection} from './contact.mjs'
 import {draw,resetView,resize,effect} from './draw.mjs'
-import {unlock,sfx,mute,quiet,muted,resetSounds} from './audio.mjs'
+import {unlock,sfx,mute,quiet,muted,resetSounds,adapt} from './audio.mjs'
+import {focus} from './draw.mjs'
+import {ticket,startRound,highlight,result,send,installReplay} from './portal.mjs'
+import {Cargo,scoreOf} from './barang.mjs'
+import {selectItem,ordering,parcel,refreshArt,loadSetup,cargoHUD,cargoHint,saveCargo,slip,cargoHelp} from './pesanan.mjs'
 
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const menu=$('#menu'),canvas=$('#world'),ui=$('#gameUI'),modal=$('#modal'),sound=$('#sound')
@@ -12,6 +16,8 @@ let training=false,justSaved=false,sessionOnly=false
 const pads=[$('#padA'),$('#padB')],coach=$('#coach'),toast=$('#toast')
 const knobs=pads.map(p=>p.querySelector('b')),track=all('.track i'),quick=$('#quick')
 const down=new Set(),fingers=new Map()
+const order=$('#order'),act=$('#act')
+document.body.dataset.look=ticket.look
 const show=(el,val)=>{el.hidden=!val}
 const set=(el,t)=>{if(el.textContent!==t)el.textContent=t}
 let lastHint=''
@@ -55,7 +61,7 @@ function parkRetry(){
 }
 function menuView(){
  clearControls();resetSounds();view='menu';game=null
- show(modal,false);show(menu,true);show(ui,false);show(canvas,false);parkRetry()
+ show(modal,false);show(menu,true);show(ui,false);show(canvas,false);show(order,false);parkRetry()
  show($('#help'),true);show($('#pauseButton'),false)
  const solo=record(false),duo=record(true),unlocked=!!(solo||duo)
  set($('#solo small'),solo?'Terbaik '+fine(solo):'Dibantu Bimo')
@@ -64,9 +70,19 @@ function menuView(){
  set($('#bonus span'),unlocked?'Pintu Terakhir':'Latihan pintu')
  quiet(true)
 }
+function picking(e){
+ if(e.pointerType)touch=e.pointerType==='touch'
+ unlock();sfx('tap')
+}
+function orderView(){
+ clearControls();resetSounds();quiet(true);parkRetry()
+ game=null;view='order'
+ for(const el of [modal,menu,ui,canvas,$('#help'),$('#pauseButton')])show(el,false)
+ ordering(picking)
+}
 function dialog(kind,heading,details,buttons,face='cat'){
- clearControls();view=kind;quiet(true)
- modal.className=kind
+ clearControls();view=kind;quiet(true,kind==='pause'||kind==='help'&&helpFrom==='pause')
+ modal.className=kind+(game?.cargo&&['won','lost'].includes(kind)?' parcelEnd':'')
  show(modal,true)
  if(kind!=='lost')parkRetry()
  set($('#headline'),heading)
@@ -86,7 +102,7 @@ function dialog(kind,heading,details,buttons,face='cat'){
 }
 function help(){
  helpFrom=view
- const description=game?.door?
+ const description=game?.cargo?cargoHelp(game):game?.door?
   '<p>Lewati ambang dengan satu ujung dulu. Pijak <strong>ubin 1</strong> untuk menahan poros.</p><p><strong>Solo</strong> — Tahan Q atau tombol putar kiri. <strong>Berdua</strong> — Lepas stik poros. Ujung lain bergerak ke kanan lalu ke atas.</p><p>Mundur bersama untuk melepas poros. Coba lagi dari depan pintu dengan R.</p>':
   '<p>Ikuti panah ke <strong>Kos No. 11</strong>. Dua pos menyimpan posisi jika sofa jatuh.</p>'+
   '<p><strong>Solo</strong> — Seret layar atau tekan WASD / panah. Bimo memberi aba-aba. Ambil alih dengan Q, E atau tombol putar.</p>'+
@@ -96,10 +112,11 @@ function help(){
 }
 function pause(){
  if(!game||game.phase!=='run')return
- const label=game.door?'Pintu Terakhir':game.cp?'Pos '+game.cp:'Gang awal'
+ const label=game.cargo?game.cargo.name:game.door?'Pintu Terakhir':game.cp?'Pos '+game.cp:'Gang awal'
  const buttons=[['Lanjut',resume,'primary'],['Cara main',help]]
- if(game.door)buttons.push(['Ulang pintu',retry])
- buttons.push(['Kembali ke menu',menuView,'link'])
+ if(game.door||game.cargo)buttons.push([game.cargo?'Ulang kiriman':'Ulang pintu',retry])
+ if(game.cargo&&!ticket.direct)buttons.push(['Ganti barang',orderView])
+ buttons.push([game.cargo?'Pulang':'Kembali ke menu',menuView,'link'])
  dialog('pause','Istirahat dulu','<p>'+(game.duo?'Udi & Bimo • Berdua':'Udi + Bimo AI • Solo')+'<br>'+fmt(game.time)+' &nbsp; / &nbsp; '+label+'</p>',buttons,'bimo')
 }
 function resume(){
@@ -112,10 +129,31 @@ function bonusMenu(){
  dialog('bonus','Pintu Terakhir','<p>Masukkan <strong>satu ujung dulu.</strong> Tahan di ubin 1, ayun ujung lain ke ubin 2.</p>'+
    (a&&b?'<p>Rekor pintu terpisah dari waktu di gang.</p>':'<p>Latihan bebas. Tamatkan gang untuk membuka rekor bonus di mode yang sama.</p>'),buttons)
 }
-const retryLabel=g=>g.door?'Ulang pintu':g.cp?'Lanjut dari pos '+g.cp:'Angkat lagi'
-function retry(){if(game)begin(game.duo,!game.door||game.phase==='dropped',game.door)}
+const retryLabel=g=>g.cargo?'Ulang kiriman':g.door?'Ulang pintu':g.cp?'Lanjut dari pos '+g.cp:'Angkat lagi'
+function retry(){
+ if(game?.cargo)return begin(game.duo,false,false,game.route)
+ if(game)begin(game.duo,!game.door||game.phase==='dropped',game.door)
+}
+function parcelEnd(g){
+ const won=g.phase==='done',item=g.cargo
+ const heading=won?item.name+' sampai!':g.fault?item.loss:item.name+' jatuh!'
+ const info=won?item.win:g.fault?item.lesson:g.lastTouch?.wing?'Pintu nyangkut. Ketuk Kait sebelum melewati kipas.':who(g.owner)+' mentok. Ikuti panah hijau dan pulihkan bar sebelum lanjut.'
+ const tag=g.newRecord?(g.inMemory?' • Rekor sesi':' • Rekor baru'):''
+ const details='<p class="billNo">'+slip(g)+'</p><p>'+info+'</p>'+
+    '<p class="parcelScore">'+scoreOf(g)+' poin'+tag+'</p><p>'+fine(g.time)+' • '+g.passed+'/3 lewat • '+g.perfect+' mulus</p>'
+ const options=[['Ulang kiriman',retry,'primary']]
+ if(!g.route.direct){
+    options.push([won?'Barang berikutnya':'Ganti barang',()=>{
+      orderView()
+      if(won)selectItem((g.route.index+1)%4)
+    }])
+ }else options.push([g.duo?'Coba solo':'Coba berdua',()=>begin(!g.duo,false,false,g.route)])
+ options.push(['Pulang',menuView,'link'])
+ dialog(won?'won':'lost',heading,details,options,won?'cat':g.owner>0?'bimo bimoOops':'udiOops')
+}
 function finished(){
  const g=game
+ if(g.cargo)return parcelEnd(g)
  if(g.phase==='dropped'){
    const cause=g.lastTouch.kind==='cloth'?'jemuran':g.lastTouch.kind==='jamb'?'kusen':'tembok'
    const tip=g.pivot?'Tahan yang di ubin 1. Ayun ujung lain ke kanan, lalu ke atas.':g.lastTouch.twist?'Kedua sisi terjepit. Putar searah panah hijau dulu.':'Ikuti panah hijau untuk mundur. Lepas kontrol sebentar sampai bar pulih.'
@@ -140,6 +178,7 @@ function finished(){
 function announce(msg,secs=2.2){remark=msg;toastUntil=elapsed+secs}
 function event(name,x,y,item,contact){
  effect(game,name,x,y,item)
+ highlight(game,name)
  const pan=Number.isFinite(x)?clamp((x-game.x)/123,-.87,.87):0
  sfx(name,pan,contact?.side)
  if(name==='save'){
@@ -149,24 +188,30 @@ function event(name,x,y,item,contact){
  if(name==='unpin')announce('Poros lepas',.7)
  if(name==='win'||name==='fall'){
     end=0;view='end';clearControls();show(ui,false);show($('#pauseButton'),false)
-    if(name==='win')save(game)
+    result(game,training)
+    if(name==='win')game.cargo?saveCargo(game):save(game)
     else{
-      set(quick,who(game.owner)+' nyangkut!  •  '+retryLabel(game))
+      set(quick,(game.fault?'':who(game.owner)+' nyangkut!  •  ')+retryLabel(game))
       show(quick,true)
     }
  }
 }
-function begin(duo,retryHere=false,door=false){
+function begin(duo,retryHere=false,door=false,route=null){
  resetSounds()
- if(!retryHere)game=new Move(duo,event,door)
+ show(order,false)
+ if(route)game=new Cargo(duo,event,route)
+ else if(!retryHere)game=new Move(duo,event,door)
  else game.restore()
+ game.look=ticket.look
+ ui.classList.toggle('parcel',!!route)
+ loadSetup(game)
  training=door&&!record(duo)
  ui.classList.toggle('door',door)
  elapsed=toastUntil=chordTime=tipUntil=0;creak=2.4
  parkRetry();show(canvas,true);show(menu,false);show(ui,true);show($('#help'),false);show($('#pauseButton'),true)
- canvas.setAttribute('aria-label',door?'Pintu Terakhir, kamar kos nomor 11':'Gang menuju Kos No. 11')
+ canvas.setAttribute('aria-label',route?'Antar '+game.cargo.name+' ke Kos 11':door?'Pintu Terakhir, kamar kos nomor 11':'Gang menuju Kos No. 11')
  updateControls();resetView();resume();hud();draw(game,0)
- sfx('start')
+ startRound(game);sfx('start')
 }
 
 
@@ -250,6 +295,10 @@ function hint(g){
  const warn=c&&g.touchLife>0&&(g.stuck>.04||g.bump>.13||g.pressure>.13)
  coach.classList.toggle('warn',!!warn)
  set($('#risk'),warn?(c.pair?'Jepit!':who(c.side)+'!'):'')
+ if(g.cargo){
+    const cargoText=cargoHint(g,touch,arrow,cueBoth,warn)
+    if(cargoText)return cargoText
+ }
  if(warn){
    if(g.pivot){
      if(g.duo)cuePad(g.pivot<0?1:0,1,0)
@@ -270,7 +319,7 @@ function hint(g){
    cuePad(c.side>0&&g.duo?1:0,away.x,away.y)
    const verb=c.kind==='cloth'?'nyangkut':'mentok'
    const action=away.y>.5&&g.s<402?'Mundur sedikit. Ikuti panah.':c.rx!==undefined?'Mundur sesuai panah hijau.':'Geser ke '+arrow(away.x,away.y)+' sedikit.'
-   return (g.s>202&&g.s<402?number(3):'')+'<strong>'+who(c.side)+' '+verb+'!</strong><br>'+action
+   return (!g.cargo&&g.s>202&&g.s<402?number(3):'')+'<strong>'+who(c.side)+' '+verb+'!</strong><br>'+action
  }
  if(g.health<40)return 'Lepas kontrol sebentar.<br><strong>Pulihkan bar hijau.</strong>'
  if(g.door)return doorHint(g)
@@ -312,12 +361,13 @@ function hint(g){
 const zone=$('#zone'),timer=$('#timer'),fill=$('#fill'),bar=$('#bar'),grip=$('#grip'),turnKeys=[$('#ccw'),$('#cw')]
 function hud(){
  let g=game
- set(zone,g.door?(training?'Latihan pintu':'Pintu Terakhir'):['Gang RT 11','Gang Oyen','Ke Kos 11'][g.cp])
+ if(g.cargo)cargoHUD(g,touch)
+ set(zone,g.cargo?g.cargo.name+' '+g.passed+'/3':g.door?(training?'Latihan pintu':'Pintu Terakhir'):['Gang RT 11','Gang Oyen','Ke Kos 11'][g.cp])
  set(timer,fmt(g.time))
- fill.style.width=(g.door?g.doorStep/3*100:g.s/length*100)+'%'
+ fill.style.width=(g.cargo?g.s/g.route.finish*100:g.door?g.doorStep/3*100:g.s/length*100)+'%'
  track.forEach((e,i)=>{
-   e.style.background=i<(g.door?g.doorStep:g.cp)?'#ffcf25':''
-   e.style.left=(g.door?(i+1)/3:turns[stops[i+1]].s/length)*100+'%'
+   e.style.background=i<(g.cargo?g.passed:g.door?g.doorStep:g.cp)?'#ffcf25':''
+   e.style.left=(g.cargo?g.route.gates[i].s/g.route.finish:g.door?(i+1)/3:turns[stops[i+1]].s/length)*100+'%'
  })
  const health=Math.round(g.health)
  if(grip.getAttribute('aria-valuenow')!==String(health)){
@@ -359,7 +409,7 @@ function cursor(e){
  knobs[f.side].style.transform='translate('+f.u*r+'px,'+f.v*r+'px)'
 }
 ui.addEventListener('pointerdown',e=>{
- if(view!=='run'||e.button!==0)return
+ if(view!=='run'||e.button!==0||e.target.closest('#act'))return
  e.preventDefault();unlock()
  touch=e.pointerType!=='mouse';updateControls()
  const side=game.duo&&e.clientX>innerWidth/2?1:0
@@ -407,15 +457,23 @@ addEventListener('keydown',e=>{
    let opts=all('#options button'),i=opts.indexOf(document.activeElement)
    e.preventDefault();opts[(i+(e.shiftKey?-1:1)+opts.length)%opts.length].focus();return
  }
- if(e.repeat){if(codes.includes(e.code))e.preventDefault();return}
+ if(e.repeat){if(codes.includes(e.code)||e.code==='Space'&&view==='run')e.preventDefault();return}
+ if(view==='run'&&game?.cargo&&e.code==='Space'){e.preventDefault();useAction();return}
+ if(view==='order'){
+   if(e.code==='Escape'){menuView();return}
+   if(e.code==='Enter'&&!e.target.closest('button')){$('#takeOne').click();return}
+   if(!ticket.direct&&['ArrowLeft','ArrowRight'].includes(e.code)){
+     e.preventDefault();selectItem((parcel().index+(e.code==='ArrowRight'?1:3))%4);return
+   }
+ }
  if(e.code==='Escape'||e.code==='KeyP'){
    if(view==='run')pause()
    else if(view==='pause')resume()
    else if(view==='help')$('#options button').click()
    else if(view==='bonus'||view==='reward'||view==='won'||view==='lost')menuView()
  }else if(e.code==='KeyM')sound.click()
- else if(e.code==='KeyR'&&game&&(view==='lost'||view==='run'&&game.door||view==='end'&&game.phase==='dropped')){e.preventDefault();retry()}
- else if(view==='menu'&&['Digit1','Digit2','Digit3'].includes(e.code))$(e.code==='Digit1'?'#solo':e.code==='Digit2'?'#duo':'#bonus').click()
+ else if(e.code==='KeyR'&&game&&(view==='lost'||view==='run'&&(game.door||game.cargo)||view==='end'&&game.phase==='dropped')){e.preventDefault();retry()}
+ else if(view==='menu'&&['Digit1','Digit2','Digit3','Digit4'].includes(e.code))$(e.code==='Digit1'?'#solo':e.code==='Digit2'?'#duo':e.code==='Digit3'?'#bonus':'#barang').click()
  else if(codes.includes(e.code)&&view==='run'){
    e.preventDefault();unlock();down.add(e.code)
    if(touch){touch=false;updateControls()}
@@ -425,7 +483,13 @@ addEventListener('keyup',e=>down.delete(e.code))
 addEventListener('blur',()=>{clearControls();if(view==='run')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&view==='run')pause()})
 addEventListener('resize',()=>{if(game){clearControls();resize();draw(game,0)}})
-for(let [id,fn] of [['#solo',()=>begin(false)],['#duo',()=>begin(true)],['#bonus',bonusMenu],['#quick',retry],['#help',help],['#pauseButton',pause],['#sound',()=>{mute();soundLabel()}]])$(id).onclick=e=>{
+function useAction(){
+ if(view==='run'&&game?.cargo){unlock();game.action()}
+}
+// A single tap starts the whole action. No third held touch is required.
+act.addEventListener('pointerdown',e=>{if(e.button===0){e.preventDefault();e.stopPropagation();useAction()}})
+act.onclick=e=>{if(!e.detail)useAction()}
+for(let [id,fn] of [['#barang',orderView],['#goHome',menuView],['#takeOne',()=>begin(false,false,false,parcel())],['#takeTwo',()=>begin(true,false,false,parcel())],['#solo',()=>begin(false)],['#duo',()=>begin(true)],['#bonus',bonusMenu],['#quick',retry],['#help',help],['#pauseButton',pause],['#sound',()=>{mute();soundLabel();send('mute',{muted})}]])$(id).onclick=e=>{
   if(e.pointerType)touch=e.pointerType==='touch'
   unlock();fn();sfx('tap')
 }
@@ -445,19 +509,40 @@ function frame(now){
        sfx('step',(2*i-1)*Math.cos(game.a)*.61,i?1:-1)
      }
    }
-   if(elapsed>creak&&Math.abs(game.w)>1.15){creak=elapsed+3.1;sfx('wood',Math.sin(game.a)*.53)}
-   if(view==='run')hud()
+   if(!game.cargo&&elapsed>creak&&Math.abs(game.w)>1.15){creak=elapsed+3.1;sfx('wood',Math.sin(game.a)*.53)}
+   if(view==='run'){adapt(game);hud()}
    draw(game,dt)
- }else if(view==='end'){
+ }else if(view==='order')refreshArt(now)
+ else if(view==='end'){
+   const prev=end
    end+=dt;draw(game,dt)
-   if(end>(game.phase==='dropped'?1.08:.95)&&!quick.matches(':active'))finished()
+   if(game.cargo&&game.phase==='done'){
+     if(prev<.43&&end>=.43)sfx('near',-.5)
+     if(prev<1.02&&end>=1.02)sfx('meow',.31)
+     if(prev<1.23&&end>=1.23)sfx('land',.22)
+   }
+   if(end>(game.phase==='dropped'?1.08:game.cargo?2.16:.95)&&!quick.matches(':active'))finished()
  }
  requestAnimationFrame(frame)
 }
+installReplay(canvas,focus,()=>{
+ const g=game
+ const title=g?.cargo?'Barang Aneh   /   '+g.cargo.name:g?.door?'Pintu Terakhir':'Pindahan Kos'
+ const action=!g?'Gang Gara-Gara • RT 11':g.phase==='done'?'Sampai di Kos 11!':g.phase==='dropped'?'Gedubrak! Angkat lagi.':
+   elapsed<toastUntil?remark:lastHint.replaceAll('<br>',' ').replace(/<[^>]*>/g,'').trim()||'Antar sofa ke Kos 11'
+ const progress=!g?0:g.cargo?g.s/g.route.finish:g.door?g.doorStep/3:g.s/length
+ return {g,title,action,progress}
+})
 soundLabel();menuView()
-if(location.hash==='#pintu')bonusMenu()
+if(ticket.direct)orderView()
+else if(location.hash==='#pintu')bonusMenu()
+else if(location.hash==='#barang')orderView()
+send('ready')
+if(muted)send('mute',{muted})
 addEventListener('hashchange',()=>{
  if(location.hash==='#pintu'&&view==='menu')bonusMenu()
+ else if(location.hash==='#barang'&&view==='menu')orderView()
+ else if(view==='order'&&!location.hash&&!ticket.direct)menuView()
  else if(view==='bonus'&&!location.hash)menuView()
 })
 requestAnimationFrame(frame)

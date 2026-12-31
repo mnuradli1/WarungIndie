@@ -1,0 +1,303 @@
+/* Pos Jemuran. The entry sits on the illustration, outside the reading path. */
+#post{
+  position:absolute;right:clamp(7px,1cqw,14px);bottom:clamp(8px,1.15cqw,15px);
+  z-index:1;transform:rotate(-2.6deg);isolation:isolate;color:var(--ink);border-radius:5px;
+  padding:.12em .56em;gap:.32em;font:400 clamp(18px,2.4cqw,26px)/1 Bangers,Impact,sans-serif;letter-spacing:.04em;
+  height:clamp(37px,5cqw,51px);background:#fff8d8;border:3px solid var(--ink);
+  box-shadow:2px 3px 0 var(--ink)
+}
+#post svg{width:1.12em;height:1.12em;fill:#66e0c1}
+#post::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:4px;background:repeating-linear-gradient(122deg,#ce2b21 0 9px,#fff9e4 9px 16px,#136098 16px 25px,#fff9e4 25px 31px)}
+#post:enabled:hover{background:#ffe053}
+#game:not([data-mode=edit]) #post{display:none}
+:root[data-look=senja] #post{background:#ffe1c0}
+:root[data-look=festival] #post{background:#ffe538}
+:root[data-look=senja] .scene img{filter:sepia(.2) saturate(1.2)}
+:root[data-look=festival] .scene::after{
+  content:"";position:absolute;inset:0 0 auto auto;width:42%;height:11%;
+  background:repeating-linear-gradient(90deg,#ef3225 0 10%,#fffbe4 10% 20%);
+  clip-path:polygon(0 0,100% 0,95% 95%,90% 0,85% 95%,80% 0,75% 95%,70% 0,65% 95%,60% 0,55% 95%,50% 0,45% 95%,40% 0,35% 95%,30% 0,25% 95%,20% 0,15% 95%,10% 0,5% 95%);pointer-events:none
+}
+:root[data-look=festival] #game:not([data-mode=edit]) .scene::after{display:none}
+body.mailOn{
+  background-color:#fff0c9;
+  background-image:radial-gradient(#c0782727 1px,transparent 1.3px),linear-gradient(168deg,#ffe2a6 0%,#fff2d4 32%,#fff2d4 74%,#ffd88e);
+  background-size:5px 5px,cover;
+  padding:max(env(safe-area-inset-top),7px) max(env(safe-area-inset-right),9px) max(env(safe-area-inset-bottom),9px) max(env(safe-area-inset-left),8px)
+}
+#mail,#mailDialog{
+  --stripe:repeating-linear-gradient(124deg,#d42b20 0 14px,#fff6d7 14px 22px,#115c93 22px 36px,#fff6d7 36px 44px);
+  --marine:#123864;--turq:#71eacb;--hot:#c82516;
+}
+#mail{
+  --m:clamp(40px,5.9dvh,50px);
+  width:min(1120px,95vw,146dvh);margin:auto;display:flex;flex-direction:column;
+  gap:clamp(9px,1.6dvh,15px);container-type:inline-size;position:relative
+}
+#mail button,#mailDialog button,#mDownload{
+  height:var(--m,44px);min-width:var(--m,44px);border-radius:8px;gap:.38em;position:relative;
+  border:3px solid var(--ink);box-shadow:2px 3px var(--ink);font-weight:950
+}
+#mail button:disabled,#mailDialog button:disabled{box-shadow:none}
+#mail button:enabled:active,#mailDialog button:enabled:active{box-shadow:none}
+#mail button:focus-visible,#mailDialog :is(button,select,input,a,textarea):focus-visible{outline:4px solid #0870d9;outline-offset:2px}
+#mail button svg,#mailDialog button svg,#mDownload svg{width:1.28em;height:1.28em;flex:none;pointer-events:none}
+#mail svg,#mailDialog svg{pointer-events:none}
+.mHead,.mNav,.mGuide,.mTools,#mActions,.mPair,.mDialogTitle,.mSpread{display:flex;align-items:center;gap:10px}
+.mHead,.mGuide,.mDialogTitle,.mSpread{justify-content:space-between}
+.mHead{height:clamp(46px,7.25dvh,70px);padding:0 2px}
+.mBrand{
+  font:400 clamp(29px,5cqw,58px)/.96 Bangers,Impact,sans-serif;color:white;letter-spacing:.02em;white-space:nowrap;
+  transform:rotate(-3deg);-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill;
+  filter:drop-shadow(.035em .065em var(--ink));text-shadow:.05em .055em var(--hot);margin-right:1.5%
+}
+.mBrand b{font-weight:400;color:var(--gold)}
+.mNav{font-size:18px}
+#mail #mHome,#mail #mShuffle,#mail #mHint{padding:0 13px}
+#mail .mNav button{border-radius:50%}
+#mail #mAudio{background:var(--turq)}
+#mail #mHome,#mail .mTools{font-size:clamp(14px,1.62cqw,17px)}
+.mComic{
+  border:4px solid var(--ink);background:#123864;box-shadow:3px 4px var(--ink);
+  display:flex;flex-direction:row-reverse;align-items:stretch;position:relative;
+  transform:none;isolation:isolate;overflow:hidden
+}
+#mScene{contain:paint;display:block;width:66%;aspect-ratio:25/11;height:auto;flex:none;align-self:center;background:#33bbda}
+.mBrief{
+  background:radial-gradient(#fff2c328 1px,transparent 1.5px) 0/6px 6px,linear-gradient(120deg,#0f3157,#194675);
+  color:#fff9e1;display:flex;flex-direction:column;justify-content:center;gap:1cqw;
+  border-right:4px solid var(--ink);padding:2cqw 2.2cqw 1.8cqw;flex:1;min-width:0;position:relative
+}
+.mBrief::before{content:"";position:absolute;top:0;left:0;right:0;background:var(--stripe);height:9px;border-bottom:3px solid var(--ink)}
+#mTag{font-size:clamp(12px,1.35cqw,16px);font-weight:1000;text-transform:uppercase;background:var(--turq);color:var(--ink);padding:.27em .62em;line-height:1.2;align-self:flex-start;transform:rotate(-1deg);border:2px solid var(--ink);box-shadow:2px 2px var(--ink)}
+#mTitle{font:400 clamp(29px,4.65cqw,55px)/.98 Bangers,Impact,sans-serif;color:#ffe049;letter-spacing:.026em;-webkit-text-stroke:.1em var(--ink);paint-order:stroke fill;filter:drop-shadow(.04em .055em var(--ink))}
+#mText{font-size:clamp(15px,1.87cqw,21px);font-weight:870;line-height:1.24;text-wrap:pretty;overflow-wrap:anywhere}
+#mail[data-phase=won] #mTag{background:#a8ef75}
+#mail[data-phase=lost] #mTag{background:#ff9c81}
+.mGuide{position:relative;min-height:var(--m);padding-top:2px}
+#mNotice{line-height:1.21;font-size:clamp(15px,1.8cqw,20px);font-weight:950;min-width:0}
+#mNotice[data-tone=active]{color:#003e78}
+#mNotice[data-tone=bad]{color:#962517}
+#mProgress{height:12px;border:2px solid var(--ink);background:var(--cream);border-radius:5px;overflow:hidden;flex:.77}
+#mProgress i{will-change:transform;display:block;transform-origin:left;transform:scaleX(0);background:var(--red);height:100%}
+.mTools{gap:9px;flex:none}
+#mail #mHint{background:var(--gold)}
+#mStrip{
+  display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));
+  gap:clamp(9px,1.42cqw,20px);padding:1px 2px 5px;
+  touch-action:pan-y;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+#mail .mCard{
+  position:relative;border-radius:4px;display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;
+  flex:none;height:clamp(122px,min(21.5dvh,20cqw),213px);min-width:0;background:#fff8e9;gap:0;
+  box-shadow:2px 4px var(--ink);overflow:visible;touch-action:pan-y;cursor:grab;
+  line-height:1;transform:rotate(-.9deg);transition:transform .12s,translate .12s,background-color .12s;opacity:1
+}
+#mail .mCard:nth-child(2n){transform:rotate(.8deg)}
+#mail .mCard:disabled{cursor:default}
+#mail .mCard canvas{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%;border:0;pointer-events:none}
+#mail .mArt{flex:1;min-height:0;overflow:hidden;border-bottom:3px solid var(--ink);display:block;background:#ffd632}
+#mail .mCard .mIndex{
+  position:absolute;top:-4px;left:-4px;display:grid;place-items:center;
+  background:var(--ink);color:white;font:400 clamp(19px,2.47cqw,30px)/1 Bangers,Impact,sans-serif;
+  border:2px solid var(--ink);border-radius:0 0 9px 0;width:1.25em;height:1.22em
+}
+#mail .mName{padding:.2em .03em .18em;white-space:nowrap;font:400 clamp(17px,2.32cqw,27px)/1 Bangers,Impact,sans-serif;letter-spacing:.018em;pointer-events:none}
+#mail .mWho{
+  position:absolute;top:0;right:0;font-size:clamp(11px,1.19cqw,14px);line-height:1.14;display:block;color:var(--ink);font-weight:1000;
+  background:#fff9e9;border:2px solid var(--ink);border-width:0 0 2px 2px;padding:.15em .42em .22em;border-radius:0 0 0 8px
+}
+#mail .mCard:not(:last-child)::after{
+  content:"";position:absolute;z-index:3;right:calc(clamp(9px,1.42cqw,20px)*-1 - .42em);top:50%;translate:0 -25%;
+  width:1.4em;height:1.31em;background:var(--ink);
+  clip-path:polygon(0 33%,50% 33%,50% 0,100% 50%,50% 100%,50% 68%,0 68%);pointer-events:none
+}
+#mail .mCard[aria-pressed=true],#mail .mCard.mPlaying,#mail .mCard.mFrom{background:var(--gold);transform:rotate(-1deg) translateY(-3px);outline:4px solid #c42318;outline-offset:1px;z-index:3}
+#mail .mCard.mTo{background:var(--turq);outline:4px solid #036b64;outline-offset:1px;z-index:3;translate:0 -3px}
+#mail .mCard.mFrom .mIndex,#mail .mCard[aria-pressed=true] .mIndex,#mail .mCard.mPlaying .mIndex{background:#bd2715}
+#mail .mCard.mTo .mIndex{background:#075f53}
+#mail .mCard.mCaught{background:#ffc09e}
+#mail .mCard.mCaught .mIndex{background:#99291a}
+#mail .mCard.mDone{background:#d9ffe7}
+#mail .mCard.mDone .mIndex{background:#005849}
+#mail .mCard.mStill canvas{object-position:50% 46%;object-fit:contain;background:#102849}
+#mail .mCard.mStill .mWho{display:none}
+#mail .mCard.mStill .mArt{background:#102849}
+#mail[data-phase=welcome] .mCard{cursor:default}
+#mail .mRow{display:contents}
+#mActions{justify-content:center;gap:clamp(10px,1.56cqw,20px);padding:0 2px}
+#mail #mActions button,#mailDialog .mPrimary,#mDownload{
+  font:400 clamp(22px,2.8cqw,32px)/1 Bangers,Impact,sans-serif;letter-spacing:.024em;
+  padding:0 1.12em;white-space:nowrap;height:clamp(47px,7.25dvh,64px);border-width:3px;gap:.28em
+}
+#mail #mActions button svg,#mailDialog .mPrimary svg,#mDownload svg{width:.91em;height:.91em;stroke-width:2.8}
+#mail #mActions .mGo,#mailDialog .mPrimary,#mDownload{background:var(--hot);color:white}
+#mail #mActions .mGo:enabled:hover,#mailDialog .mPrimary:enabled:hover,#mDownload:hover{background:#a61f13}
+#mail #mActions :is(#mCode,#mExport){background:var(--turq)}
+#mail #mActions :is(#mRetry,#mPlay,#mBegin){order:3;min-width:min(28cqw,270px)}
+#mail #mActions #mCode{order:2}
+#mail #mActions #mSkip{order:3}
+#mail #mActions #mPlay{transform:rotate(-.84deg)}
+@media(hover:hover){
+  #mail .mCard:enabled:hover{background:#ffe996;translate:0 -3px}
+  #mail :is(.mTools,.mNav) button:enabled:hover,#mail #mActions :is(#mCode,#mPick,#mExport):enabled:hover{background:#fff0a3}
+}
+/* Dialogs use native focus trapping. All submitted text is rendered as text. */
+#mailDialog{
+  margin:auto;overflow:auto;max-height:calc(100dvh - 20px);max-width:calc(100vw - 18px);
+  padding:0 18px 18px;width:min(526px,94vw);--m:42px;overscroll-behavior:contain;
+  border-radius:6px;background:#fff5da;scrollbar-width:thin
+}
+#mailDialog::backdrop{background:#101123a6}
+#mailDialog[data-view=print]{width:min(760px,95vw)}
+.mDialogTitle{position:sticky;top:0;z-index:4;margin:0 -18px 12px;padding:9px 16px 10px;
+  border-bottom:3px solid var(--ink);background:var(--marine);color:var(--gold)}
+#mailDialog p{margin:0}
+#mailDialog h2{background:none;padding:0;font-size:clamp(26px,5vw,36px);letter-spacing:.03em;line-height:1.05;margin:0;color:var(--gold)}
+#mailDialog #mClose{background:var(--cream);color:var(--ink)}
+#mBody{display:flex;flex-direction:column;gap:10px;font-weight:800;font-size:16px;line-height:1.32}
+#mBody :is(input,select,textarea){font:850 16px/1.28 Nunito,Arial,sans-serif;color:var(--ink);min-width:0;width:100%;background:#fffdf6;border:2px solid var(--ink);border-radius:7px;padding:7px;min-height:42px}
+#mBody :is(input,textarea)::placeholder{color:#655752;opacity:1}
+#mBody :is(textarea,#mOut){word-break:break-all;font:700 16px/1.2 Consolas,monospace;resize:vertical;overflow-wrap:anywhere}
+#mBody label{display:block;font-weight:1000;font-size:14px;flex:1 1 0;min-width:0}
+#mBody label>span{display:block;margin-bottom:3px}
+#mBody .mSpread{gap:8px}
+#mBody .mPair{justify-content:center;gap:8px}
+#mBody .mPair>*{min-width:0;flex:1 1 0}
+#mBody button{padding:0 .67em}
+#mBody :is(.mPrimary,#mDownload){display:inline-flex;justify-content:center;align-items:center;
+  padding:0 .84em;text-decoration:none;gap:.32em;height:46px;font-size:24px}
+#mBody .mSoft{background:var(--turq)}
+#mBody .mSmall{font-size:14px;font-weight:830;color:#494044}
+#mBody .mWarn{color:#972816;font-weight:950}
+#mBody :is(.mWarn,.mSmall):empty{display:none}
+#mBody .mTip{background:#ffdf68;border:2px solid var(--ink);padding:9px 12px;border-radius:6px;font-weight:900;line-height:1.25}
+#mBody .mTip strong{font:400 24px/1.1 Bangers,Impact,sans-serif}
+#mBody #mPanelNav{display:flex;justify-content:space-between;gap:5px}
+#mPanelNav button{flex:1}
+#mPanelNav button[aria-pressed=true]{background:var(--gold);transform:rotate(-2deg)}
+#mBody .mArtBox{width:40%;max-width:159px;aspect-ratio:1.58;border:3px solid var(--ink);transform:rotate(-1deg);background:#fbbe2d;flex:none;box-shadow:2px 2px var(--ink)}
+#mBody #mEditPic{display:block;width:100%;height:100%;object-fit:cover}
+#mBody .mPair .mArtBox{flex:0 0 37%}
+#mInfo{padding:6px 2px 5px 6px;font-weight:950;font-size:15px}
+#mBody #mEditorStep{display:flex;align-items:center;gap:8px}
+#mBody #mEditorStep>*:first-child{flex:1}
+#mBody #mEditorStep button{font-size:14px;padding:0 .6em}
+#mBody .mSticky{position:sticky;bottom:-18px;z-index:2;background:#fff5da;padding:8px 0 15px;margin:0 0 -13px}
+#mPng{max-height:58dvh;max-width:100%;align-self:center;object-fit:contain;border:2px solid var(--ink);border-radius:4px}
+#mCopyHint{font-size:14px;font-weight:950;color:#00573d}
+#mBody button:enabled[aria-pressed=true]{background:var(--gold)}
+@media(max-aspect-ratio: 11/10) and (min-height: 435px), (max-width:565px) and (orientation:portrait){
+  #mail{width:min(680px,95vw,68dvh);--m:clamp(38px,5.4dvh,48px);gap:clamp(8px,1.56dvh,16px)}
+  .mHead{height:clamp(42px,6dvh,61px);padding:0 1px}
+  .mBrand{font-size:clamp(30px,8.6cqw,51px);margin-right:0}
+  .mHead,.mNav{gap:8px}
+  #mail #mHome{padding:0}
+  #mHome span{display:none}
+  .mComic{flex-direction:column;width:100%;border-width:3px;transform:none}
+  #mScene{width:100%;height:auto;aspect-ratio:25/11}
+  .mBrief{
+    width:100%;gap:5px 9px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;
+    padding:.7em .73em .65em;border:0;border-top:3px solid var(--ink);align-items:center;
+    min-height:clamp(88px,11.4dvh,128px);font-size:clamp(13px,3.6cqw,20px)
+  }
+  .mBrief::before{display:none}
+  #mTag{font-size:clamp(11px,3cqw,17px);align-self:center;padding:.22em .42em;margin:0}
+  #mTitle{font-size:clamp(24px,6.9cqw,42px);line-height:1;white-space:nowrap}
+  #mText{grid-column:1/-1;font-size:clamp(14px,3.82cqw,21px);line-height:1.21;text-wrap:wrap}
+  .mTools,.mGuide{gap:7px}
+  #mail #mShuffle,#mail #mHint{padding:0}
+  #mShuffle span,#mHint span{display:none}
+  #mNotice{font-size:clamp(13px,3.55cqw,20px);line-height:1.15}
+  #mStrip{gap:clamp(10px,2dvh,20px) clamp(9px,2.66cqw,18px);grid-template-columns:repeat(6,minmax(0,1fr))}
+  #mail .mCard{height:clamp(83px,min(15.9dvh,36cqw),198px);grid-column:span 2}
+  #mail .mCard .mIndex{font-size:clamp(19px,5.4cqw,32px)}
+  #mail .mCard .mWho{font-size:clamp(11px,2.85cqw,17px);padding:.1em .27em}
+  #mail .mName{font-size:clamp(16px,4.7cqw,28px)}
+  #mail[data-n="5"] .mCard:nth-child(4){grid-column:2/span 2}
+  #mail[data-n="4"] #mStrip{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #mail[data-n="4"] .mCard{height:clamp(87px,15.4dvh,199px)}
+  #mail .mCard:not(:last-child)::after{font-size:14px;right:-1em}
+  #mail:not([data-n="4"]) .mCard:nth-child(3)::after,#mail[data-n="4"] .mCard:nth-child(2)::after{
+    top:auto;bottom:-1.23em;right:.44em;translate:0;rotate:106deg
+  }
+  #mActions{gap:clamp(7px,2.3cqw,16px);padding:0}
+  #mail #mActions button{flex:1;padding:0 .35em;min-width:0;height:clamp(43px,6.55dvh,62px);font-size:clamp(20px,5.4cqw,31px)}
+  #mail #mActions #mBegin{min-width:77%;flex:none}
+  #mail #mActions #mPick{flex:1.23}
+  #mail #mActions #mCode{flex:.81}
+  #mail:is([data-phase=won],[data-phase=lost]) #mActions button{font-size:clamp(16px,4.65cqw,26px)}
+  #mail #mActions #mReplay{flex:1.35}
+  #mail #mActions #mExport{flex:.77}
+  #mail:is([data-phase=won],[data-phase=lost]) #mActions #mCode{flex:.63}
+  #mail #mActions #mRetry{flex:1.2}
+  #mail:is([data-phase=won],[data-phase=lost]) #mActions :is(#mCode,#mRetry,#mReplay) svg{display:none}
+  #mProgress{min-width:20%;flex:.4}
+}
+@media (orientation:portrait) and (max-height:690px), (min-aspect-ratio:65/100) and (max-aspect-ratio:11/10){
+  #mail{width:min(94.5vw,60dvh);gap:clamp(5px,1.25dvh,11px);--m:clamp(37px,6.9dvh,43px)}
+  .mHead{height:var(--m)}
+  .mBrief{padding:6px 8px 7px;gap:4px 6px;min-height:clamp(72px,13.1dvh,90px)}
+  #mText{font-size:clamp(12.6px,3.83cqw,18px);line-height:1.15}
+  #mTag{font-size:clamp(10px,2.87cqw,14px)}
+  #mTitle{font-size:clamp(22px,6.5cqw,32px)}
+  #mail .mCard,#mail[data-n="4"] .mCard{height:clamp(65px,13dvh,144px);border-width:2px}
+  #mStrip{row-gap:clamp(8px,1.65dvh,14px)}
+  #mail .mName{padding:.13em 0;font-size:clamp(15.6px,4.9cqw,24px)}
+  #mail .mCard .mWho{font-size:clamp(10px,3cqw,15px)}
+  #mail .mCard .mIndex{font-size:clamp(17px,5cqw,26px);top:-3px;left:-3px}
+  #mail .mArt{border-bottom-width:2px}
+  #mail #mActions button{height:clamp(39px,7.46dvh,54px);font-size:clamp(18px,5cqw,24px);padding:0 .24em}
+  #mail #mActions #mPick svg{display:none}
+  .mBrand{font-size:clamp(25px,8.34cqw,42px)}
+  .mGuide{padding:0}
+  #mNotice{font-size:clamp(12px,3.64cqw,17px)}
+  #post{font-size:16px;height:36px;bottom:6px}
+}
+@media(max-height:590px) and (orientation:landscape), (max-width:840px) and (min-aspect-ratio:11/10){
+  body.mailOn{padding:max(4px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  #mail{width:min(96vw,188dvh);display:grid;grid-template-columns:46% 1fr;--m:clamp(37px,10.7dvh,45px);gap:clamp(6px,1.8dvh,11px) 3%}
+  .mHead{grid-area:1/1;height:var(--m);padding:0;gap:4px}
+  .mNav{gap:6px;font-size:14px}
+  #mail #mHome,#mail #mShuffle,#mail #mHint{padding:0}
+  #mHome span,#mShuffle span,#mHint span{display:none}
+  .mBrand{font-size:clamp(23px,4.35cqw,43px);margin:0}
+  .mComic{grid-column:1/-1;border-width:3px;transform:none}
+  #mScene{width:50%;height:auto}
+  .mBrief{gap:3px 8px;padding:9px 11px 6px;justify-content:center;min-height:0}
+  .mBrief::before{height:5px;border-width:1px}
+  #mTag{font-size:clamp(10px,1.81cqw,15px);padding:.14em .38em}
+  #mTitle{font-size:clamp(24px,4.37cqw,40px);line-height:1.05}
+  #mText{font-size:clamp(13px,2.25cqw,18px);line-height:1.18}
+  .mGuide{grid-area:1/2;gap:5px;padding:0 1px 0 0}
+  .mTools{gap:6px}
+  #mNotice{font-size:clamp(11.7px,2.02cqw,16px);line-height:1.08}
+  #mStrip{grid-column:1/-1;gap:clamp(7px,1.5cqw,16px);padding-bottom:3px}
+  #mail .mCard{height:clamp(62px,21.8dvh,134px);border-width:2px}
+  #mail .mCard:not(:last-child)::after{font-size:12px;right:-1.11em}
+  #mail .mName{font-size:clamp(14px,2.68cqw,23px);padding:.12em 0}
+  #mail .mCard .mWho{font-size:clamp(10px,1.57cqw,13px);padding:.07em .27em}
+  #mail .mArt{border-bottom-width:2px}
+  #mail .mCard .mIndex{font-size:clamp(15px,2.65cqw,23px);top:-3px;left:-3px}
+  #mActions{grid-column:1/-1}
+  #mail #mActions button{font-size:clamp(18px,3.3cqw,26px);height:clamp(39px,11.2dvh,51px);padding:0 .92em}
+}
+@media(max-width:410px), (max-height:460px){
+  #mailDialog{padding:0 10px 11px;--m:38px;max-height:calc(100dvh - 14px);border-width:3px}
+  .mDialogTitle{margin:0 -10px 6px;padding:5px 8px}
+  #mBody{font-size:14px;gap:7px}
+  #mBody .mTip{padding:7px 9px}
+  #mBody .mSpread,#mBody .mPair{gap:6px}
+  #mBody #mEditorStep button,#mBody button{padding:0 .35em;font-size:14px}
+  #mBody #mEditorStep button{font-size:13px}
+  #mBody #mEditorStep{gap:5px}
+  #mBody :is(.mPrimary,#mDownload){font-size:20px;height:41px;padding:0 .5em}
+  #mBody label{font-size:13px}
+  #mBody label>span{margin-bottom:1px}
+  #mBody :is(input,select,textarea){padding:4px;min-height:36px}
+  #mBody .mSmall,#mInfo,#mCopyHint{font-size:12.8px}
+  #mBody .mSticky{bottom:-11px;padding:5px 0 11px;margin-bottom:-9px}
+}
+@media(prefers-reduced-motion:reduce){
+  #mail *,#mailDialog *,#post{animation:none!important;transition:none!important}
+}

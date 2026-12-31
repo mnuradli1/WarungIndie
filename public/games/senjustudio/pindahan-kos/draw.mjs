@@ -1,5 +1,7 @@
 import {clamp,along,length,streets,turns,laundry,tau,pi,stops} from './gang.mjs'
 import {roomBase,roomMarks} from './room.mjs'
+import {scene,finishPanel} from './panel.mjs'
+import {marketBase,market,festoon,product} from './angkut.mjs'
 import {characters,resetRig} from './performers.mjs'
 import {releaseDirection} from './contact.mjs'
 const {sin,cos,hypot,min,max,abs,random}=Math
@@ -311,7 +313,38 @@ function couch(g){
     oval(59*i,18,3,2.5,'#a81b3b')
  }
 }
-const pens={box,line,path,oval,text,face,couch,enter,exit,plant}
+const pens={box,line,path,oval,text,face,couch,enter,exit,plant,awning,sign,visible}
+export const focus={x:0,y:0,scale:1}
+export function illustration(target,g,t=0,small=false){
+ const screen=c
+ c=target.getContext('2d')
+ c.resetTransform();c.clearRect(0,0,target.width,target.height)
+ c.lineJoin='round';c.lineCap='round'
+ const unit=target.width/(small?168:317)
+ c.setTransform(unit,0,0,unit,target.width*.5,target.height*(small?.49:.562))
+ const time=calm?0:t
+ const lift=calm?0:sin(time*4.27)
+ g.water=.53*sin(time*3+.9)
+ g.wing&&(g.open=.62+.62*sin(time*4+.7))
+ if(g.kind==='kasur')g.bend(small?.1:.37+.34*sin(time*3.6))
+ if(small){
+    enter(0,0,-.16)
+    product(c,pens,g,time,calm);exit()
+ }else{
+    oval(5,45,112,11,'#0c163458')
+    // A printed speed burst with a small amount of secondary motion.
+    for(let d of [-1,1]){
+      enter(0,-9);c.scale(d,1)
+      for(let n=0;n<6;n++){
+         const x=126+n%3*8+lift*(n%2?4:-4)
+         path([x,-15+n*6,165,-25+n*8,165,-20+n*8],cream)
+      }
+      exit()
+    }
+    scene(c,pens,g,time,calm)
+ }
+ c=screen
+}
 let particles=[],hit=null,hitTime=-1,endTime=0
 function burst(x,y,word,col){
  for(let j=0;j<(calm?0:9);j++){
@@ -328,6 +361,10 @@ export function effect(g,name,x,y,object){
   burst(x,y-40,name==='cloth'?'KRESEK!':'DUK!',sun)
  }
  if(name==='rustle'){hit=object;hitTime=clock}
+ if(g.cargo){
+   const ex={rattle:'GRUDUK!',spring:'BOING!',brake:'CIIIT!',spill:'BYUR!',water:'BLUP!',latch:'KLIK!',hinge:'NGIIK!',neat:'MULUS!'}
+   if(ex[name])burst(g.x,g.y-53,ex[name],name==='rattle'||name==='spill'?'#ff8056':name==='neat'?mint:cream)
+ }
  if(name==='near')burst(x,y-34,'TIPIS!',cream)
  if(name==='freed')burst(g.x,g.y-60,'LEPAS!',mint)
  if(name==='meow')burst(x,y-55,'MEONG!',cream).fixed=!g.cp
@@ -394,6 +431,7 @@ function paintBlock(layer,b,t,ratio,door){
  c.lineJoin='round';c.lineCap='round'
  box(b-2,t-2,x1-b+4,y1-t+4,homes||'#298979')
  if(door)roomBase(c,pens)
+ else if(back.cargo)marketBase(c,pens,back.cargo,floor,bricks)
  else{
    pavement(20,ink);pavement(17,bricks);pavement(7,ink)
    pavement(5,'#ffd999');pavement(0,'#916455');pavement(-2,'#786359')
@@ -411,7 +449,8 @@ function buildBlock(i,j){
  back.tiles.set(i+j*4096,block)
  return block
 }
-function district(door){
+function district(door,g){
+ back.cargo=g.cargo?g:null
  if(!back.ready||back.door!==door||back.roof!==homes){
    back.tiles.clear();back.spares.length=0;back.room=null
    back.roof=homes;back.ready=true;back.door=door
@@ -465,26 +504,31 @@ export function draw(g,dt){
  textures();clock+=dt
  const portrait=W<=H
  const active=g.phase==='run'
- zoom+=((calm||active?1:g.door?1.12:1.24)-zoom)*(1-Math.exp(-dt*5))
+ zoom+=((calm||active?1:g.cargo?1.29:g.door?1.12:1.24)-zoom)*(1-Math.exp(-dt*5))
  const compact=portrait&&W<720&&H/W<2.02
  const approach=g.door?clamp((139-g.y)/230,0,1):0
  const doorScale=min(W/356,H/(compact?882:portrait?595:570))
  scale=(g.door?doorScale:min(W/390,H/(portrait?550:470)))*zoom
+ if(g.cargo)scale=min(W/402,H/(portrait?619:420))*zoom
  const target=along(min(length,g.s+120)),ahead=active?.55:0
- const x=g.door?0:g.x+clamp((target.x-g.x)*ahead,-57,57)
- const y=g.door?-approach*112:g.y+clamp((target.y-g.y)*ahead,-62,62)
+ const x=g.cargo?g.x*(active?(portrait?.37:.57):1):g.door?0:g.x+clamp((target.x-g.x)*ahead,-57,57)
+ const y=g.cargo?g.y-(active?(portrait?42:20):0):g.door?-approach*112:g.y+clamp((target.y-g.y)*ahead,-62,62)
  if(X===null){X=x;Y=y}
  let k=1-Math.exp(-dt*10)
  X+=(x-X)*k;Y+=(y-Y)*k
  let shake=calm?0:g.shake
  // Keep the trailing carrier clear of the tutorial text on short screens.
- const anchor=g.door?(compact?.36:.435):portrait?clamp(H/W*.21,.37,.455):.45
+ const cargoAnchor=portrait?clamp(.385+(H/W-1.73)*.13,.31,.437):.441
+ const anchor=g.cargo?cargoAnchor+(active||calm?0:(.52-cargoAnchor)*clamp((clock-endTime)*3.3,0,1)):g.door?(compact?.36:.435):portrait?clamp(H/W*.21,.37,.455):.45
  let cx=W/2-X*scale+(random()-.5)*shake,cy=H*anchor-Y*scale+(random()-.5)*shake
  x0=-cx/scale;x1=(W-cx)/scale;y0=-cy/scale;y1=(H-cy)/scale
  c.setTransform(dpr*scale,0,0,dpr*scale,cx*dpr,cy*dpr)
  c.lineJoin='round';c.lineCap='round'
- district(g.door)
- if(g.door)roomMarks(c,pens,g,clock,calm)
+ focus.x=(cx+g.x*scale)*dpr;focus.y=(cy+g.y*scale)*dpr;focus.scale=scale*dpr
+ district(g.door,g)
+ festoon(c,pens,g,clock,calm,x0,x1,y0,y1)
+ if(g.cargo)market(c,pens,g,clock,calm,hit,max(0,1-(clock-hitTime)*2.4))
+ else if(g.door)roomMarks(c,pens,g,clock,calm)
  else{
    directions(g)
    for(const item of laundry)laundryLine(item,hit===item?max(0,1-(clock-hitTime)*2.4):0)
@@ -495,6 +539,13 @@ export function draw(g,dt){
     releaseMarker(g,g.lastTouch,cast)
  }
  effects(dt,g)
+ if(g.cargo&&g.phase==='done'){
+    c.save();c.setTransform(dpr,0,0,dpr,0,0)
+    if(finishPanel(c,pens,g,clock-endTime,W,H,calm)){
+       focus.x=W*dpr/2;focus.y=H*dpr/2;focus.scale=min(W/324,H/238)*dpr
+    }
+    c.restore()
+ }
 }
 
 function releaseMarker(g,contact,cast){

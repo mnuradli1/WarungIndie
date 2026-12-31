@@ -2,7 +2,7 @@
 // an oriented 116 x 38 core with an 11-unit upholstered rim (138 x 60 overall).
 export const ARM=81, RADIUS=17
 const {min,max,abs,hypot,cos,sin}=Math
-const L=58,D=19,rim=11,eps=.0001
+const eps=.0001
 const clamp=(x,a,b)=>min(b,max(a,x))
 const sign=x=>x<0?-1:1
 
@@ -20,7 +20,8 @@ function person(x,y,rect,pad){
  const ny=nx?0:d===y-rect.y0?-1:1
  return {x:x+d*nx,y:y+d*ny,nx,ny,depth:RADIUS+d}
 }
-function body(x,y,u,v,b,pad){
+function body(x,y,u,v,b,pad,shape){
+ const L=shape?.l??58,D=shape?.d??19,rim=shape?.rim??11
  const hx=(b.x1-b.x0)*.5,hy=(b.y1-b.y0)*.5,bx=b.x0+hx,by=b.y0+hy
  const dx=x-bx,dy=y-by,au=abs(u),av=abs(v)
  const ex=L*au+D*av,ey=L*av+D*au
@@ -67,13 +68,31 @@ function body(x,y,u,v,b,pad){
 // actual impulses and the near-miss detector.
 export function deepest(g,solids,pad=0,exclude=null,opposing=null){
  const {x,y}=g,u=cos(g.a),v=sin(g.a)
- const rx=ARM*u,ry=ARM*v
+ const arm=g.arm??ARM,rx=arm*u,ry=arm*v
+ // The wardrobe door is a second rounded plank hinged to one face.
+ // Evaluate its transform again after every impulse, including rotation.
+ const wing=g.wing
+ let X,Y,U,V
+ let reach=max(99,arm+RADIUS+1)
+ if(wing){
+   U=cos(g.a+g.open);V=sin(g.a+g.open)
+   X=x+wing.hinge*u-wing.offset*v+wing.l*U
+   Y=y+wing.hinge*v+wing.offset*u+wing.l*V
+   // A fully swung leaf can project past both carriers. Include the exact
+   // two axis extents, plus the rounded rim, in the broad phase.
+   reach=max(reach,abs(X-x)+wing.l*abs(U)+wing.d*abs(V)+wing.rim+1,
+                   abs(Y-y)+wing.l*abs(V)+wing.d*abs(U)+wing.rim+1)
+ }
+ reach+=pad
  let result,depth=-pad
  for(const b of solids){
-   const reach=99+pad
    if(b===exclude||x+reach<b.x0||x-reach>b.x1||y+reach<b.y0||y-reach>b.y1)continue
-   const one=person(x-rx,y-ry,b,pad),two=person(x+rx,y+ry,b,pad),sofa=body(x,y,u,v,b,pad)
+   const one=person(x-rx,y-ry,b,pad),two=person(x+rx,y+ry,b,pad),sofa=body(x,y,u,v,b,pad,g.shape)
    let contact=sofa,owner=0
+   if(wing){
+     const door=body(X,Y,U,V,b,pad,wing)
+     if(door&&(!contact||door.depth>contact.depth)){door.wing=true;contact=door}
+   }
    if(one&&(!contact||one.depth>contact.depth)){contact=one;owner=-1}
    if(two&&(!contact||two.depth>contact.depth)){contact=two;owner=1}
    if(!contact||contact.depth<depth)continue
@@ -89,7 +108,7 @@ export function deepest(g,solids,pad=0,exclude=null,opposing=null){
  return result
 }
 export function resolve(g,solids,driveX,driveY,driveW){
- const inertia=3200+abs(g.load)*440
+ const inertia=(g.inertia??3200)+abs(g.load)*440
  let hardest
  for(let pass=0;pass<24;pass++){
    const c=deepest(g,solids)

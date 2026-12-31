@@ -1,7 +1,7 @@
 // 1000 × 440 stage. Each moving part uses a local joint or contact point.
 const Stage=(()=>{
   const primary=document.getElementById("stage")
-  let c
+  let c,wardrobe=Portal.look
   const ink="#16131b",white="#fffbed",gold="#ffd11e",red="#ff3223",teal="#5de4c6",blue="#31496d",skin="#ffb162",orange="#ff9914"
   const bg=new Image()
   bg.src="assets/warung.webp"
@@ -103,6 +103,19 @@ const Stage=(()=>{
     p("M-75 5Q-59 -1 -62 17",null,4)
     p("M-83 -19Q-42 -99 53 -81L69 -60Q-12 -83 -63 0Z",red,5)
     p("M-59 -41Q-19 -80 32 -73",null,4,"#ffad71")
+    if(wardrobe==="senja"){
+      p("M-83 -19Q-42 -99 53 -81L69 -60Q-12 -83 -63 0Z","#443275",5)
+      p("M-62 -31Q-30 -82 39 -74",null,3,gold)
+      for(let n=0;n<4;n++){joint(-43+n*28,-54-15*sin(n*.78),-.46+n*.164,.48);p("M0 -19 11 -3 0 10 -11 -3Z",gold,3);pop()}
+      p("M52 -85Q60 -128 93 -136L73 -114 88 -111 63 -84Z","#ffa729",5)
+    }else if(wardrobe==="festival"){
+      joint(-8,-78,.085+kick*.085)
+      p("M-83 3 -59 -32 2 -65 86 -3 -28 -5Z",white,6)
+      p("M-83 3 3 -5 71 -39 86 -3 0 -4 4 -60Z",red,4)
+      p("M-75 4 -26 -17 1 -7 32 -18 84 -2",null,3,"#9d4426")
+      e(4,-18,13,13,gold,3)
+      pop()
+    }
     p("M-64 -18 -46 -39 -49 7 -60 -5Z",ink)
     faceEye(44,-17,17,26,pose.gaze??1,happy||pose.blink,pose.dy||0)
     faceEye(7,-15,23,29,pose.gaze??1,happy||pose.blink,pose.dy||0)
@@ -158,6 +171,14 @@ const Stage=(()=>{
       paw(0,14,-.16*h,flying)
       pop()
     }
+    if(wardrobe!=="klasik"){
+      joint(-20,-85,-.12+.11*wiggle)
+      const sash=wardrobe==="senja"?"#41306c":"#fa3124"
+      p("M-56 -22Q12 -5 79 -23L79 -1Q19 19 -46 6Z",sash,5)
+      p("M-42 -1 -4 27 31 1",sash,4)
+      e(-4,20,16,15,gold,4);line(-13,20,4,21,3);e(-9,12,4,3,white,0)
+      pop()
+    }
     joint(-12,-142+wiggle*3-jump*11,.065*wiggle-.11*jump+(pose.tilt||0))
     // Each ear turns around its base. The two twitches have a slight lag.
     for(const side of [-1,1]){
@@ -193,6 +214,15 @@ const Stage=(()=>{
     if(s.bite||s.dust){
       for(let i=0;i<10;i++)e(-34+i*6,38+sin(i)*8,8,8,s.bite?"#ffbdce":white,0)
       e(-68,-26,9,10,white,1)
+    }
+    if(wardrobe!=="klasik"){
+      joint(59,-49,.15*wiggle)
+      if(wardrobe==="festival"){
+        p("M-3 0 -20 -28 -36 -15 -23 7 -3 5 22 18 48 5 38 -16Z",red,5)
+        p("M-30 -26 -20 -28 -5 -3 -17 -4Z M9 8 42 -2 47 7 21 15Z",white,3)
+      }else for(let i=0;i<5;i++){c.rotate(pi*.4);e(0,-16,12,16,"#ff6382",3)}
+      e(0,0,12,11,gold,4)
+      pop()
     }
     if(s.bonk){cube(-7,-85,.17,1.56);burst(28,-110,.7)}
     if(s.sneeze)burst(-90,-66,.6,-.68)
@@ -761,6 +791,33 @@ const Stage=(()=>{
     }
   }
 
+  function flags(t){
+    if(wardrobe==="klasik")return
+    c.fillStyle=wardrobe==="senja"?"#ff753645":"#ffc1470d"
+    c.fillRect(-350,-55,1700,550)
+    if(wardrobe==="senja"){
+      e(812,52,46,46,"#fffbac",0)
+      p("M750 68Q764 63 774 70 799 48 814 68 847 60 869 74L740 77Z","#ff9969",2)
+    }
+    for(const edge of [0,1]){
+      joint(edge?1000:0,0,0,edge?-1:1,1)
+      p("M-120 -6Q76 61 341 -34",null,5)
+      for(let n=0;n<4;n++){
+        joint(n*63+25,14-n*n*2,.16*sin(6*t+n)+.07)
+        if(wardrobe==="senja"&&n%2===0){
+          line(0,-10,0,16,3)
+          e(0,36,23,29,red,4)
+          e(0,36,14,27,"#ff9d25",2)
+          line(0,15,0,57,4,"#fff58b");line(-11,9,11,9,6);line(-10,62,10,62,6);line(0,65,0,83,6,gold)
+        }else{
+          p("M-27 -3 27 -4 0 46Z",n%2?white:red,4)
+          p("M-18 10 0 46 4 24Z","#311d3329",0)
+        }
+        pop()
+      }
+      pop()
+    }
+  }
   const filters=["","","#ffb73827","#ff6e952e","#ffae312b","#ff9f2526"]
   const backdrop=document.createElement("canvas")
   let backdropFor=-1
@@ -769,7 +826,7 @@ const Stage=(()=>{
       g.drawImage(bg,0,0,w,h)
       if(filters[index]){g.fillStyle=filters[index];g.fillRect(0,0,w,h)}
     }
-    if(!bg.naturalWidth){c.fillStyle="#6cdfff";c.fillRect(0,0,w,h);return}
+    if(!bg.naturalWidth||location.protocol==="file:"&&!/^(blob:|data:)/.test(bg.src)){c.fillStyle="#6cdfff";c.fillRect(0,0,w,h);return}
     // Keep one screen-resolution background. Review/album miniatures must
     // not evict it or change its dimensions while a film is paused.
     if(thumb){paintSet(c);return}
@@ -783,6 +840,7 @@ const Stage=(()=>{
     c.drawImage(backdrop,0,0)
   }
   function draw(index,item,u,result,reduced=false,canvas=primary,still=""){
+    wardrobe=Portal.look
     const thumb=canvas!==primary
     const width=thumb?canvas.width:canvas.clientWidth,height=thumb?canvas.height:canvas.clientHeight
     if(still){
@@ -814,6 +872,7 @@ const Stage=(()=>{
     const sy=h/440,sx=Math.min(w/1000,sy*1.21)
     c.translate((w-1000*sx)/2,0)
     c.scale(sx,sy)
+    flags(t)
     if(index===5){stampScene(item,t,result,reduced||!!still);c.restore();return}
     const gust=moving("fan")?ease((t-.075)/.2)*(1-ease((t-.62)/.31)):0
     const isPhoto=index===4&&(end||still==="photo"),photo=isPhoto?s.shot:null
@@ -1010,7 +1069,11 @@ const Stage=(()=>{
       c.lineWidth=3;c.strokeStyle=ink;c.strokeRect(8,8,w-16,h-16)
     }
   }
-  return {draw,ready:bg.decode().catch(()=>{})}
+  // Shared ink, articulated actors and props. The caller retains its own
+  // canvas and clock. All drawing happens synchronously within a single pass.
+  const tools={p,e,box,line,joint,pop,jali,oyen,fan,paw,arm,foreleg,shine,burst,puff,stampWord,confetti,fish,cake,cup,cube,wind,energy,flags,drawSet}
+  function rig(ctx,look=Portal.look){c=ctx;wardrobe=look;return tools}
+  return {draw,rig,ready:bg.decode().catch(()=>{})}
 })()
 
 

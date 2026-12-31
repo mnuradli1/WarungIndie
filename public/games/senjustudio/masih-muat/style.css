@@ -357,13 +357,13 @@ button:focus-visible{outline:3px solid #fff9e7;box-shadow:0 0 0 5px #152035;outl
  #right.rit #trayLabel{max-width:23%}
 }
 
-@media(orientation:portrait){#map{min-height:26px;min-width:74px}}
+
 @media(orientation:landscape) and (max-height:350px){
  #modal[data-view=list]{padding:12px 16px}
  #modal[data-view=list] .routeList:not(.bonus){gap:.34em}
  #modal[data-view=list] .routeList:not(.bonus) button{padding:.27em .1em}
 }
-@media(orientation:landscape){#title{padding-bottom:.065em;margin-bottom:-.065em}}
+@media(orientation:landscape){#title{padding-bottom:.065em;margin-bottom:0}}
 #tray .ticket.passed:not(.selected) canvas{opacity:.31}
 #tray .ticket.blocked.focused .tick{background:#67410d;color:#fff6d3}
 #tray .ticket.blocked.focused{outline-color:#8c500e}
@@ -380,3 +380,265 @@ button:focus-visible{outline:3px solid #fff9e7;box-shadow:0 0 0 5px #152035;outl
   filter:drop-shadow(0 1px 1px #0a162e) drop-shadow(0 0 1px #0a162e)
  }
 }
+/* Tiket istimewa, dijahit ke papan trayek dan judul lama. */
+.startActions{display:grid;grid-template-columns:1.13fr 1fr;width:min(35vw,56vh);gap:clamp(8px,1.35vh,16px) 4%;align-items:stretch}
+.startActions #start,.startActions #routes{min-width:0;max-width:none;font-size:clamp(18px,min(3.6vw,5vh),51px);padding:.18em .38em;min-height:44px}
+.startActions #routes{padding:.26em;font-size:clamp(14px,min(1.8vw,2.87vh),33px)}
+#special{grid-column:1/3;grid-row:2;justify-content:space-between;padding:.26em .5em;min-height:51px;
+ background:radial-gradient(#0c87794a 1.1px,transparent 1.5px) 0 0/6px 6px,linear-gradient(#c2ffed 0 9%,#62ead0 10% 84%,#17b8a5 85%);
+ border:clamp(3px,.47vmin,6px) solid var(--ink);color:var(--ink);box-shadow:0 .12em 0 var(--ink);border-radius:.36em;font:400 clamp(21px,min(3.16vw,4.8vh),51px)/1 Bangers;letter-spacing:.04em}
+#special svg:first-child,#todayJob svg:first-child{width:1.4em;height:1.4em;transform:rotate(-9deg);filter:drop-shadow(0 1.5px var(--ink))}
+#special svg:last-child{font-size:.78em}
+#special small,#todayJob small{display:block;font:400 clamp(12px,.48em,24px)/1.15 Lilita;letter-spacing:.02em;white-space:nowrap;margin-top:.12em}
+#special svg{flex-shrink:0}
+#special.long{gap:.2em;padding-inline:.42em}
+.direct #special{grid-row:1;background:linear-gradient(#ffe998 0 8%,#ffce2f 9% 80%,#f8a022 81%)}
+.direct #start{background:var(--paper);font-size:clamp(18px,min(2.9vw,4vh),39px)}
+[data-look=senja] .hero,[data-look=senja] #street{filter:sepia(.2) saturate(1.23)}
+[data-look=senja] .hero:after,[data-look=senja] #street:after,[data-look=senja] #street>div:before{content:"";position:absolute;inset:0;background:linear-gradient(35deg,#6a30516c,#fc62193d 58%,#ffde5094);mix-blend-mode:hard-light}
+[data-look=festival] .hero:after{content:"";position:absolute;top:-2%;left:30%;width:60%;height:8%;transform:rotate(-3deg);background:repeating-linear-gradient(90deg,#ef3b28 0 10%,#fff2c5 10% 20%);clip-path:polygon(0 0,100% 0,95% 80%,90% 9%,85% 85%,80% 16%,75% 89%,70% 20%,65% 93%,60% 21%,55% 97%,50% 23%,45% 97%,40% 21%,35% 93%,30% 20%,25% 89%,20% 16%,15% 85%,10% 9%,5% 80%)}
+[data-look=festival] #dust i:nth-child(3n){background:#fa3d27}
+[data-look=festival] #dust i:nth-child(3n+1){background:#36d1b7}
+#map{min-height:46px;display:inline-flex;flex-direction:column;padding:0;border:0;background:var(--ink);color:var(--paper);max-width:100%;gap:0;border-radius:.68em;box-shadow:0 .15em #0a152c,0 0 0 1px #f4db98}
+.routeTop{display:inline-flex;align-items:center;justify-content:center;gap:.38em;background:var(--sun);color:var(--ink);width:100%;padding:.36em .74em;border:var(--border) solid var(--ink);border-radius:.62em .62em .36em .36em;white-space:nowrap}
+#title{display:block;padding-inline:.25em}
+@media(orientation:landscape) and (min-height:551px){
+ #title{font-size:min(4.05vw,7.1vh);margin-top:.12em}
+}
+@media(orientation:landscape) and (max-height:550px){#title{margin-top:.09em}}
+#playView.special .routeTop{background:#81f2cf}
+#playView.special #load.over:not(.safe){background:#972910;color:#fff8e3}
+#playView.special #load{padding:.32em .48em}
+#playView.special #left{gap:2.1vh}
+#playView.special #order{padding:.46em .8em;font-size:clamp(12px,min(1.55vw,2.14vh),23px)}
+#manifest{border-top:2px dotted #f4dda787;padding-top:.32em;margin-top:.14em;display:grid;gap:.14em}
+#manifest span{display:flex;align-items:center;font:400 .96em Lilita;gap:.35em;color:#ffcf41}
+#manifest .done{color:#83f3dd}
+#playView.special .ticket.aboard:not(.selected) canvas{opacity:.92}
+#playView.special #tray .ticket.aboard:not(.selected,.blocked,.focused){background:#fcf1cc;border-color:#5d482d}
+#playView.special #tray .ticket.pending:not(.selected,.blocked,.focused){background:#fff8e7;border-color:var(--ink)}
+#playView.special #tray .ticket .tick{background:#006054;color:white;border-radius:50%;padding:.11em;right:1px;top:1px}
+#playView.special #tray .ticket.pending .tick{background:#a13b0f;color:white}
+#playView.special #tray .ticket.blocked .tick{background:#af2416}
+#tools button.prompt{background:var(--sun);outline:3px solid #fff;outline-offset:1px}
+.jobList{margin:.84em 0;display:grid;gap:.54em}
+.jobList button{display:grid;grid-template-columns:1.5em 1fr auto;text-align:left;font-size:1em;background:#beefe2;padding:.3em .55em;min-height:44px}
+.jobList b{font:400 1.44em Bangers}
+.jobList small{font:400 .84em Lilita}
+#codeForm{display:flex;gap:.44em;margin:.58em 0 .44em}
+#code{min-width:0;flex:1;min-height:44px;color:var(--ink);background:#fffdf8;border:2px solid;border-radius:.5em;padding:.38em .62em;font:900 16px Nunito;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#code::placeholder{color:#51596a}
+#code[aria-invalid=true]{border-color:#b6220f}
+#friendJob{background:var(--sun);font-size:1.1em}
+#modal #todayJob{justify-content:space-around;margin-top:.42em;min-height:52px}
+#modal #todayJob small{font-size:clamp(11px,.49em,16px)}
+#modal[data-view^=job] .sub{min-height:42px;margin-top:.42em}
+#modal[data-view^=job] .pitch{font-size:.95em}
+#modal[data-view^=job] .action{min-height:44px}
+#modal[data-view^=job] .starNote{line-height:1.2}
+#modal[data-view^=job] .keys{opacity:1}
+#modal[data-view^=job] #retryJob.secondary{min-height:42px;margin-top:.55em}
+@media(orientation:portrait){
+ .splash{padding-bottom:max(3.8vh,env(safe-area-inset-bottom))}
+ .startActions{width:min(76vw,42vh);transform:rotate(-2deg)}
+ .startActions #start{font-size:clamp(19px,min(8.1vw,4.23vh),54px)}
+ .startActions #routes{font-size:clamp(14px,min(4.48vw,2.46vh),26px)}
+ #special{font-size:clamp(22px,min(7vw,3.86vh),44px)}
+ .direct #start{font-size:clamp(18px,min(7vw,3.65vh),43px)}
+ .direct #special small{font-size:clamp(11px,min(3.64vw,2.04vh),22px)}
+ .sign{max-width:calc(100vw - 4 * clamp(40px,9.6vw,60px) - max(var(--edge),env(safe-area-inset-left)) * 2 - 4vw)}
+ #map .routeTop{padding:.22em .6em;margin-bottom:.19em}
+ #title{font-size:clamp(18px,min(5.54vw,3.37vh),40px)}
+ #playView.special #left{gap:1vh}
+ #corner .round{width:clamp(40px,9.6vw,60px)}
+ #pause{left:calc(max(var(--edge),env(safe-area-inset-left)) + clamp(40px,9.6vw,60px) + 1.4vw)}
+ #playView.special .sign{max-width:calc(100vw - 4 * clamp(40px,9.6vw,60px) - 3vw - 2 * var(--edge))}
+ #playView.special #episode{font-size:clamp(10px,2.73vw,18px)}
+ #playView.special #map .routeTop{padding-inline:.36em}
+ #playView.special #listTitle{gap:4px}
+}
+@media(orientation:portrait) and (max-height:680px){
+ #playView.special #left{gap:.62vh}
+ #modal[data-view^=job] .card{width:min(89vw,420px);padding:15px 12px}
+ #modal[data-view^=job] .medal{position:static;display:inline-block;height:min(16vh,88px);width:auto}
+ #modal[data-view^=job] #heading{font-size:30px;margin-bottom:.29em}
+ #modal[data-view^=job] .jobList{gap:6px;margin-block:.6em}
+ #modal[data-view^=job] .sub{margin-top:.28em}
+ #modal[data-view^=job] #codeNote{font-size:11px}
+ #modal[data-view^=job] #todayJob{font-size:21px;padding-inline:.1em}
+ #modal[data-view^=job] .alt{gap:.28em}
+ #modal[data-view^=job] .alt button{min-height:42px}
+ #playView.special #trayLabel{font-size:13px}
+ #playView.special #load{font-size:12px}
+ #playView.special #check{min-height:38px}
+ #playView.special .ticket{font-size:11px}
+}
+@media(orientation:portrait) and (max-width:360px){
+ .startActions{width:77vw}
+ #playView.special #title{font-size:17px;letter-spacing:.025em}
+ #playView.special #episode{font-size:9.6px}
+ #map #title{max-width:46vw}
+ #corner .round{width:39px}
+ #layout .sign{max-width:43.5vw}
+ #playView.special #map .routeTop{max-width:43vw;letter-spacing:0}
+}
+@media(orientation:landscape) and (max-height:710px){
+ #playView.special #manifest{display:none}
+ #playView.special #order{padding:.38em .62em}
+ #playView.special #listTitle{gap:3px;font-size:clamp(12px,1.8vw,18px)}
+ #playView.special #load{font-size:clamp(10px,1.38vw,14px);padding:.3em .33em}
+ #playView.special #check{font-size:clamp(12px,1.62vw,16px);padding-inline:.42em}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .splash{top:49%;gap:2vh}
+ .splash h1{width:87%}
+ .startActions{width:min(35vw,61vh);gap:8px}
+ .startActions #start,.startActions #routes{min-height:41px}
+ #special{min-height:44px;padding:.17em .22em;font-size:clamp(18px,min(3.19vw,5.21vh),24px)}
+ #special small{font-size:11px}
+ #map{font-size:clamp(12px,3.23vh,16px)}
+ #map .routeTop{padding:.3em .5em}
+ #playView.special #left{gap:2.2vh}
+ #playView.special #title{font-size:min(3.6vw,6vh)}
+ #playView.special #order{font-size:11.5px}
+ #playView.special #tray .ticket{height:clamp(42px,12.8vh,69px)}
+ #playView.special .ticket .tick{font-size:.93em}
+ #playView.special #listTitle{gap:3px}
+ #playView.special #listTitle #check{min-height:37px;margin-top:0}
+ #playView.special #right{padding-top:12vh;gap:1.7vh}
+ #playView.special #tools button{min-height:39px}
+ #playView.special #go{min-height:41px}
+ #corner .round{width:40px}
+ #pause{left:calc(max(var(--edge),env(safe-area-inset-left)) + 46px)}
+ #modal[data-view=jobs] .card{width:min(91vw,620px);padding:13px 16px}
+ #modal[data-view=jobs] #content{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;column-gap:1.1em}
+ #modal[data-view=jobs] #heading,#modal[data-view=jobs] .pitch,#modal[data-view=jobs] #retryJob,#modal[data-view=jobs] #todayJob,#modal[data-view=jobs] #returnMenu{grid-column:1}
+ #modal[data-view=jobs] .jobList{grid-column:2;grid-row:1/4;margin:0;align-self:start}
+ #modal[data-view=jobs] #codeForm{grid-column:2;grid-row:4;margin:.44em 0}
+ #modal[data-view=jobs] #codeNote{grid-column:2;grid-row:5}
+ #modal[data-view=jobs] #todayJob{padding-inline:.2em}
+ #modal[data-view=jobs] #heading{margin-bottom:.22em}
+ #modal[data-view=jobs] #returnMenu{grid-row:5}
+ #modal[data-view=jobs] #retryJob.secondary{margin-top:.32em}
+ #modal[data-view=jobs] .jobList button{min-height:40px}
+}
+@media(orientation:landscape) and (max-width:760px){
+ #playView.special #map .routeTop{font-size:11px}
+ #playView.special #listTitle #check{font-size:11px;padding-inline:.26em}
+ #playView.special #listTitle #load{padding:.27em .18em;font-size:10px}
+ #playView.special #trayLabel{font-size:11px;white-space:nowrap}
+ #playView.special #paper{padding-inline:5px}
+}
+@media(prefers-contrast:more){#playView.special .ticket:not(.selected) canvas{opacity:1}}
+
+/* Papan langsung diam untuk sentuhan pertama. */
+#layout{animation:none}
+.startActions{transform:rotate(-1deg)}
+@media(orientation:landscape) and (max-height:550px){
+ #modal[data-view=jobs] .card{padding-right:31px}
+ #layout{grid-template-columns:min(26vw,49vh) min(41vw,73vh) min(29vw,56vh)}
+ #playView.special #listTitle #check{min-height:40px}
+ #playView.special #tools button,#tools button,#reviewNav button{min-height:41px}
+ #playView.special #go,#go{min-height:42px}
+ #playView.special #right{padding-top:11.7vh;gap:1.5vh}
+}
+@media(orientation:landscape) and (max-width:960px){
+ #listTitle #check svg{display:none}
+ #playView.special #listTitle #check{font-size:12px;padding-inline:.3em}
+ #playView.special #listTitle #load{padding:.3em;font-size:11px}
+ #playView.special #trayLabel{font-size:12px;white-space:nowrap}
+}
+@media(orientation:portrait) and (max-width:420px){
+ #playView.special #episode.long .kind{display:none}
+ #playView.special #episode.long{font-size:clamp(11px,3.1vw,13px)}
+}
+@media(orientation:portrait) and (max-width:360px){
+ #right{grid-template-columns:186px minmax(0,1fr);column-gap:5px}
+ #tools{gap:3px}
+ #go svg{display:none}
+ #corner .round{width:40px}
+ #corner,#home,#pause{top:max(7px,env(safe-area-inset-top))}
+ #home{left:max(7px,env(safe-area-inset-left))}
+ #corner{right:max(7px,env(safe-area-inset-right))}
+ #pause{left:calc(max(7px,env(safe-area-inset-left)) + 44px)}
+ #playView.special #map .routeTop{max-width:42vw}
+ #playView.special .sign{max-width:calc(100vw - 184px)}
+ #playView.special #episode.long{font-size:10.2px;letter-spacing:-.018em}
+ .direct #special.long small{font-size:10.9px}
+ #playView.special #check,#check{min-height:40px}
+}
+@media(orientation:portrait) and (max-height:550px){
+ #layout{inset-block:max(2px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+ #playView .sign{height:47px}
+ #playView.special #left,#left{gap:2px}
+ #guide .bubble{height:51px;padding-block:0;line-height:1.17}
+ #playView #right{row-gap:5px}
+}
+.startActions{animation:inkIn .28s ease-out both}
+@keyframes inkIn{from{opacity:.85;filter:brightness(1.22)}}
+
+/* Sisipan wajah saat berhenti. Ukuran tempat gambar tetap saat potret berganti. */
+.driver #closeUp{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1;pointer-events:none}
+.driver #closeUp:not([hidden])+img{visibility:hidden;animation-play-state:paused}
+.driver:has(#closeUp:not([hidden])){filter:none}
+#angin{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#angin i{position:absolute;will-change:transform;top:-8%;width:clamp(8px,1.1vw,21px);aspect-ratio:1.76;border-radius:92% 0;border:1.5px solid #372614;background:linear-gradient(160deg,#bc9535 44%,#564619 45% 51%,#d6af37 54%);opacity:.94;box-shadow:4px 8px 2px #0a17243d;animation:jatuh 16s infinite linear}
+#angin i:nth-child(1){left:16%;animation-delay:-6s}
+#angin i:nth-child(2){left:68%;animation-delay:-12s;animation-duration:17.8s}
+#angin i:nth-child(3){left:1%;animation-delay:-14s;animation-duration:19s}
+#angin i:nth-child(4){left:84%;animation-delay:-2s}
+#angin i:nth-child(5){left:30%;animation-delay:-8s;animation-duration:21s}
+[data-look=festival] #angin i{border-radius:1px;border-color:#5b161d;background:#ff5530;aspect-ratio:1.9;width:clamp(8px,1.05vw,15px)}
+[data-look=festival] #angin i:nth-child(2n){background:white}
+[data-look=senja] #angin i{background:linear-gradient(158deg,#f0481f 0 45%,#873d19 46% 50%,#ff9926 52%)}
+@keyframes jatuh{
+ 0%{transform:translate3d(0,0,0) rotate(-62deg)}
+ 21%{transform:translate3d(9vw,22vh,0) rotate(95deg)}
+ 47%{transform:translate3d(1vw,51vh,0) rotate(266deg)}
+ 74%{transform:translate3d(12vw,80vh,0) rotate(496deg)}
+ 100%{transform:translate3d(3vw,114vh,0) rotate(552deg)}
+}
+#coupon{place-self:center;transform:rotate(-5deg);font:400 clamp(12px,1.34vw,26px)/1.05 Bangers;text-align:center;letter-spacing:.04em;color:#9b391d;
+ border:.14em solid;border-radius:.4em;padding:.26em .32em;position:relative}
+#coupon:after{content:"";position:absolute;inset:.086em;border:.075em dotted;border-radius:.27em}
+#coupon b,#coupon small{display:block}
+#coupon svg{display:inline-block;vertical-align:middle;font-size:.89em;margin-right:.16em}
+#coupon b{font-weight:400;font-size:1.07em}
+#coupon small{font:400 .66em/1.06 Lilita;letter-spacing:0;margin:.36em .1em .1em}
+#coupon.stamped{color:#006857;background-color:#b9e9c754;transform:rotate(4deg)}
+#coupon.spent{color:#713928}
+#playView.special #load:not(.safe){display:inline-flex;align-items:center;gap:.25em}
+#playView.special #load:not(.safe) svg{font-size:1em}
+#playView.special #load.over svg{display:none}
+#tools button.suggest{background:#ffe771}
+#tools button.suggest svg{animation:turnNod 2.3s ease-out infinite}
+@keyframes turnNod{0%,60%,95%,100%{rotate:0deg}68%{rotate:-21deg}80%{rotate:51deg}}
+@media(orientation:portrait){#coupon{display:none}}
+@media(orientation:landscape) and (max-height:655px){
+ #coupon{font-size:clamp(12px,2.7vh,19px);padding:.31em .36em}
+ #coupon small{display:none}
+ #playView.special #load:not(.safe) svg{display:none}
+}
+@media(orientation:landscape) and (max-width:995px){#playView.special #load:not(.safe) svg{display:none}}
+/* Angka tetap satu baris saat bintang muncul, sehingga tiket dan tombol tidak meloncat. */
+@media(orientation:landscape) and (min-height:551px) and (min-width:961px){
+ #playView.special #left{gap:2.65vh}
+ #playView.special #listTitle{gap:3px}
+ #playView.special #trayLabel{font-size:clamp(13px,min(1.39vw,2.5vh),28px);white-space:nowrap}
+ #playView.special #load{font-size:clamp(11px,min(1.06vw,1.91vh),21px);padding-inline:.35em}
+ #playView.special #listTitle #check{padding-inline:.45em;font-size:clamp(13px,min(1.34vw,2.4vh),22px)}
+}
+@media(orientation:landscape) and (max-width:1070px){#playView.special #listTitle #check svg{display:none}}
+@media(prefers-reduced-motion:reduce){#angin{display:none}}
+
+@media(orientation:portrait) and (max-height:550px){
+ #modal[data-view=jobs]{padding:12px}
+ #modal[data-view=jobs] .card{padding-block:10px}
+ #modal[data-view=jobs] .pitch{font-size:12px}
+ #modal[data-view=jobs] #heading{font-size:28px}
+ #modal[data-view=jobs] .jobList{margin:.4em 0;gap:5px}
+ #modal[data-view=jobs] .jobList button{min-height:41px}
+ #modal[data-view=jobs] #retryJob.secondary{margin-top:.3em;min-height:41px}
+ #modal[data-view=jobs] .sub{min-height:37px;margin-top:0}
+}
+

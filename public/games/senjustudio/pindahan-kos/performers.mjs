@@ -1,3 +1,4 @@
+import {product,costume} from './angkut.mjs'
 import {ARM} from './contact.mjs'
 import {clamp,pi,tau,catPerch,turns} from './gang.mjs'
 const {sin,cos,atan2,max,min,abs,hypot,sqrt}=Math
@@ -82,27 +83,33 @@ function drawCat(c,P,g,time,scared,calm){
 }
 export function characters(c,P,g,time,dt,endTime,scale,calm){
  const {enter,exit,box,line,oval,path,face,couch,text}=P
- const {a,w}=g,u=cos(a),v=sin(a)
+ const {a,w}=g,u=cos(a),v=sin(a),arm=g.arm??ARM
+ const item=g.cargo,effort=item?g.effort:0
+ const brace=item?g.punch:0
+ const poseTime=calm?0:time
+ const impact=item&&!calm?g.wobble*sin(time*35):0
  const fall=g.phase==='dropped',done=g.phase==='done',elapsed=time-endTime
  const pace=min(1,(hypot(g.vx,g.vy)+abs(w)*55)/120)
  const bounce=calm?0:sin(g.step*3.24)*pace*1.4+sin(time*3)*.68
  let lift=fall?5-(calm?0:abs(sin(elapsed*14))*Math.exp(-elapsed*5)*14):-4+bounce
  if(done&&!calm)lift-=abs(sin(time*6))*7
- const angle=a+g.roll*.033
+ if(item)lift+=impact*5+brace*2+effort*(g.kind==='kulkas'?3:1)
+ const angle=a+g.roll*.033+impact*.058
  const basisX=cos(angle),basisY=sin(angle)
  enter(g.x,g.y)
- if(!g.cp&&turns[2].s-g.s<720)drawCat(c,P,g,time,false,calm)
+ if(!item&&!g.cp&&turns[2].s-g.s<720)drawCat(c,P,g,time,false,calm)
  enter(2,9,a)
- box(-72,-28,144,61,'#3f26394a',15)
+ box(-arm+9,-28,2*arm-18,61,'#3f26394a',15)
  exit()
  const sides=[]
  for(let n=0;n<2;n++){
-   const sign=n*2-1,x=u*sign*ARM,y=v*sign*ARM
+   const sign=n*2-1,x=u*sign*arm,y=v*sign*arm
    const hand=g.hands[n],owns=g.owner===sign
    const press=owns?g.pressure:0
-   const scared=fall||hand.bruise>.14||g.health<26
+   const scared=fall||hand.bruise>.14||g.health<26||g.warning>1.21||item&&(g.open>1.06||abs(g.water)>.68)
    const shirt=n?mint:sun,shade=n?'#118b92':'#e38920'
    const sag=g.roll*sign*6+press*4+3*(hand.weight-1)+(fall?7:0)
+     +brace*(g.kind==='kasur'?-6:4)+effort*(g.kind==='kulkas'?6:2)+impact*4
    const rig=pose(hand,g.x+x,g.y+y,n,dt,bounce,sag,calm)
    const sx=rig.x-g.x,sy=rig.y-g.y
    oval(x+3,y+9,24,17,'#2e234543')
@@ -136,8 +143,9 @@ export function characters(c,P,g,time,dt,endTime,scale,calm){
    for(let d of [-1,1]){
      // Hand targets live on the cushion. Solve the elbow independently on
      // each side so bracing, reversing and weight transfer stay connected.
-     const grip=18+max(v*sign,0)*5
-     const hx=basisX*sign*63-basisY*d*grip,hy=basisY*sign*63+basisX*d*grip+lift+4
+     const grip=18+max(v*sign,0)*5+(item?g.fold*5-brace*3:0)
+     const reach=item?arm-18:63
+     const hx=basisX*sign*reach-basisY*d*grip,hy=basisY*sign*reach+basisX*d*grip+lift+4
      const ax=sx-v*d*12,ay=sy+u*d*12-6
      const dx=hx-ax,dy=hy-ay,dist=max(1,hypot(dx,dy))
      const fold=clamp(sqrt(max(0,15*15-.25*dist*dist)),3,12)
@@ -150,7 +158,8 @@ export function characters(c,P,g,time,dt,endTime,scale,calm){
    sides.push({sign,hand,n,sx,sy,x,y,scared,shirt,rig,arms,press})
  }
  enter(0,lift,angle)
- couch(g)
+ if(item)product(c,P,g,time,calm)
+ else couch(g)
  exit()
  for(const side of sides){
    const {sign,hand,n,sx,sy,x,y,scared,shirt,rig,arms,press}=side
@@ -164,13 +173,19 @@ export function characters(c,P,g,time,dt,endTime,scale,calm){
      exit()
    }
    let headY=sy-22+press*3+(fall?7*min(1,elapsed*7):0)
-   face(n,scared,sx+hand.x*1.8,headY,n?50:48,rig.tilt+sign*g.roll*.3)
+   const turn=rig.tilt+sign*g.roll*.3+sign*(effort*.09+brace*.18)
+   const hx=sx+hand.x*1.8+(item?hand.x*effort*2+cos(a)*sign*brace*2:0)
+   face(n,scared,hx,headY,n?50:48,turn)
+   costume(c,P,g.look,hx,headY,n,turn,poseTime,calm)
+   if(item&&brace>.48&&!calm){
+      for(let i=0;i<3;i++)line([hx+sign*(20+i*4),headY-17+i*6,hx+sign*(28+i*4),headY-23+i*6],paper,2.3)
+   }
    if(scared||abs(w)>1.4||hand.weight>1.31){
       path([sx+17,headY-12,sx+23,headY-5,sx+22,headY,sx+17,headY+1,sx+16,headY-5],'#8cefff',ink,1.15)
    }
    side.headY=headY
  }
- if(g.cp)drawCat(c,P,g,time,fall||g.bump>.23,calm)
+ if(!item&&g.cp)drawCat(c,P,g,time,fall||g.bump>.23,calm)
  for(let {sign,hand,n,sx,sy,x,y,headY,shirt,press} of sides){
    const stuck=g.touchLife>0&&(g.owner===sign||!fall&&g.lastTouch?.pair),planted=g.pivot===sign
    let mag=hypot(hand.x,hand.y)

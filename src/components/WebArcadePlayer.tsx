@@ -89,6 +89,7 @@ export const WebArcadePlayer: React.FC = () => {
     showToast,
     lang,
     t,
+    user,
   } = useStore();
 
   const game = games.find((g) => g.id === activePlayerGameId);
@@ -289,14 +290,68 @@ export const WebArcadePlayer: React.FC = () => {
       if (!win) return;
       win.postMessage({ target: 'warungindie-bridge', type: 'WI_SET_GAMMA', value: gamma }, '*');
       win.postMessage({ target: 'warungindie-bridge', type: 'WI_SET_MUTED', value: muted }, '*');
+      if (user) {
+        win.postMessage(
+          {
+            type: 'warungindie:auth-user',
+            user: {
+              id: user.id,
+              username: user.username,
+              displayName: user.displayName,
+              avatarEmoji: user.avatarEmoji,
+            },
+          },
+          location.origin
+        );
+      }
     } catch {
       // game belum siap
     }
-  }, [gamma, muted]);
+  }, [gamma, muted, user]);
 
   useEffect(() => {
     postBridgeSettings();
   }, [postBridgeSettings, reloadKey, activePlayerGameId]);
+
+  // Dengarkan event hasil pertandingan dari game embedded (WarungIndie Play History Bridge)
+  useEffect(() => {
+    if (!activePlayerGameId) return;
+    const onGameEvent = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow || event.origin !== location.origin) return;
+      const data = event.data as Record<string, unknown> | null;
+      if (!data || typeof data !== 'object' || data.type !== 'warungindie:game-event') return;
+
+      if (user && data.persisted !== true) {
+        const slug =
+          typeof data.gameSlug === 'string' && data.gameSlug.trim()
+            ? data.gameSlug.trim()
+            : game?.slug || activePlayerGameId;
+        void fetch('/api/games/play-event', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            slug,
+            mode: typeof data.mode === 'string' ? data.mode : 'standard',
+            eraIndex: Number(data.eraIndex) || 0,
+            victory: Boolean(data.victory),
+            durationSec: Number(data.durationSec) || 0,
+            score: Number(data.score) || 0,
+            kills: Number(data.kills) || 0,
+            difficulty: typeof data.difficulty === 'string' ? data.difficulty : 'normal',
+          }),
+        })
+          .then(() => {
+            window.dispatchEvent(new CustomEvent('warungindie:history-updated'));
+          })
+          .catch(() => {});
+      } else if (user) {
+        window.dispatchEvent(new CustomEvent('warungindie:history-updated'));
+      }
+    };
+    window.addEventListener('message', onGameEvent);
+    return () => window.removeEventListener('message', onGameEvent);
+  }, [activePlayerGameId, game?.slug, user]);
 
   // Counter FPS ringan berbasis requestAnimationFrame (update tiap 1 detik saat HUD aktif)
   useEffect(() => {

@@ -2,7 +2,7 @@
 (function(scope){
 'use strict';
 const W=4,H=5, door=[1,2];
-const names=['Bu Tini','Ucup','Pak RT','Aya','Si Jago','Galon','Kipas','Paket','Buah','Koper','Rantang'];
+const names=['Bu Tini','Ucup','Pak RT','Aya','Si Jago','Galon','Kipas','Paket','Buah','Koper','Rantang','Kue'];
 const shapes={
  i:[[0,0]], d:[[0,0],[1,0]], l:[[0,0],[1,0],[0,1]],
  r:[[0,0],[1,0],[2,0]], t:[[0,0],[-1,0],[1,0],[0,1]],
@@ -31,10 +31,10 @@ const bonus=[
  ['Galon Terakhir',['l358','l179','o0678','d45','d57','l295'],[16,19],[], 'Pak RT bawa galon dan koper! Sisakan ruang berbentuk L dekat pintu.','Gapura']
 ];
 const routes=sets.concat(bonus);
-function level(n){
- const [title,list,posts,start,tip,stop]=routes[n];
+function level(n,custom){
+ const [title,list,posts,start,tip,stop]=custom||routes[n];
  const pieces=list.map((code,i)=>{
-   const items=code.slice(1).split('').map(Number);
+   const items=code.slice(1).split('').map(c=>parseInt(c,36));
    const turns=[shapes[code[0]]];
    for(let k=1;k<4;k++)turns.push(turns[k-1].map(([x,y])=>[-y,x]));
    const options=[], seen=new Set();

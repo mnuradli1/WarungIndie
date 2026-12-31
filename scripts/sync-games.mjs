@@ -337,20 +337,32 @@ const KAMPUNG_APES_GAMES = [
   { id: 'salah-urutan' },
 ];
 
-function copyKampungApesRuntime(srcDir, destDir, rel = '') {
+function copyKampungApesRuntime(srcDir, destDir, liveSrcDir, rel = '') {
   fs.mkdirSync(destDir, { recursive: true });
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     const srcPath = path.join(srcDir, entry.name);
     const relPath = rel ? `${rel}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
-      copyKampungApesRuntime(srcPath, path.join(destDir, entry.name), relPath);
+      copyKampungApesRuntime(
+        srcPath,
+        path.join(destDir, entry.name),
+        liveSrcDir ? path.join(liveSrcDir, entry.name) : null,
+        relPath
+      );
       continue;
     }
     if (relPath === 'index.html' || relPath === 'media-only.html') {
       continue;
     }
     const targetName = relPath === 'web.html' ? 'index.html' : entry.name;
-    copyFileSafe(srcPath, path.join(destDir, targetName));
+    let chosenSrc = srcPath;
+    if (liveSrcDir) {
+      const liveCandidate = path.join(liveSrcDir, targetName);
+      if (fs.existsSync(liveCandidate) && fs.statSync(liveCandidate).mtimeMs > fs.statSync(srcPath).mtimeMs) {
+        chosenSrc = liveCandidate;
+      }
+    }
+    copyFileSafe(chosenSrc, path.join(destDir, targetName));
   }
 }
 
@@ -489,22 +501,28 @@ if (senjuSynced > 0) {
   console.log(`[sync-games] Synced Senju Studio standalone (${senjuSynced} games) -> ${senjuTargetRoot}`);
 }
 
-const kampungApesRoot = path.resolve(projectRoot, '..', 'ComicStyle', 'studio', 'export', 'Gang-Gara-Gara');
+const comicStyleRoot = path.resolve(projectRoot, '..', 'ComicStyle');
+const kampungApesRoot = path.join(comicStyleRoot, 'studio', 'export', 'Gang-Gara-Gara');
 let kampungSynced = 0;
 if (fs.existsSync(kampungApesRoot)) {
   for (const entry of KAMPUNG_APES_GAMES) {
     const srcDir = path.join(kampungApesRoot, entry.id);
     if (!fs.existsSync(srcDir)) continue;
+    const liveDir = path.join(comicStyleRoot, entry.id);
     const destDir = path.join(senjuTargetRoot, entry.id);
     fs.rmSync(destDir, { recursive: true, force: true });
     fs.mkdirSync(destDir, { recursive: true });
     if (entry.singleFile) {
-      const srcHtml = path.join(srcDir, entry.singleFile);
+      let srcHtml = path.join(srcDir, entry.singleFile);
+      const liveHtml = path.join(liveDir, entry.singleFile);
+      if (fs.existsSync(liveHtml) && (!fs.existsSync(srcHtml) || fs.statSync(liveHtml).mtimeMs > fs.statSync(srcHtml).mtimeMs)) {
+        srcHtml = liveHtml;
+      }
       if (!fs.existsSync(srcHtml)) continue;
       copyFileSafe(srcHtml, path.join(destDir, 'index.html'));
     } else {
       if (!fs.existsSync(path.join(srcDir, 'web.html'))) continue;
-      copyKampungApesRuntime(srcDir, destDir);
+      copyKampungApesRuntime(srcDir, destDir, fs.existsSync(liveDir) ? liveDir : null);
     }
     stripNestedServiceWorker(destDir);
     injectWarungIndieBridge(path.join(destDir, 'index.html'));

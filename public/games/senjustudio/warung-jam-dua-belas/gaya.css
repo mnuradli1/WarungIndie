@@ -212,7 +212,7 @@ dialog::backdrop{background:#02070ad4;backdrop-filter:blur(5px)}
   #caption{padding:.25em 0}
   #caption h2{font-size:clamp(20px,2.7vw,27px);margin-bottom:.12em}
   #caption p{font-size:clamp(13px,1.74vw,17px);line-height:1.14}
-  #inspect{font-size:13px;min-height:38px}
+  #inspect{font-size:13px;min-height:42px}
   #lives{font-size:22px}
   .last h2{font-size:48px;margin:6px auto}
   .last #score{margin:15px auto}
@@ -244,7 +244,7 @@ dialog::backdrop{background:#02070ad4;backdrop-filter:blur(5px)}
   .paper .stamp{font-size:13px}
   .paper h2{font-size:27px}
   .paper p,.paper li{font-size:14.5px}
-  .paper nav button{font-size:17px;min-height:40px}
+  .paper nav button{font-size:17px;min-height:42px}
   .paper .actions .brush{min-height:43px}
   .paper .rules{margin:7px 0 0}
   .paper .settings,.paper .actions{margin-top:1px}
@@ -281,7 +281,7 @@ dialog::backdrop{background:#02070ad4;backdrop-filter:blur(5px)}
   .paper .stamp{font-size:13px}
   .paper h2{font-size:30px;margin:0}
   .paper nav{display:grid;gap:0;border:none;margin:3px 0}
-  .paper nav button{font-size:17px;min-height:38px;border:1px solid #6f4e3b}
+  .paper nav button{font-size:17px;min-height:42px;border:1px solid #6f4e3b}
   .paper nav button[aria-pressed=true]{color:#fff5df;background:#772313}
   .paper p,.paper li{font-size:15px;line-height:1.18}
   .paper ul{margin:5px 0;padding-left:14px}
@@ -308,13 +308,13 @@ dialog::backdrop{background:#02070ad4;backdrop-filter:blur(5px)}
   .paper p,.paper li{font-size:13.5px}
   .paper h2{font-size:25px}
   .paper .stamp{display:none}
-  .paper .settings button{min-height:37px}
+  .paper .settings button{min-height:42px}
   .paper li{margin:4px 0}
   .paper .rules{margin-top:6px;padding:5px 0}
   #rulesPage,#habitPage{padding:2px 11px 1px 0}
   #rulesPage p,#habitPage p{padding-right:30px}
   .paper .actions{gap:2px 7px}
-  .paper .actions button{min-height:36px}
+  .paper .actions button{min-height:42px}
   .paper .brush{font-size:15px;padding:0 .72em}
   .last h2{font-size:36px}
   .last .link{font-size:13px;gap:4px}
@@ -339,3 +339,136 @@ dialog::backdrop{background:#02070ad4;backdrop-filter:blur(5px)}
 }
 #game.limited *{animation:none!important;transition:none!important}
 #game.limited #transition{color:var(--paper)}
+
+/* Dua pintu lama dan satu bon merah untuk Malam Ingatan. */
+#extra{display:flex;align-items:center;justify-content:center;gap:clamp(16px,2vw,40px)}
+#extra #second{min-height:44px}
+#extra #second::before,#extra #second::after{display:none}
+#extra #memory{
+  position:relative;padding:.48em 1.23em .52em .9em;white-space:nowrap;
+  isolation:isolate;font:normal clamp(19px,1.75vw,31px)/1 Brush;letter-spacing:.015em;
+  color:#fff2c8;min-height:46px;filter:drop-shadow(1px 2px 2px #03060e);
+}
+#extra #memory::before{content:"";position:absolute;inset:4% 0;z-index:-1;transform:rotate(-1.5deg);background:linear-gradient(100deg,#902011,#bb2e1c,#711608);clip-path:polygon(0 7%,4% 3%,32% 5%,67% 2%,91% 5%,100% 0,97% 16%,99% 36%,97% 49%,99% 67%,96% 88%,100% 98%,72% 94%,46% 99%,22% 96%,2% 100%,0 89%,1% 60%,0 30%,2% 20%)}
+#extra #memory svg{width:1.11em;color:#ffd989}
+#extra #play{min-height:44px;gap:.2em;color:#ffcf73;font:normal clamp(15px,1.45vw,22px) Barlow;white-space:nowrap}
+#extra #play svg{display:none}
+.challenge .opening #memory{gap:.5em;font-size:clamp(19px,1.9vw,36px);min-height:clamp(52px,8.8vh,91px)}
+.challenge .mast p{color:#ffe0a2}
+.cyan{--paint:linear-gradient(90deg,#64bdb7,#a3ece8,#5dabbe)}
+.verdict{display:none}
+.ingatan .verdict{display:block;font:normal clamp(13px,1.02vw,17px)/1.04 Barlow;text-transform:none;letter-spacing:.016em;margin-bottom:.22em;text-align:left}
+.ingatan #choices button{min-height:clamp(63px,9vh,94px);padding:.42em 1.25em;line-height:1.04}
+.ingatan #choices svg{width:1.57em;height:1.57em;stroke-width:1.65}
+.ingatan #caption{padding:.24em 0}
+.ingatan #line{font-size:clamp(16px,1.36vw,24px);line-height:1.14}
+#signHint{display:flex;align-items:center;gap:.46em;margin-top:.32em;color:#a5e7de;font:normal clamp(15px,1.25vw,22px)/1.2 Barlow}
+#signHint svg{width:1.12em;height:1.12em}
+#signHint span,.ingatan #line,.ingatan #story{text-wrap:balance}
+#bill{position:absolute;top:calc(var(--top) + 8.5vh);left:var(--edge);gap:.34em;min-height:44px;
+  transform:rotate(-2.3deg);background:linear-gradient(110deg,#cba477,#fce1a5 16%,#feecc4,#e8c187);
+  color:#531c13;box-shadow:0 3px 3px #120c06;z-index:1;text-shadow:none;font:normal clamp(17px,1.4vw,22px) Cond;line-height:1.05;
+  padding:.45em .87em;text-align:left;animation:stempel .32s ease-out both;
+  clip-path:polygon(0 5%,12% 4%,14% 0,26% 3%,40% 1%,50% 4%,80% 1%,96% 5%,100% 0,99% 57%,100% 93%,95% 97%,86% 95%,80% 100%,67% 99%,62% 96%,22% 99%,15% 97%,3% 100%,1% 76%)}
+#bill svg{color:#862814}
+#bill:focus-visible{outline-offset:-4px;outline-color:#74271a}
+#bill:hover{color:#802719}
+.ingatan #time{color:#ffe3b1}
+.ingatan[data-route="bayang"] #dock{background:radial-gradient(at 25% 0,#143037,#06090e 89%)}
+.ingatan[data-route="pelita"] #dock{background:radial-gradient(at 25% 0,#382119,#08080c 90%)}
+.ingatan[data-screen="end"] #poster{display:none}
+.ingatan #endingTitle{font-size:clamp(40px,6.25vw,109px);transform:rotate(-2deg);width:fit-content;max-width:100%}
+.ingatan #score{margin:3.1vh auto}
+.ingatan #ending .last .actions{gap:1.5em}
+.ingatan #repeat{padding:.65em 1.08em}
+.ingatan #dock{gap:1vw}
+.ingatan #caption h2{margin-bottom:0}
+#memoryRules ul{list-style:none;padding-left:0}
+#memoryRules li{display:flex;align-items:center;gap:.5em}
+#memoryRules li svg{height:1.6em;width:1.5em;color:#842013}
+#entries{list-style:none;padding:0;margin:.65em auto}
+#entries li{display:flex;align-items:center;justify-content:space-between;gap:.33em;padding:.6em .5em .6em .15em;border-bottom:1px dashed #744b37;font:normal 18px/1.1 Cond}
+#entries b{font:normal 18px Cond;padding:.23em .35em;border:1px solid #842013;transform:rotate(-2deg)}
+#entries .thisGuest{background:#dcac5569}
+#ledgerFoot{color:#811e13}
+@keyframes stempel{0%{opacity:0;transform:scale(1.16) rotate(-9deg)}80%{opacity:1;transform:scale(.97) rotate(-1deg)}100%{transform:scale(1) rotate(-2.3deg)}}
+@media(orientation:landscape) and (max-width:1100px){
+  .ingatan #caption h2{font-size:clamp(21px,2.5vw,28px);padding:0}
+  .ingatan #line,#signHint{font-size:clamp(14px,1.7vw,19px)}
+  .ingatan #choices button,.ingatan #fork button{font-size:clamp(16px,2.04vw,22px);padding:.3em .75em;gap:.38em}
+  #fork{gap:1vw}
+  #bill{font-size:15px}
+}
+@media(orientation:portrait){
+  #extra{gap:5vw}
+  #extra #memory{font-size:clamp(21px,5vw,31px);min-height:46px}
+  .ingatan #choices button,.ingatan #fork button{font-size:clamp(17px,4.5vw,27px);padding:0 .34em;width:50%;min-height:clamp(58px,7.9vh,94px);gap:.36em}
+  .ingatan #fork{width:100%;max-width:550px;gap:2vw}
+  .ingatan #caption{padding:0}
+  .ingatan #caption h2{font-size:clamp(23px,4.3vw,37px)}
+  .ingatan #inspect{height:46px;width:46px;border-radius:50%}
+  .ingatan #inspect span{display:none}
+  .ingatan #frameNumber{top:auto;bottom:calc(var(--dock) + 1.6vh + 11px);left:41%}
+  .ingatan #line,#signHint{font-size:clamp(16px,3.9vw,22px)}
+  .ingatan #dock{gap:1.55vh;padding-inline:3.25vw}
+  .ingatan #endingTitle{font-size:clamp(40px,7.9vh,83px)}
+  .ingatan .last{min-height:46%;max-width:590px;margin:0 auto}
+  .ingatan #score{margin:1.63vh auto}
+  #bill{top:calc(var(--top) + clamp(54px,10.8vw,88px));padding:.35em .61em;min-height:42px;font-size:clamp(15px,3.9vw,19px)}
+  #signHint{display:block;text-align:center;margin-top:.38em;text-wrap:balance}
+  #signHint svg{display:inline-block;vertical-align:text-bottom;margin-right:.42em}
+}
+@media(orientation:portrait) and (max-height:700px){
+  .ingatan #line,#signHint{font-size:15px}
+  .ingatan #caption h2{font-size:22px}
+  .ingatan #choices button,.ingatan #fork button{font-size:16px;padding:0 .26em;gap:.3em}
+  .ingatan #endingTitle{font-size:clamp(34px,7.3vh,52px)}
+  .ingatan #ending .last .actions{gap:2.45vw}
+  .ingatan #ending #repeat{font-size:16px;padding:.35em .86em}
+  .ingatan #score{margin:1.28vh auto}
+  #entries li,#entries b{font-size:16px}
+  #extra #memory{font-size:20px}
+  #memoryRules .rules{margin:6px 0}
+}
+@media(orientation:landscape) and (max-height:600px){
+  .ingatan{--dock:calc(clamp(86px,22vh,103px) + var(--safe))}
+  .ingatan #dock{padding-inline:max(2.8vw,env(safe-area-inset-left),env(safe-area-inset-right));gap:1.6vw}
+  .ingatan #choices button,.ingatan #fork button{font-size:clamp(15px,2.2vw,22px);padding:.31em .66em;min-height:56px}
+  .ingatan #choices svg{width:1.34em}
+  .ingatan #caption h2{line-height:1.07;margin-bottom:2px}
+  .ingatan #endingTitle{font-size:clamp(32px,6.1vw,48px)}
+  .ingatan #line,#signHint{font-size:clamp(13px,1.86vw,17px);line-height:1.16}
+  .ingatan #score{margin:2.4vh auto}
+  .ingatan #ending .last .actions{gap:1.7vw}
+  .ingatan #repeat{font-size:15px;min-height:44px}
+  #signHint{margin-top:3px}
+  #signHint svg{width:1em;height:1em}
+  #extra{gap:2.37vw}
+  #extra #memory{font-size:clamp(17px,2.61vw,24px);min-height:45px}
+  .challenge .opening #memory{font-size:clamp(17px,2.5vw,24px);min-height:46px;padding:.43em .95em}
+  #bill{font-size:14px;min-height:42px;top:calc(var(--top) + 47px)}
+  .ingatan #frameNumber{top:auto;bottom:calc(var(--dock) + 5vh);left:24%}
+  #ledger,#memoryRules{grid-area:1/2/6/3;padding:8px 13px 2px 0}
+  #ledger p:first-child,#memoryRules p:first-child{padding-right:28px}
+  #entries li,#entries b{font-size:16px}
+  #entries li{padding:.38em .45em}
+  #memoryRules li{margin:3px 0}
+  #memoryRules li svg{width:1.19em;height:1.19em}
+}
+@media(orientation:landscape) and (max-width:630px){
+  .ingatan #choices button,.ingatan #fork button{font-size:14px}
+  .ingatan #choices svg{display:none}
+  .ingatan #ending #repeat{padding:.37em .58em}
+  .ingatan #ending .link{font-size:13px;gap:.31em}
+  #extra #memory{padding:.45em .76em}
+  .opening{gap:1.75vw}
+}
+
+@media(orientation:portrait) and (max-width:370px){
+  #extra{gap:3.35vw}
+  #extra #memory{font-size:19px;padding-inline:.82em;gap:.41em}
+  #extra #second{font-size:14px}
+  .challenge .opening{gap:3vw}
+  .challenge .opening #memory{font-size:18px;padding-inline:.98em}
+  .challenge #help{font-size:15px}
+}

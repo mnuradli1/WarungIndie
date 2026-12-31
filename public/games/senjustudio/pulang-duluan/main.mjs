@@ -3,6 +3,9 @@ import {sightAt} from './sight.mjs'
 import {make,update,stages,planRoute,photo,clamp,dist} from './game.mjs'
 import {art,render,fx,resize,resetView,screenPoint,impact} from './render.mjs'
 import * as audio from './audio.mjs'
+import * as portal from './portal.mjs'
+import * as actions from './aksi.mjs'
+import {OPERASI,changePace,throwCoin} from './operasi.mjs'
 
 const $=id=>document.getElementById(id)
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
@@ -27,7 +30,7 @@ const unlocked=()=>Math.min(stages.length-1,records.length)
 const finalScore=()=>records.reduce((n,s)=>n+s.score,0)
 let screen='home',g,returnTo,shakes=0,last=0,finish=0,clock=0,request=0,active=false,idle=0
 let keys=new Set(),touch=null,axis={x:0,y:0},mix=0,panelRevision=0,fade
-let points=[]
+let points=[],mood=''
 const coarse=matchMedia('(pointer:coarse)').matches
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const modal=$('modal')
@@ -60,7 +63,7 @@ function overlay(mode,html,kind='',picture=null){
    modal.scrollTop=0
    if(!modal.contains(document.activeElement))modal.querySelector('.action, .row:not([disabled])')?.focus({preventScroll:true})
  }
- if(kind==='result')requestAnimationFrame(ready)
+ if(kind.startsWith('result'))requestAnimationFrame(ready)
  else requestAnimationFrame(()=>requestAnimationFrame(ready))
  audio.quiet()
 }
@@ -76,15 +79,16 @@ function home(){
  $('start').querySelector('span').textContent=records.length>0&&records.length<4?'Lanjut kabur':'Mulai kabur'
  audio.reset();audio.mix(.18)
 }
-function help(){
- returnTo=screen
- overlay('help',close+'<h2 id="heading">Cara kabur</h2><div class="tips">'+
- '<div><i>1</i><span>Ketuk tas merah, lalu cari pintu hijau. Bisa juga seret, pakai WASD atau panah.</span></div>'+
- '<div><i>'+icon('road')+'</i><span>Tekan Rute atau R untuk berhenti dan menandai sampai 4 tujuan.</span></div>'+
- '<div><i>!</i><span>Jauhkan titik di kakimu dari sorot jingga dan kaki tante. Sembunyi di balik meja atau di lingkaran hijau.</span></div>'+
- '<div><i>'+icon('camera')+'</i><span>Foto atau Spasi membuat tante sibuk berpose selama 2,85 detik. Cuma sekali!</span></div>'+
- '<div><i>'+icon('cart')+'</i><span>Di Balik Troli khusus untuk bonus. Saat dekat, tekan Ikut atau E. Bergerak sendiri untuk turun.</span></div></div>'+
- '<div class="buttons">'+action('close','Mengerti')+'</div>')
+function help(op=g?!!g.op:!!portal.mode){
+ if(screen!=='help')returnTo=screen
+ const common='<div><i>'+icon('road')+'</i><span>Ketuk lantai, seret, pakai WASD atau panah. Rute (R) berhenti untuk menandai 4 tujuan.</span></div>'
+ const classic='<div><i>1</i><span>Ambil tas merah, lalu cari pintu hijau.</span></div>'+
+ '<div><i>!</i><span>Jauhkan titik kakimu dari sorot dan kaki tante. Berlindung di balik meja atau lingkaran hijau.</span></div>'+
+ '<div><i>'+icon('camera')+'</i><span>Foto atau Spasi membuat tante berpose selama 2,85 detik. Cuma sekali!</span></div>'+
+ '<div><i>'+icon('cart')+'</i><span>Di Balik Troli. Dekati troli dan tekan Ikut (E). Bergerak sendiri untuk turun.</span></div>'
+ const tab=op?'<button class="otherTips" data-do="howClassic">Klasik</button>':'<button class="otherTips" data-do="howOp">Operasi</button>'
+ overlay('help',close+'<h2 id="heading">'+(op?'Operasi Kabur':'Cara kabur')+'</h2><div class="tips">'+common+
+ (op?actions.howTo(icon):classic)+'</div><div class="buttons">'+tab+action('close','Mengerti')+'</div>','instructions')
 }
 function chapters(){
  overlay('chapters',close+'<h2 id="heading">Pilih babak</h2><div class="chapters">'+stages.map((l,i)=>
@@ -95,7 +99,7 @@ function chapters(){
 }
 function pause(){
  if(!g||g.outcome)return
- overlay('pause','<div class="eyebrow">'+(g.cart?g.level.title:'Babak '+(g.index+1)+' / 4')+'</div><h2 id="heading">Jeda dulu</h2><p>'+g.level.hint+'</p>'+
+ overlay('pause','<div class="eyebrow">'+(g.op?portal.label:g.cart?g.level.title:'Babak '+(g.index+1)+' / 4')+'</div><h2 id="heading">Jeda dulu</h2><p>'+g.level.hint+'</p>'+
  '<div class="buttons">'+mini('home','Menu utama')+action('resume','Lanjut','play')+mini('again','Ulang babak','retry')+'</div>'+
  '<button class="subtle" data-do="help">Cara main</button>')
 }
@@ -111,6 +115,7 @@ function lesson(){
  const q=g.caughtBy,dir=fromSide(q)
  if(g.close)return 'Kakimu masuk lingkaran Tante '+q.name+'. Sisakan jarak meski ia membelakangi kamu.'
  const who='Tante '+q.name+' melihat dari '+dir+'. '
+ if(g.op)return actions.advice(g,who)
  if(g.cart){
    if(q.i===2)return who+'Tunggu di balik meja sampai sorot melewati tas.'
    if(g.cart.stop===1||g.cart.trips===1)return who+'Tunggu di lingkaran foto dan ikut troli lagi saat menuju kanan.'
@@ -123,6 +128,7 @@ function lesson(){
  return who+(g.photos?'Tekan Foto sebelum garis merah penuh.':'Tunggu sorot lewat di balik dekorasi.')
 }
 function saveWin(){
+ if(g.op)return
  if(g.cart){
    if(g.cart.coveredDistance>=260)badges|=1
    if(g.bags)badges|=2
@@ -137,6 +143,10 @@ function result(){
  const won=g.outcome==='won',final=g.index===3,bonus=!!g.cart
  shakes=0
  const homeBtn=mini('home','Menu utama')
+ if(g.op){
+   overlay(won?'won':'caught',actions.summary(g,homeBtn,action,lesson),'result operationResult',panels[won?0:1])
+   return
+ }
  const retry=mini('again','Ulang babak','retry')
  const quote=['“Lho, kok buru-buru? Kapan nyusul?”','“Eh, ini anaknya siapa, ya?”','“Mau ke mana? Satu lagu dulu, dong!”','“Baru datang, kok udah mau pulang?”','“Mas katering, sini dulu! Eh, kamu toh!”'][g.index]
  const badgesHere=bonus?'<div class="stamps"><span class="'+(badges&1?'got':'')+'">'+icon('cart')+' Troli</span><span class="'+(badges&2?'got':'')+'"><img alt="" src="./assets/tas.svg"> Tas</span></div>':''
@@ -156,12 +166,14 @@ async function start(i,miss=0){
  try{await art}catch{$('load').innerHTML='<div>Ilustrasi gagal dimuat.<br><button class="action" data-do="reload">Muat ulang</button></div>';return}
  $('load').hidden=true
  release();dismiss();audio.reset()
- g=make(i,miss);finish=0;mix=0;active=false;idle=0;points=[]
+ g=make(i,miss,portal.seed);finish=0;mix=0;active=false;idle=0;points=[];mood=''
+ g.look=g.hero.look=portal.look
+ actions.controls(g)
  $('homeScreen').hidden=$('help').hidden=true
  $('playScreen').hidden=$('pauseBtn').hidden=$('planBtn').hidden=false
  $('playScreen').classList.toggle('buffet',!!g.cart)
  $('follow').hidden=!g.cart
- $('level').textContent=g.cart?'BONUS':'0'+(i+1)+'/04'
+ $('level').textContent=g.op?'MISI':g.cart?'BONUS':'0'+(i+1)+'/04'
  $('levelName').textContent=g.level.title
  fade?.cancel()
  if(!repeat&&!reducedMotion.matches){
@@ -173,6 +185,7 @@ async function start(i,miss=0){
  // correctly sized canvas and floor, including after an orientation change.
  if(!repeat)resize(g)
  screen='play';last=performance.now()
+ portal.began(g)
  if(miss)audio.sound('shake',g)
  audio.mix();schedule()
 }
@@ -180,7 +193,9 @@ function beginAction(){
  active=g.started=true;idle=0
 }
 function snap(){
- if(screen==='play'&&photo(g))beginAction()
+ if(screen!=='play'||g.outcome)return
+ if(g.op){startPlan(true);return}
+ if(photo(g))beginAction()
 }
 function follow(){
  if(screen==='play'&&g.cart&&join(g)){beginAction();release()}
@@ -205,6 +220,13 @@ function addPoint(dest){
  audio.sound('tap')
 }
 function updatePlan(){
+ if(g.aiming){
+   $('throwCoin').disabled=!g.cursor
+   $('planner').querySelector('.planTitle span').textContent=coarse?'Ketuk lantai. Tante menoleh ke koin!':'Klik lantai atau bidik dengan panah + Spasi.'
+   $('planNote').textContent='Arahkan ke samping tante. Lewati belakangnya. Seret untuk membidik, lepas untuk melempar.'
+   render(g,0,clock,0)
+   return
+ }
  g.preview=planRoute(g,points)
  g.risk=riskDots(g.preview)
  $('planNote').textContent=!points.length?(coarse?'Ketuk tujuan berurutan. Tante akan bergerak lagi saat kamu jalan.':'Klik lantai atau pakai panah dan Spasi untuk menandai titik.'):
@@ -216,38 +238,53 @@ function updatePlan(){
  $('goPlan').querySelector('b').textContent=points.length+'/4'
  render(g,0,clock,0)
 }
-function startPlan(){
- if(screen!=='play'||g.outcome)return
+function startPlan(aim=false){
+ if(screen!=='play'||g.outcome||aim&&(!g.op||g.op.shot||!g.op.coins))return
+ if(g.op?.meet){g.op.meet=null;g.hero.hand=0}
  release();g.planning=true;points=[];screen='plan'
+ g.aiming=aim;g.cursor=aim?{x:500,y:148}:null;g.preview=[];g.risk=[]
+ $('planner').querySelector('strong').textContent=aim?'Sawer':'Atur rute'
+ $('planner').setAttribute('aria-label',aim?'Bidik saweran':'Pilih rute')
+ $('undoPoint').hidden=$('goPlan').hidden=aim
+ $('throwCoin').hidden=!aim
  $('planner').hidden=false;$('top').hidden=true
  $('playScreen').classList.add('overview')
  resize(g);updatePlan();audio.quiet()
 }
 function endPlan(go){
  if(screen!=='plan')return
- if(go&&g.preview.length){
+ if(go&&g.aiming){
+   if(!throwCoin(g,g.cursor))return
+   beginAction()
+ }else if(go&&g.preview.length){
    g.path=g.preview;if(g.cart)g.cart.following=false
    beginAction()
  }
- g.planning=false;g.risk=null;g.preview=null;g.cursor=null;release()
+ g.aiming=g.planning=false;g.risk=null;g.preview=null;g.cursor=null;release()
  $('planner').hidden=true;$('top').hidden=false
  $('playScreen').classList.remove('overview')
  resize(g);resume()
 }
 function press(cmd){
- if(cmd==='sound'){audio.mute();speaker();audio.sound('ui');return}
- if(!['photo','shake','follow'].includes(cmd))audio.sound('ui')
+ if(cmd==='sound'){audio.mute();speaker();portal.mute(audio.muted);audio.sound('ui');return}
+ if(!['photo','shake','follow','sneak','throw'].includes(cmd))audio.sound('ui')
  switch(cmd){
   case 'reload':location.reload();break
   case 'home':home();break
   case 'help':help();break
+  case 'howClassic':help(false);break
+  case 'howOp':help(true);break
   case 'chapters':chapters();break
   case 'close':screen==='help'&&returnTo==='pause'?pause():home();break
   case 'start':start(records.length===4?0:unlocked());break
   case 'troli':start(BONUS);break
+  case 'operasi':start(OPERASI);break
+  case 'coin':snap();break
+  case 'throw':if(g?.aiming)endPlan(true);break
+  case 'sneak':if(screen==='play'&&changePace(g))beginAction();break
   case 'pause':pause();break
   case 'resume':resume();break
-  case 'retry':start(g.index);break
+  case 'retry':start(g.index,g.op&&g.outcome==='caught'?1:0);break
   case 'next':start(g.index+1);break
   case 'replay':start(0);break
   case 'photo':snap();break
@@ -282,7 +319,7 @@ document.addEventListener('click',e=>{
 const movement=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyA','KeyD','KeyW','KeyS']
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey||e.code==='Tab')return
- if(e.repeat&&['Space','Enter','Escape','KeyP','KeyM','KeyE','KeyR'].includes(e.code)){e.preventDefault();return}
+ if(e.repeat&&['Space','Enter','Escape','KeyP','KeyM','KeyE','KeyR','KeyC'].includes(e.code)){e.preventDefault();return}
  audio.unlock()
  if(e.code==='KeyM'){press('sound');return}
  if(screen==='plan'){
@@ -293,6 +330,11 @@ document.addEventListener('keydown',e=>{
      const k=movement.indexOf(e.code)%4
      g.cursor={x:clamp(p.x+delta*[0,0,-1,1][k],28,972),y:clamp(p.y+delta*[-1,1,0,0][k],119,548)}
      render(g,0,clock,0)
+   }
+   if(g.aiming){
+     if(e.code==='Space'||e.code==='Enter'&&!e.target.closest('button')){e.preventDefault();endPlan(true)}
+     if(e.code==='Escape'||e.code==='KeyP')press('cancel')
+     return
    }
    if(e.code==='Space'&&g.cursor){e.preventDefault();addPoint(g.cursor)}
    if(e.code==='Escape'||e.code==='KeyP')press('cancel')
@@ -314,8 +356,9 @@ document.addEventListener('keydown',e=>{
    if(e.code==='Space'){e.preventDefault();snap()}
    if(e.code==='KeyR')press('plan')
    if(e.code==='KeyE')follow()
+   if(g.op&&e.code==='KeyC')press('sneak')
  }else if((e.code==='Enter'||e.code==='Space')&&!e.target.closest('button')){
-   const d={home:'start',help:'close',pause:'resume',caught:'shake',won:g?.cart?'troli':g?.index===3?'replay':'next'}[screen]
+   const d={home:portal.mode?'operasi':'start',help:'close',pause:'resume',caught:g?.op?'retry':'shake',won:g?.op?'retry':g?.cart?'troli':g?.index===3?'replay':'next'}[screen]
    if(d){e.preventDefault();press(d)}
  }
 })
@@ -323,6 +366,14 @@ document.addEventListener('keyup',e=>keys.delete(e.code))
 function goalAt(e,map){
  const p=screenPoint(e.clientX,e.clientY,map,g)
  // Snap the drawing of the bag or arch to its floor position.
+ if(g.aiming)return {x:clamp(p.x,28,972),y:clamp(p.y,119,548)}
+ if(g.op){
+   const {key,guests,gates}=g.op
+   const spots=[...guests,...gates,...(key.got?[]:[key]),...g.groups]
+   const goal=spots.find(v=>map?Math.hypot(v.x-p.x,(v.y-p.y)*.82)<55:
+     Math.abs(v.x-p.x)<(v.open!==undefined?59:44)&&p.y<=v.y+44&&p.y>=v.y-(v.item||v.open!==undefined?131:67))
+   return goal?{x:goal.x,y:goal.y}:p
+ }
  const spot=[g.exit,...g.gifts.filter(a=>!a.got),...g.groups]
  const target=map?spot.find(a=>Math.hypot(a.x-p.x,(a.y-p.y)*.82)<48):
    spot.find(a=>Math.abs(a.x-p.x)<(a===g.exit?55:32)&&p.y<a.y+22&&p.y>a.y-(a===g.exit?101:49))
@@ -336,11 +387,15 @@ function pointerStart(e){
  const el=e.currentTarget,map=el===$('map'),goal=goalAt(e,map)
  el.setPointerCapture(e.pointerId)
  touch={el,id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,goal,map}
+ if(g.aiming){g.cursor=goal;render(g,0,clock,0);return}
  if(screen==='plan'||goal.board)return
  if(g.cart)g.cart.following=false
  g.path=[];g.preview=planRoute(g,[goal])
 }
 function pointerMove(e){
+ if(screen==='plan'&&g.aiming&&(!touch||touch.id===e.pointerId)){
+   g.cursor=goalAt(e,false);render(g,0,clock,0);return
+ }
  if(!touch||e.pointerId!==touch.id)return
  const dx=e.clientX-touch.x,dy=e.clientY-touch.y,d=Math.hypot(dx,dy)
  if(!touch.drag&&d<8)return
@@ -359,6 +414,7 @@ function pointerEnd(e){
  touch=null;axis={x:0,y:0};$('stick').hidden=true
  if(g.outcome)return
  if(screen==='plan'){
+   if(g.aiming){g.cursor=goalAt(e,false);endPlan(true);return}
    if(drag)return
    g.cursor=null;addPoint(goal)
  }else if(screen==='play'){
@@ -383,6 +439,7 @@ function tip(){
  if(g.heat)return 'Lepas dari tatapan. Tetap di luar sorot!'
  if(g.relief)return 'Nyaris! Tante lanjut ngerumpi.'
  if(g.flash)return 'Semua tante berpose. Jalan sekarang!'
+ if(g.op)return actions.instruction(g,coarse)
  if(c){
    if(c.waitingForSpace)return 'Minggir sedikit supaya troli bisa lewat.'
    if(c.hint)return 'Dekati troli dari bawah, lalu tekan Ikut.'
@@ -408,6 +465,7 @@ function tip(){
 }
 function refresh(){
  const h=$('hint'),b=$('photo')
+ if(g.op)actions.inventory(g)
  const str=g.bags+'/'+g.gifts.length
  if($('bag').textContent!==str)$('bag').textContent=str
  if(b.disabled!==(!g.photos||g.flash>0))b.disabled=!g.photos||g.flash>0
@@ -442,10 +500,11 @@ function tick(now){
      update(g,step,{x,y});time-=step
    }
    if(!active)g.wait=g.t
-   for(const id of g.events){audio.sound(id,g);fx(id,g)}
+   for(const id of g.events){audio.sound(id,g);fx(id,g);portal.moment(id,g)}
    g.events.length=0
    const v=g.outcome==='caught'?1.2:g.outcome==='won'?1:g.heat>0?.16+.84*g.heat:g.flash?.33:0
-   if(Math.abs(mix-v)>.018||v===0&&mix!==0){audio.mix(v);mix=v}
+   const style=g.op?.shot?'sawer':g.hero.sneak?'sneak':''
+   if(style!==mood||Math.abs(mix-v)>.018||v===0&&mix!==0){mood=style;audio.mix(v,false,mood);mix=v}
    audio.cartSound(g,dt)
    refresh()
    if(g.outcome)release()
@@ -453,6 +512,7 @@ function tick(now){
    if(g.outcome){
      if(g.outcome==='won')saveWin()
      impact(g)
+     portal.result(g)
    }
  }else finish+=dt
  if(g.outcome&&finish>.44)result()
@@ -477,4 +537,6 @@ art.catch(()=>{})
 const panels=['lolos','salaman'].map(file=>{
   const im=new Image();im.className='panel';im.alt='';im.src='./assets/'+file+'.webp';im.decode().catch(()=>{});return im
 })
+actions.invitation()
 home()
+portal.connect(audio,()=>g)

@@ -215,7 +215,7 @@ export class Move {
        this.scrapeTime=.24
      }
    }else if(!this.nearTime&&!this.pivot&&!this.bump){
-     const close=deepest(this,this.door?jambs:solid,10)
+     const close=deepest(this,this.solids||(this.door?jambs:solid),10)
      if(close&&hypot(this.vx,this.vy)>25){
        if(!this.near||this.near.depth<close.depth)this.near=close
      }else if(!close&&this.near){
@@ -266,7 +266,8 @@ export class Move {
      hand.x+=(dx/m-hand.x)*decay(24,dt)
      hand.y+=(dy/m-hand.y)*decay(24,dt)
      hand.bruise=Math.max(0,hand.bruise-dt)
-     hand.vx=vx-dir*ARM*uy*w;hand.vy=vy+dir*ARM*ux*w
+     hand.vx=vx-dir*(this.arm??ARM)*uy*w+dir*(this.armSpeed||0)*ux
+     hand.vy=vy+dir*(this.arm??ARM)*ux*w+dir*(this.armSpeed||0)*uy
      hand.weight+=((1+dir*weight*.35)-hand.weight)*decay(10,dt)
      hand.step+=dt*hypot(hand.vx,hand.vy)/15
    }

@@ -52,7 +52,8 @@ function flower(x,y,r,color='#ffedaa'){
 function flex(x,y,k,l,X,Y,col,w){
   for (let i=0;i<2;i++){
     let color=i?col:ink,z=i?w:w+4
-    line(x,y,k,l,z,color);line(k,l,X,Y,z,color)
+    c.beginPath();c.moveTo(x,y);c.lineTo(k,l);c.lineTo(X,Y)
+    c.lineJoin='round';c.lineWidth=z;c.strokeStyle=color;c.stroke()
   }
 }
 function shoe(x,y,a,far){
@@ -91,17 +92,26 @@ function boy(panic,blink){
 export function hero(ctx,h,t,danger,hidden,relief){
   c=ctx
   const motion=Math.min(1,Math.hypot(h.vx,h.vy)/135),swing=Math.sin(h.stride)*motion
-  const crouch=hidden?6:danger?3:0, lift=Math.abs(swing)*3+Math.sin(t*4)*1.1
+  const sneak=h.bend||0,pass=h.hand||0,cast=h.throwing?Math.sin(Math.PI*h.throwing/.48):0
+  const crouch=(hidden?6:danger?3:0)+sneak*6, lift=Math.abs(swing)*(3-sneak*2)+Math.sin(t*4)*1.1
   at(h.x,h.y,0,h.face,1)
   for(let i of [-1,1]){
-    const liftFoot=Math.max(0,Math.cos(h.stride)*i)*motion*8
+    const liftFoot=Math.max(0,Math.cos(h.stride)*i)*motion*(8+sneak*3)
     let x=i*5+i*swing*(6+6*Math.abs(h.vx)/166),y=-2-liftFoot+i*swing*h.vy*.041
-    flex(i*5,-26-lift+crouch,x*.7+5+crouch/2,-15-liftFoot,x,y-4,i<0?'#352536':'#504052',8)
-    shoe(x,y,(-swing*i)*.2,i<0)
+    flex(i*5,-26-lift+crouch,x*.7+5+crouch/2+sneak*4,-15-liftFoot-sneak*2,x,y-4,i<0?'#352536':'#504052',8)
+    shoe(x,y,(-swing*i)*.2+sneak*(.12+liftFoot*.017),i<0)
   }
-  at(1,-26-lift+crouch,.08+motion*.17)
+  at(1,-26-lift+crouch,.08+motion*.17+sneak*.15-pass*.18)
   let hand=22+swing*9
-  if(hidden&&!motion){
+  if(cast||pass||h.tray){
+    const a=25+pass*12+cast*10,b=-14-6*pass-29*cast-swing*1.3
+    flex(8,-20,19,-4-10*cast,a,b,honey,7)
+    oval(a,b,4.9,5.2,peach,ink,2)
+    if(h.tray&&!cast){
+      at(a+3,b-3,-.08-motion*.17-sneak*.15+pass*.18-swing*.068,.83)
+      tray(t,swing);end()
+    }
+  }else if(hidden&&!motion){
     flex(9,-20,25,-16,26,-37,honey,7)
     for(let j of [-1,1]){
       line(26,-39,26+j*5,-47,6,ink)
@@ -112,13 +122,22 @@ export function hero(ctx,h,t,danger,hidden,relief){
     flex(9,-20,hand-5,-8,hand,-13+swing*7,honey,6.8)
     oval(hand,-13+swing*7,4.8,5,peach,ink,2)
   }
-  path('M-13 -22 Q-1 -34 11 -26 L17 -15 L12 -12 L14 2 Q-1 6 -17 3 L-14 -12Z','#049b9c',ink,2.7)
-  path('M-14 2 L-12 -13 L3 -23 L-5 -4 L11 2Z','#005968',null)
+  path('M-13 -22 Q-1 -34 11 -26 L17 -15 L12 -12 L14 2 Q-1 6 -17 3 L-14 -12Z',h.look==='senja'?'#ec6527':h.look==='festival'?'#314ddb':'#049b9c',ink,2.7)
+  path('M-14 2 L-12 -13 L3 -23 L-5 -4 L11 2Z',h.look==='senja'?'#a1243f':h.look==='festival'?'#322471':'#005968',null)
   path('M1 -25 L5 -15 L10 -25 M5 -15 L8 2',null,ink,1.6)
   flower(1,-9,.8);flower(12,-18,.57);flower(-8,0,.65)
+  if(h.tray){
+    path('M-10 -24 L-8 -13 L9 -13 L10 -23 L14 1 Q3 10 -14 5Z','#fef2c9',ink,1.7)
+    line(-10,1,11,0,2,'#bd2c42')
+  }
+  if(h.press){
+    at(5,-24,h.swing*.62+.1)
+    path('M-7 0 L0 13 L6 0',null,'#ffd334',2.3)
+    passCard(0,18,.65);end()
+  }
   let x=-16-swing*(h.bags?6:9),y=h.bags?-9+swing*4:-4+swing*9
   flex(-9,-20,x-4,-10,x,y,honey,7)
-  path('M-3 -18 Q-10 -29 -17 -24 L-23 -13 L-11 -8Z','#067d84',ink,2)
+  path('M-3 -18 Q-10 -29 -17 -24 L-23 -13 L-11 -8Z',h.look==='senja'?'#d34426':h.look==='festival'?'#263fd4':'#067d84',ink,2)
   flower(-14,-17,.95)
   if(h.bags){
     at(x,y,h.swing*h.face-.14)
@@ -128,7 +147,28 @@ export function hero(ctx,h,t,danger,hidden,relief){
   oval(x,y,5,5.5,peach,ink,2)
   at(3+motion*3,-42,-.12+Math.sin(t*3)*.038-swing*.05)
   const blink=(t>0&&t%3.7<.085)||relief>.78||hidden&&!motion
-  printLayer('boy'+(danger?2:0)+(blink?1:0),-34,-36,68,63,boy,danger,blink)
+  if(h.closeup)boy(danger,blink)
+  else printLayer('boy'+(danger?2:0)+(blink?1:0),-34,-36,68,63,boy,danger,blink)
+  if(h.look==='festival'){
+    path('M-19 -8 Q4 -14 23 -10 L21 -15 Q3 -19 -20 -13Z','#fff6dd',ink,1.3)
+    path('M-20 -13 Q7 -20 22 -15 L20 -20 Q4 -24 -21 -18Z','#ff2450',ink,1.3)
+    at(-19,-13,swing*.2)
+    path('M0 0 Q-8 11 -17 8 L-13 4 L-19 -3 L-3 -4Z','#e9203f',ink,1.7)
+    flower(-2,-1,1.22);end()
+  }
+  if(h.look==='senja'){
+    at(-6,-16,-.025+Math.sin(t*4)*.02)
+    path('M-16 7 Q-23 -4 -9 -11 Q-2 -19 15 -8 L24 3 Q-5 2 -16 7Z','#8a243d',ink,2)
+    path('M-18 1 Q0 -8 21 0 M-12 -4 L-4 -1 L3 -8 L13 -1',null,gold,2.4)
+    end()
+  }
+  if(h.tray){
+    at(-1,-20,-.05)
+    path('M-21 9 L-19 -9 Q1 -17 18 -11 L21 5Z','#302335',ink,2.6)
+    path('M-14 -9 L-13 5 L-7 5 L-3 -10Z','#61435f',null)
+    path('M-19 6 Q-1 2 20 2',null,gold,2)
+    end()
+  }
   end();end();end()
 }
 const kebayas=[['#f22474','#a50b52'],['#a559ed','#612977'],['#ff613e','#ba2641'],['#c63f90','#8e1c4e'],['#fc3862','#a61950']]
@@ -174,6 +214,8 @@ export function aunt(ctx,q,t,flash){
   c=ctx
   const f=Math.cos(q.a),pitch=Math.sin(q.a),side=Math.cos(q.shoulders),headX=Math.cos(q.head)
   const pose=flash>0, clap=pose?Math.sin(t*15):0
+  const greet=!q.alert&&q.wave?Math.sin(Math.PI*q.wave/1.43):0
+  const grab=!q.alert&&q.glance?.active
   const sway=Math.sin(t*4.5+q.phase),step=Math.sin(q.stride)*Math.min(1,q.speed/17)
   const [col]=kebayas[q.i]
   at(q.x,q.y)
@@ -187,7 +229,9 @@ export function aunt(ctx,q,t,flash){
   for(let j of [-1,1]){
     let h=(j>0)===(f>=0)&&q.alert
     let x=pose?24: h?35:17, y=pose?-33+clap*3:h?-19+pitch*15:-6+j*side*4+j*step*4
-    flex(j*13,-18,j*23,-10+(pose?-10:0),j*x,y,col,10)
+    if(greet&&j===(f>0?1:-1)){x+=greet*(11+Math.sin(t*21)*6);y-=greet*34}
+    else if(grab){x+=6+j*7*f;y-=j===(f>0?1:-1)?20:2}
+    flex(j*13,-18,j*(23+greet*3),-10+(pose?-10:-greet*12),j*x,y,col,10)
     oval(j*x,y,4.7,5.1,honey,ink,2)
     if(pose) {
       line(j*x,y-3,j*(x+3),y-10,3,honey);line(j*x,y-3,j*(x-3),y-9,3,honey)
@@ -197,7 +241,7 @@ export function aunt(ctx,q,t,flash){
   flower(2+side*4,-6,.9,gold)
   const gaze=pose?0:headX
   at(4*gaze,-38+(pose?0:pitch*3),q.alert?-.17*gaze:gaze*.11+sway*.03-.065*q.turn)
-  face(pose?0:f,q.alert,pose,q.i,t>0&&(t+q.phase+5)%3.4<.09,pose?0:pitch,gaze)
+  face(pose?0:f,q.alert||!!grab,pose,q.i,t>0&&(t+q.phase+5)%3.4<.09,pose?0:pitch,gaze)
   if(q.alert&&!pose){
     line(19,0,26,-4,2.5,gold)
     line(21,5,29,6,2,gold)
@@ -348,4 +392,112 @@ export function trolley(ctx,t,clock,still){
     end()
   }
   end();end()
+}
+
+// A full glass bobs a little behind the rim and the tray tilts against the wrist.
+function tray(t,s=0){
+ oval(0,1,20,4,ink)
+ oval(0,-2,21,4,'#efffff',ink,1.7)
+ line(-14,0,12,0,1.8,'#7c9eb9')
+ for(const j of [-1,1]){
+   at(j*7,-3,-s*.064+Math.sin(t*4+j)*.022)
+   path('M-6 -15 L6 -15 L4 0 L-4 0Z','#d6ffff',ink,1.5)
+   path('M-5 -11 L5 -11 L3 -1 L-3 -1Z','#ee6b23',null)
+   line(-3,-12,-2,-5,1.6,'#fffeb6')
+   line(1,-9,3,-19,1.5,ink)
+   line(3,-19,6,-20,1.4,ink)
+   oval(-3,-14,3.6,3.6,gold,ink,1.1)
+   end()
+ }
+}
+function passCard(x,y,s){
+ at(x,y,.13,s)
+ path('M-10 -6 H10 V8 H-10Z','#fffbe1',ink,1.8)
+ path('M-10 -7 H10 V-2 H-10Z','#e42565',ink,1)
+ oval(-5,2,2.8,3,'#2272a4')
+ line(0,1,7,1,1.6,ink);line(0,5,5,5,1.3,ink)
+ end()
+}
+export function token(ctx,id,x,y,t,k=1,r=0){
+ c=ctx;at(x,y,r,k)
+ if(id==='danu')tray(t,0);else passCard(0,-7,1.25)
+ end()
+}
+function camera(){
+ path('M-14 -6 H-9 L-6 -10 H3 L6 -6 H14 V8 H-14Z','#56355b',ink,2.2)
+ path('M-14 -5 H13 V-2 H-14Z','#efe7cc',null)
+ oval(2,1,7,7,'#92e6e5',ink,2)
+ oval(2,1,4.7,4.7,'#25395b',ink)
+ oval(4,0,2,2,'#fff6e4')
+ line(-11,2,-8,2,2,gold)
+}
+function cookHead(){
+ path('M-16 -8 Q-19 8 -12 17 Q-4 24 12 17 L17 10 L21 5 L16 1 L16 -14 Z','#d77346',ink,2.6)
+ path('M-11 -10 L14 -10 L16 1 L20 5 L15 8 Q11 20 -3 17 Q-12 13 -11 -10Z','#f49b57',null)
+ path('M-15 6 Q-18 0 -22 5 Q-23 13 -13 12Z','#e69055',ink,1.6)
+ path('M-17 7 L-16 0 L-19 -13 L14 -12 L17 -5 Q10 -1 -9 -3 L-11 6Z',ink)
+ path('M-21 -9 L-19 -26 Q-6 -31 16 -26 L19 -10 Q-2 -4 -21 -9Z','#451f33',ink,2.6)
+ path('M-18 -24 L-17 -12 L-9 -10 L-6 -26Z','#794158',null)
+ path('M-20 -12 Q-4 -9 17 -14 M-13 -20 L-9 -17 L-4 -21',null,gold,1.6)
+ path('M-8 -4 L2 -5 M8 -6 L14 -5',null,ink,2.7)
+ path('M-3 10 Q3 5 6 8 Q9 5 15 9 Q11 12 6 10 Q0 13 -3 10Z',ink,ink,1.2)
+ path('M1 13 Q8 18 12 12Z','#fffee2',ink,1.4)
+}
+function lensHead(){
+ path('M-21 20 Q-19 7 -23 1 C-27 -25 2 -37 16 -19 Q28 -10 21 15 L24 24 Q9 17 -6 26Z','#f99f23',ink,2.5)
+ path('M-20 6 Q-23 -26 8 -22 Q-15 -18 -13 10 L-7 20 L-18 17Z',gold,null)
+ path('M-10 -8 Q-14 12 -3 17 Q12 22 17 9 L21 5 L17 2 Q16 -7 8 -13 Q1 -8 -10 -8Z',peach,ink,1.9)
+ path('M-11 -7 Q-13 9 -4 14 Q-2 16 6 18 Q-13 21 -11 -7Z',honey,null)
+ path('M-6 -4 L2 -7 M9 -7 L13 -6',null,ink,2)
+ path('M-3 10 Q4 13 12 8 Q10 21 -3 10Z','#bd2656',ink,1.5)
+ path('M-2 10 L11 8 L8 11 L2 12Z','#fffde8',null)
+ oval(-7,8,3,1.7,'#ed6a61')
+ path('M-18 1 Q-18 -15 -6 -18 M-17 9 Q-10 24 6 19',null,'#af3a39',1.6)
+ flower(-15,9,1,'#ffeded')
+}
+
+// Each guest has a different resting pose, gaze, handoff and post-handoff gesture.
+export function helper(ctx,p,t,pass=0,face=-1,close=false){
+ c=ctx
+ const danu=p.id==='danu',s=Math.sin(3.1*t+(danu?0:1.6)),blink=t>0&&(t+(danu?.8:1.7))%3.2<.1
+ const cheer=p.got&&!pass?Math.sin(t*6)*.5+.5:0
+ const jacket=danu?'#b12440':'#136b7e',accent=danu?'#fce6b9':'#58d9bd'
+ at(p.x,p.y,0,face,1)
+ for(const j of [-1,1]){
+   flex(j*6,-24,j*7,-15,j*8,-6,danu?'#3e2c40':'#762846',8)
+   shoe(j*8,-2,0,j<0)
+ }
+ at(0,-23+s*.86-pass*3,pass*.18+s*.023)
+ if(!danu){
+   path('M-14 -1 L11 -2 L20 15 Q0 20 -18 16Z','#9e3260')
+   path('M-12 14 L-8 9 L-3 14 L2 9 L7 14 L12 9 L14 13',null,gold,1.5)
+ }
+ path('M-16 5 Q-16 -24 -7 -27 L10 -25 Q14 -20 16 4Z',jacket,ink,2.7)
+ path('M-8 -23 L0 -10 L10 -22 L6 -25 L-6 -26Z',accent,ink,1.7)
+ path('M-12 -4 Q-1 -1 14 -5 M3 -15 L5 2',null,gold,1.5)
+ if(danu)flower(-8,-8,.66)
+ else path('M-9 -22 L2 1 L13 -22',null,ink,3)
+ const x=23+pass*15,y=-11-9*pass-16*cheer
+ flex(11,-18,22,-4-pass*7,x,y,accent,8)
+ oval(x,y,5,5,honey,ink,2)
+ if(danu&&!p.got&&!close){
+   at(x,y-4,-s*.023,.81);tray(t);end()
+ }else if(!danu&&!p.got&&!close)passCard(x+2,y-4,.95)
+ const farX=danu?-20:-8,farY=danu?-3:-12-cheer*7
+ flex(-11,-20,-23,-8,farX,farY,jacket,9)
+ oval(farX,farY,5,5,peach,ink,2)
+ at(2+pass*3,-42+s*.65,-pass*.18+s*.055)
+ if(close)(danu?cookHead:lensHead)()
+ else printLayer(danu?'Danu':'Rara',-30,-33,58,65,danu?cookHead:lensHead)
+ const f=pass>.4?.96:.55+.3*Math.sin(t*1.7)
+ eye(-1,2,5.5,5.4,f,blink);eye(10.6,1.6,4.4,5,f,blink)
+ if(!danu){
+   oval(-1,2,7,7,null,'#362640',1.6);oval(11,1.5,5.9,6.8,null,'#362640',1.6)
+   line(-10,0,-7,1,1.7,ink);line(16,1,19,0,1.5,ink)
+ }
+ end()
+ if(!danu){
+   at(1,farY+4,-.23+s*.13,.9);camera();end()
+ }
+ end();end()
 }
