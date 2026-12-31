@@ -11,7 +11,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { compareByNewest, NEWEST_GAME_ORDER } from '../data/games';
 import { genreLabel as localizeGenre } from '../data/gamesEn';
-import { isHorrorGame } from '../lib/collections';
+import { isHorrorGame, isKampungApesGame } from '../lib/collections';
 import { orientationLabel, prefetchGameUrl } from '../lib/device';
 import { urlForPage } from '../lib/route';
 import { thumb } from '../lib/thumb';
@@ -220,6 +220,7 @@ export const CuratedShelves: React.FC = () => {
   const { games, t } = useStore();
 
   const shelves = useMemo<ShelfDefinition[]>(() => {
+    const kampungApesShelf = games.filter(isKampungApesGame).sort(compareByNewest);
     const newestSix = [...games].sort(compareByNewest).slice(0, 6);
 
     const nonHorrorRacingStrategy = games
@@ -248,6 +249,14 @@ export const CuratedShelves: React.FC = () => {
       .slice(0, 8);
 
     return [
+      {
+        id: 'kampung-apes-universe',
+        titleId: 'Kampung Apes Universe · Gang Gara-Gara (11 Game)',
+        titleEn: 'Kampung Apes Universe · Gang Gara-Gara (11 Games)',
+        collectionSlug: 'kampung-apes',
+        Icon: Sparkles,
+        games: kampungApesShelf,
+      },
       {
         id: 'newest-featured',
         titleId: 'Baru Masuk & 3D/2D Unggulan',

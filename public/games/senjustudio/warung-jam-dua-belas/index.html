@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080c0e">
+<title>Warung Jam Dua Belas · Senju Studio</title>
+<link rel="icon" href="assets/cangkir.svg" type="image/svg+xml">
+<link rel="preload" href="assets/pintu.webp" as="image">
+<link rel="preload" href="assets/judul.webp" as="image">
+<link rel="stylesheet" href="./gaya.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="defs" aria-hidden="true">
+<defs>
+<symbol id="ico-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 4q7 8 0 16"/></symbol>
+<symbol id="ico-silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="ico-book" viewBox="0 0 24 24"><path d="M12 20Q7 17 2 18V4q5-1 10 2 5-3 10-2v14q-5-1-10 2V6M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/></symbol>
+<symbol id="ico-next" viewBox="0 0 32 24"><path d="m1 12 28-1M17 2l13 9-13 11" stroke-width="3"/></symbol>
+<symbol id="ico-serve" viewBox="0 0 36 36"><path d="M4 14h22q0 15-11 15T4 14Zm22 2c10-5 9 8-2 7M4 31h23M11 10c3-3-4-3 0-7m6 7c4-4-3-4 0-8" stroke-width="2.5"/></symbol>
+<symbol id="ico-flip" viewBox="0 0 36 36"><path d="M6 29h22Q28 15 17 15T6 29Zm22-2c9 5 9-8-2-7M4 32h26M4 16Q11 0 26 10m-1-6 2 7h-7" stroke-width="2.5"/></symbol>
+<symbol id="ico-bulb" viewBox="0 0 28 36"><path d="M10 25c0-5-6-5-6-13a10 10 0 1 1 20 0c0 8-6 8-6 13Z" fill="currentColor"/><path d="M10 29h8m-6 4h4" stroke-width="2.5"/><path d="m14 25-3-12 3 3 3-3-3 12" stroke="#422614" stroke-width="1.5"/></symbol>
+<symbol id="ico-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l7 7m-15-12h6m-3-3v6"/></symbol>
+<symbol id="ico-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="ico-clock" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M16 6v10l6 4"/></symbol>
+<symbol id="ico-home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9M5 9v12h5v-7h4v7h5V9"/></symbol>
+<symbol id="ico-moon" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 10.5 11Z" fill="currentColor"/><path d="M17 3v6m-3-3h6"/></symbol>
+<symbol id="ico-stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="ico-play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></symbol>
+<symbol id="ico-step" viewBox="0 0 24 24"><path d="M4 5 15 12 4 19Z" fill="currentColor"/><path d="M19 4v16" stroke-width="3"/></symbol>
+<symbol id="ico-repeat" viewBox="0 0 24 24"><path d="M4 4v6h6M4 9a9 9 0 1 1 .8 7"/></symbol>
+<symbol id="ico-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor"><circle cx="8" cy="8" r="1"/><circle cx="8" cy="16" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/></g></symbol>
+</defs></svg>
+<main id="game" data-screen="intro">
+  <div id="poster"></div>
+  <canvas id="world" aria-label="Bayangan di kiri, wajah di tengah, cermin di kanan. Tekan 1, 2, 3 atau ketuk untuk memperbesar. Tekan 4 untuk meja pada Malam Kedua."></canvas>
+  <header>
+    <div id="brand"><span class="seal" aria-hidden="true"></span> SENJU STUDIO</div>
+    <div id="info" hidden>
+      <svg><use href="#ico-clock"/></svg><strong id="time"></strong>
+      <span id="count"></span>
+    </div>
+    <div id="lives" hidden aria-label="Tiga nyawa">
+      <svg><use href="#ico-bulb"/></svg><svg><use href="#ico-bulb"/></svg><svg><use href="#ico-bulb"/></svg>
+    </div>
+    <div class="right">
+      <button id="notes" class="round" hidden aria-label="Buka catatan dan jeda"><svg><use href="#ico-book"/></svg></button>
+      <button id="audio" class="round" aria-label="Matikan suara"><svg><use href="#ico-volume"/></svg></button>
+    </div>
+  </header>
+  <section id="intro">
+    <div class="mast"><h1><img src="assets/judul.webp" alt="Warung Jam Dua Belas"></h1>
+    <p>Tak semua yang datang masih hidup.</p></div>
+    <div class="opening">
+      <button id="play" class="brush gold">Buka warung <svg><use href="#ico-next"/></svg></button>
+      <button id="help" class="link"><svg><use href="#ico-book"/></svg>Cara main</button>
+    </div>
+    <button id="second" class="link"><svg><use href="#ico-moon"/></svg>Malam Kedua</button>
+  </section>
+  <section id="table" hidden>
+    <button id="inspect" class="link" aria-label="Amati wajah"><svg><use href="#ico-zoom"/></svg><span>Amati wajah</span></button>
+    <div id="frameControls">
+      <button id="step" class="round" hidden aria-label="Pose berikutnya" title="Pose berikutnya (N)"><svg><use href="#ico-step"/></svg></button>
+      <button id="hold" class="round" aria-label="Tahan gerak" title="Tahan gerak (R)"><svg><use href="#ico-stop"/></svg></button>
+    </div>
+    <span id="frameNumber" hidden></span>
+    <div id="dock">
+      <div id="caption" aria-live="polite"><h2 id="name"></h2><p id="line"></p></div>
+      <div id="dayActions" class="actions">
+        <button id="skip" class="link">Lewati siang</button>
+        <button id="meet" class="brush gold"><svg><use href="#ico-serve"/></svg><span>Sajikan teh</span></button>
+      </div>
+      <div id="lessonActions" class="actions" hidden>
+        <button id="previous" class="link">Kembali</button>
+        <button id="learn" class="brush gold"><span>Lihat sendok</span><svg><use href="#ico-next"/></svg></button>
+      </div>
+      <div id="choices" class="actions" hidden>
+        <button id="serve" class="brush gold"><svg><use href="#ico-serve"/></svg>Sajikan teh <kbd>A</kbd></button>
+        <button id="flip" class="brush red"><svg><use href="#ico-flip"/></svg>Balik cangkir <kbd>D</kbd></button>
+      </div>
+      <div id="answer" class="actions" hidden>
+        <button id="continue" class="brush gold"><span>Tamu berikutnya</span><svg><use href="#ico-next"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section id="ending" hidden>
+    <div class="last">
+      <span id="until"></span>
+      <h2 id="endingTitle"></h2><p id="story"></p><p id="score"></p>
+      <button id="onward" class="brush gold">Malam Kedua <svg><use href="#ico-next"/></svg></button>
+      <div class="actions">
+        <button id="repeat" class="link"><svg><use href="#ico-repeat"/></svg>Ulang pola</button>
+        <button id="again" class="link"><svg><use href="#ico-dice"/></svg>Acak lagi</button>
+        <button id="home" class="link"><svg><use href="#ico-home"/></svg>Menu</button>
+      </div>
+    </div>
+  </section>
+  <div id="transition" hidden></div>
+</main>
+<dialog id="manual" aria-labelledby="bookTitle">
+  <div class="paper">
+    <button class="round" id="close" aria-label="Tutup catatan"><svg><use href="#ico-close"/></svg></button>
+    <div class="stamp">KAMPUNG APES &nbsp; / &nbsp; RT 11</div>
+    <h2 id="bookTitle">Catatan Emak</h2>
+    <nav aria-label="Buka halaman">
+      <button id="rulesTab" aria-pressed="true" aria-controls="rulesPage">Cara main</button>
+      <button id="habitTab" aria-pressed="false" aria-controls="habitPage">Kebiasaan warga</button>
+    </nav>
+    <div id="rulesPage">
+    <p>“Layani <b>8 tamu</b> sampai fajar. Tiga kali salah, lampu terakhir padam.”</p>
+    <ul>
+      <li>Warga datang sendiri, bibir rapat, kedip serentak. Cek <b>kebiasaan tangan</b> mereka.</li>
+      <li>Bayangan di kiri sesuai tubuh. Cermin di kanan mengikuti seketika.</li>
+      <li id="deskRule"><b>Malam II</b> · Uap ikut rumbai merah. Sendok di kaca tak boleh mendahului.</li>
+      <li>Gerak selalu berulang. Ketuk untuk mendekat. Tekan <svg aria-label="jeda"><use href="#ico-stop"/></svg> lalu <svg aria-label="maju"><use href="#ico-step"/></svg> untuk maju satu pose.</li>
+    </ul>
+    <div class="rules">
+      <span><svg><use href="#ico-serve"/></svg>Wajar<b>Sajikan teh</b></span>
+      <span><svg><use href="#ico-flip"/></svg>Janggal<b>Balik cangkir</b></span>
+    </div>
+    </div>
+    <div id="habitPage" hidden>
+      <p>“Lihat apa yang disentuh tiap warga. Kalau meleset, balik cangkirmu.”</p>
+      <div class="portraits">
+        <figure><canvas width="232" height="232" data-warga="0"></canvas><figcaption>Bang Jalu<span>Dua jari ke topi</span></figcaption></figure>
+        <figure><canvas width="232" height="232" data-warga="1"></canvas><figcaption>Bu Tati<span>Bros bunga</span></figcaption></figure>
+        <figure><canvas width="232" height="232" data-warga="2"></canvas><figcaption>Pak Darsa<span>Ujung kumis</span></figcaption></figure>
+        <figure><canvas width="232" height="232" data-warga="3"></canvas><figcaption>Mbak Ratih<span>Anting</span></figcaption></figure>
+      </div>
+    </div>
+    <div class="settings">
+      <button id="motion" role="switch" aria-checked="false"><i></i>Gerak terbatas</button>
+      <small>A / D pilih &nbsp; · &nbsp; 1–4 amati &nbsp; · &nbsp; M suara<br>R tahan &nbsp; · &nbsp; N ganti pose &nbsp; · &nbsp; Esc jeda</small>
+    </div>
+    <div class="actions">
+      <button id="resume" class="brush">Mengerti</button>
+      <button id="back" class="link" hidden>Ke menu</button>
+    </div>
+  </div>
+</dialog>
+<noscript>Aktifkan JavaScript agar warung bisa dibuka.</noscript>
+<script type="module" src="main.mjs"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

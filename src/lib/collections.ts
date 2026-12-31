@@ -2,6 +2,7 @@ import { maxMinutes, suitsDevice, type Game } from '../types/game.ts';
 
 export type CatalogFilter =
   | 'all'
+  | 'kampung-apes'
   | 'horror'
   | 'racing-strategy'
   | 'mobile'
@@ -48,6 +49,10 @@ const isIndonesianFolkloreGame = (g: Game) =>
     [g.title, g.subtitle, g.shortDescription, ...g.genres, ...g.tags].join(' ')
   );
 
+export function isKampungApesGame(g: Pick<Game, 'anthology' | 'tags'>): boolean {
+  return /kampung apes|gang gara-gara/i.test(`${g.anthology} ${g.tags.join(' ')}`);
+}
+
 export const CATALOG_FILTERS: Array<{
   id: CatalogFilter;
   label: string;
@@ -55,12 +60,13 @@ export const CATALOG_FILTERS: Array<{
   match: (g: Game) => boolean;
 }> = [
   { id: 'all', label: 'Semua', labelEn: 'All', match: () => true },
+  { id: 'kampung-apes', label: 'Kampung Apes', labelEn: 'Kampung Apes', match: isKampungApesGame },
   { id: 'horror', label: 'Horor', labelEn: 'Horror', match: isHorrorGame },
   {
     id: 'racing-strategy',
-    label: 'Balap & Strategi',
-    labelEn: 'Racing & Strategy',
-    match: (g) => g.genres.some((gn) => /Balap|Strategi|Pertahanan Menara|Arkade/i.test(gn)),
+    label: 'Arkade, Balap & Strategi',
+    labelEn: 'Arcade, Racing & Strategy',
+    match: (g) => g.genres.some((gn) => /Balap|Strategi|Pertahanan Menara|Arkade|Komedi|Teka-teki|Detektif|Fotografi|Refleks/i.test(gn)),
   },
   { id: 'mobile', label: 'Cocok di HP', labelEn: 'Mobile-friendly', match: (g) => suitsDevice(g, 'mobile') },
   { id: 'desktop', label: 'Cocok di PC', labelEn: 'PC-friendly', match: (g) => suitsDevice(g, 'desktop') },
@@ -83,6 +89,16 @@ export function matchCatalogFilter(filter: CatalogFilter, g: Game): boolean {
 }
 
 export const CURATED_COLLECTIONS: CuratedCollection[] = [
+  {
+    slug: 'kampung-apes',
+    filter: 'kampung-apes',
+    title: 'Kampung Apes Universe — Gang Gara-Gara (11 Game Komik Gratis di Browser)',
+    heading: 'Kampung Apes Universe · Gang Gara-Gara',
+    description:
+      'Satu gang, sebelas perkara! Jelajahi semesta komik Kampung Apes RT 11 karya Senju Studio — mulai dari Rantang Goyang! V3, Satu Detik Sebelum Apes, Cekrek!, Saksi Warung, Silat Sambil Ngantar, hingga Salah Urutan. Semua gratis di browser HP & PC!',
+    shortLabel: 'Kampung Apes (11)',
+    customMatch: isKampungApesGame,
+  },
   {
     slug: 'horor-hp',
     filter: 'mobile',
@@ -164,7 +180,7 @@ export const CURATED_COLLECTIONS: CuratedCollection[] = [
     title: 'Best Free Indonesian Indie Browser Games (No Download)',
     heading: 'Free Indonesian Indie Games in Your Browser',
     description:
-      'Play 45 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring 2D motion-comic arcade Rantang Goyang!, 2D HD sky-train action-survival, 3D WebGL2 horror & Antologi Malam 02:00 3D, Nusantara animal racing, 6-era 2D/3D strategy, found-phone mysteries, and CCTV night-watch.',
+      'Play 55 free Indonesian indie games instantly in your desktop or mobile browser with no download—featuring all 11 Kampung Apes Universe (Gang Gara-Gara) comic games, 2D HD sky-train action-survival, 3D WebGL2 horror & Antologi Malam 02:00 3D, Nusantara animal racing, and 6-era 2D/3D strategy.',
     shortLabel: 'English Catalog',
     lang: 'en',
     customMatch: () => true,

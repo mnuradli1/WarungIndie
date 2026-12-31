@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b1020">
+<title>Pulang Duluan! • Gang Gara-Gara</title>
+<link rel="icon" href="./assets/tas.svg">
+<link rel="preload" href="./assets/bangers.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/resepsi.webp" as="image" media="(min-aspect-ratio:11/10)">
+<link rel="preload" href="./assets/tegak.webp" as="image" media="(max-aspect-ratio:11/10)">
+<link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<svg width="0" height="0" class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="vol" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9H7L12 4V20L7 15H3Z"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="off" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9H7L12 4V20L7 15H3Z"/><path d="M16 9L22 15M16 15L22 9"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5H9V19H6ZM15 5H18V19H15Z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3L21 12L5 21Z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12H21M13 4L21 12L13 20" stroke-width="3.4"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M3 4V10H9M3 10A9 9 0 1 1 5 18" stroke-width="2.9"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5" stroke-width="3.5"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M2 11L12 3L22 11M5 9V21H10V14H14V21H19V9"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 5H21M9 12H21M9 19H21M3 5H4M3 12H4M3 19H4" stroke-width="3.2"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/><path d="M18 10H19"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 1L15 8L23 9L17 15L19 23L12 19L5 23L7 15L1 9L9 8Z" fill="currentColor" stroke="#21121f" stroke-width="1.6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><path d="M5 10H19V21H5ZM8 10V6A4 4 0 0 1 16 6V10M12 14V17"/></symbol>
+<symbol id="cart" viewBox="0 0 24 24"><path d="M1 6H4L6 17H22M6 13H22M8 12A6 6 0 0 1 20 12M14 6V4M12 4H16"/><circle cx="8" cy="21" r="1.2"/><circle cx="19" cy="21" r="1.2"/></symbol>
+<symbol id="road" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.7"/><circle cx="19" cy="5" r="2.7"/><path d="M8 18H17Q22 18 22 15Q22 11 17 11H7Q2 11 2 8Q2 5 7 5H11M9 3L11 5L9 7"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M9 4L3 10L9 16M4 10H14Q21 10 21 20"/></symbol>
+</defs>
+</svg>
+<main id="app">
+  <section id="homeScreen">
+    <div class="poster"></div><div id="petals" aria-hidden="true"></div>
+    <div class="titleblock">
+      <div class="series"><i></i> Gang Gara-Gara <i></i></div>
+      <h1 aria-label="Pulang Duluan!"><span data-word="Pulang">Pulang</span><span data-word="Duluan!">Duluan!</span></h1>
+      <p>Kabur dari kondangan tanpa<br>ketahuan tante!</p>
+      <button class="action" id="start" data-do="start"><svg><use href="#play"/></svg><span>Mulai kabur</span></button>
+      <button class="bonus" data-do="troli" id="special"><svg><use href="#cart"/></svg>Di Balik Troli</button>
+      <button class="subtle" data-do="chapters"><svg><use href="#list"/></svg>Pilih babak</button>
+    </div>
+    <div class="location">Kampung Apes <b>•</b> RT 11</div>
+  </section>
+  <section id="playScreen" hidden>
+    <div id="stage"><canvas id="view" aria-label="Denah kondangan. Ketuk lantai atau seret untuk berjalan."></canvas></div>
+    <div id="hud">
+      <div id="chapter"><strong id="level"></strong><span id="levelName"></span></div>
+      <div id="count"><img src="./assets/tas.svg" alt="Suvenir"><strong id="bag">0/3</strong></div>
+    </div>
+    <div id="foot">
+      <canvas id="map" hidden aria-label="Peta kecil. Ketuk untuk berjalan ke sana."></canvas>
+      <div id="hint" role="status"></div>
+      <div id="tools">
+      <button id="follow" data-do="follow" hidden aria-label="Ikuti troli"><svg><use href="#cart"/></svg><span>Ikut</span></button>
+      <button id="photo" data-do="photo" aria-label="Ajak tante foto untuk mengalihkan perhatian"><svg><use href="#camera"/></svg><span>Foto</span><b>1</b></button>
+    </div>
+    </div>
+    <section id="planner" hidden aria-label="Pilih rute">
+      <div class="planTitle"><strong>Atur rute</strong><span>Waktu berhenti. Tandai sampai 4 titik.</span></div>
+      <div class="planFooter"><div id="planNote" role="status"></div><div class="planControls"><button data-do="cancel" aria-label="Batal" class="round"><svg><use href="#close"/></svg></button>
+        <button data-do="undo" id="undoPoint" aria-label="Hapus titik terakhir" class="round"><svg><use href="#undo"/></svg></button>
+        <button data-do="goPlan" id="goPlan" class="action">Jalan <b>0/4</b><svg><use href="#arrow"/></svg></button>
+      </div></div>
+    </section>
+    <div id="stick" hidden><i></i></div>
+    <div id="transition" hidden></div>
+  </section>
+  <div id="top">
+    <button id="planBtn" class="round" aria-label="Atur rute" data-do="plan" title="Atur rute (R)" hidden><svg><use href="#road"/></svg><span>Rute</span></button>
+    <button id="sound" class="round" aria-label="Matikan suara" data-do="sound"><svg><use href="#vol"/></svg></button>
+    <button id="help" class="round" aria-label="Cara main" data-do="help">?</button>
+    <button id="pauseBtn" class="round" aria-label="Jeda" data-do="pause" hidden><svg><use href="#pause"/></svg></button>
+  </div>
+  <div id="veil" hidden><section id="modal" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+  <div id="load" hidden>Memasang tenda…</div>
+</main>
+<script type="module" src="./main.mjs"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

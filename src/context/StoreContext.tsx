@@ -182,7 +182,17 @@ interface StoreContextValue extends StoreState {
 const STORAGE_KEY = 'warungindie_store_v7';
 
 const defaultLibrary: Record<string, LibraryEntry> = {
-  'rantang-goyang': { gameId: 'rantang-goyang', addedAt: '2026-12-30', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'rantang-goyang': { gameId: 'rantang-goyang', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'sebelum-apes': { gameId: 'sebelum-apes', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  cekrek: { gameId: 'cekrek', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'saksi-warung': { gameId: 'saksi-warung', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'silat-sambil-ngantar': { gameId: 'silat-sambil-ngantar', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'warung-jam-dua-belas': { gameId: 'warung-jam-dua-belas', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'pulang-duluan': { gameId: 'pulang-duluan', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'masih-muat': { gameId: 'masih-muat', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'pak-rt-tolong': { gameId: 'pak-rt-tolong', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'pindahan-kos': { gameId: 'pindahan-kos', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
+  'salah-urutan': { gameId: 'salah-urutan', addedAt: '2026-12-31', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'archipelago-wild-gp': { gameId: 'archipelago-wild-gp', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'age-of-war-chronicles': { gameId: 'age-of-war-chronicles', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },
   'age-of-war-chronicles-2d': { gameId: 'age-of-war-chronicles-2d', addedAt: '2026-12-28', ownedEdition: 'web-free', playtimeSeconds: 0 },

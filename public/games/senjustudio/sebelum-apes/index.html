@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="id" data-version="4.0">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="description"
+      content="Bantu Jaka melewati sembilan insiden berantai di Kampung Apes RT 11."
+    />
+    <meta name="theme-color" content="#160e1c" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover,user-scalable=no"
+    />
+    <link rel="icon" href="data:," />
+    <title>Satu Detik Sebelum Apes! • Gang Gara-Gara</title>
+    <style>
+      @font-face {
+        font-family: Komik;
+        src: url(b.woff2);
+      }
+      @font-face {
+        font-family: Teks;
+        src: url(n.woff2);
+      }
+      * {
+        box-sizing: border-box;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        background: #13111c;
+        color: #fff8de;
+        font:
+          16px Teks,
+          sans-serif;
+        overflow: hidden;
+      }
+      canvas,
+      section {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button {
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+        border: 3px solid #140e1c;
+        box-shadow: 0 4px #140e1c;
+      }
+      button:active {
+        translate: 0 3px;
+        box-shadow: 0 1px #140e1c;
+      }
+      nav {
+        position: fixed;
+        top: max(12px, env(safe-area-inset-top));
+        right: max(14px, env(safe-area-inset-right));
+        display: flex;
+        gap: 9px;
+      }
+      nav button {
+        background: #fff6dc;
+        color: #15111e;
+        width: 44px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+      }
+      svg {
+        width: 23px;
+        fill: currentColor;
+      }
+      section {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        background: #101023b8;
+      }
+      #menu {
+        background: linear-gradient(90deg, #05354870, transparent 60%);
+        width: 48%;
+        font-size: min(4.75vw, 8.1vh);
+        padding-left: 4%;
+      }
+      #logo {
+        transform: rotate(-7deg);
+        font: 1.3em/0.88 Komik;
+        letter-spacing: 0.03em;
+        filter: drop-shadow(0 0.075em #140d20);
+        margin: 0 0 0.36em;
+      }
+      #logo span {
+        display: block;
+        -webkit-text-stroke: 0.095em #160e1b;
+        paint-order: stroke fill;
+        text-shadow: 0 0.055em #180e19;
+      }
+      #logo small {
+        display: inline-block;
+        font: 0.45em Komik;
+        background: #ec3420;
+        padding: 0.04em 0.65em;
+        transform: skew(-11deg);
+        border: 0.08em solid #160e1b;
+        box-shadow: 0 0.08em #160e1b;
+      }
+      #logo b {
+        display: block;
+        font-weight: 400;
+        color: #ffdf32;
+        font-size: 2.06em;
+        -webkit-text-stroke: 0.087em #160e1b;
+        paint-order: stroke fill;
+        text-shadow:
+          0 0.053em #f54317,
+          0 0.094em #160e1b;
+      }
+      .tag {
+        font: 0.25em Teks;
+        letter-spacing: 0.12em;
+        background: #160e1b;
+        padding: 0.24em 0.8em;
+        rotate: -3deg;
+        margin-bottom: 1em;
+      }
+      .go {
+        background: #ffdb29;
+        color: #170e20;
+        border: 0.09em solid #170e20;
+        font: clamp(25px, min(3.4vw, 6vh), 46px) Komik;
+        letter-spacing: 0.05em;
+        padding: 0.2em 1.1em;
+        transform: skew(-7deg);
+        box-shadow:
+          inset 0 0.09em #fff38c,
+          inset 0 -0.12em #f89815,
+          0 0.13em #140e1c;
+        transition: scale 0.15s;
+      }
+      .go:hover {
+        scale: 1.05;
+      }
+      p {
+        background: #160e1bee;
+        padding: 5px 14px;
+        font-size: clamp(13px, min(1.4vw, 2.8vh), 19px);
+        margin: 1.15em 0 0;
+      }
+      h2 {
+        font: min(12vw, 13vh) Komik;
+        color: #ffde28;
+        letter-spacing: 0.04em;
+        rotate: -4deg;
+        margin: 0;
+        -webkit-text-stroke: 0.08em #160e1b;
+        paint-order: stroke fill;
+        text-shadow: 0 0.07em #160e1b;
+      }
+
+      section:not(#menu) p {
+        margin: 1em 0 1.6em;
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #menu {
+          width: 100%;
+          padding: max(8vh, 65px) 0 max(5vh, 20px);
+          font-size: min(9vw, 5vh);
+          justify-content: start;
+          background: linear-gradient(#07304d66, transparent 40%, transparent 70%, #160e1b77);
+        }
+
+        .go {
+          font-size: min(9vw, 5vh);
+        }
+        .tag {
+          font-size: 0.32em;
+          position: absolute;
+          top: max(24px, env(safe-area-inset-top));
+          left: 5%;
+        }
+        #logo {
+          position: absolute;
+
+          font-size: 1.18em;
+          margin: 0;
+        }
+        p {
+          font-size: min(4vw, 2.4vh);
+        }
+      }
+
+      :root {
+        --edge-top: env(safe-area-inset-top, 0px);
+        --edge-bottom: env(safe-area-inset-bottom, 0px);
+        --edge-left: env(safe-area-inset-left, 0px);
+        --edge-right: env(safe-area-inset-right, 0px);
+        --ink: #180f20;
+        --paper: #fff5d4;
+        --gold: #ffdb29;
+        --mint: #60ffa7;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+      button {
+        min-height: 44px;
+        white-space: nowrap;
+      }
+      button svg {
+        pointer-events: none;
+      }
+      button:focus-visible {
+        outline: 4px solid #41ffcc;
+        outline-offset: 3px;
+      }
+      button:focus:not(:focus-visible) {
+        outline: none;
+      }
+      .inkButton {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        font: clamp(14px, min(1.65vw, 3.5vh), 18px) Teks;
+        padding: 0.32em 1em;
+        color: var(--ink);
+        background: var(--paper);
+        transform: skew(-5deg);
+      }
+      .inkButton svg {
+        width: 18px;
+        vertical-align: middle;
+      }
+      .inkButton:hover,
+      .turn:hover,
+      .inkButton[aria-pressed="true"] {
+        background: var(--mint);
+      }
+      #entry {
+        display: flex;
+        gap: clamp(10px, 1.9vh, 18px);
+        flex-direction: column;
+        align-items: center;
+      }
+      #entry p {
+        margin: 0;
+      }
+      #train {
+        rotate: -1.3deg;
+      }
+      #result {
+        justify-content: flex-end;
+        padding: 0 max(3vw, env(safe-area-inset-right)) max(5vh, env(safe-area-inset-bottom))
+          max(3vw, env(safe-area-inset-left));
+        background: linear-gradient(transparent 29%, #190e2155 52%, #100b1ef2 100%);
+        pointer-events: auto;
+      }
+      #sheet {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(8px, 1.4vh, 16px);
+        width: min(96vw, 550px);
+      }
+      #sheet h2 {
+        font-size: min(11.4vw, 7.4vh, 74px);
+        line-height: 1;
+        rotate: -3.5deg;
+      }
+      #sheet #tally {
+        font-size: clamp(13px, min(3.6vw, 2.2vh), 18px);
+        line-height: 1.35;
+        padding: 0.34em 0.75em;
+        margin: 0;
+      }
+      #tally b {
+        color: var(--gold);
+      }
+      #ticket {
+        width: 100%;
+        background: var(--paper);
+        color: var(--ink);
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        padding: 6px 4px;
+        gap: 2px;
+        rotate: -1deg;
+        border: 3px solid var(--ink);
+        box-shadow:
+          0 5px var(--ink),
+          inset 0 -4px #ebbd7b;
+        position: relative;
+      }
+      #notes {
+        padding: 0 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1.2;
+        gap: 3px;
+        font-size: clamp(12px, min(3.55vw, 2.2vh), 17px);
+        grid-column: 2;
+      }
+      #caseName {
+        letter-spacing: 0.04em;
+        font: normal clamp(21px, min(6.2vw, 3.4vh), 31px)/1 Komik;
+      }
+      #cause {
+        color: #9d1c23;
+        font-weight: normal;
+      }
+      #sheet.practice #cause {
+        color: #086041;
+      }
+      .turn {
+        display: grid;
+        place-items: center;
+        padding: 4px;
+        width: 44px;
+        min-height: 46px;
+        background: var(--gold);
+        transform: skew(-6deg);
+        box-shadow: 0 2px var(--ink);
+      }
+      #actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: clamp(9px, 1.7vh, 18px) 10px;
+        margin-top: 6px;
+      }
+      #actions .go {
+        font-size: clamp(22px, min(6.7vw, 4.1vh), 38px);
+        padding: 0.23em 0.61em;
+        letter-spacing: 0.035em;
+      }
+      #trial {
+        background: var(--mint);
+        box-shadow:
+          inset 0 0.09em #c9ffe7,
+          inset 0 -0.12em #10b770,
+          0 0.13em var(--ink);
+      }
+      #actions .inkButton {
+        font-size: clamp(13px, min(3.65vw, 2vh), 17px);
+        padding: 0.42em 0.76em;
+      }
+      #sheet.perfect #again {
+        font-size: min(9vw, 5.6vh, 46px);
+        padding: 0.3em 1.1em;
+      }
+      #options {
+        margin-top: 22px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        width: min(96%, 560px);
+      }
+      #pause p {
+        line-height: 1.45;
+        padding: 12px 18px;
+        max-width: 95%;
+      }
+      #pause b {
+        color: #ffdc30;
+      }
+      #pause {
+        background: #0f0c1cd9;
+      }
+      #sheet {
+        animation: show 0.23s ease-out;
+      }
+      @keyframes show {
+        from {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #menu .go {
+          animation: breathe 2s infinite ease-in-out;
+        }
+        @keyframes breathe {
+          50% {
+            filter: brightness(1.08);
+          }
+        }
+      }
+      html.reduced * {
+        animation: none !important;
+        transition: none !important;
+      }
+      .visuallyHidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #entry {
+          margin-top: auto;
+        }
+        #menu {
+          padding-bottom: max(4.3vh, env(safe-area-inset-bottom), 16px);
+        }
+        #menu .go {
+          margin: 0;
+        }
+        #logo {
+          bottom: max(26.5%, 185px);
+        }
+        #train {
+          font-size: clamp(14px, min(4.2vw, 2.1vh), 20px);
+        }
+        #pause p {
+          font-size: clamp(14px, 3.65vw, 19px);
+        }
+        #pause #options {
+          max-width: 365px;
+        }
+        #options button {
+          font-size: clamp(13px, 3.2vw, 18px);
+          padding: 0.35em 0.7em;
+        }
+        #ticket {
+          max-width: min(92vw, 490px);
+        }
+      }
+      @media (max-height: 650px) and (max-aspect-ratio: 1/1) {
+        #menu {
+          padding-bottom: max(15px, env(safe-area-inset-bottom));
+        }
+        #logo {
+          bottom: 31%;
+          font-size: 1.05em;
+        }
+        #entry {
+          gap: 9px;
+        }
+        #best {
+          padding: 3px 9px;
+        }
+        #result {
+          padding-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+        #sheet {
+          gap: 7px;
+        }
+        #actions {
+          gap: 7px;
+          margin-top: 2px;
+        }
+        #ticket {
+          padding: 5px 3px;
+        }
+        #actions .go {
+          padding: 0.2em 0.51em;
+        }
+      }
+      @media (min-aspect-ratio: 1001/1000) {
+        #result {
+          padding: 0 max(3vw, env(safe-area-inset-right)) 0 0;
+          align-items: flex-end;
+          justify-content: center;
+          background: linear-gradient(90deg, transparent 25%, #11091a65 58%, #10091bdb);
+        }
+        #sheet {
+          width: min(46vw, 600px);
+        }
+        #sheet h2 {
+          font-size: min(6.65vw, 10vh, 80px);
+        }
+        #sheet #tally {
+          font-size: clamp(13px, min(1.8vw, 2.8vh), 19px);
+        }
+        #notes {
+          font-size: clamp(12px, min(1.8vw, 2.8vh), 18px);
+        }
+        #caseName {
+          font-size: clamp(21px, min(3.5vw, 5.6vh), 34px);
+        }
+        #actions .go {
+          font-size: clamp(21px, min(3.6vw, 5.9vh), 37px);
+        }
+        #sheet.perfect #again {
+          font-size: min(4vw, 7vh);
+        }
+      }
+      @media (max-height: 490px) {
+        #pause p {
+          margin: 0.55em 0 1em;
+          padding: 7px 12px;
+        }
+        #options {
+          margin-top: 13px;
+        }
+        #sheet {
+          gap: 8px;
+        }
+        #actions {
+          gap: 9px;
+          margin-top: 3px;
+        }
+        #actions .inkButton {
+          padding: 3px 8px;
+        }
+        #menu {
+          padding-top: 4px;
+        }
+        #menu .tag {
+          margin-bottom: 0.5em;
+          font-size: clamp(10px, 2.4vh, 13px);
+        }
+        #entry {
+          gap: 7px;
+        }
+        #menu #best {
+          padding: 3px 8px;
+        }
+        #ticket {
+          padding: 5px 3px;
+        }
+        #notes {
+          gap: 2px;
+        }
+      }
+      @media (max-height: 360px) and (min-aspect-ratio: 1001/1000) {
+        #sheet {
+          width: 53vw;
+          gap: 5px;
+        }
+        #actions .go {
+          font-size: 20px;
+          padding: 0.16em 0.54em;
+        }
+        #result {
+          padding-right: 2vw;
+        }
+        #sheet h2 {
+          font-size: 27px;
+        }
+        #ticket {
+          padding: 4px 3px;
+        }
+        #notes {
+          font-size: 12px;
+        }
+        #caseName {
+          font-size: 19px;
+        }
+        #menu #logo {
+          font-size: 1.09em;
+        }
+        #menu .tag {
+          margin-bottom: 3px;
+        }
+        #menu #best {
+          font-size: 12px;
+        }
+        nav {
+          top: 7px;
+          right: 9px;
+        }
+      }
+
+      #actions.multi {
+        width: min(91vw, 400px);
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: clamp(8px, 1.9vh, 14px) 10px;
+      }
+      #actions.multi #trial {
+        grid-column: 1;
+        grid-row: 1;
+      }
+      #actions.multi #slower {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      #actions.multi .inkButton {
+        padding: 0.28em 0.36em;
+      }
+      #actions.multi .go {
+        padding: 0.14em 0.36em;
+        font-size: clamp(21px, min(5.6vw, 4.3vh), 31px);
+      }
+      #actions.multi #return {
+        font-size: clamp(13px, min(3.45vw, 2.4vh), 16px);
+      }
+      @media (min-aspect-ratio: 1001/1000) {
+        #result #actions.multi {
+          width: min(100%, 412px);
+        }
+      }
+      @media (max-height: 430px) {
+        #actions.multi {
+          gap: 9px;
+        }
+        #actions.multi .go {
+          font-size: 21px;
+        }
+      }
+      @media (max-width: 359px) {
+        #actions:not(.multi) .go {
+          font-size: 21px;
+          padding: 0.21em 0.48em;
+        }
+        #actions {
+          gap: 9px;
+        }
+      }
+      @media (prefers-contrast: more) {
+        #tally,
+        #best,
+        #pause p {
+          background: var(--ink);
+        }
+        #ticket,
+        #options button,
+        .turn {
+          border-width: 4px;
+        }
+        #notes {
+          line-height: 1.25;
+        }
+        button:focus-visible {
+          outline-color: white;
+          box-shadow: 0 0 0 8px var(--ink);
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+  <body>
+    <canvas aria-label="Permainan refleks Warung RT 11"></canvas>
+
+    <section id="menu">
+      <div class="tag">GANG GARA-GARA • RT 11</div>
+      <h1 id="logo">
+        <span>Satu Detik</span>
+        <small>Sebelum</small>
+        <b>Apes!</b>
+      </h1>
+      <div id="entry">
+        <button class="go" id="start" aria-keyshortcuts="Space Enter" disabled>Memuat…</button>
+        <button class="inkButton" id="train" aria-keyshortcuts="L" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3v4l9-5v19l-9-5v5L1 12z" /></svg>
+          Latih satu momen
+        </button>
+        <p id="best">9 insiden • Selamatkan minimal 6!</p>
+      </div>
+    </section>
+    <section id="result" aria-label="Hasil dan latihan" hidden>
+      <div id="sheet">
+        <h2></h2>
+        <p id="tally"></p>
+        <div id="ticket" hidden>
+          <button class="turn" id="prev" aria-label="Momen sebelumnya">
+            <svg viewBox="0 0 24 24"><path d="M20 2L4 12l14 10-2-9z" /></svg>
+          </button>
+          <div id="notes" aria-live="polite">
+            <strong id="caseName"></strong>
+            <b id="cause"></b>
+            <span id="tip"></span>
+          </div>
+          <button class="turn" id="next" aria-label="Momen berikutnya">
+            <svg viewBox="0 0 24 24"><path d="M4 2l16 10L6 22l2-9z" /></svg>
+          </button>
+        </div>
+        <div id="actions">
+          <button class="go" id="trial" hidden>Coba momen ini</button>
+          <button class="go" id="again">Main lagi!</button>
+          <button class="inkButton" id="slower" hidden>Ulang pelan</button>
+          <button class="inkButton" id="return" hidden>Kembali</button>
+        </div>
+      </div>
+    </section>
+    <section id="pause" hidden>
+      <h2>Jeda dulu</h2>
+      <p>
+        <b id="pausedTitle"></b>
+        <br />
+        <span id="pausedTip"></span>
+        <br />
+        <span id="pausedGoal"></span>
+      </p>
+      <button class="go" id="resume">Lanjut</button>
+      <div id="options">
+        <button id="reset" class="inkButton">Ulang dari awal</button>
+        <button id="leave" class="inkButton" hidden>Keluar latihan</button>
+        <button id="motion" class="inkButton" aria-pressed="false">Kurangi gerak</button>
+      </div>
+    </section>
+    <span id="say" role="status" class="visuallyHidden"></span>
+
+    <nav aria-label="Kontrol permainan">
+      <button id="stop" aria-keyshortcuts="P Escape" aria-label="Jeda" hidden>
+        <svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z" /></svg>
+      </button>
+      <button id="sound" aria-keyshortcuts="M" aria-label="Suara">
+        <svg viewBox="0 0 24 24">
+          <path d="M1 8h5l6-5v18l-6-5H1" />
+          <path id="wave" stroke="currentColor" fill="none" stroke-width="2" />
+        </svg>
+      </button>
+    </nav>
+    <output
+      hidden
+      id="stats"
+      style="position: fixed; left: 10px; top: 22%; padding: 5px; background: #17111f"
+    ></output>
+    <script src="game.js?v=bde4fd0afe30"></script>
+    <script src="samples.js?v=7639bdcbf840"></script>
+    <script src="jaka.js?v=3d892d0c27a3"></script>
+    <script src="aksi.js?v=149a72463716"></script>
+    <script src="scene.js?v=93ced2274b8c"></script>
+    <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

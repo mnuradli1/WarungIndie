@@ -4,7 +4,27 @@ import type { UiLang } from '../lib/i18n';
 /** Ringkasan singkat bahasa Inggris untuk seluruh katalog game WarungIndie. */
 export const GAME_DESCRIPTIONS_EN: Record<string, string> = {
   'rantang-goyang':
-    'V2 Misi Kondangan! A 54-second 2D motion-comic arcade dash across 3 Kampung Apes locations (Warung Bu Sri, Cat Alley, RT Wedding Tent) with 120 Hz spring physics, slow-motion knee-bounce rescues, and 6 collectible comic endings in the Album!',
+    'V3 Nyaris Viral! (Tutup Balik) — Balance two towering tiffin stacks across 3 Kampung Apes locations with 9 random hazards, slow-mo Perfect Saves (Knee/Elbow/Headbutt), lid-catch bonuses with Oyen, 6 Album endings, and local Replay/Video export!',
+  'sebelum-apes':
+    'Split-second Indonesian reflex arcade! Save Jaka across 9 chaotic Kampung Apes mishaps (from bursting hoses and flying martabak to loose tires and Oyen) with slow-mo practice mode and combo streaks.',
+  cekrek:
+    'Hilarious Indonesian wedding photography arcade! Snap 5 chaotic Kampung Apes family portraits plus the 2-panel Oyen Satay Comic bonus, read guest tells, and export real PNG photos & collages.',
+  'saksi-warung':
+    'Visual detective mystery in Kampung Apes RT 11! Scrub an 18-second timeline across 3 warung cameras, pin dual-camera comparisons, and solve two cases: The Swapped Tiffin & The Wet Ticket.',
+  'silat-sambil-ngantar':
+    'Indonesian pencak silat rhythm brawler! Read stances from Jambul, Ning Tika, and boss Bang Kumis across 21 combo strikes—dodge, parry, or break through without spilling your meatballs!',
+  'warung-jam-dua-belas':
+    'Midnight Indonesian warung observation horror in Kampung Apes! Memorize 4 regulars by day, watch 8 midnight guests per night across 2 nights, inspect steam & spoon reflections, and flip the cup on anomalies.',
+  'pulang-duluan':
+    'Comedy stealth game at Pak RT’s wedding! Sneak past nosey aunties asking when you’re getting married, hide behind food trolleys, plan 4-point routes, flash Camera Pose decoys, and grab all 12 stars.',
+  'masih-muat':
+    'Spatial angkot-packing puzzle in Kampung Apes! Fit quirky passengers and their luggage across 12 main routes plus 3 Transfer Routes so everyone can exit in stop order without blocking the door.',
+  'pak-rt-tolong':
+    'Interactive branching comic sim! Rule Kampung Apes RT 11 for 7 chaotic days across 14 decisions, track citizen promises in the RT Ledger, survive Thursday’s clash, and unlock 7 distinct endings.',
+  'pindahan-kos':
+    'Physics couch-moving comedy for 1 or 2 players on one screen! Pivot a stubborn sofa with Udi & Bimo through 7 narrow Kampung Apes alleys, 10 clotheslines, Oyen hopping on board, and the Final Door challenge.',
+  'salah-urutan':
+    'Hilarious Indonesian comic-strip logic puzzle! Swap story panels across 6 episodes (including Stempel Oyen) to trigger 30 wildly different animated endings and compare cause-and-effect side by side.',
   'sky-train-nomad':
     '2D side-scrolling action-survival & moving sky-train base builder! Assemble 16 modular train cars, recruit 7 autonomous crew roles, swing your Sky-Grapple onto raiding airships, and conquer 6 altitude biomes & 6 Apex Bosses.',
   'archipelago-wild-gp':
@@ -112,6 +132,12 @@ const GENRE_EN: Record<string, string> = {
   Arkade: 'Arcade',
   'Arkade 3D': '3D Arcade',
   Kasual: 'Casual',
+  Komedi: 'Comedy',
+  'Teka-teki': 'Puzzle',
+  Detektif: 'Detective',
+  Cerita: 'Narrative',
+  Fotografi: 'Photography',
+  Refleks: 'Reflex',
   Strategi: 'Strategy',
   'Pertahanan Menara': 'Tower Defense',
 };

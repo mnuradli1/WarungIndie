@@ -16,7 +16,9 @@ interface SeatAttachment3D {
 interface LeaderboardRow3D {
   name: string;
   difficulty: string;
-  mode: 'skirmish' | 'endless';
+  mode: 'skirmish' | 'endless' | 'daily' | 'raid';
+  board: string | null;
+  date_key: string | null;
   score: number;
   elapsed_sec: number;
   wave: number | null;
@@ -65,12 +67,24 @@ export class PvpRoom3D extends DurableObject {
           name TEXT NOT NULL,
           difficulty TEXT NOT NULL,
           mode TEXT NOT NULL,
+          board TEXT DEFAULT 'global',
+          date_key TEXT,
           score INTEGER NOT NULL,
           elapsed_sec REAL NOT NULL,
           wave INTEGER,
           date TEXT NOT NULL
         )
       `);
+      try {
+        this.ctx.storage.sql.exec(`ALTER TABLE leaderboard_entries ADD COLUMN board TEXT DEFAULT 'global'`);
+      } catch {
+        // column already exists
+      }
+      try {
+        this.ctx.storage.sql.exec(`ALTER TABLE leaderboard_entries ADD COLUMN date_key TEXT`);
+      } catch {
+        // column already exists
+      }
       const row = this.ctx.storage.sql
         .exec<{ v: string }>(`SELECT v FROM room_meta WHERE k = 'roomCode'`)
         .toArray()[0];
@@ -78,39 +92,68 @@ export class PvpRoom3D extends DurableObject {
     });
   }
 
-  private queryLeaderboard(mode: 'skirmish' | 'endless', difficulty?: string): Array<{
+  private queryLeaderboard(
+    mode: 'skirmish' | 'endless' | 'daily' | 'raid',
+    difficulty?: string,
+    board: 'global' | 'daily' | 'raid' = 'global',
+    dateKey?: string
+  ): Array<{
     name: string;
     difficulty: string;
-    mode: 'skirmish' | 'endless';
+    mode: 'skirmish' | 'endless' | 'daily' | 'raid';
+    board: 'global' | 'daily' | 'raid';
+    dateKey?: string;
     score: number;
     elapsedSec: number;
     wave?: number;
     date: string;
   }> {
     const diffClean = (difficulty || '').toLowerCase().trim();
-    const orderSql =
-      mode === 'endless'
-        ? 'ORDER BY COALESCE(wave, 0) DESC, score DESC, elapsed_sec DESC LIMIT 25'
-        : 'ORDER BY elapsed_sec ASC, score DESC LIMIT 25';
-    const rows =
-      diffClean && diffClean !== 'all'
-        ? this.ctx.storage.sql
-            .exec<LeaderboardRow3D>(
-              `SELECT name, difficulty, mode, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE mode = ? AND difficulty = ? ${orderSql}`,
-              mode,
-              diffClean
-            )
-            .toArray()
-        : this.ctx.storage.sql
-            .exec<LeaderboardRow3D>(
-              `SELECT name, difficulty, mode, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE mode = ? ${orderSql}`,
-              mode
-            )
-            .toArray();
+    let rows: LeaderboardRow3D[];
+    if (board === 'daily') {
+      const targetDate = (dateKey || new Date().toISOString().slice(0, 10)).slice(0, 16);
+      rows = this.ctx.storage.sql
+        .exec<LeaderboardRow3D>(
+          `SELECT name, difficulty, mode, board, date_key, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE board = 'daily' AND COALESCE(date_key, date) = ? ORDER BY score DESC, elapsed_sec ASC LIMIT 25`,
+          targetDate
+        )
+        .toArray();
+    } else if (board === 'raid') {
+      rows = this.ctx.storage.sql
+        .exec<LeaderboardRow3D>(
+          `SELECT name, difficulty, mode, board, date_key, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE board = 'raid' ORDER BY elapsed_sec ASC, score DESC LIMIT 25`
+        )
+        .toArray();
+    } else {
+      const orderSql =
+        mode === 'endless'
+          ? 'ORDER BY COALESCE(wave, 0) DESC, score DESC, elapsed_sec DESC LIMIT 25'
+          : 'ORDER BY elapsed_sec ASC, score DESC LIMIT 25';
+      rows =
+        diffClean && diffClean !== 'all'
+          ? this.ctx.storage.sql
+              .exec<LeaderboardRow3D>(
+                `SELECT name, difficulty, mode, board, date_key, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE COALESCE(board, 'global') = 'global' AND mode = ? AND difficulty = ? ${orderSql}`,
+                mode,
+                diffClean
+              )
+              .toArray()
+          : this.ctx.storage.sql
+              .exec<LeaderboardRow3D>(
+                `SELECT name, difficulty, mode, board, date_key, score, elapsed_sec, wave, date FROM leaderboard_entries WHERE COALESCE(board, 'global') = 'global' AND mode = ? ${orderSql}`,
+                mode
+              )
+              .toArray();
+    }
     return rows.map((r) => ({
       name: r.name,
       difficulty: r.difficulty,
-      mode: r.mode === 'endless' ? 'endless' : 'skirmish',
+      mode:
+        r.mode === 'endless' || r.mode === 'daily' || r.mode === 'raid'
+          ? r.mode
+          : 'skirmish',
+      board: r.board === 'daily' || r.board === 'raid' ? r.board : 'global',
+      dateKey: r.date_key || undefined,
       score: Number(r.score) || 0,
       elapsedSec: Number(r.elapsed_sec) || 0,
       wave: r.wave !== null && r.wave !== undefined ? Number(r.wave) : undefined,
@@ -126,33 +169,64 @@ export class PvpRoom3D extends DurableObject {
       if (request.method === 'POST') {
         try {
           const body = (await request.json()) as Record<string, unknown>;
-          const mode: 'skirmish' | 'endless' = body.mode === 'endless' ? 'endless' : 'skirmish';
+          const rawMode = String(body.mode || 'skirmish');
+          const mode: 'skirmish' | 'endless' | 'daily' | 'raid' =
+            rawMode === 'endless' || rawMode === 'daily' || rawMode === 'raid' ? rawMode : 'skirmish';
+          const rawBoard = String(body.board || '');
+          const board: 'global' | 'daily' | 'raid' =
+            rawBoard === 'daily' || rawBoard === 'raid'
+              ? rawBoard
+              : mode === 'daily'
+                ? 'daily'
+                : mode === 'raid'
+                  ? 'raid'
+                  : 'global';
           const name = String(body.name || 'Commander').trim().slice(0, 20) || 'Commander';
           const difficulty = String(body.difficulty || 'normal').toLowerCase().slice(0, 16);
           const score = Math.max(0, Math.round(Number(body.score) || 0));
           const elapsedSec = Math.max(1, Math.round(Number(body.elapsedSec) || 1));
           const wave = body.wave !== undefined && body.wave !== null ? Math.max(0, Math.round(Number(body.wave) || 0)) : null;
           const date = typeof body.date === 'string' && body.date.length >= 8 ? body.date.slice(0, 16) : new Date().toISOString().slice(0, 10);
+          const dateKey =
+            typeof body.dateKey === 'string' && body.dateKey.length >= 8
+              ? body.dateKey.slice(0, 16)
+              : board === 'daily'
+                ? date
+                : null;
 
           this.ctx.storage.sql.exec(
-            `INSERT INTO leaderboard_entries (name, difficulty, mode, score, elapsed_sec, wave, date) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO leaderboard_entries (name, difficulty, mode, board, date_key, score, elapsed_sec, wave, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             name,
             difficulty,
             mode,
+            board,
+            dateKey,
             score,
             elapsedSec,
             wave,
             date
           );
-          const entries = this.queryLeaderboard(mode, difficulty);
+          const entries = this.queryLeaderboard(mode, difficulty, board, dateKey || undefined);
           return Response.json({ ok: true, entries }, { headers: CORS_HEADERS });
         } catch {
           return Response.json({ ok: false, error: 'INVALID_BODY' }, { status: 400, headers: CORS_HEADERS });
         }
       }
-      const mode: 'skirmish' | 'endless' = url.searchParams.get('mode') === 'endless' ? 'endless' : 'skirmish';
+      const rawMode = url.searchParams.get('mode') || 'skirmish';
+      const mode: 'skirmish' | 'endless' | 'daily' | 'raid' =
+        rawMode === 'endless' || rawMode === 'daily' || rawMode === 'raid' ? rawMode : 'skirmish';
+      const rawBoard = url.searchParams.get('board') || '';
+      const board: 'global' | 'daily' | 'raid' =
+        rawBoard === 'daily' || rawBoard === 'raid'
+          ? rawBoard
+          : mode === 'daily'
+            ? 'daily'
+            : mode === 'raid'
+              ? 'raid'
+              : 'global';
       const difficulty = url.searchParams.get('difficulty') || undefined;
-      const entries = this.queryLeaderboard(mode, difficulty);
+      const dateKey = url.searchParams.get('dateKey') || undefined;
+      const entries = this.queryLeaderboard(mode, difficulty, board, dateKey);
       return Response.json({ ok: true, entries }, { headers: CORS_HEADERS });
     }
 

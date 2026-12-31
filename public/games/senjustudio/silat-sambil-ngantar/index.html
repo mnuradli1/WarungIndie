@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101823">
+<title>Silat Sambil Ngantar • Gang Gara-Gara</title>
+<link rel="icon" type="image/svg+xml" href="assets/bakso.svg">
+<link rel="preload" href="assets/bangers.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/silat.webp" as="image">
+<link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <symbol id="sound" viewBox="0 0 32 32"><path d="M3 11h6l9-7v24l-9-7H3z"/><path d="M22 10q6 6 0 12m4-17q10 11 0 22" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="silent" viewBox="0 0 32 32"><path d="M3 11h6l9-7v24l-9-7H3z"/><path d="m21 11 10 10m-10 0 10-10" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="full" viewBox="0 0 32 32"><path d="M4 13V5h8m8 0h8v8m0 6v8h-8m-8 0H4v-8" fill="none" stroke="currentColor" stroke-width="3.5"/></symbol>
+  <symbol id="bars" viewBox="0 0 32 32"><path d="M6 5h7v22H6zm13 0h7v22h-7z"/></symbol>
+  <symbol id="play" viewBox="0 0 30 32"><path d="M5 2 28 16 5 30Z"/></symbol>
+  <symbol id="book" viewBox="0 0 36 32"><path d="M2 4q7-3 15 1v23q-7-4-15-1zm32 0q-7-3-15 1v23q7-4 15-1z"/><path d="M5 10l8 1m-8 4 8 1m10-5 8-1m-8 6 8-1" stroke="var(--ink)" stroke-width="2.5"/></symbol>
+  <symbol id="back" viewBox="0 0 32 32"><path d="M0 16 17 0v10h15v12H17v10z"/></symbol>
+  <symbol id="next" viewBox="0 0 32 32"><path d="M32 16 15 0v10H0v12h15v10z"/></symbol>
+  <symbol id="guard" viewBox="0 0 32 32"><path fill-rule="evenodd" d="M2 5 16 0 30 5Q31 24 16 32 1 24 2 5M6 8 16 4 26 8Q26 21 16 27 6 21 6 8M16 7v16q7-5 7-13Z"/></symbol>
+  <symbol id="trophy" viewBox="0 0 32 32"><path d="M7 2h18v4h6Q31 18 22 18l-4 3v4l6 2v3H8v-3l6-2v-4l-4-3Q1 18 1 6h6zm0 7H4q0 5 5 6zm18 0-2 6q5-1 5-6z" fill-rule="evenodd"/></symbol>
+  <symbol id="home" viewBox="0 0 32 32"><path d="M0 15 16 1l16 14-4 1v14h-9v-9h-6v9H4V16Z"/></symbol>
+  <symbol id="retry" viewBox="0 0 32 32"><path d="M5 8 0 3v14h14L9 12a9 9 0 1 1-1 9H2A15 15 0 1 0 5 8"/></symbol>
+  <symbol id="drum" viewBox="0 0 36 32"><path d="M3 11h30v14q-15 10-30 0Z" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="18" cy="11" rx="15.5" ry="4.5"/><path d="m4 13 7 14 7-12 7 12 7-14M9 10l13-9m0 9 12-8" fill="none" stroke="currentColor" stroke-width="2.8"/></symbol>
+  <symbol id="x" viewBox="0 0 32 32"><path d="m5 5 22 22m0-22L5 27" stroke="currentColor" stroke-width="5"/></symbol>
+</defs>
+</svg>
+<main id="game">
+<section id="menu" aria-label="Menu utama">
+  <div class="keyart"></div><div class="paper"></div>
+  <div class="imprint"><img src="assets/bakso.svg" alt="">Gang Gara-Gara <b>RT 11</b></div>
+  <div id="front">
+    <h1 aria-label="Silat Sambil Ngantar"><canvas id="logo" width="1250" height="920">Silat Sambil Ngantar</canvas></h1>
+    <div class="choices">
+      <button class="big primary" id="start"><svg><use href="#play"/></svg>Mulai Antar</button>
+      <div class="secondary">
+        <button class="big dark" id="help"><svg><use href="#book"/></svg>Cara Main</button>
+        <button class="big dark" id="training"><svg><use href="#drum"/></svg>Latihan</button>
+      </div>
+    </div>
+  </div>
+  <div class="record"><svg><use href="#trophy"/></svg> Rekor <b id="best">0</b></div>
+</section>
+<section id="fight" hidden aria-label="Pertarungan">
+  <canvas id="scene"></canvas>
+  <div id="hud">
+    <div class="supply"><img src="assets/bakso.svg" alt="Bakso"><div><label>Sisa bakso</label><div id="balls"></div></div></div>
+    <div class="points"><label id="scoreLabel">Skor</label><b id="score">0</b><span id="combo"></span></div>
+    <div class="route"><b id="chapter"></b><div id="steps"></div></div>
+  </div>
+  <div id="controls" aria-label="Jurus">
+    <button data-move="0"><svg><use href="#back"/></svg><span>Mundur<small><i>A</i> / ←</small></span></button>
+    <button data-move="1"><svg><use href="#guard"/></svg><span>Tangkis<small>Spasi</small></span></button>
+    <button data-move="2"><svg><use href="#next"/></svg><span>Terobos<small><i>D</i> / →</small></span></button>
+  </div>
+  <div id="hint"></div>
+  <button id="fix" hidden><svg><use href="#retry"/></svg>Latih pola</button>
+  <span class="sr" role="status" id="announce"></span>
+</section>
+<nav>
+  <button class="square" id="audio" aria-label="Matikan suara"><svg><use href="#sound"/></svg></button>
+  <button class="square" id="expand" aria-label="Layar penuh"><svg><use href="#full"/></svg></button>
+  <button class="square" id="pause" hidden aria-label="Jeda"><svg><use href="#bars"/></svg></button>
+</nav>
+<div id="modal" hidden>
+  <article role="dialog" aria-modal="true" aria-labelledby="headline">
+    <button class="square" id="close" aria-label="Tutup"><svg><use href="#x"/></svg></button>
+    <h2 id="headline"></h2>
+    <div id="guide" hidden>
+      <p>Jaga lima bakso sampai RT 11. Baca kuda-kuda lawan, lalu balas saat cincin menyala.</p>
+      <div class="lesson">
+        <div><svg><use href="#back"/></svg><b>Mundur</b><em>Lutut naik</em><span>Geser kiri</span><kbd>A / ←</kbd></div>
+        <div><svg><use href="#guard"/></svg><b>Tangkis</b><em>Tinju ditarik</em><span>Ketuk layar</span><kbd>Spasi</kbd></div>
+        <div><svg><use href="#next"/></svg><b>Terobos</b><em>Siku tinggi</em><span>Geser kanan</span><kbd>D / →</kbd></div>
+      </div>
+      <p>Bisa juga tekan tombol jurus. Saat Bang Kumis memberi contoh, tunggu aba-aba <strong>Balas</strong> sebelum meniru urutannya.</p>
+      <p class="tip">Bidik zona emas untuk <strong>Sempurna!</strong> Empat kali Sempurna mengembalikan satu bakso yang hilang.</p>
+    </div>
+    <div id="receipt" hidden>
+      <p id="story"></p>
+      <div class="tally"><div>Skor akhir<b id="total"></b></div><div>Kombo<b id="chain"></b></div><div>Sempurna<b id="perfect"></b></div></div>
+      <p id="receiptLine"></p>
+    </div>
+    <div id="paused" hidden><p id="pauseText"></p></div>
+    <div id="dojo" hidden>
+      <div id="practiceChoices" class="toggle">
+        <button id="pickMiss">Pola terakhir</button><button id="pickBoss">Bang Kumis</button>
+      </div>
+      <p id="drillTitle"></p>
+      <div id="phrase"></div>
+      <p id="drillLine"></p>
+    </div>
+    <div id="review" hidden>
+      <strong id="reason"></strong>
+      <div id="ruler" aria-hidden="true">
+        <div class="safe"></div><div class="gold"></div>
+        <span class="openMark">Aba-aba</span><span class="contactMark">Kontak</span>
+        <i id="inputMark"></i>
+      </div>
+      <div id="timing"></div>
+    </div>
+    <div id="pace" class="toggle" hidden>
+      <button id="slow">Pelan • 75%</button><button id="normal">Normal • 100%</button>
+    </div>
+    <label id="eyes" hidden><input id="bodyOnly" type="checkbox"> Baca gerak tanpa panah</label>
+    <div class="actions">
+      <button id="go" class="big primary"></button>
+      <button id="rehearse" class="big dark"><svg><use href="#retry"/></svg>Latih pola</button>
+      <button id="learn" class="big dark"><svg><use href="#book"/></svg>Cara Main</button>
+      <button id="leave" class="big dark"><svg><use href="#home"/></svg>Menu Utama</button>
+    </div>
+  </article>
+</div>
+</main>
+<script type="module" src="game.mjs"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

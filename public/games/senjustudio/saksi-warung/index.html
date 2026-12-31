@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071d23">
+<title>Saksi Warung — Rantang Tertukar • Senju Studio</title>
+<link rel="icon" href="art/mata.svg">
+<link rel="preload" as="font" crossorigin href="art/bangers.woff2">
+<link rel="preload" as="image" href="art/warung.webp">
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="evidence.css">
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><circle r="1.45" cx="2" cy="2" fill="#b72c13"/></pattern>
+<linearGradient id="fade" x2="0" y2="1"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<mask id="ink"><rect width="620" height="340" fill="url(#fade)"/></mask>
+<g id="word1"><text x="57" y="154" textLength="345" lengthAdjust="spacingAndGlyphs" transform="rotate(-3 60 144)">SAKSI</text></g>
+<g id="word2"><text x="19" y="292" textLength="557" lengthAdjust="spacingAndGlyphs">WARUNG</text></g>
+<g id="words"><use href="#word1"/><use href="#word2"/></g>
+<symbol id="title" viewBox="0 0 608 346">
+<g transform="rotate(-5 304 173)">
+<path fill="#07141a" stroke="#07141a" stroke-width="11" d="M48 266L5 145l73 20-16-88 324-34 88 91 117 9-48 153-474 21Z"/>
+<path fill="#ffca23" d="M52 122L3 92l61 12zM60 94L26 40l54 39zM524 115l69-28-59 44zM511 90l44-53-27 62z"/>
+<path fill="#ff592c" d="M20 70l35 22-24-9zM535 103l58-52-24 30z"/>
+<g transform="translate(460 84) rotate(-4)" stroke="#06161d" stroke-linecap="round">
+<path d="M31 27l47 48" stroke-width="38"/><path d="M32 28l46 47" stroke="#f7532c" stroke-width="19"/>
+<circle r="59" fill="#ffbf18" stroke-width="11"/><circle r="46" fill="#133a43" stroke-width="6"/>
+<path d="M-40 0q39-44 80 0Q0 46-40 0" fill="#fff2c9" stroke-width="6"/><circle r="16" fill="#0e2226" stroke-width="1"/><circle cx="7" cy="-7" r="5.5" fill="white" stroke="none"/>
+<path d="M-38-19q10-19 31-22" fill="none" stroke-width="5" stroke="#fff7d6"/>
+</g>
+<g font-family="Bangers" font-size="173" stroke-linejoin="round" stroke="#051319" fill="#051319" stroke-width="23">
+<use href="#words" x="3" y="17"/><use href="#words"/>
+<use href="#words" x="0" y="10" stroke="#e43b21" fill="#e43b21" stroke-width="5"/>
+<use href="#word1" fill="#fff3cc" stroke-width="4"/><use href="#word2" fill="#ffcc23" stroke-width="4"/>
+<use href="#words" fill="url(#dots)" mask="url(#ink)" stroke="none" opacity=".55"/>
+</g>
+<path d="M48 314l463-3-313 11 86-5zM5 142l92 7-69 1z" fill="#fff2cc"/>
+</g></symbol>
+</defs></svg>
+<main id="app">
+<section id="home" class="screen">
+<div class="keyart"></div><canvas id="weather" aria-hidden="true"></canvas>
+<div class="shade"></div>
+<div class="poster">
+<div class="place"><i data-i="pin"></i>KAMPUNG APES <b></b> RT 11</div>
+<h1><svg role="img" aria-label="Saksi Warung"><use href="#title"/></svg></h1>
+<div class="picker" role="group" aria-label="Pilih kasus">
+<button data-case="1" aria-pressed="true"><span class="num">01</span><span>Rantang Tertukar</span><small></small></button>
+<button data-case="2" aria-pressed="false"><span class="num">02</span><span>Karcis yang Basah</span><small></small></button>
+</div>
+<div class="startrow"><button id="start" class="action"><i data-i="play"></i><span>Mulai Selidik</span></button></div>
+</div>
+<div class="credit">SENJU <b>STUDIO</b></div>
+</section>
+<section id="desk" class="screen" hidden>
+<header><button id="homeBtn" aria-label="Menu kasus" title="Menu kasus"><svg aria-hidden="true"><use href="#title"/></svg></button><button class="case" id="caseBtn" aria-label="Pilih kasus"><small>KASUS 01</small><span>Rantang Tertukar</span></button></header>
+<div class="board">
+<div class="movie">
+<nav id="angles" aria-label="Sudut rekaman"></nav>
+<section id="split" hidden aria-label="Bandingkan dua cuplikan">
+<div class="splitbar"><h2>Bandingkan</h2><span>Dua sudut · satu waktu</span><time id="splitTime"></time><button id="closeSplit" class="flat">Tutup<i data-i="close"></i></button></div>
+<div id="pair"></div><p>Ketuk gambar untuk memeriksa. Pilih jam untuk kembali ke waktu sematan.</p></section>
+<div id="chapter"><span>Rekonstruksi</span><b></b></div><div id="frame">
+<canvas id="view" width="1440" height="810" tabindex="0" aria-label="Rekaman. Ketuk untuk memperbesar. Gunakan WASD dan Enter untuk memeriksa."></canvas>
+<div class="scan"></div><div class="hud"><span class="rec"><b></b><span id="camera"></span></span><time id="time"></time></div>
+<button id="pin" title="Sematkan sudut saat ini"></button><button id="compare" hidden><i data-i="split"></i>Bandingkan</button>
+<button id="detailLoop" hidden><i data-i="play"></i>Lihat gerak</button>
+<button class="small" id="lens" aria-label="Perbesar gambar"></button>
+<div id="subtitle"></div></div>
+<div id="strip" aria-hidden="true"></div><div class="deck">
+<div class="track"><input id="tape" type="range" min="0" max="18" step=".05" value="3" aria-label="Geser waktu rekaman"><div id="ticks"></div><div id="marks"></div></div>
+<div class="keys"><output id="counter" aria-live="off">00:00<small>,00</small><span> / 18</span></output><button id="back" aria-label="Mundur 2 detik, tahan untuk putar mundur" title="Mundur 2 detik • Tahan untuk putar mundur"><i data-i="back"></i></button><button id="play" aria-label="Putar rekaman"></button><button id="next" title="Maju 2 detik • Tahan untuk mempercepat" aria-label="Maju 2 detik, tahan untuk mempercepat"><i data-i="next"></i></button><button id="speed" title="Kecepatan putar">1×</button></div>
+</div>
+</div>
+<aside id="notes" aria-live="polite"></aside>
+</div>
+</section>
+<div class="utilities"><button id="pauseFilm" class="small" aria-label="Jeda rekonstruksi"></button><button id="skip">Lewati <i data-i="next"></i></button><button id="guide" class="small" aria-label="Cara main" title="Cara main"><i data-i="help"></i></button><button class="small" id="sound"></button><button class="small" id="full" aria-label="Layar penuh" title="Layar penuh"><i data-i="full"></i></button></div>
+<div id="toast" role="status"></div><p id="actionStatus" class="sr" role="status"></p>
+<dialog id="modal"></dialog>
+</main>
+<script type="module" src="game.js"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body></html>

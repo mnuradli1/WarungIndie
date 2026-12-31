@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#072d36">
+<title>Cekrek! • Fotografer Hajatan</title>
+<link rel="icon" type="image/webp" href="./cover.webp">
+<link rel="stylesheet" href="./style.css">
+<link rel="preload" href="./media/head.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../warungindie-embed.css" />
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+  <symbol id="oyen" viewBox="0 0 52 44">
+    <path d="M5 17 4 3Q6 1 17 10Q26 7 34 10Q49 -2 48 4L46 20Q53 40 26 41Q-2 38 5 17Z" fill="#ff922a"/>
+    <path d="M14 29Q24 22 38 27Q41 39 26 40Q15 39 14 29Z" fill="#fff1ba" stroke="none"/>
+    <path d="M25 10 26 16M18 12 20 15M33 12 31 15M2 25l8 1m-6 6 7-2m31-4 8-2m-8 6 7 2"/>
+    <ellipse cx="17" cy="22" rx="6" ry="7" fill="#fff"/><ellipse cx="34" cy="22" rx="6" ry="7" fill="#fff"/>
+    <circle cx="19" cy="23" r="2" fill="currentColor"/><circle cx="32" cy="23" r="2" fill="currentColor"/>
+    <path d="M21 31Q24 34 26 30Q29 34 32 31M24 28h4l-2 2Z"/>
+  </symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 4q7 8 0 16"/></symbol>
+  <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="5"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6" stroke-width="4"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" stroke-width="3.5"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 1-2z"/><circle cx="12" cy="13" r="4"/><circle cx="19" cy="10" r=".6"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M2 11 12 3 22 11M5 9v12h5v-6h4v6h5V9"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M10 1h4m-2 4v-4M12 13l3-4"/></symbol>
+  <symbol id="tap" viewBox="0 0 24 24"><path d="M6 13V5a2 2 0 1 1 4 0v6q2-3 4-1 3-1 4 1 4-1 3 5l-2 6h-9L3 15q-1-4 3-2l2 2"/></symbol>
+  <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+</svg>
+<main id="app" data-screen="loading">
+  <canvas id="photo" aria-label="Pak RT di kiri, Bu Tini di kanan, dan Bimo di tengah"></canvas>
+  <div class="shade"></div>
+  <div id="loading"><img src="./media/judul.webp" alt="Cekrek!"><p>Menyiapkan kamera…</p></div>
+  <section id="homePage" hidden>
+    <div class="spine"></div><div class="brand"><h1><img width="1360" height="453" src="./media/judul.webp" alt="Cekrek!"></h1>
+    <div class="ribbon"><i></i>Fotografer Hajatan<i></i></div></div>
+    <div id="startRow">
+      <button class="primary large" id="start"><svg><use href="#play"/></svg>Mulai main</button>
+      <div class="otherModes">
+        <button id="blitz" class="challenge">Mode kilat</button>
+        <button id="bonus" class="bonus" aria-label="Komik Oyen, bonus Sebelum dan sesudah"><svg aria-hidden="true"><use href="#oyen"/></svg>Komik Oyen</button>
+      </div><div id="subtitle">5 pesanan · 12 detik per foto</div>
+    </div>
+    <button class="bubble corner-left" id="help" aria-label="Cara main">?</button>
+  </section>
+  <section id="viewfinder" hidden aria-label="Bidik foto">
+    <div class="corners"></div>
+    <div id="faces"></div><div id="lock" hidden></div><div id="negative" hidden><img alt="Jepretan pertama"></div><button id="stunt" hidden></button><div id="progress" aria-hidden="true"></div>
+    <div class="meter"><div class="count"><svg><use href="#camera"/></svg><span id="num"></span></div>
+       <div id="clockBox"><svg><use href="#clock"/></svg><span id="left"></span></div></div>
+    <div id="order"><small id="contract"></small><h2 id="task"></h2><div id="timebar"></div></div>
+    <div id="controls">
+      <p id="hint" aria-live="polite"></p>
+      <button id="snap" aria-label="Jepret foto"><span><svg><use href="#camera"/></svg></span></button>
+    </div>
+    <button class="bubble corner-right" aria-label="Jeda" id="stop"><svg><use href="#pause"/></svg></button>
+  </section>
+  <button class="bubble corner-right" aria-label="Nyalakan suara" id="audio" hidden><svg><use href="#silent"/></svg></button>
+  <div id="flash"></div><button id="quick" hidden><svg><use href="#again"/></svg>Coba lagi</button><span id="rate" hidden></span>
+  <div id="modal" hidden>
+    <section class="paper" id="guide" role="dialog" aria-modal="true" aria-labelledby="how" hidden>
+      <small>Asisten fotografer</small>
+      <h2 id="how">Cara main</h2>
+      <ol>
+        <li>Biasa <b>12 detik</b> per foto. Kilat <b>7 detik</b>, satu kesempatan.</li>
+        <li><b>Ketuk wajah</b> agar tamu menoleh. Untuk candid, tunggu aksinya.</li>
+        <li>Saat muncul <b>Pas!</b>, tekan rana. Kamera menjepret sendiri saat waktu habis.</li>
+        <li><b>Komik Oyen</b> butuh dua foto. Ketuk sate untuk memancing Oyen.</li>
+      </ol>
+      <p class="tip">Koleksi opsional · Potret kupu-kupu saat hinggap. Poin tetap dari kecepatanmu.</p>
+      <p class="kbd">1–3 panggil keluarga · 4 pelayan · X aksi khusus · Spasi jepret · Esc jeda · M suara</p>
+      <button class="gentle" aria-pressed="false"><svg><use href="#check"/></svg>Kilat lembut</button>
+      <button class="primary" id="understood">Mengerti</button>
+    </section>
+    <section class="paper" id="pauseBox" role="dialog" aria-modal="true" aria-labelledby="paused" hidden>
+      <small id="pauseTitle"></small><h2 id="paused">Jeda dulu</h2>
+      <p id="strategy"></p>
+      <button class="gentle" aria-pressed="false"><svg><use href="#check"/></svg>Kilat lembut</button>
+      <button class="primary" id="resume"><svg><use href="#play"/></svg>Lanjut main</button>
+      <div class="minor"><button id="retry"><svg><use href="#again"/></svg>Ulang foto</button><button class="back"><svg><use href="#home"/></svg>Beranda</button></div>
+      <button class="plain returnAlbum">Kembali ke album</button>
+    </section>
+    <section id="review" role="dialog" aria-modal="true" aria-labelledby="comment" hidden>
+      <button class="print" id="magnify" aria-label="Perbesar jepretan"><span id="surface"><img id="result" alt="Hasil jepretan" draggable="false"><i id="mistake" hidden aria-hidden="true"></i></span><span id="caption"></span><svg><use href="#zoom"/></svg></button>
+      <article class="paper">
+        <small id="report"></small><h2 id="comment"></h2>
+        <div id="marks"></div>
+        <p id="verdict"></p>
+        <button class="primary" id="advance"></button>
+        <div class="minor">
+          <button id="repeat"><svg><use href="#again"/></svg>Ulang</button>
+          <button id="download"><svg><use href="#save"/></svg>Simpan PNG</button>
+          <button class="back" aria-label="Beranda"><svg><use href="#home"/></svg></button>
+        </div>
+        <button class="plain returnAlbum">Kembali ke album</button>
+      </article>
+    </section>
+    <section id="album" class="paper" role="dialog" aria-modal="true" aria-labelledby="finish" hidden>
+      <small id="recap">5 dari 5 pesanan selesai</small><h2 id="finish">Album hajatan</h2>
+      <p id="total"></p><div id="prints"></div>
+      <p id="wings"></p><p class="smallNote">Ketuk foto untuk melihatnya.</p>
+      <div class="exportBar"><button class="collage" id="keepsake"><svg><use href="#save"/></svg>Simpan kolase</button><button class="peek" id="seeAlbum" aria-label="Buka kolase"><svg><use href="#zoom"/></svg></button></div>
+      <button id="albumBonus" class="bonus"><svg aria-hidden="true"><use href="#oyen"/></svg>Bonus · Komik Oyen</button>
+      <button class="primary" id="replay"><svg><use href="#again"/></svg>Main lagi</button>
+      <button class="back plain">Beranda</button><button id="albumBlitz" class="plain">Mode kilat</button>
+    </section>
+    <section id="duo" role="dialog" aria-modal="true" aria-labelledby="storyHeading" hidden>
+      <div class="comicArt">
+        <button id="originalA" aria-label="Lihat jepretan pertama"><img alt="Sebelum"></button>
+        <button id="originalB" aria-label="Lihat jepretan kedua"><img alt="Sesudah"></button>
+      </div>
+      <article class="paper">
+        <small>Komik Oyen · Kedai sate</small>
+        <h2 id="storyHeading">Sebelum dan sesudah</h2>
+        <p>Pak RT yang pesan, Oyen yang narik!</p>
+        <button id="pairSave" class="primary"><svg><use href="#save"/></svg>Simpan dua panel</button>
+        <div class="minor">
+          <button id="pairSee" aria-label="Buka dua panel"><svg><use href="#zoom"/></svg>Lihat</button>
+          <button id="pairRetry"><svg><use href="#again"/></svg>Ulang</button>
+          <button class="back" aria-label="Beranda"><svg><use href="#home"/></svg></button>
+        </div>
+        <button class="plain returnAlbum">Kembali ke album</button>
+      </article>
+    </section>
+  </div>
+  <dialog id="viewer" aria-label="Lihat foto">
+    <img id="fullPhoto" alt="Foto hajatan" draggable="false">
+    <button class="bubble corner-right" aria-label="Tutup foto" id="exitView"><svg><use href="#cross"/></svg></button>
+    <p id="manual">Jika unduhan diblokir, tekan lama atau klik kanan gambar.</p>
+    <nav aria-label="Album">
+      <button class="bubble" id="prevPhoto" aria-label="Foto sebelumnya"><svg><use href="#next"/></svg></button>
+      <button class="primary" id="savePhoto"><svg><use href="#save"/></svg>Simpan PNG</button>
+      <button class="bubble" id="nextPhoto" aria-label="Foto berikutnya"><svg><use href="#next"/></svg></button>
+    </nav>
+  </dialog>
+  <noscript>Nyalakan JavaScript agar kamera bekerja.</noscript>
+</main>
+<script src="./main.js" type="module"></script>
+  <script defer src="../../warungindie-bridge.js"></script>
+</body>
+</html>

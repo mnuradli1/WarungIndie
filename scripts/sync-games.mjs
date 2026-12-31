@@ -297,12 +297,6 @@ guardEarlyFit(gh1Target);
 // 2b. Sync game standalone di folder D:\SENJUSTUDIO (Sky-Train Nomad, Archipelago Wild GP, Age of War 3D & 2D HD, dll.)
 const SENJU_STANDALONE_GAMES = [
   {
-    id: 'rantang-goyang',
-    sourceDir: 'ComicStyle/rantang-goyang/v2',
-    singleHtml: true,
-    rewriteRootPaths: false,
-  },
-  {
     id: 'sky-train-nomad',
     sourceDir: '2D New Games',
     distSubdir: 'dist',
@@ -327,6 +321,38 @@ const SENJU_STANDALONE_GAMES = [
     rewriteRootPaths: false,
   },
 ];
+
+// 2c. Sync Kampung Apes Universe (Gang Gara-Gara — 11 game komik dari ComicStyle/studio/export/Gang-Gara-Gara)
+const KAMPUNG_APES_GAMES = [
+  { id: 'rantang-goyang', singleFile: 'v3/index.html' },
+  { id: 'sebelum-apes' },
+  { id: 'cekrek' },
+  { id: 'saksi-warung' },
+  { id: 'silat-sambil-ngantar' },
+  { id: 'warung-jam-dua-belas' },
+  { id: 'pulang-duluan' },
+  { id: 'masih-muat' },
+  { id: 'pak-rt-tolong' },
+  { id: 'pindahan-kos' },
+  { id: 'salah-urutan' },
+];
+
+function copyKampungApesRuntime(srcDir, destDir, rel = '') {
+  fs.mkdirSync(destDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const srcPath = path.join(srcDir, entry.name);
+    const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      copyKampungApesRuntime(srcPath, path.join(destDir, entry.name), relPath);
+      continue;
+    }
+    if (relPath === 'index.html' || relPath === 'media-only.html' || relPath === 'cover.webp') {
+      continue;
+    }
+    const targetName = relPath === 'web.html' ? 'index.html' : entry.name;
+    copyFileSafe(srcPath, path.join(destDir, targetName));
+  }
+}
 
 function stripNestedServiceWorker(rootDir) {
   const htmlPath = path.join(rootDir, 'index.html');
@@ -461,6 +487,32 @@ for (const entry of SENJU_STANDALONE_GAMES) {
 }
 if (senjuSynced > 0) {
   console.log(`[sync-games] Synced Senju Studio standalone (${senjuSynced} games) -> ${senjuTargetRoot}`);
+}
+
+const kampungApesRoot = path.resolve(projectRoot, '..', 'ComicStyle', 'studio', 'export', 'Gang-Gara-Gara');
+let kampungSynced = 0;
+if (fs.existsSync(kampungApesRoot)) {
+  for (const entry of KAMPUNG_APES_GAMES) {
+    const srcDir = path.join(kampungApesRoot, entry.id);
+    if (!fs.existsSync(srcDir)) continue;
+    const destDir = path.join(senjuTargetRoot, entry.id);
+    fs.rmSync(destDir, { recursive: true, force: true });
+    fs.mkdirSync(destDir, { recursive: true });
+    if (entry.singleFile) {
+      const srcHtml = path.join(srcDir, entry.singleFile);
+      if (!fs.existsSync(srcHtml)) continue;
+      copyFileSafe(srcHtml, path.join(destDir, 'index.html'));
+    } else {
+      if (!fs.existsSync(path.join(srcDir, 'web.html'))) continue;
+      copyKampungApesRuntime(srcDir, destDir);
+    }
+    stripNestedServiceWorker(destDir);
+    injectWarungIndieBridge(path.join(destDir, 'index.html'));
+    kampungSynced++;
+  }
+}
+if (kampungSynced > 0) {
+  console.log(`[sync-games] Synced Kampung Apes Universe (${kampungSynced} games) -> ${senjuTargetRoot}`);
 }
 
 // 3. Sync GamesHorror3 (dijalankan manual: npm run sync-gh3)
