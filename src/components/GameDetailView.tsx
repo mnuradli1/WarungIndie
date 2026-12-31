@@ -168,7 +168,7 @@ export const GameDetailView: React.FC = () => {
   });
   const [scoreBusy, setScoreBusy] = useState(false);
   const [inlinePlaying, setInlinePlaying] = useState(false);
-  const [theaterMode, setTheaterMode] = useState(false);
+  const [theaterMode, setTheaterMode] = useState(true);
   const [inlineSwReady, setInlineSwReady] = useState(false);
   const [inlineLoaded, setInlineLoaded] = useState(false);
   const [inlineSessionSeconds, setInlineSessionSeconds] = useState(0);
@@ -222,7 +222,7 @@ export const GameDetailView: React.FC = () => {
     setSlideIdx(0);
     setZoomed(false);
     setInlinePlaying(Boolean(pvpInviteCode && !isMobileDevice && game?.playUrl));
-    setTheaterMode(false);
+    setTheaterMode(true);
     setInlineSwReady(false);
     setInlineLoaded(false);
     setInlineSessionSeconds(0);
@@ -424,7 +424,7 @@ export const GameDetailView: React.FC = () => {
     setInlineControlsOpen(false);
     setInlineLoaded(false);
     setInlineSwReady(false);
-    if (nightGame(game.playUrl)) setTheaterMode(true);
+    setTheaterMode(true);
     setInlinePlaying(true);
   }, [game, deviceClass, launchWebGame, inlinePlaying]);
 
