@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Ghost,
   Sparkles,
   Swords,
   Timer,
@@ -220,33 +221,78 @@ export const CuratedShelves: React.FC = () => {
   const { games, t } = useStore();
 
   const shelves = useMemo<ShelfDefinition[]>(() => {
-    const kampungApesShelf = games.filter(isKampungApesGame).sort(compareByNewest);
-    const newestSix = [...games].sort(compareByNewest).slice(0, 6);
+    const usedIds = new Set<string>();
+    const takeUnique = (list: Game[], limit?: number): Game[] => {
+      const picked: Game[] = [];
+      for (const g of list) {
+        if (usedIds.has(g.id)) continue;
+        usedIds.add(g.id);
+        picked.push(g);
+        if (limit && picked.length >= limit) break;
+      }
+      return picked;
+    };
 
-    const nonHorrorRacingStrategy = games
-      .filter((g) => !isHorrorGame(g))
+    const byId = new Map(games.map((g) => [g.id, g]));
+    const pickIds = (ids: string[]) => ids.map((id) => byId.get(id)).filter((g): g is Game => Boolean(g));
+
+    // 1. Kampung Apes Universe · Gang Gara-Gara (11 game komik)
+    const kampungApesShelf = takeUnique(games.filter(isKampungApesGame).sort(compareByNewest));
+
+    // 2. Aksi 2D, Balap 3D & Strategi Lintas Zaman (non-Kampung Apes)
+    const actionStrategyPriority = pickIds([
+      'age-of-war-chronicles',
+      'age-of-war-chronicles-2d',
+      'archipelago-wild-gp',
+      'sky-train-nomad',
+      'jakarta-berdarah',
+      'taman-satwa-kalang',
+    ]);
+    const actionStrategyFallback = games
+      .filter((g) => !usedIds.has(g.id) && (!isHorrorGame(g) || g.genres.some((gn) => /Aksi|Balap|Strategi|Pertahanan Menara/i.test(gn))))
       .sort(compareByNewest);
-    const nonHorrorIds = new Set(nonHorrorRacingStrategy.map((g) => g.id));
-    const actionAndStrategyShowcase = games
-      .filter(
-        (g) =>
-          !nonHorrorIds.has(g.id) &&
-          g.genres.some((gn) => /Aksi|Balap|Strategi|Pertahanan Menara|Arkade/i.test(gn))
-      )
-      .sort((a, b) => {
-        const aAction = a.genres.some((gn) => /Aksi/i.test(gn)) ? 1 : 0;
-        const bAction = b.genres.some((gn) => /Aksi/i.test(gn)) ? 1 : 0;
-        return bAction - aAction || compareByNewest(a, b);
-      });
-    const racingStrategyShelf = [...nonHorrorRacingStrategy, ...actionAndStrategyShowcase].slice(0, 8);
+    const racingStrategyShelf = takeUnique([...actionStrategyPriority, ...actionStrategyFallback], 8);
 
-    const quickEight = games
+    // 3. Horor 3D WebGL & Antologi Malam 02:00 (bebas duplikat dari rak 1 & 2)
+    const horror3dPriority = pickIds([
+      'sketsa',
+      'alas-roban-0100',
+      'angkringan-0200',
+      'kamar-07-ketindihan',
+      'meja-jelangkung-lilin',
+      'sightjack-bangsal-13',
+      'gema-bunker-belanda',
+      'petak-umpet-boneka',
+      'kampung-kosong',
+      'langsir',
+    ]);
+    const horror3dFallback = games
+      .filter((g) => !usedIds.has(g.id) && isHorrorGame(g) && /3d|webgl|three/i.test([g.specs.engine, ...g.genres, ...g.tags].join(' ')))
+      .sort(compareByNewest);
+    const horror3dShelf = takeUnique([...horror3dPriority, ...horror3dFallback], 10);
+
+    // 4. Main Singkat (< 20 Menit) — 100% judul berbeda dari 3 rak di atas
+    const quickPriority = pickIds([
+      '8-detik',
+      'genggam',
+      'hitung',
+      'air-hitam',
+      'jangan-padam',
+      'raga',
+      'jamuan',
+      'kiriman',
+      'pos-ronda',
+      'dalang-terakhir',
+      'masih-mengetik',
+    ]);
+    const quickFallback = games
       .filter((g) => {
+        if (usedIds.has(g.id)) return false;
         const mins = maxMinutes(g);
         return mins !== null && mins <= 20;
       })
-      .sort(compareByNewest)
-      .slice(0, 8);
+      .sort(compareByNewest);
+    const quickEight = takeUnique([...quickPriority, ...quickFallback], 10);
 
     return [
       {
@@ -258,20 +304,20 @@ export const CuratedShelves: React.FC = () => {
         games: kampungApesShelf,
       },
       {
-        id: 'newest-featured',
-        titleId: 'Baru Masuk & 3D/2D Unggulan',
-        titleEn: 'New Arrivals & 3D/2D Highlights',
-        collectionSlug: 'horor-3d-browser',
-        Icon: Sparkles,
-        games: newestSix,
-      },
-      {
         id: 'racing-strategy',
-        titleId: 'Balap & Strategi Lintas Zaman',
-        titleEn: 'Racing & Cross-Era Strategy',
+        titleId: 'Aksi 2D, Balap 3D & Strategi Lintas Zaman',
+        titleEn: '2D Action, 3D Racing & Cross-Era Strategy',
         collectionSlug: 'balap-dan-strategi-3d',
         Icon: Swords,
         games: racingStrategyShelf,
+      },
+      {
+        id: 'horor-3d-antologi',
+        titleId: 'Horor 3D WebGL & Antologi Malam 02:00',
+        titleEn: '3D WebGL Horror & Midnight Anthology 02:00',
+        collectionSlug: 'horor-3d-browser',
+        Icon: Ghost,
+        games: horror3dShelf,
       },
       {
         id: 'quick-play',
